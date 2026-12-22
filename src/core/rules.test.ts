@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from './difficulty';
 import { createShootout, isSuddenDeath, nextTeam, recordKick, stakes, winnerOf, type Shootout } from './match';
 import { CLUBS, KEEPERS, SHOOTERS } from './roster';
-import { bestStreak, counted, habits, strengths, summarize, zoneIndex, zoneStats } from './stats';
+import { bestStreak, counted, habits, strengths, summarize, techniqueStats, zoneIndex, zoneStats } from './stats';
 import type { KickRecord } from './types';
 
 const play = (s: string, first: 'you' | 'cpu' = 'you'): Shootout => [...s].reduce((m, c) => recordKick(m, c === 'o'), createShootout(first));
@@ -70,4 +70,9 @@ describe('statistics', () => {
     const old = [...Array(10)].map(() => k({ target: { x: -3, y: 0.3 } })), recent = [...Array(10)].map(() => k({ target: { x: 3, y: 0.3 } }));
     const h = habits([...old, ...recent]); expect(h.shots[2]!).toBeGreaterThan(h.shots[0]! * 1.5);
   });
+});
+
+it('counts success per kind of kick and skips records from before kinds existed', () => {
+  const k = (technique: 'curl' | undefined, success: boolean) => ({ role: 'shooter', success, ...(technique ? { technique } : {}) }) as KickRecord;
+  expect(techniqueStats([k('curl', true), k('curl', false), k(undefined, true)], 'shooter')).toEqual({ curl: { attempts: 2, success: 1 } });
 });

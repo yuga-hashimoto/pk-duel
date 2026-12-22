@@ -6,6 +6,7 @@ import { KEEPERS, SHOOTERS } from '../core/roster';
 import { DIFFICULTIES } from '../core/difficulty';
 import { reasonText } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
+import { Feints, kickKey, KickPicker, RivalCard } from './Kicks';
 
 function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
   const n = Math.max(slots, kicks.length), from = n > 10 ? n - 5 : slots === KICKS_EACH && n > KICKS_EACH ? n - KICKS_EACH : 0;
@@ -34,6 +35,7 @@ function Banner() {
       <strong>{t(h.outcome)}</strong>
       {h.reason && <p>{reasonText(lang, h.reason)}</p>}
       <div className="chips">
+        <span>{t(kickKey(h.technique))}</span>
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}
         {h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
         {tm !== null && <span>{Math.abs(tm) <= w ? t('perfect') : `${t(tm < 0 ? 'early' : 'late')} ${Math.abs(tm)}ms`}</span>}
@@ -67,8 +69,9 @@ export function Play() {
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
       <Score />
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
-      {h.intro && !h.tutorial && <div className="intro">{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
+      {h.intro && !h.tutorial && <div className={h.card ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
       {h.hint && <div className="hint">{t(h.hint)}</div>}
+      <RivalCard /><KickPicker /><Feints />
       <Banner />
       {h.replay && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />{h.intro && !h.tutorial && <RotateHint />}

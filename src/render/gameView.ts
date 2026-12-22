@@ -1,8 +1,10 @@
 import {
-  BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry,
+  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BallState, BoneName, Pose, Vec2 } from '../core/types';
+import type { AmbienceName } from './ambience';
+import { Backdrop } from './backdrop';
 import { blobShadow, ballMesh, Trail } from './ballMesh';
 import type { Shot } from './cameras';
 import { Character, type CharacterSpec } from './character';
@@ -22,6 +24,7 @@ export class GameView {
   shooter: Character | null = null;
   keeper: Character | null = null;
   readonly q: QualitySpec;
+  private readonly backdrop: Backdrop;
   private readonly ball: Mesh; private readonly trail = new Trail();
   private readonly blobs: Mesh[]; private readonly marks: Mesh[];
   private readonly adapt = new AdaptiveResolution();
@@ -31,13 +34,14 @@ export class GameView {
   constructor(canvas: HTMLCanvasElement, readonly tier: Tier) {
     this.q = QUALITY[tier];
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
-    const r = this.renderer; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.02;
+    const r = this.renderer; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
     r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = isWebKit(navigator.userAgent) ? BasicShadowMap : PCFShadowMap;
-    this.stadium = buildStadium(this.scene, this.q);
+    this.stadium = buildStadium(this.scene, this.q, r);
+    this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
     this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh);
     this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
-    this.marks = [0, 1, 2].map(() => { const m = new Mesh(arrow(), new MeshBasicMaterial({ color: TRUE_MARK, transparent: true, opacity: 0.95, depthTest: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
+    this.marks = [0, 1, 2].map(() => { const m = new Mesh(arrow(), new MeshBasicMaterial({ color: TRUE_MARK, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
   }
 
   setPlayers(s: CharacterSpec, k: CharacterSpec): void {
@@ -54,10 +58,11 @@ export class GameView {
   private applyScale(): void {
     this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
     this.renderer.setSize(this.width, this.height, false);
+    this.backdrop.resize(this.width * this.renderer.getPixelRatio(), this.height * this.renderer.getPixelRatio());
   }
 
   /** Compiles every shader before play so the first kick does not stutter. */
-  warmUp(): void { this.renderer.compile(this.scene, this.camera); }
+  warmUp(): void { this.renderer.compile(this.scene, this.camera); this.renderer.compile(this.stadium.far, this.camera); }
 
   pose(shooter: Pose, keeper: Pose, ball: BallState): void {
     this.shooter?.apply(shooter); this.keeper?.apply(keeper);
@@ -70,10 +75,12 @@ export class GameView {
   }
 
   shake(amount: number): void { this.shakeAmt = Math.max(this.shakeAmt, amount); }
+  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); }
   excite(v: number): void { this.stadium.excite(v); }
   resetBall(): void { this.trail.reset(); this.net.reset(); }
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
+    this.shooter?.swing(dt); this.keeper?.swing(dt);
     this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;
     c.position.set(s.pos.x + Math.sin(w * 1.1) * o.hand * 0.012, s.pos.y + Math.sin(w * 1.7 + 1) * o.hand * 0.01, s.pos.z);
@@ -84,6 +91,7 @@ export class GameView {
     this.net.netMaterial.opacity = s.pos.z < -2 ? 0.24 : 0.55;
     this.net.update(dt, o.netTouch ? ball.pos : null);
     this.trail.update(ball, c, dt); this.stadium.update(dt);
+    this.backdrop.render(this.renderer, this.stadium.far, c, c.position.distanceTo(look));
     this.renderer.render(this.scene, c);
     if (this.adapt.sample(o.real)) this.applyScale();
   }
@@ -101,7 +109,7 @@ export class GameView {
       m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
     });
   }
-  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Goal-plane point under a screen position, in world metres. */

@@ -38,6 +38,16 @@ describe('InputHub', () => {
     fire('pointermove', 230, 400, 34); const d = hub.sample(34).dive!; expect(d.x).toBeLessThan(-2.5);
     fire('pointermove', 60, 400, 60); expect(hub.sample(60).dive).toBeNull();
   });
+  it('keys and wheel choose the kick, only for the shooter', () => {
+    const kick = vi.fn(), run = vi.fn(); hub.onKick = kick; hub.onRunUp = run;
+    hub.reset('shooter'); key('keydown', 'Digit3', 1); expect(kick).toHaveBeenLastCalledWith(2, 0); key('keydown', 'KeyR', 2); expect(run).toHaveBeenCalledWith(1);
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: 60, cancelable: true })); expect(kick).toHaveBeenLastCalledWith(null, 1);
+    kick.mockClear(); hub.reset('keeper'); key('keydown', 'Digit3', 3); expect(kick).not.toHaveBeenCalled(); expect(hub.sample(5)).toMatchObject({ start: false, dive: null });
+  });
+  it('a fake step to the left of the screen goes to world +x and does not use up the dive', () => {
+    hub.reset('keeper'); key('keydown', 'KeyZ', 1); expect(hub.sample(2)).toMatchObject({ feint: 1, dive: null }); expect(hub.sample(3).feint).toBe(0);
+    hub.feint(1, 4); expect(hub.sample(5).feint).toBe(-1); key('keydown', 'KeyA', 6); expect(hub.sample(7).dive!.x).toBeGreaterThan(2);
+  });
   it('keyboard: arrows aim, space strikes; arrows + space or a letter dive', () => {
     hub.reset('shooter'); key('keydown', 'ArrowRight', 1); for (let i = 0; i < 20; i++) hub.poll(i * 16, 0.016); expect(hub.aim.x).toBeGreaterThan(1);
     key('keyup', 'ArrowRight', 2); hub.reset('keeper'); key('keydown', 'ArrowLeft', 3); key('keydown', 'Space', 4); expect(hub.sample(5).dive!.x).toBeGreaterThan(2);

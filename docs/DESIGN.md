@@ -27,7 +27,14 @@ Run-up starts by tap/Space/A. During the run-up **press-and-hold charges power**
 - Early release: locks (and so shows) the aim early and adds error. Late: up to t=-0.02 accepted with growing error. No release: weak, inaccurate shot at the current aim.
 - Moving the aim fast in the last 150 ms adds error (late switch is possible but costs precision).
 
+### Kicks and run-ups
+`core/kick.ts` holds one table for both sides. Seven techniques differ in pace, spread, spin, tell strength, run-up angle and swing (`SWINGS` in `shooterMotion.ts`). Curl and outside spin opposite ways (Magnus); a knuckleball has no spin but a smooth deterministic side force fixed at the strike; the low drive skims (`solveSkim`), so its height cannot be chosen. Five run-ups change duration, stops, a hop, pace, spread and how late the tells start. The player's choice is fixed at the first step (`KickSim.choose`).
+
+### Calibration with real penalties
+`core/realData.ts`: totals from 1026 penalties in StatsBomb Open Data, plus published figures (sources in the file). The eight takers' zone weights average to the real distribution. Reference level is *world class*: CPU v CPU goal rate, corners, distance from the centre and pace are compared with the real numbers in `variety.test.ts`. Measured over 640 kicks: goals 69 % (real 72 %), off target or frame 8 % (9 %), median pace 21.4 m/s (21.3). Known gap: shots at the low natural corner are saved more often (38 % against 24 %), because a CPU keeper reads a CPU taker better than people read people.
+
 ## 3. Keeper
+Bodies are 1.79-2.01 m (`scalePose`), stances are data (`STANCES`), and there are four kinds of save: two-handed dive, one-handed stretch for the corners, a spread that uses the legs, and a standing block. Clean catches are rare, as in real matches. At push-off the player's jump is timed to the ball that can already be seen.
 Cues (`KeeperCues`): weightShift (-1..1, +x positive), hipDrop, pushLegLoad, shoulderLean, gazeYaw, armSpread, stepPhase, footTurn.
 - Real dive: load phase (small step to the dive side, hips drop, push leg bends, foot turns out), then ballistic launch, body goes horizontal, hands reach, landing on forearm/shoulder/hip, slide, recover.
 - Feint: shoulderLean/gaze/arms/partial weightShift (<=60 %) that returns; never pushLegLoad+footTurn.
@@ -36,11 +43,15 @@ Cues (`KeeperCues`): weightShift (-1..1, +x positive), hipDrop, pushLegLoad, sho
 - If the player commits before the shooter locked, the CPU shooter may see it (its own reaction delay applies) and switch sides; the switch shows in plant foot and hips.
 
 ## 4. CPU
-- Keeper: strategies `early`, `read`, `hold`, plus feints by trickery; it shifts its weight when it decides and pushes off in time with the ball; personality + memory of the player's zones (3x2, recency weighted) give a prior; delayed noisy cues give a likelihood; commit at strategy time on best expected value.
+- Keeper: strategies `early`, `read`, `late`, `hold`; early divers may be drawn out by a run-up that stops or hops (they see the pause with their normal delay); every keeper remembers balls down the middle; plus feints by trickery; it shifts its weight when it decides and pushes off in time with the ball; personality + memory of the player's zones (3x2, recency weighted) give a prior; delayed noisy cues give a likelihood; commit at strategy time on best expected value.
 - Shooter: personality (favourite zones, technique, composure, trickery) + memory of player's dive side/timing; feints chosen by trickery; can punish early dives.
+- A shooter who sees a fake step (weight goes, leg not loaded) may fall for it and choose the other side: `bait`.
 - 5 difficulties: beginner, amateur, pro, world, legend. Config scales: tell amplitude, tell lead, feint rate, reaction delay, noise, shot error, ball speed, timing window, assists. Legend stays readable: truthful late tells last >= 0.20 s for the keeper mode and CPU keeper's load is >= 0.16 s visible before its launch, reaction delay >= 0.18 s.
 
-## 5. Layout
+## 5. Picture
+Stands, crowd and sky are a separate scene, rendered small, blurred like a long lens (radius from focal length and focus distance) and laid behind the play (`backdrop.ts`). The pitch is one shader with analytic lines and wear, plus thin shells of real-height blades near the play (`pitch.ts`). Four ambiences set light, sky, reflections and rain (`ambience.ts`). Players have relief and gloss maps painted from code (`surface.ts`), ambient shading per vertex and hems that trail the movement. The low tier drops shells, relief and reflections.
+
+## 6. Layout
 ```
 src/core/      pure TS: constants, types, rng, mathx, ball, world (Rapier), rig, motion/, ai/, difficulty, roster, match, stats, session (KickSim)
 src/render/    three.js scene: character, stadium, goal net, cameras, quality

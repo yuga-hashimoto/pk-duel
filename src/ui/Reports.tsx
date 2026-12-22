@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useGame } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
-import { bestStreak, counted, strengths, summarize, zoneStats, type ZoneStat } from '../core/stats';
+import { TECHNIQUE_ORDER } from '../core/kick';
+import { REAL } from '../core/realData';
+import { bestStreak, counted, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
 import type { Role } from '../core/types';
 import type { Key } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
+import { KickIcon, kickKey } from './Kicks';
 import { Choice, Panel } from './Menus';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
@@ -19,13 +22,15 @@ function Goal({ zones, label }: { zones: readonly ZoneStat[]; label: string }) {
 
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
-  const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20);
+  const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
   if (!s.kicks) return <p className="note">{t('noData')}</p>;
   return (
     <>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.timingMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
+      <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
+      {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
       <h3>{t('recent')}</h3><div className="recent">{last.map((k, i) => <i key={i} data-k={k.success ? 'in' : 'out'} />)}</div>
       <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = summarize(r, { role, difficulty: d }); return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
     </>
@@ -70,6 +75,7 @@ export function SettingsScreen() {
       <Choice label={t('language')} value={s.language} options={[['auto', t('auto')], ['ja', '日本語'], ['en', 'English']]} onPick={(language) => save({ language })} />
       {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
       <Choice label={t('quality')} value={s.quality} options={[['auto', t('auto')], ['low', t('low')], ['medium', t('medium')], ['high', t('high')]]} onPick={(quality) => save({ quality })} />
+      <Choice label={t('ambience')} value={s.ambience} options={[['auto', t('auto')], ['day', t('day')], ['dusk', t('dusk')], ['night', t('night')], ['rain', t('rain')]]} onPick={(ambience) => save({ ambience })} />
       <Choice label={t('foot')} value={s.foot} options={[['right', t('right')], ['left', t('left')]]} onPick={(foot) => save({ foot })} />
       {slide('sensitivity', 0.5, 2)}
       <Choice label={t('aid')} value={s.aid} options={[['auto', t('auto')], ...onOff]} onPick={(aid) => save({ aid })} />

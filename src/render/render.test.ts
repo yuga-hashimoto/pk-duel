@@ -6,6 +6,7 @@ import { Fk } from '../core/pose';
 import { BONES } from '../core/rig';
 import { SHOOTERS } from '../core/roster';
 import type { Foot } from '../core/types';
+import { blurRadius, standsDistance } from './backdrop';
 import { buildBody } from './body';
 import { keeperShot, shooterShot, type Shot } from './cameras';
 import { AdaptiveResolution, detectTier, isWebKit } from './quality';
@@ -73,6 +74,14 @@ describe('player mesh', () => {
       far = Math.max(far, o.distanceTo(knee));
     }
     expect(far).toBeGreaterThan(0.04); expect(far).toBeLessThan(0.09);
+  });
+});
+
+describe('lens', () => {
+  it('blurs the stands and never blows up', () => {
+    expect(standsDistance({ x: 1, z: 22 }, 0, -1)).toBeCloseTo(35); expect(standsDistance({ x: 0, z: 1 }, 0, 1)).toBeCloseTo(112); expect(standsDistance({ x: 0, z: 10 }, 1, 0)).toBeCloseTo(41);
+    expect(blurRadius(22, 22, 15)).toBe(0); expect(blurRadius(35, 22, 15)).toBeGreaterThan(0.002);
+    for (const d of [4, 40, 200]) for (const f of [1, 11, 22]) for (const v of [10, 68]) expect(blurRadius(d, f, v)).toBeLessThanOrEqual(0.022);
   });
 });
 

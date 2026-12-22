@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { ReasonCode } from '../core/session';
-import type { Difficulty, GameMode, KickRecord, Outcome, Role } from '../core/types';
+import type { Difficulty, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
 import type { Key, Lang } from '../i18n';
 import { DEFAULTS, type Settings } from '../storage/db';
 
@@ -13,10 +13,16 @@ export interface Hud {
   outcome: Outcome | null; success: boolean; reason: ReasonCode | null; speed: number | null; reaction: number | null; timing: number | null;
   replay: boolean; notice: Key | null;
   tutorial: { step: number; done: boolean; watch: boolean } | null;
+  /** the kick can still be chosen */
+  choosing: boolean; technique: Technique; runUp: RunUp;
+  /** the player in goal may fake a step */
+  canFeint: boolean;
+  /** first meeting with this opponent: show the card */
+  card: boolean;
 }
 export interface MatchResult { mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
-export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null };
+export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', canFeint: false, card: false };
 
 interface State {
   screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean;

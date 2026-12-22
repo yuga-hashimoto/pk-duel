@@ -1,5 +1,5 @@
 import { clamp } from './mathx';
-import type { Difficulty, KickRecord, Role, Vec2, Zone } from './types';
+import type { Difficulty, KickRecord, Role, Technique, Vec2, Zone } from './types';
 
 /** Goal split: 3 columns x 2 rows, index = row*3 + col+1 (0 = low left as the shooter sees it). */
 export const ZONES: readonly Zone[] = ([0, 1] as const).flatMap((row) => ([-1, 0, 1] as const).map((col) => ({ col, row })));
@@ -33,6 +33,17 @@ export function zoneStats(records: readonly KickRecord[], role: Role): ZoneStat[
     s.attempts++; if (k.success) s.success++;
   }
   return z;
+}
+
+/** Success by kind of kick: yours as a shooter, the opponents' as a keeper. Older records without a kind are left out. */
+export function techniqueStats(records: readonly KickRecord[], role: Role): Partial<Record<Technique, ZoneStat>> {
+  const out: Partial<Record<Technique, ZoneStat>> = {};
+  for (const k of records) {
+    if (k.role !== role || !k.technique) continue;
+    const s = out[k.technique] ?? { attempts: 0, success: 0 };
+    out[k.technique] = { attempts: s.attempts + 1, success: s.success + (k.success ? 1 : 0) };
+  }
+  return out;
 }
 
 export function strengths(records: readonly KickRecord[], role: Role, min = 3): { best: number | null; worst: number | null } {

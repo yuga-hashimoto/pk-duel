@@ -8,7 +8,7 @@ import { Character } from '../src/render/character';
 
 const q = new URLSearchParams(location.search), view = q.get('view') ?? 'body', detail = (q.get('lod') ?? 'high') as 'high' | 'low';
 const r = new T.WebGLRenderer({ canvas: document.getElementById('c') as HTMLCanvasElement, antialias: true });
-r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.05;
+r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 0.95;
 const s = new T.Scene(); s.background = new T.Color('#2a3a34');
 const cam = new T.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 100);
 s.add(new T.HemisphereLight('#cfe0ff', '#3f6b3a', 1.5));

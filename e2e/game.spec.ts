@@ -16,7 +16,7 @@ const after = (page: Page, t: number) => page.waitForFunction((v) => window.__pk
 test('first visit offers the tutorial, which runs and can be skipped', async ({ page }) => {
   const errors = await open(page);
   await page.click('.title .big'); await expect(page.locator('.tut')).toBeVisible();
-  await page.click('.tut button[data-primary]'); await expect(page.locator('.tut small')).toHaveText('2 / 8');
+  await page.click('.tut button[data-primary]'); await expect(page.locator('.tut small')).toHaveText('2 / 10');
   await page.click('.tut .ghost'); await expect(page.locator('.title')).toBeVisible(); expect(errors).toEqual([]);
 });
 

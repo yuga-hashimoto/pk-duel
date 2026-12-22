@@ -1,9 +1,11 @@
 export type Tier = 'low' | 'medium' | 'high';
-export interface QualitySpec { dpr: number; shadow: 0 | 1024 | 2048; crowd: number; netCell: number; detail: 'high' | 'low' }
+export interface QualitySpec { dpr: number; shadow: 0 | 1024 | 2048; crowd: number; netCell: number; detail: 'high' | 'low';
+  /** layers of real-height grass */ shells: number;
+  /** backdrop size relative to the screen, and samples of its blur */ backdrop: number; taps: number; reflections: boolean }
 export const QUALITY: Readonly<Record<Tier, QualitySpec>> = {
-  low: { dpr: 1.25, shadow: 0, crowd: 3500, netCell: 0.3, detail: 'low' },
-  medium: { dpr: 1.5, shadow: 1024, crowd: 9000, netCell: 0.22, detail: 'high' },
-  high: { dpr: 2, shadow: 2048, crowd: 16500, netCell: 0.16, detail: 'high' },
+  low: { dpr: 1.25, shadow: 0, crowd: 3500, netCell: 0.3, detail: 'low', shells: 0, backdrop: 0.34, taps: 12, reflections: false },
+  medium: { dpr: 1.5, shadow: 1024, crowd: 9000, netCell: 0.22, detail: 'high', shells: 5, backdrop: 0.4, taps: 20, reflections: true },
+  high: { dpr: 2, shadow: 2048, crowd: 16500, netCell: 0.16, detail: 'high', shells: 10, backdrop: 0.45, taps: 26, reflections: true },
 };
 
 export function detectTier(o: { cores: number; memory: number; mobile: boolean; gpu: string }): Tier {

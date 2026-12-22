@@ -2,11 +2,13 @@ import { useCallback, useState, type ReactNode } from 'react';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
+import { TECHNIQUE_ORDER } from '../core/kick';
 import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
-import type { Difficulty } from '../core/types';
+import type { Difficulty, Technique } from '../core/types';
 import type { Key } from '../i18n';
 import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useT } from './hooks';
+import { kickKey } from './Kicks';
 
 const go = (screen: Screen) => useGame.getState().set({ screen });
 const useBack = () => useCallback(() => go('title'), []);
@@ -39,8 +41,8 @@ export function Panel({ title, children, foot, split }: { title: string; childre
   return <main className="panel" data-menu><header><button className="back" onClick={back}>{t('back')}</button><h2>{title}</h2></header><div className={split ? 'body split' : 'body'}>{children}</div>{foot && <footer>{foot}</footer>}</main>;
 }
 
-export function Choice<V extends string | number>({ label, value, options, onPick }: { label: string; value: V; options: readonly (readonly [V, string])[]; onPick: (v: V) => void }) {
-  return <div className="choice" role="group" aria-label={label}><span>{label}</span><div>{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>;
+export function Choice<V extends string | number>({ label, value, options, onPick, grid }: { grid?: boolean; label: string; value: V; options: readonly (readonly [V, string])[]; onPick: (v: V) => void }) {
+  return <div className={grid ? 'choice grid' : 'choice'} role="group" aria-label={label}><span>{label}</span><div>{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>;
 }
 
 function Difficulties() {
@@ -54,8 +56,9 @@ function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'
     <section><h3>{t('opponent')}</h3>
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{o.name[lang]}</span></button>; })}
+        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{o.name[lang]}<small>{o.tag[lang]}</small></span></button>; })}
       </div>
+      {random && !cur && <p className="note">{t('changeNote')}</p>}
       {cur && <div className="scout"><p>{cur.note[lang]}</p><p><em>{t('scouting')}</em>{cur.hint[lang]}</p></div>}
     </section>
   );
@@ -73,10 +76,10 @@ export function Setup() {
 
 export function Practice() {
   const t = useT(), ctl = useCtl(), difficulty = useGame((s) => s.settings.difficulty);
-  const [role, setRole] = useState<'shooter' | 'keeper'>('keeper'), [scale, setScale] = useState(0.75), [marks, setMarks] = useState<'on' | 'off'>('on'), [feints, setFeints] = useState<'on' | 'off'>('off');
+  const [role, setRole] = useState<'shooter' | 'keeper'>('keeper'), [scale, setScale] = useState(0.75), [marks, setMarks] = useState<'on' | 'off'>('on'), [feints, setFeints] = useState<'on' | 'off'>('off'), [kick, setKick] = useState<Technique | 'any'>('any');
   const [opp, setOpp] = useState<Record<'shooter' | 'keeper', string>>({ shooter: 'mizuno', keeper: 'aoi' });
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: opp.keeper, keeper: opp.shooter, difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', ring: true };
+    const s: Scenario = { human: role, view: role, shooter: opp.keeper, keeper: opp.shooter, difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', ring: true, choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}) };
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;
@@ -85,6 +88,7 @@ export function Practice() {
       <Choice label={t('role')} value={role} options={[['keeper', t('keeper')], ['shooter', t('shooter')]]} onPick={setRole} />
       <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']]} onPick={setScale} />
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
+      {role === 'keeper' && <Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />}
       <Difficulties />
       <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={opp[role]} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
       <p className="note">{t('practiceNote')}</p>

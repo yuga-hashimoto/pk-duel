@@ -68,13 +68,13 @@ function head(c: Ctx, l: Look): void {
       g.addColorStop(0, col + Math.round(a * 255).toString(16).padStart(2, '0')); g.addColorStop(1, col + '00'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
     };
     const cx = w / 2, Y = (f: number) => h * (1 - f); // f = 0 chin, 1 crown
-    for (const s of [-1, 1]) { soft(cx + s * 52, Y(0.36), 40, 34, warm, 0.35); soft(cx + s * 40, Y(0.51), 34, 20, dark, 0.55); soft(cx + s * 20, Y(0.3), 12, 14, dark, 0.35); }
-    soft(cx, Y(0.12), 40, 14, dark, 0.3); soft(cx, Y(0.27), 26, 8, dark, 0.5);
+    for (const s of [-1, 1]) { soft(cx + s * 54, Y(0.37), 40, 34, warm, 0.3); soft(cx + s * 41, Y(0.505), 32, 16, dark, 0.34); soft(cx + s * 19, Y(0.295), 9, 11, dark, 0.3); }
+    soft(cx, Y(0.12), 40, 14, dark, 0.18); soft(cx, Y(0.268), 24, 7, dark, 0.32);
     // Lips.
     c.fillStyle = mix(l.skin, '#8e2f2a', 0.42); c.beginPath(); c.moveTo(cx - 29, Y(0.205)); c.quadraticCurveTo(cx - 10, Y(0.232), cx, Y(0.222)); c.quadraticCurveTo(cx + 10, Y(0.232), cx + 29, Y(0.205)); c.quadraticCurveTo(cx, Y(0.168), cx - 29, Y(0.205)); c.fill();
     c.strokeStyle = mix(l.skin, '#2a0c0a', 0.7); c.lineWidth = 2.4; c.beginPath(); c.moveTo(cx - 28, Y(0.205)); c.quadraticCurveTo(cx, Y(0.196), cx + 28, Y(0.205)); c.stroke();
     // Lids.
-    for (const s of [-1, 1]) { c.strokeStyle = mix(l.skin, '#120604', 0.72); c.lineWidth = 3.4; c.beginPath(); c.moveTo(cx + s * 21, Y(0.482)); c.quadraticCurveTo(cx + s * 38, Y(0.525), cx + s * 58, Y(0.488)); c.stroke(); }
+    for (const s of [-1, 1]) { c.strokeStyle = mix(l.skin, '#120604', 0.72); c.lineWidth = 3; c.beginPath(); c.moveTo(cx + s * 23, Y(0.484)); c.quadraticCurveTo(cx + s * 41, Y(0.53), cx + s * 61, Y(0.49)); c.stroke(); }
     // Eyebrows, stubble or beard and hair are painted strand by strand along soft masks.
     const strands = (n: number, col: string, alpha: number, len: number, at: (i: number) => [number, number, number] | null, lw = 1.5) => {
       c.strokeStyle = col; c.globalAlpha = alpha; c.lineWidth = lw; c.beginPath();
@@ -82,7 +82,7 @@ function head(c: Ctx, l: Look): void {
       c.stroke(); c.globalAlpha = 1;
     };
     const brow = mix(l.hair, '#000000', 0.25);
-    strands(420, brow, 0.75, 8, (i) => { const u = hash(i), s = i % 2 ? 1 : -1; return [cx + s * (15 + u * 48), Y(0.553 + 0.022 * Math.sin(u * 2.6)) + (hash(i + 9) - 0.5) * 10 * (1 - u * 0.5), s > 0 ? -0.35 + u * 0.7 : Math.PI + 0.35 - u * 0.7]; });
+    strands(420, brow, 0.75, 8, (i) => { const u = hash(i), s = i % 2 ? 1 : -1; return [cx + s * (15 + u * 48), Y(0.566 + 0.02 * Math.sin(u * 2.6)) + (hash(i + 9) - 0.5) * 10 * (1 - u * 0.5), s > 0 ? -0.22 + u * 0.6 : Math.PI + 0.22 - u * 0.6]; });
     if (l.beard > 0) strands(Math.round(9000 * l.beard), mix(l.hair, l.skin, 0.15), 0.35 + l.beard * 0.45, 5, (i) => {
       const a = (hash(i) - 0.5) * 1.16, f = hash(i + 333) * 0.36, x = cx + a * w * 0.5, m = beardMask(a * Math.PI, f);
       return hash(i + 77) < m ? [x, Y(f), Math.PI / 2 + (hash(i + 5) - 0.5)] : null;

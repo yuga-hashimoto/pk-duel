@@ -19,7 +19,7 @@ while ((sim.phase === 'ready' || sim.t < until) && n++ < 3000) { sim.step(idleIn
 const pos = (p: { root: [number, number, number] }) => ({ x: p.root[0], y: p.root[1], z: p.root[2] }), a = v.aspect, S = pos(sim.shooterPose), K = pos(sim.keeperPose), cam = q.get('cam') ?? 'shooter';
 const ks = keeperShot(sim.t, sim.keeper.dive?.launch ?? null, S, K, world.ball.pos, a);
 const shot: Shot = cam === 'shooter' ? shooterShot(s.foot, sim.t, world.ball.pos, a) : cam === 'keeper' ? ks : cam === 'menu' ? menuShot(num('t', 0), a) : cam === 'hero' ? heroShot(sim.result?.outcome === 'goal', S, K, 0, a) : replayShot(cam as 'net', world.ball.pos, K, s.foot, a);
-v.pose(sim.shooterPose, sim.keeperPose, world.ball); if (cam === 'keeper') v.keeper!.opacity = ks.body; v.excite(num('ex', 0.1));
+v.setAmbience((q.get('sky') ?? 'night') as 'night'); v.pose(sim.shooterPose, sim.keeperPose, world.ball); if (cam === 'keeper') v.keeper!.opacity = ks.body; v.excite(num('ex', 0.1));
 if (q.has('marks')) v.mark('shooter', [{ bone: 'hips', mode: 'arrow', on: true }, { bone: s.foot === 'right' ? 'footL' : 'footR', mode: 'ground', on: true }]);
 for (let i = 0; i < 3; i++) v.frame(shot, world.ball, i ? 0.001 : 1, { netTouch: false, hand: 0, real: 0.016 });
 console.info(JSON.stringify({ calls: v.renderer.info.render.calls, tris: v.renderer.info.render.triangles, t: sim.t, outcome: sim.result?.outcome }));
