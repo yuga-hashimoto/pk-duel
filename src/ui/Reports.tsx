@@ -1,0 +1,80 @@
+import { useMemo, useState } from 'react';
+import { useGame } from '../app/store';
+import { DIFFICULTY_ORDER } from '../core/difficulty';
+import { bestStreak, counted, strengths, summarize, zoneStats, type ZoneStat } from '../core/stats';
+import type { Role } from '../core/types';
+import type { Key } from '../i18n';
+import { useCtl, useMenuNav, useT } from './hooks';
+import { Choice, Panel } from './Menus';
+
+const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
+const ms = (v: number | null) => (v === null ? '–' : `${Math.round(v)}ms`);
+const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="stat"><dt>{label}</dt><dd>{value}</dd></div>;
+
+/** Goal seen by the shooter; colour strength = success rate, number = successes / attempts. */
+function Goal({ zones, label }: { zones: readonly ZoneStat[]; label: string }) {
+  const t = useT();
+  return <figure className="goal"><figcaption>{label}</figcaption><div>{[3, 4, 5, 0, 1, 2].map((i) => { const z = zones[i]!, r = z.attempts ? z.success / z.attempts : 0; return <span key={i} aria-label={`${t(`z${i}` as Key)} ${z.success}/${z.attempts}`} style={{ background: z.attempts ? `rgba(200,255,46,${0.1 + r * 0.75})` : undefined, color: r > 0.45 ? '#0a1000' : undefined }}><b>{z.attempts ? pct(r) : '–'}</b>{z.success}/{z.attempts}</span>; })}</div></figure>;
+}
+
+function RoleReport({ role }: { role: Role }) {
+  const t = useT(), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
+  const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20);
+  if (!s.kicks) return <p className="note">{t('noData')}</p>;
+  return (
+    <>
+      <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.timingMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
+      <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
+      {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
+      <h3>{t('recent')}</h3><div className="recent">{last.map((k, i) => <i key={i} data-k={k.success ? 'in' : 'out'} />)}</div>
+      <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = summarize(r, { role, difficulty: d }); return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
+    </>
+  );
+}
+
+export function Stats() {
+  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), [role, setRole] = useState<Role>('shooter'), [sure, setSure] = useState(false);
+  return (
+    <Panel title={t('stats')}>
+      <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => setRole(k)}>{t(k)}</button>)}</div>
+      <RoleReport role={role} />
+      {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
+    </Panel>
+  );
+}
+
+export function Result() {
+  const t = useT(), ctl = useCtl(), r = useGame((s) => s.result); useMenuNav(true);
+  if (!r) return null;
+  const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? n(r.you) >= 5;
+  return (
+    <main className={`final ${good ? 'good' : 'bad'}`} data-menu>
+      <h2>{r.won === null ? t('finished') : t(r.won ? 'won' : 'lost')}</h2>
+      <p className="tally">{r.won === null ? <><b>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></> : <><b>{n(r.you)}</b><i>–</i><b>{n(r.cpu)}</b></>}</p>
+      <dl className="stats">
+        {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.success).length} />}
+        <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.timingMs)} />}
+      </dl>
+      <button className="big" data-primary onClick={() => ctl.restart()}><b>{t('again')}</b></button>
+      <div className="links"><button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
+    </main>
+  );
+}
+
+export function SettingsScreen() {
+  const t = useT(), ctl = useCtl(), s = useGame((x) => x.settings), save = ctl.saveSettings.bind(ctl);
+  const onOff = [['on', t('on')], ['off', t('off')]] as const, flag = (k: 'haptics' | 'shake') => <Choice label={t(k)} value={s[k] ? 'on' : 'off'} options={onOff} onPick={(v) => save({ [k]: v === 'on' })} />;
+  const slide = (k: 'master' | 'crowd' | 'sfx' | 'sensitivity', lo: number, hi: number) => <label className="slide"><span>{t(k)}</span><input type="range" min={lo} max={hi} step={0.05} value={s[k]} onChange={(e) => save({ [k]: Number(e.target.value) })} /><b>{Math.round(s[k] * 100)}</b></label>;
+  return (
+    <Panel title={t('settings')}>
+      <Choice label={t('language')} value={s.language} options={[['auto', t('auto')], ['ja', '日本語'], ['en', 'English']]} onPick={(language) => save({ language })} />
+      {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
+      <Choice label={t('quality')} value={s.quality} options={[['auto', t('auto')], ['low', t('low')], ['medium', t('medium')], ['high', t('high')]]} onPick={(quality) => save({ quality })} />
+      <Choice label={t('foot')} value={s.foot} options={[['right', t('right')], ['left', t('left')]]} onPick={(foot) => save({ foot })} />
+      {slide('sensitivity', 0.5, 2)}
+      <Choice label={t('aid')} value={s.aid} options={[['auto', t('auto')], ...onOff]} onPick={(aid) => save({ aid })} />
+      <Choice label={t('replays')} value={s.replay} options={[['all', t('all')], ['highlights', t('highlights')], ['off', t('off')]]} onPick={(replay) => save({ replay })} />
+      {flag('haptics')}{flag('shake')}
+    </Panel>
+  );
+}

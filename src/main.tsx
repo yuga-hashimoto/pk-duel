@@ -1,2 +1,59 @@
 import { createRoot } from 'react-dom/client';
-createRoot(document.getElementById('root')!).render(<h1>PK DUEL</h1>);
+import { GameController, setHaptics } from './app/controller';
+import { HudCanvas } from './app/hudCanvas';
+import { useGame } from './app/store';
+import { GameAudio } from './audio/audio';
+import { initPhysics, PkWorld } from './core/world';
+import { detectLang } from './i18n';
+import { InputHub } from './input/hub';
+import { GameView } from './render/gameView';
+import { detectTier, type Tier } from './render/quality';
+import { Storage } from './storage/db';
+import { App } from './ui/App';
+import { watchInstall } from './ui/Install';
+import './ui/style.css';
+
+const ui = createRoot(document.getElementById('root')!), $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const draw = (c: GameController | null) => ui.render(<App controller={c} />);
+const applyLang = () => { const g = useGame.getState(), lang = g.settings.language === 'auto' ? detectLang(navigator.languages ?? [navigator.language]) : g.settings.language; if (lang !== g.lang) g.set({ lang }); document.documentElement.lang = lang; };
+
+function pickTier(want: string): Tier {
+  if (want === 'low' || want === 'medium' || want === 'high') return want;
+  let gpu = '';
+  try { const gl = document.createElement('canvas').getContext('webgl2'), e = gl?.getExtension('WEBGL_debug_renderer_info'); gpu = gl && e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* unknown GPU */ }
+  return detectTier({ cores: navigator.hardwareConcurrency || 4, memory: (navigator as { deviceMemory?: number }).deviceMemory ?? 8, mobile: matchMedia('(pointer: coarse)').matches, gpu });
+}
+
+async function boot(): Promise<void> {
+  const q = new URLSearchParams(location.search), g = useGame.getState();
+  watchInstall(); applyLang(); draw(null);
+  const storage = await Storage.open(q.get('db') ?? undefined), settings = await storage.loadSettings();
+  g.set({ settings, records: storage.all(), persistent: storage.persistent }); applyLang(); useGame.subscribe((s, p) => { if (s.settings.language !== p.settings.language) applyLang(); });
+  await initPhysics();
+  let view: GameView;
+  try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(q.get('quality') ?? settings.quality)); } catch { g.set({ screen: 'error' }); return; }
+  const stage = $('stage'), audio = new GameAudio(), hub = new InputHub(stage), hud = new HudCanvas($<HTMLCanvasElement>('hud'));
+  audio.volumes(settings);
+  const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); };
+  size(); new ResizeObserver(size).observe(stage);
+  const c = new GameController(view, audio, storage, hub, hud, new PkWorld());
+  if (q.has('seed')) c.setSeed(Number(q.get('seed')));
+  c.frame(performance.now()); view.warmUp();
+  for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (useGame.getState().screen === 'play') c.pause(); audio.suspend(); } else audio.resume(); });
+  g.set({ screen: 'title' }); draw(c); c.run();
+  void nativeShell();
+  (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, view };
+}
+
+/** Native extras (vibration, full screen); on the web the standard API is used. */
+async function nativeShell(): Promise<void> {
+  setHaptics((ms) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } });
+  const { Capacitor } = await import('@capacitor/core');
+  if (!Capacitor.isNativePlatform()) return;
+  const [{ Haptics, ImpactStyle }, { StatusBar }] = await Promise.all([import('@capacitor/haptics'), import('@capacitor/status-bar')]);
+  setHaptics((ms) => void Haptics.impact({ style: ms > 30 ? ImpactStyle.Heavy : ImpactStyle.Medium }).catch(() => undefined));
+  await StatusBar.hide().catch(() => undefined);
+}
+
+boot().catch((e: unknown) => { console.error(e); useGame.getState().set({ screen: 'error' }); draw(null); });

@@ -1,0 +1,64 @@
+import type { ReasonCode } from '../core/session';
+
+/** [Japanese, English]. One table keeps both languages complete by construction. */
+const T = {
+  tagline: ['蹴る前に、読め。', 'Read before they strike.'],
+  loading: ['スタジアムを準備中', 'Preparing the stadium'],
+  play: ['プレイ', 'Play'], stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
+  shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'],
+  shootoutD: ['蹴って、守る。5本ずつ、同点ならサドンデス。', 'Kick and keep. Five each, then sudden death.'],
+  shooterD: ['キーパーの重心を見て、空いたコースへ。10本勝負。', 'Watch the keeper’s weight, find the gap. Ten kicks.'],
+  keeperD: ['軸足と腰から方向を読み、飛べ。10本勝負。', 'Read the plant foot and hips, then dive. Ten kicks.'],
+  practiceD: ['相手と速度を選んで、動きを読む目を鍛える。', 'Pick an opponent and speed. Train your eye.'],
+  tutorialD: ['見るべき場所と操作を、実際に動かして覚える。', 'Learn what to watch and how to play, hands on.'],
+  difficulty: ['難易度', 'Difficulty'], opponent: ['対戦相手', 'Opponent'], random: ['おまかせ', 'Surprise me'], scouting: ['攻略メモ', 'Scouting note'],
+  beginner: ['初心者', 'Beginner'], amateur: ['アマチュア', 'Amateur'], pro: ['プロ', 'Pro'], world: ['ワールドクラス', 'World class'], legend: ['レジェンド', 'Legend'],
+  beginnerD: ['動きが大きく、フェイントもほぼない。', 'Big movements, hardly any feints.'], amateurD: ['ときどき視線や肩で誘ってくる。', 'Sometimes baits you with eyes or shoulders.'],
+  proD: ['誘いが増え、こちらの癖も覚え始める。', 'More bait, and they start learning your habits.'], worldD: ['合図は短い。早く動けば逆を突かれる。', 'Signs are brief. Move early and get punished.'],
+  legendD: ['わずかな予備動作だけが頼り。ただし嘘のない合図は必ずある。', 'Only slight signs remain, but the true ones are always there.'],
+  you: ['あなた', 'You'], cpu: ['CPU', 'CPU'], kickN: ['{n}本目', 'Kick {n}'], sudden: ['サドンデス', 'Sudden death'], win: ['決めれば勝ち', 'Score to win'], must: ['外せば負け', 'Miss and it’s over'], saveWin: ['止めれば勝ち', 'Save to win'], saveMust: ['止めなければ負け', 'Save or lose'],
+  roleShoot: ['あなたが蹴る', 'You shoot'], roleKeep: ['あなたが守る', 'You keep goal'],
+  goal: ['ゴール', 'Goal'], saved: ['セーブ', 'Saved'], post: ['ポスト', 'Off the post'], miss: ['枠外', 'Off target'],
+  hShootStartTouch: ['タップで助走開始', 'Tap to start the run-up'], hShootStartMouse: ['クリックで助走開始', 'Click to start the run-up'], hShootStartKeyboard: ['Spaceで助走開始', 'Press Space to start the run-up'], hShootStartGamepad: ['Aボタンで助走開始', 'Press A to start the run-up'],
+  hShootTouch: ['押して溜め、ドラッグで狙い、蹴る瞬間に離す', 'Hold to charge, drag to aim, let go at the strike'], hShootMouse: ['カーソルで狙い、押して溜め、蹴る瞬間に離す', 'Point to aim, hold to charge, let go at the strike'],
+  hShootKeyboard: ['矢印で狙い、Spaceを押して溜め、蹴る瞬間に離す', 'Arrows to aim, hold Space, let go at the strike'], hShootGamepad: ['スティックで狙い、Aを押して溜め、蹴る瞬間に離す', 'Stick to aim, hold A, let go at the strike'],
+  hKeepTouch: ['飛びたい方向へスワイプ', 'Swipe the way you want to dive'], hKeepMouse: ['飛びたい位置をクリック', 'Click where you want to dive'], hKeepKeyboard: ['矢印＋Space、または Q W E A S D で飛ぶ', 'Arrows + Space, or Q W E A S D to dive'], hKeepGamepad: ['スティック＋Aで飛ぶ', 'Stick + A to dive'],
+  perfect: ['完璧なタイミング', 'Perfect timing'], early: ['早い', 'Early'], late: ['遅い', 'Late'], reaction: ['反応 {n}ms', 'Reaction {n} ms'], timing: ['タイミング {n}ms', 'Timing {n} ms'], speed: ['{n}km/h', '{n} km/h'], replay: ['リプレイ', 'Replay'], tapSkip: ['タップでスキップ', 'Tap to skip'],
+  trueTell: ['嘘のない合図', 'The true sign'], pause: ['ポーズ', 'Paused'], resume: ['再開', 'Resume'], restart: ['最初から', 'Restart'], quit: ['タイトルへ', 'Quit to title'],
+  won: ['勝利', 'You win'], lost: ['敗北', 'You lose'], finished: ['結果', 'Result'], again: ['もう一度', 'Play again'], goals: ['ゴール', 'Goals'], saves: ['セーブ', 'Saves'], avgReaction: ['平均反応', 'Avg. reaction'], avgTiming: ['タイミング誤差', 'Timing error'], best: ['最長連続', 'Best streak'],
+  rate: ['成功率', 'Success rate'], kicks: ['本数', 'Kicks'], bestReaction: ['最速反応', 'Fastest reaction'], byDifficulty: ['難易度別', 'By difficulty'], zonesShoot: ['シュートのコース', 'Where you shoot'], zonesKeep: ['セーブのコース', 'Where you save'], recent: ['直近20本', 'Last 20 kicks'],
+  noData: ['まだ記録がありません。1本蹴ってみましょう。', 'No records yet. Take your first kick.'], strong: ['得意: {z}', 'Strong: {z}'], weak: ['苦手: {z}', 'Weak: {z}'], needMore: ['各コース3本以上で、得意と苦手を表示します。', 'Strengths appear after three kicks in a zone.'],
+  z0: ['左下', 'low left'], z1: ['中央下', 'low centre'], z2: ['右下', 'low right'], z3: ['左上', 'high left'], z4: ['中央上', 'high centre'], z5: ['右上', 'high right'], clear: ['記録を消去', 'Erase records'], clearSure: ['消去すると元に戻せません。もう一度押すと消去します。', 'This cannot be undone. Press again to erase.'],
+  language: ['言語', 'Language'], auto: ['自動', 'Auto'], master: ['全体音量', 'Master volume'], crowd: ['歓声', 'Crowd'], sfx: ['効果音', 'Effects'], quality: ['画質', 'Graphics'], low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'], foot: ['利き足', 'Kicking foot'], right: ['右', 'Right'], left: ['左', 'Left'],
+  haptics: ['振動', 'Vibration'], shake: ['カメラの揺れ', 'Camera shake'], aid: ['タイミング補助', 'Timing aid'], on: ['オン', 'On'], off: ['オフ', 'Off'], sensitivity: ['操作感度', 'Sensitivity'], replays: ['リプレイ', 'Replays'], all: ['毎回', 'Always'], highlights: ['見せ場だけ', 'Highlights'], reload: ['画質は次のタイトル画面から反映されます。', 'Graphics change when you return to the title.'],
+  role: ['役割', 'Role'], gameSpeed: ['速度', 'Speed'], marks: ['合図を表示', 'Show signs'], feints: ['フェイント', 'Feints'], practiceNote: ['練習は戦績に残りません。', 'Practice does not count in your records.'],
+  installT: ['ホーム画面に追加すると、オフラインでも遊べます。', 'Add to your home screen to play offline.'], install: ['追加', 'Install'], installIos: ['共有ボタンから「ホーム画面に追加」を選んでください。', 'Use Share, then “Add to Home Screen”.'], rotate: ['横向きにすると、相手の動きが大きく見えます。', 'Turn sideways to see the body language larger.'],
+  noGl: ['3D表示を開始できませんでした。ブラウザのハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。', '3D graphics could not start. Turn on hardware acceleration or try another browser.'], notSaved: ['この環境では記録を保存できません。閉じると消えます。', 'Records cannot be saved here and will be lost on closing.'],
+  t1: ['軸足と腰を見る', 'Watch the plant foot and hips'], t1b: ['ボールの横に着く足のつま先と、腰の向き。この2つは、必ず蹴る方向を指します。', 'The toes of the foot beside the ball and the direction of the hips always point where the shot goes.'],
+  t2: ['視線は嘘をつく', 'Eyes can lie'], t2b: ['赤い矢印が視線。逆を見て誘ってきます。信じるのは緑の合図だけです。', 'The red arrow is the gaze. It baits you the other way. Trust only the green signs.'],
+  t3: ['読んで、飛ぶ', 'Read, then dive'], t3b: ['軸足が着いたら、緑の矢印の方向へ飛びましょう。早すぎると逆へ蹴られます。', 'When the plant foot lands, dive where the green arrows point. Too early, and they switch sides.'],
+  t4: ['矢印なしで読む', 'Now without arrows'], t4b: ['同じ場所を見てください。つま先と腰です。', 'Look at the same places: toes and hips.'],
+  t5: ['溜めて、狙って、離す', 'Charge, aim, let go'], t5b: ['助走が始まったら押し続け、輪が重なった瞬間に離します。', 'Once the run-up starts, keep holding and let go when the rings meet.'],
+  t6: ['キーパーの本気を見抜く', 'Spot the real dive'], t6b: ['肩や腕だけの動きは誘い。腰が沈み、片足が外へ開いたら本物です。', 'Shoulders and arms alone are bait. When the hips drop and a foot turns out, it is real.'],
+  t7: ['逆を突く', 'Send them the wrong way'], t7b: ['狙いは中央付近に隠し、腰が沈んだら逆へ動かして離します。', 'Keep your aim near the middle. When the hips drop, move it the other way and let go.'],
+  t8: ['本番の一本', 'One for real'], t8b: ['補助なし、通常の速さ。決めてみましょう。', 'No help, full speed. Score it.'], tryAgain: ['もう一度挑戦', 'Try again'], well: ['その調子', 'Well done'], tutDone: ['準備完了。相手の体を読みましょう。', 'You are ready. Read their body.'],
+} as const satisfies Record<string, readonly [string, string]>;
+export type Key = keyof typeof T;
+export type Lang = 'ja' | 'en';
+
+export const REASONS: Readonly<Record<ReasonCode, readonly [string, string]>> = {
+  wrongFooted: ['キーパーの逆を突いた', 'You sent the keeper the wrong way'], beatHim: ['読まれても届かない完璧な一撃', 'Read, but too good to reach'], calmFinish: ['落ち着いて流し込んだ', 'A calm finish'],
+  releasedEarly: ['離すのが早く、狙いが乱れた', 'Let go too early and lost accuracy'], releasedLate: ['離すのが遅く、当たりがぶれた', 'Let go too late and mishit it'], noRelease: ['離さないまま蹴り、力が乗らなかった', 'Never let go, so the shot had nothing on it'],
+  overpowered: ['溜めすぎて、ボールが浮いた', 'Overcharged: the ball flew up'], tooWeak: ['溜めが足りず、追いつかれた', 'Too soft: the keeper caught up'], aimMoved: ['直前に狙いを大きく動かし、精度が落ちた', 'Moved the aim too fast at the end'],
+  keeperRead: ['早くから体に狙いが出て、読まれた', 'Your body showed the target early'], tooCentral: ['コースが甘かった。もっと隅へ', 'Too central. Go for the corner'], frame: ['狙いが枠に近すぎた', 'Aimed too close to the frame'],
+  goodRead: ['腰と軸足を読み切った', 'You read the hips and plant foot'], greatReflex: ['読みを通した', 'Your hunch paid off'], divedEarly: ['先に動いて、逆へ蹴られた', 'You moved first and they went the other way'], fooled: ['視線に釣られた。信じるのは腰と軸足', 'Fooled by the eyes. Trust hips and plant foot'],
+  wrongWay: ['逆だった。軸足のつま先を見よう', 'Wrong way. Watch the toes of the plant foot'], tooLate: ['方向は正解。あと少し早く', 'Right side, slightly late'], justShort: ['方向は正解。高さと距離があと少し', 'Right side, just out of reach'], stayed: ['動けなかった。軸足が着いたら飛ぼう', 'You stayed. Go when the plant foot lands'], theyMissed: ['重圧に負けて、相手が外した', 'They cracked under pressure'],
+};
+
+export const detectLang = (list: readonly string[]): Lang => (list[0]?.toLowerCase().startsWith('ja') ? 'ja' : 'en');
+export const translate = (lang: Lang, key: Key, p?: Readonly<Record<string, string | number>>): string => {
+  const s: string = T[key][lang === 'ja' ? 0 : 1];
+  return p ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(p[k] ?? m)) : s;
+};
+export const reasonText = (lang: Lang, r: ReasonCode) => REASONS[r][lang === 'ja' ? 0 : 1];
+export const table = T;

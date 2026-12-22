@@ -1,0 +1,125 @@
+import {
+  BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry,
+} from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { BallState, BoneName, Pose, Vec2 } from '../core/types';
+import { blobShadow, ballMesh, Trail } from './ballMesh';
+import type { Shot } from './cameras';
+import { Character, type CharacterSpec } from './character';
+import { GoalNet } from './goalNet';
+import { AdaptiveResolution, QUALITY, type QualitySpec, type Tier } from './quality';
+import { buildStadium, type Stadium } from './stadium';
+
+export interface Marker { bone: BoneName; mode: 'arrow' | 'ground'; on: boolean; /** points here instead of along the bone */ yaw?: number; lie?: boolean }
+
+/** Everything visible in 3D. Owns the renderer; knows nothing about rules, input or UI. */
+export class GameView {
+  readonly renderer: WebGLRenderer;
+  readonly scene = new Scene();
+  readonly camera = new PerspectiveCamera(30, 1, 0.1, 260);
+  readonly net: GoalNet;
+  readonly stadium: Stadium;
+  shooter: Character | null = null;
+  keeper: Character | null = null;
+  readonly q: QualitySpec;
+  private readonly ball: Mesh; private readonly trail = new Trail();
+  private readonly blobs: Mesh[]; private readonly marks: Mesh[];
+  private readonly adapt = new AdaptiveResolution();
+  private width = 1; private height = 1;
+  private shakeAmt = 0; private time = 0;
+
+  constructor(canvas: HTMLCanvasElement, readonly tier: Tier) {
+    this.q = QUALITY[tier];
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    const r = this.renderer; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.02;
+    r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = PCFShadowMap;
+    this.stadium = buildStadium(this.scene, this.q);
+    this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
+    this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh);
+    this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
+    this.marks = [0, 1, 2].map(() => { const m = new Mesh(arrow(), new MeshBasicMaterial({ color: TRUE_MARK, transparent: true, opacity: 0.95, depthTest: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
+  }
+
+  setPlayers(s: CharacterSpec, k: CharacterSpec): void {
+    this.shooter?.dispose(); this.keeper?.dispose();
+    this.shooter = new Character(s, this.q.detail); this.keeper = new Character(k, this.q.detail);
+    this.scene.add(this.shooter.root, this.keeper.root);
+  }
+
+  resize(w: number, h: number): void {
+    this.width = Math.max(1, w); this.height = Math.max(1, h);
+    this.camera.aspect = this.width / this.height; this.applyScale();
+  }
+  get aspect(): number { return this.width / this.height; }
+  private applyScale(): void {
+    this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
+    this.renderer.setSize(this.width, this.height, false);
+  }
+
+  /** Compiles every shader before play so the first kick does not stutter. */
+  warmUp(): void { this.renderer.compile(this.scene, this.camera); }
+
+  pose(shooter: Pose, keeper: Pose, ball: BallState): void {
+    this.shooter?.apply(shooter); this.keeper?.apply(keeper);
+    this.ball.position.set(ball.pos.x, ball.pos.y, ball.pos.z); this.ball.quaternion.set(...ball.quat);
+    const put = (m: Mesh, x: number, z: number, h: number) => { m.position.set(x, 0.012, z); const s = 1 + h * 0.5; m.scale.set(s, 1, s); m.visible = h < 3; };
+    put(this.blobs[0]!, ball.pos.x, ball.pos.z, ball.pos.y - 0.11);
+    put(this.blobs[1]!, shooter.root[0], shooter.root[2], Math.max(0, shooter.root[1] - 0.95));
+    put(this.blobs[2]!, keeper.root[0], keeper.root[2], Math.max(0, keeper.root[1] - 0.95));
+    this.blobs[2]!.visible &&= this.keeper?.mesh.visible ?? false;
+  }
+
+  shake(amount: number): void { this.shakeAmt = Math.max(this.shakeAmt, amount); }
+  excite(v: number): void { this.stadium.excite(v); }
+  resetBall(): void { this.trail.reset(); this.net.reset(); }
+
+  frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
+    this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
+    const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;
+    c.position.set(s.pos.x + Math.sin(w * 1.1) * o.hand * 0.012, s.pos.y + Math.sin(w * 1.7 + 1) * o.hand * 0.01, s.pos.z);
+    look.set(s.look.x + Math.sin(w * 0.9) * j + Math.sin(w * 53) * this.shakeAmt, s.look.y + Math.cos(w * 1.3) * j + Math.sin(w * 47) * this.shakeAmt, s.look.z);
+    if (Math.abs(c.fov - s.fov) > 0.001) c.fov = s.fov;
+    c.lookAt(look); c.updateProjectionMatrix();
+    // A net right in front of the lens must not hide the play.
+    this.net.netMaterial.opacity = s.pos.z < -2 ? 0.24 : 0.55;
+    this.net.update(dt, o.netTouch ? ball.pos : null);
+    this.trail.update(ball, c, dt); this.stadium.update(dt);
+    this.renderer.render(this.scene, c);
+    if (this.adapt.sample(o.real)) this.applyScale();
+  }
+
+  /** Lime arrows on the parts of the body that tell the truth (tutorial and practice). */
+  mark(target: 'shooter' | 'keeper', list: readonly Marker[]): void {
+    const body = target === 'shooter' ? this.shooter : this.keeper;
+    this.marks.forEach((m, i) => {
+      const k = list[i]; m.visible = !!k?.on && !!body;
+      if (!k || !body) return;
+      const b = body.bone(k.bone); b.getWorldPosition(m.position); b.getWorldQuaternion(quat);
+      fwd.set(0, 0, 1).applyQuaternion(quat); const yaw = k.yaw ?? Math.atan2(fwd.x, fwd.z);
+      (m.material as MeshBasicMaterial).color.set(k.lie ? LIE_MARK : TRUE_MARK);
+      if (k.mode === 'ground') m.position.y = 0.05;
+      m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
+    });
+  }
+  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.renderer.dispose(); }
+  clearMarks(): void { for (const m of this.marks) m.visible = false; }
+
+  /** Goal-plane point under a screen position, in world metres. */
+  goalPoint(px: number, py: number): Vec2 | null {
+    ndc.set((px / this.width) * 2 - 1, -(py / this.height) * 2 + 1); ray.setFromCamera(ndc, this.camera);
+    return ray.ray.intersectPlane(goalPlane, hit) ? { x: hit.x, y: hit.y } : null;
+  }
+  /** Screen position of a world point in CSS pixels. */
+  project(x: number, y: number, z: number, out: Vec2): Vec2 {
+    hit.set(x, y, z).project(this.camera); out.x = (hit.x * 0.5 + 0.5) * this.width; out.y = (-hit.y * 0.5 + 0.5) * this.height; return out;
+  }
+}
+
+const TRUE_MARK = '#c8ff2e', LIE_MARK = '#ff5a4e';
+const look = new Vector3(), fwd = new Vector3(), hit = new Vector3(), quat = new Quaternion(), ndc = new Vector2(), ray = new Raycaster(), goalPlane = new Plane(new Vector3(0, 0, 1), 0);
+/** Solid arrow along +z, readable from any height. */
+function arrow(): BufferGeometry {
+  const shaft = new BoxGeometry(0.05, 0.05, 0.3); shaft.translate(0, 0, 0.33);
+  const tip = new ConeGeometry(0.1, 0.24, 4); tip.rotateX(Math.PI / 2); tip.translate(0, 0, 0.6);
+  return mergeGeometries([shaft, tip]);
+}

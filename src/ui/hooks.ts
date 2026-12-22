@@ -1,0 +1,39 @@
+import { createContext, useCallback, useContext, useEffect } from 'react';
+import type { GameController } from '../app/controller';
+import { useGame } from '../app/store';
+import { translate, type Key } from '../i18n';
+
+export const Ctl = createContext<GameController | null>(null);
+export const useCtl = (): GameController => { const c = useContext(Ctl); if (!c) throw new Error('controller missing'); return c; };
+export function useT() { const lang = useGame((s) => s.lang); return useCallback((k: Key, p?: Record<string, string | number>) => translate(lang, k, p), [lang]); }
+
+/** Arrow keys and the gamepad walk through buttons, so every menu works without a pointer. */
+export function useMenuNav(active: boolean, onBack?: () => void): void {
+  useEffect(() => {
+    if (!active) return;
+    const items = () => [...document.querySelectorAll<HTMLElement>('[data-menu] button:not(:disabled), [data-menu] input')].filter((e) => e.offsetParent !== null);
+    const move = (dx: number, dy: number) => {
+      const list = items(), cur = document.activeElement as HTMLElement | null; if (!list.length) return;
+      if (!cur || !list.includes(cur)) { (list.find((e) => e.dataset.primary !== undefined) ?? list[0]!).focus(); return; }
+      const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best: HTMLElement | null = null, score = Infinity;
+      for (const e of list) { if (e === cur) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (along > 4 && along + off * 2.2 < score) { score = along + off * 2.2; best = e; } }
+      best?.focus();
+    };
+    const key = (e: KeyboardEvent) => {
+      const range = (e.target as HTMLElement).tagName === 'INPUT', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+      if (d && !(range && d[0])) { e.preventDefault(); move(d[0]!, d[1]!); }
+      if (e.code === 'Escape' && onBack) { e.preventDefault(); onBack(); }
+    };
+    let raf = 0, was = '';
+    const pad = () => {
+      raf = requestAnimationFrame(pad);
+      const p = navigator.getGamepads?.().find((g) => g?.connected); if (!p) return;
+      const b = (i: number) => !!p.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0;
+      const now = b(0) ? 'a' : b(1) ? 'b' : b(12) || y < -0.6 ? 'u' : b(13) || y > 0.6 ? 'd' : b(14) || x < -0.6 ? 'l' : b(15) || x > 0.6 ? 'r' : '';
+      if (now !== was) { if (now === 'a') (document.activeElement as HTMLElement | null)?.click(); if (now === 'b') onBack?.(); if (now === 'u') move(0, -1); if (now === 'd') move(0, 1); if (now === 'l') move(-1, 0); if (now === 'r') move(1, 0); }
+      was = now;
+    };
+    window.addEventListener('keydown', key); raf = requestAnimationFrame(pad);
+    return () => { window.removeEventListener('keydown', key); cancelAnimationFrame(raf); };
+  }, [active, onBack]);
+}

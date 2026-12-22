@@ -1,0 +1,48 @@
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import type { Difficulty, KickRecord } from '../core/types';
+
+export interface Settings {
+  language: 'auto' | 'ja' | 'en'; master: number; crowd: number; sfx: number;
+  quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: boolean;
+  aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean;
+}
+export const DEFAULTS: Settings = { language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false };
+
+const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
+const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+/** Whatever was stored, the result is a complete, valid Settings object. */
+export function sanitize(raw: unknown): Settings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = DEFAULTS;
+  return {
+    language: oneOf(r.language, ['auto', 'ja', 'en'], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
+    quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: bool(r.shake, d.shake),
+    aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
+    difficulty: oneOf(r.difficulty, ['beginner', 'amateur', 'pro', 'world', 'legend'], d.difficulty), tutorialDone: bool(r.tutorialDone, d.tutorialDone),
+  };
+}
+const point = (v: unknown): boolean => !!v && typeof v === 'object' && Number.isFinite((v as { x: number }).x) && Number.isFinite((v as { y: number }).y);
+export const validKick = (v: unknown): v is KickRecord => {
+  const k = v as KickRecord;
+  return !!k && typeof k === 'object' && (k.role === 'shooter' || k.role === 'keeper') && typeof k.success === 'boolean' && ['goal', 'saved', 'post', 'miss'].includes(k.outcome) && point(k.target) && (k.crossing === null || point(k.crossing)) && typeof k.at === 'number';
+};
+
+interface Schema extends DBSchema { kicks: { key: number; value: KickRecord }; kv: { key: string; value: unknown } }
+
+/** IndexedDB with an in-memory fallback, so private browsing or a broken database never stops the game. */
+export class Storage {
+  private db: IDBPDatabase<Schema> | null = null;
+  private kicks: KickRecord[] = []; private kv = new Map<string, unknown>();
+  static async open(name = 'pk-duel'): Promise<Storage> {
+    const s = new Storage();
+    try { s.db = await openDB<Schema>(name, 1, { upgrade: (d) => { d.createObjectStore('kicks', { autoIncrement: true }); d.createObjectStore('kv'); } }); s.kicks = (await s.db.getAll('kicks')).filter(validKick); } catch { s.db = null; }
+    return s;
+  }
+  get persistent(): boolean { return this.db !== null; }
+  all(): readonly KickRecord[] { return this.kicks; }
+  async addKick(k: KickRecord): Promise<void> { this.kicks = [...this.kicks, k]; try { await this.db?.add('kicks', k); } catch { /* kept in memory */ } }
+  async loadSettings(): Promise<Settings> { try { return sanitize((await this.db?.get('kv', 'settings')) ?? this.kv.get('settings')); } catch { return sanitize(this.kv.get('settings')); } }
+  async saveSettings(s: Settings): Promise<void> { this.kv.set('settings', s); try { await this.db?.put('kv', { ...s }, 'settings'); } catch { /* kept in memory */ } }
+  async clearKicks(): Promise<void> { this.kicks = []; try { await this.db?.clear('kicks'); } catch { /* nothing to clear */ } }
+  close(): void { this.db?.close(); }
+}

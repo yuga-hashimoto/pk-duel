@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => ({
           }),
         ]),
   ],
+  resolve: { dedupe: ['three'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 3000 },
   test: {
     environment: 'node',

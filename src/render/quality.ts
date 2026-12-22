@@ -1,0 +1,32 @@
+export type Tier = 'low' | 'medium' | 'high';
+export interface QualitySpec { dpr: number; shadow: 0 | 1024 | 2048; crowd: number; netCell: number; detail: 'high' | 'low' }
+export const QUALITY: Readonly<Record<Tier, QualitySpec>> = {
+  low: { dpr: 1.25, shadow: 0, crowd: 3500, netCell: 0.3, detail: 'low' },
+  medium: { dpr: 1.5, shadow: 1024, crowd: 9000, netCell: 0.22, detail: 'high' },
+  high: { dpr: 2, shadow: 2048, crowd: 16500, netCell: 0.16, detail: 'high' },
+};
+
+export function detectTier(o: { cores: number; memory: number; mobile: boolean; gpu: string }): Tier {
+  if (/swiftshader|llvmpipe|software/i.test(o.gpu)) return 'low';
+  if (o.mobile) {
+    if (/apple gpu|adreno \(tm\) [78]\d\d|mali-g7[1-9]|mali-g[67]1\d|immortalis|xclipse/i.test(o.gpu)) return o.memory >= 6 || /apple/i.test(o.gpu) ? 'medium' : 'low';
+    return 'low';
+  }
+  return o.cores >= 8 && o.memory >= 8 ? 'high' : 'medium';
+}
+
+/** Lowers the pixel ratio when frames run long and raises it again carefully, so 60 fps wins over sharpness. */
+export class AdaptiveResolution {
+  scale = 1;
+  private avg = 1 / 60; private hold = 0;
+  constructor(private readonly budget = 1 / 60, private readonly min = 0.5) {}
+  /** Returns true when the scale changed. */
+  sample(dt: number): boolean {
+    if (dt > 0.2) return false; // tab switch, not load
+    this.avg += (dt - this.avg) * 0.06; this.hold += dt;
+    if (this.hold < 1) return false;
+    if (this.avg > this.budget * 1.22 && this.scale > this.min) { this.scale = Math.max(this.min, this.scale - 0.12); this.hold = 0; return true; }
+    if (this.hold > 6 && this.avg < this.budget * 1.04 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.06); this.hold = 0; return true; }
+    return false;
+  }
+}

@@ -1,0 +1,54 @@
+import { KEEPER_Z, SPOT_Z } from '../core/constants';
+import { clamp, lerp, smooth } from '../core/mathx';
+import type { Foot, Vec3 } from '../core/types';
+
+export interface Shot { pos: Vec3; look: Vec3; /** vertical degrees */ fov: number }
+const RAD = Math.PI / 180;
+/** Vertical field of view that shows at least `v` degrees vertically and `h` degrees horizontally. */
+export const fit = (v: number, h: number, aspect: number) => Math.max(v, (2 * Math.atan(Math.tan((h * RAD) / 2) / aspect)) / RAD);
+const mix = (a: Vec3, b: Vec3, t: number): Vec3 => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) });
+export const mixShot = (a: Shot, b: Shot, t: number): Shot => ({ pos: mix(a.pos, b.pos, t), look: mix(a.look, b.look, t), fov: lerp(a.fov, b.fov, t) });
+
+/** Long lens behind the shooter, on the side opposite to the run-up, so the keeper is never hidden by the shooter. */
+export function shooterShot(foot: Foot, t: number, ball: Vec3, aspect: number): Shot {
+  const k = foot === 'right' ? 1 : -1, fov = fit(15.2, 21.5, aspect), after = smooth(0.05, 0.55, t);
+  return {
+    pos: { x: 1.25 * k * (1 - after * 0.4), y: 2.15, z: 22 - after * 3.2 },
+    look: { x: ball.x * 0.35 * after, y: lerp(0.72, 0.95, after), z: 0 },
+    fov: fov * (1 - after * 0.08),
+  };
+}
+
+/** First person while reading; pulls back behind the goal as soon as the keeper leaves the ground. */
+export function keeperShot(t: number, launch: number | null, shooter: Vec3, keeper: Vec3, ball: Vec3, aspect: number): Shot & { body: number } {
+  const near = smooth(-1.6, -0.3, t);
+  const read: Shot = {
+    pos: { x: keeper.x * 0.5, y: 1.66, z: KEEPER_Z + 0.5 },
+    look: { x: lerp(shooter.x * 0.85, 0, near * 0.6), y: lerp(1.02, 0.92, near), z: lerp(shooter.z, SPOT_Z, near) },
+    fov: fit(lerp(17, 15.5, near), 14.5, aspect),
+  };
+  const go = Math.min(launch ?? 9, 0.12), w = smooth(go - 0.02, go + 0.26, t);
+  if (w <= 0) return { ...read, body: 0 };
+  const follow = aspect < 1 ? 0.75 : 0.3, x = keeper.x * follow;
+  const wide: Shot = { pos: { x: x * 0.7, y: 1.95, z: -5.2 }, look: { x, y: 1.05, z: Math.min(2, Math.max(-1, ball.z)) }, fov: Math.min(68, fit(40, 74, aspect)) };
+  return { ...mixShot(read, wide, w), body: smooth(0.35, 0.8, w) };
+}
+
+export type ReplayAngle = 'strike' | 'net' | 'front';
+export function replayShot(angle: ReplayAngle, ball: Vec3, keeper: Vec3, foot: Foot, aspect: number): Shot {
+  const k = foot === 'right' ? 1 : -1;
+  if (angle === 'strike') return { pos: { x: 3.4 * k, y: 1.05, z: 8.4 }, look: { x: 0, y: 0.85, z: 11.5 }, fov: fit(30, 27, aspect) };
+  if (angle === 'net') return { pos: { x: -Math.sign(keeper.x || 1) * 1.9, y: 0.75, z: -3.4 }, look: { x: ball.x * 0.7, y: Math.max(0.6, ball.y * 0.7), z: Math.max(0, ball.z * 0.35) }, fov: fit(46, 48, aspect) };
+  return { pos: { x: keeper.x * 0.35, y: 1.25, z: 7.6 }, look: { x: keeper.x * 0.8 + ball.x * 0.1, y: Math.max(0.7, keeper.y), z: 0 }, fov: fit(27, 30, aspect) };
+}
+
+/** Close-up of whoever won the kick. */
+export function heroShot(goal: boolean, shooter: Vec3, keeper: Vec3, age: number, aspect: number): Shot {
+  const drift = age * 0.12, at = goal ? shooter : keeper;
+  return { pos: { x: at.x + 1.35 - drift, y: goal ? 1.35 : 1.15, z: at.z + (goal ? -4.1 : 4.4) }, look: { x: at.x, y: clamp(at.y + (goal ? 0.3 : 0.2), 0.55, 1.5), z: at.z }, fov: fit(30, 24, aspect) };
+}
+
+export function menuShot(time: number, aspect: number): Shot {
+  const a = Math.sin(time * 0.045) * 0.5;
+  return { pos: { x: 7.6 * Math.sin(a) + 2.6, y: 1.5 + 0.25 * Math.sin(time * 0.1), z: 16.6 }, look: { x: aspect > 1 ? 1.7 : 0, y: aspect > 1 ? 1.75 : 2.6, z: 0 }, fov: fit(29, 26, aspect) };
+}
