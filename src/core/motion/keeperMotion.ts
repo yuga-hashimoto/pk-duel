@@ -51,6 +51,8 @@ export class KeeperMotion {
   mood: KeeperMood = 'none';
   t = -5;
   dive: Dive | null = null;
+  /** the ball was caught: it is carried in front of the chest from now on */
+  holding = false;
 
   private readonly b = new PoseBuilder();
   private readonly body: KeeperBody;
@@ -366,6 +368,7 @@ export class KeeperMotion {
       armBlend(b, s, lerp(0.7, 0.1, up), lerp(0.4, 0.18, up), lerp(0.8, 0.25, up), kneel);
       b.wrist[s] = lerp(b.wrist[s], 0.1, kneel);
     }
+    this.carryBall(kneel);
     this.keepFeetReachable();
   }
 
@@ -399,11 +402,24 @@ export class KeeperMotion {
       b.wrist[s] = 0.3;
       if (back > 0) armBlend(b, s, 0.1, 0.18, 0.25, back);
     }
+    this.carryBall(smooth(T, T + 0.4, tau));
     this.keepFeetReachable();
     if (this.mood !== 'none' && back >= 1) this.applyMood();
   }
 
+  /** Both hands around the ball at the chest. */
+  private carryBall(w: number): void {
+    if (!this.holding) return;
+    const { b } = this;
+    for (const s of ['L', 'R'] as const) {
+      const k = s === 'L' ? 1 : -1;
+      v.set(k * 0.13, 0.12, 0.3).applyQuaternion(b.chestRot).add(b.hipsPos); v.y += 0.2;
+      b.hand[s].lerp(v, w); b.elbowPole[s].lerp(v2.set(k * 0.6, -0.7, -0.3), w).normalize(); b.wrist[s] = lerp(b.wrist[s], 0.5, w);
+    }
+  }
+
   private applyMood(): void {
+    if (this.holding) return;
     const { b, moodT: m } = this, w = smooth(0, 0.4, m);
     if (this.mood === 'celebrate') {
       const pump = 0.5 + 0.5 * Math.sin(m * 8);

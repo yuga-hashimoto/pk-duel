@@ -6,6 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#070b14',
   android: { allowMixedContent: false },
+  plugins: { SystemBars: { insetsHandling: 'css', initialViewportFitValueHint: 'cover' } },
   ios: { contentInset: 'never', scrollEnabled: false },
 };
 

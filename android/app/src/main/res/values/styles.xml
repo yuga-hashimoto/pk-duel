@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Shown beside the cutout on WebViews that cannot draw there. -->
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
     </style>
 
 

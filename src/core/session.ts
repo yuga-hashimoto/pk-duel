@@ -164,6 +164,7 @@ export class KickSim {
 
   private moveKeeper(): void {
     const { world } = this.o;
+    this.keeper.holding = world.held;
     this.keeper.step(DT, this.t, this.phase === 'flight' ? world.ball : null);
     world.setKeeper(this.keeper.pose);
     const d = this.keeper.dive;

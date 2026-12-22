@@ -15,19 +15,23 @@ export class HudCanvas {
 
   draw(sim: KickSim, hub: InputHub, view: GameView, ring: boolean): void {
     this.clear();
-    if (sim.o.human === 'shooter' && (sim.phase === 'ready' || sim.phase === 'runup')) this.aim(sim, view, ring);
+    if (sim.o.human === 'shooter' && (sim.phase === 'ready' || sim.phase === 'runup')) this.aim(sim, hub, view, ring);
     if (sim.o.human === 'keeper' && sim.phase !== 'result') this.dive(sim, hub);
   }
 
   private arc(x: number, y: number, r: number, a: number, b: number, w: number, col: string): void { const { c } = this; c.beginPath(); c.arc(x, y, r, a, b); c.lineWidth = w; c.strokeStyle = col; c.stroke(); }
 
-  private aim(sim: KickSim, view: GameView, ring: boolean): void {
+  private aim(sim: KickSim, hub: InputHub, view: GameView, ring: boolean): void {
     const { c, p, q } = this, { t } = sim;
+    // Until the charge starts the keeper's body matters more than the reticle.
+    if (sim.phase === 'ready' && hub.device === 'touch') return;
+    c.globalAlpha = sim.charge > 0 ? 1 : 0.45;
     view.project(sim.aim.x, sim.aim.y, 0, p); view.project(sim.aim.x + 1, sim.aim.y, 0, q);
     const metre = Math.abs(q.x - p.x), err = Math.max(9, sim.expectedError * metre * 1.6), R = Math.max(25, err + 11);
     this.arc(p.x, p.y, err, 0, 7, 4, INK); this.arc(p.x, p.y, err, 0, 7, 2, sim.locked ? LIME : '#fff');
     c.fillStyle = sim.locked ? LIME : '#fff'; c.beginPath(); c.arc(p.x, p.y, 2.6, 0, 7); c.fill();
-    if (sim.phase !== 'runup') return;
+    c.globalAlpha = 1;
+    if (sim.phase !== 'runup' || (sim.charge === 0 && t < -0.95)) return;
     // Power: three quarters of a circle; the lime part is the clean range.
     const a0 = Math.PI * 0.75, span = Math.PI * 1.5, at = (v: number) => a0 + (Math.min(1.2, v) / 1.2) * span;
     this.arc(p.x, p.y, R, a0, a0 + span, 7, INK); this.arc(p.x, p.y, R, at(0.6), at(0.9), 3, 'rgba(200,255,46,.45)');

@@ -8,7 +8,7 @@ import { SHOOTERS } from '../core/roster';
 import type { Foot } from '../core/types';
 import { buildBody } from './body';
 import { keeperShot, shooterShot, type Shot } from './cameras';
-import { AdaptiveResolution, detectTier } from './quality';
+import { AdaptiveResolution, detectTier, isWebKit } from './quality';
 
 const ASPECTS = [16 / 9, 19.5 / 9, 4 / 3, 9 / 19.5];
 const camera = (s: Shot, aspect: number) => { const c = new PerspectiveCamera(s.fov, aspect, 0.1, 200); c.position.set(s.pos.x, s.pos.y, s.pos.z); c.lookAt(s.look.x, s.look.y, s.look.z); c.updateMatrixWorld(true); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); return c; };
@@ -80,6 +80,11 @@ describe('quality', () => {
   it('picks a tier for typical devices', () => {
     expect(detectTier({ cores: 10, memory: 8, mobile: false, gpu: 'Apple M2' })).toBe('high'); expect(detectTier({ cores: 6, memory: 8, mobile: true, gpu: 'Apple GPU' })).toBe('medium');
     expect(detectTier({ cores: 8, memory: 4, mobile: true, gpu: 'Mali-G52' })).toBe('low'); expect(detectTier({ cores: 16, memory: 8, mobile: false, gpu: 'SwiftShader' })).toBe('low');
+  });
+  it('recognises WebKit, which needs the simple shadow filter', () => {
+    expect(isWebKit('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148')).toBe(true);
+    expect(isWebKit('Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36')).toBe(false);
+    expect(isWebKit('Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0 Mobile Safari/537.36')).toBe(false);
   });
   it('drops resolution when slow, recovers slowly, ignores tab switches', () => {
     const a = new AdaptiveResolution(); for (let i = 0; i < 200; i++) a.sample(1 / 30); expect(a.scale).toBeLessThan(0.8); const low = a.scale;

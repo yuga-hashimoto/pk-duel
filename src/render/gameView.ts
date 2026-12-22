@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry,
+  BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BallState, BoneName, Pose, Vec2 } from '../core/types';
@@ -7,7 +7,7 @@ import { blobShadow, ballMesh, Trail } from './ballMesh';
 import type { Shot } from './cameras';
 import { Character, type CharacterSpec } from './character';
 import { GoalNet } from './goalNet';
-import { AdaptiveResolution, QUALITY, type QualitySpec, type Tier } from './quality';
+import { AdaptiveResolution, isWebKit, QUALITY, type QualitySpec, type Tier } from './quality';
 import { buildStadium, type Stadium } from './stadium';
 
 export interface Marker { bone: BoneName; mode: 'arrow' | 'ground'; on: boolean; /** points here instead of along the bone */ yaw?: number; lie?: boolean }
@@ -32,7 +32,7 @@ export class GameView {
     this.q = QUALITY[tier];
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = 1.02;
-    r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = PCFShadowMap;
+    r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = isWebKit(navigator.userAgent) ? BasicShadowMap : PCFShadowMap;
     this.stadium = buildStadium(this.scene, this.q);
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
     this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh);

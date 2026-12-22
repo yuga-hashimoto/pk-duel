@@ -74,7 +74,7 @@ export class ShooterAI {
     const { me, cfg, rng } = this;
     const nerve = 1 + pressure * (1 - me.composure) * 1.3;
     const sigma = cfg.shotSigma * lerp(1.15, 0.6, me.accuracy) * nerve * (this.technique === 'instep' ? 1.15 : 0.95) * 0.8;
-    const target = { x: this.aim.x + rng.gauss() * sigma, y: Math.max(0.11, this.aim.y + rng.gauss() * sigma * 0.6) };
+    const target = { x: this.aim.x + rng.gauss() * sigma, y: Math.max(0.11, this.aim.y + rng.gauss() * sigma * 0.9) };
     const speed = this.technique === 'panenka' ? 12.5 : lerp(cfg.speed[0], cfg.speed[1], clamp(lerp(this.power, me.power, 0.5) * (this.technique === 'instep' ? 1.1 : 0.85), 0, 1));
     return { command: { aim: this.aim, power: this.power, timingError: 0, aimDrift: 0, technique: this.technique, curl: 0 }, target, speed };
   }

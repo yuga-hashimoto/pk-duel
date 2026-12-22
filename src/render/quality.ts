@@ -30,3 +30,9 @@ export class AdaptiveResolution {
     return false;
   }
 }
+
+/**
+ * Safari and iOS web views: depth-comparison sampling of the shadow map returned "in shadow" everywhere when tested
+ * on the iOS 27.2 simulator (WebKit), while plain depth reads were correct.
+ */
+export const isWebKit = (ua: string): boolean => /AppleWebKit/i.test(ua) && !/Chrome|Chromium|Edg|Android/i.test(ua);
