@@ -7,9 +7,10 @@ export type JointMap<T> = Record<BoneName, T>;
 
 const byName = <T>(f: (n: BoneName) => T) => Object.fromEntries(BONES.map((b) => [b.name, f(b.name)])) as JointMap<T>;
 
-export const createPose = (): Pose => ({ root: [0, 0.95, 0], rot: byName(() => [0, 0, 0, 1]) });
+export const createPose = (): Pose => ({ root: [0, 0.95, 0], rot: byName(() => [0, 0, 0, 1]), scale: 1 });
 
 export function copyPose(from: Pose, to: Pose): Pose {
+  to.scale = from.scale;
   for (let i = 0; i < 3; i++) to.root[i] = from.root[i]!;
   for (const b of BONES) { const a = from.rot[b.name], c = to.rot[b.name]; c[0] = a[0]; c[1] = a[1]; c[2] = a[2]; c[3] = a[3]; }
   return to;
@@ -18,6 +19,7 @@ export function copyPose(from: Pose, to: Pose): Pose {
 const qa = new Quaternion(), qb = new Quaternion();
 /** Interpolates two poses (render interpolation and replay). */
 export function lerpPose(a: Pose, b: Pose, t: number, out: Pose): Pose {
+  out.scale = a.scale + (b.scale - a.scale) * t;
   for (let i = 0; i < 3; i++) out.root[i] = a.root[i]! + (b.root[i]! - a.root[i]!) * t;
   for (const { name } of BONES) {
     qa.fromArray(a.rot[name]).slerp(qb.fromArray(b.rot[name]), t);
@@ -30,12 +32,18 @@ const SWAP: JointMap<BoneName> = byName((n) =>
   (n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n) as BoneName);
 /** Mirror across the x=0 plane (used for left-footers). Rest pose is symmetric, so this is exact. */
 export function mirrorPose(src: Pose, out: Pose): Pose {
-  out.root[0] = -src.root[0]; out.root[1] = src.root[1]; out.root[2] = src.root[2];
+  out.scale = src.scale; out.root[0] = -src.root[0]; out.root[1] = src.root[1]; out.root[2] = src.root[2];
   for (const { name } of BONES) {
     const a = src.rot[SWAP[name]], o = out.rot[name];
     o[0] = a[0]; o[1] = -a[1]; o[2] = -a[2]; o[3] = a[3];
   }
   return out;
+}
+
+/** Makes the finished body taller or shorter about a point on the ground; the skeleton is always solved at 1.83 m. */
+export function scalePose(p: Pose, s: number, originZ: number): Pose {
+  p.scale = s; p.root[0] *= s; p.root[1] *= s; p.root[2] = originZ + (p.root[2] - originZ) * s;
+  return p;
 }
 
 const OFFSETS = byName((n) => new Vector3(...BONES.find((b) => b.name === n)!.offset));
@@ -45,19 +53,21 @@ export class Fk {
   readonly pos = byName(() => new Vector3());
   readonly rot = byName(() => new Quaternion());
   update(pose: Pose): this {
+    this.scale = pose.scale;
     for (const b of BONES) {
       const p = this.pos[b.name], q = this.rot[b.name];
       q.fromArray(pose.rot[b.name]);
       if (!b.parent) { p.fromArray(pose.root); continue; }
       const pq = this.rot[b.parent];
-      p.copy(OFFSETS[b.name]).applyQuaternion(pq).add(this.pos[b.parent]);
+      p.copy(OFFSETS[b.name]).multiplyScalar(pose.scale).applyQuaternion(pq).add(this.pos[b.parent]);
       q.premultiply(pq);
     }
     return this;
   }
+  private scale = 1;
   /** A point given in a bone's rest-oriented local frame. */
   point(bone: BoneName, x: number, y: number, z: number, out: Vector3): Vector3 {
-    return out.set(x, y, z).applyQuaternion(this.rot[bone]).add(this.pos[bone]);
+    return out.set(x, y, z).multiplyScalar(this.scale).applyQuaternion(this.rot[bone]).add(this.pos[bone]);
   }
 }
 

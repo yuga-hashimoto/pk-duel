@@ -4,12 +4,13 @@ import type { FeintKind } from '../motion/keeperMotion';
 import type { Rng } from '../rng';
 import type { KeeperProfile, Strategy } from '../roster';
 import type { Habits } from '../stats';
-import type { DecisionLog, ShooterCues, Vec2 } from '../types';
+import { REAL, zonesFor } from '../realData';
+import type { DecisionLog, Foot, ShooterCues, Vec2 } from '../types';
 import { CueBuffer, readShooter } from './perception';
 
 export type KeeperAction = { type: 'feint'; kind: FeintKind; dir: -1 | 1; strength: number } | { type: 'dive'; target: Vec2 } | { type: 'shuffle'; x: number };
-/** What keepers generally expect from penalties before knowing the shooter. */
-const GENERIC = [0.24, 0.09, 0.24, 0.17, 0.08, 0.18];
+/** Share of kicks on which a keeper stays although nothing speaks for it. */
+const STAYS = 0.05;
 const KINDS: readonly FeintKind[] = ['lean', 'step', 'arms', 'bounce'];
 
 /** CPU goalkeeper. Plans feints and a moment to go; the side comes from habits plus delayed, noisy body reading. */
@@ -17,27 +18,33 @@ export class KeeperAI {
   readonly strategy: Strategy;
   log: DecisionLog | null = null;
   private readonly eyes: CueBuffer<ShooterCues>;
-  private readonly commitAt: number;
+  private commitAt: number;
+  private readonly nervous: boolean;
+  private readonly stays: boolean;
   private readonly plan: { t: number; kind: FeintKind; dir: -1 | 1; strength: number }[] = [];
   private readonly prior: number[];
   private belief: number[];
   private high = 0.4; private aimX = 0; private trust = 0;
   private nextLook = -9;
 
-  constructor(me: KeeperProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng) {
+  constructor(me: KeeperProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, foot: Foot = 'right', offset = 0) {
     const s = me.strategy;
-    this.strategy = (['early', 'read', 'hold'] as const)[rng.weighted([s.early, s.read, s.hold])]!;
+    this.strategy = (['early', 'read', 'late', 'hold'] as const)[rng.weighted([s.early, s.read, s.late, s.hold])]!;
     this.eyes = new CueBuffer<ShooterCues>(cfg.reaction);
-    const mem = cfg.memory * past.weight * 0.85;
-    this.prior = GENERIC.map((g, i) => lerp(g, past.shots[i]!, mem) * (1 + me.bias * ((i % 3) - 1) * 0.6));
+    const mem = clamp(cfg.memory * me.study * past.weight * 0.85, 0, 0.92), open = offset > 0.2 ? -1 : offset < -0.2 ? 1 : 0;
+    // Before knowing you: what professionals do with this foot. A keeper who leaves a gap expects you to take it.
+    this.prior = zonesFor(REAL.zones, foot).map((g, i) => lerp(g, past.shots[i]!, mem) * (1 + (me.bias * 0.6 + open * 0.45) * ((i % 3) - 1)));
     this.belief = [...this.prior];
+    // Nobody forgets a chip or a ball down the middle: the more often you go there, the more often a keeper just stands.
+    this.stays = this.strategy === 'hold' || rng.chance(clamp(STAYS + Math.max(cfg.memory, 0.7) * past.weight * (past.shots[1]! + past.shots[4]! - 0.33) * 1.3, 0, 0.8));
     // Later is better for reading but costs reach: the load has to be over in time.
-    const latest = -cfg.keeperLoad + 0.02;
-    this.commitAt = this.strategy === 'early' ? latest - rng.range(0.1, 0.24) : this.strategy === 'read' ? latest - rng.range(0, 0.07) : rng.range(-0.12, 0);
+    const latest = -cfg.keeperLoad * me.quick + 0.02;
+    this.nervous = this.strategy === 'early' && rng.chance(0.85 * (1 - me.patience));
+    this.commitAt = this.strategy === 'early' ? latest - rng.range(0.1, 0.24) : this.strategy === 'read' ? latest - rng.range(0, 0.07) : this.strategy === 'late' ? rng.range(-0.05, 0.02) : rng.range(-0.12, 0);
     let t = -rng.range(1.35, 1.6);
     while (t < this.commitAt - 0.42) {
       if (rng.chance(cfg.feintRate * lerp(0.35, 1, me.trickery))) {
-        this.plan.push({ t, kind: KINDS[rng.weighted([1, 1, 0.7, 0.5])]!, dir: rng.chance(0.5) ? 1 : -1, strength: clamp(cfg.feintStrength * rng.range(0.75, 1.1), 0, 1) });
+        this.plan.push({ t, kind: KINDS[rng.weighted([...me.feints])]!, dir: rng.chance(0.5) ? 1 : -1, strength: clamp(cfg.feintStrength * rng.range(0.75, 1.1), 0, 1) });
       }
       t += rng.range(0.42, 0.7);
     }
@@ -47,6 +54,8 @@ export class KeeperAI {
     this.eyes.push(t, cues);
     if (this.log) return null;
     if (t >= this.nextLook) { this.look(t); this.nextLook = t + 0.04; }
+    // Someone set on going early cannot hold the dive when the run-up stops in front of them.
+    if (this.nervous && t > -1.05 && t < this.commitAt - 0.1 && (this.eyes.at(t)?.cues.pause ?? 0) > 0.7) this.commitAt = t + 0.06;
     if (t >= this.commitAt) return this.commit(t);
     const f = this.plan[0];
     if (f && t >= f.t) { this.plan.shift(); return { type: 'feint', kind: f.kind, dir: f.dir, strength: f.strength }; }
@@ -69,7 +78,7 @@ export class KeeperAI {
 
   private commit(t: number): KeeperAction {
     const col = [0, 1, 2].map((c) => this.belief[c]! + this.belief[c + 3]!);
-    if (this.strategy === 'hold') col[1]! *= 3.2; else col[1]! *= 0.6;
+    if (this.stays) col[1]! *= 40; else col[1]! *= 0.6;
     // Softmax-like choice: strong evidence wins, close calls stay human.
     const pow = lerp(2.2, 4.5, this.cfg.memory * 0.5 + this.trust * 0.5);
     const c = this.rng.weighted(col.map((v) => v ** pow)), side = c - 1;

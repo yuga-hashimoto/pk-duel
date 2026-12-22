@@ -51,6 +51,7 @@ export const REASONS: Readonly<Record<ReasonCode, readonly [string, string]>> = 
   releasedEarly: ['離すのが早く、狙いが乱れた', 'Let go too early and lost accuracy'], releasedLate: ['離すのが遅く、当たりがぶれた', 'Let go too late and mishit it'], noRelease: ['離さないまま蹴り、力が乗らなかった', 'Never let go, so the shot had nothing on it'],
   overpowered: ['溜めすぎて、ボールが浮いた', 'Overcharged: the ball flew up'], tooWeak: ['溜めが足りず、追いつかれた', 'Too soft: the keeper caught up'], aimMoved: ['直前に狙いを大きく動かし、精度が落ちた', 'Moved the aim too fast at the end'],
   keeperRead: ['早くから体に狙いが出て、読まれた', 'Your body showed the target early'], tooCentral: ['コースが甘かった。もっと隅へ', 'Too central. Go for the corner'], frame: ['狙いが枠に近すぎた', 'Aimed too close to the frame'],
+  baited: ['誘いに乗せて、読み通りに止めた', 'They fell for your fake, and you were waiting'], legSave: ['足に当てて止めた', 'Kept out with the legs'], fingertips: ['指先で触った。見事な一本', 'A fingertip save'],
   goodRead: ['腰と軸足を読み切った', 'You read the hips and plant foot'], greatReflex: ['読みを通した', 'Your hunch paid off'], divedEarly: ['先に動いて、逆へ蹴られた', 'You moved first and they went the other way'], fooled: ['視線に釣られた。信じるのは腰と軸足', 'Fooled by the eyes. Trust hips and plant foot'],
   wrongWay: ['逆だった。軸足のつま先を見よう', 'Wrong way. Watch the toes of the plant foot'], tooLate: ['方向は正解。あと少し早く', 'Right side, slightly late'], justShort: ['方向は正解。高さと距離があと少し', 'Right side, just out of reach'], stayed: ['動けなかった。軸足が着いたら飛ぼう', 'You stayed. Go when the plant foot lands'], theyMissed: ['重圧に負けて、相手が外した', 'They cracked under pressure'],
 };

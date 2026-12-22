@@ -3,7 +3,10 @@ export type Difficulty = 'beginner' | 'amateur' | 'pro' | 'world' | 'legend';
 export type Role = 'shooter' | 'keeper';
 export type GameMode = 'shooter' | 'keeper' | 'shootout' | 'practice' | 'tutorial';
 export type Foot = 'right' | 'left';
-export type Technique = 'inside' | 'instep' | 'panenka';
+/** How the ball is struck. Each has its own swing, spin, pace and accuracy. */
+export type Technique = 'inside' | 'instep' | 'curl' | 'outside' | 'knuckle' | 'low' | 'panenka';
+/** How the taker comes to the ball. */
+export type RunUp = 'normal' | 'stop' | 'hop' | 'short' | 'long';
 export type Outcome = 'goal' | 'saved' | 'post' | 'miss';
 
 export interface Vec2 { x: number; y: number }
@@ -15,6 +18,8 @@ export interface Zone { col: -1 | 0 | 1; row: 0 | 1 }
 export interface ShooterCues {
   gazeYaw: number; shoulderYaw: number; hipYaw: number; plantFootYaw: number;
   approachAngle: number; trunkLean: number; backswing: number; stride: number;
+  /** 0..1 the run-up is visibly being held back (stop or hop) */
+  pause: number;
 }
 
 export interface KeeperCues {
@@ -33,6 +38,8 @@ export type BoneName =
 export interface Pose {
   root: [number, number, number];
   rot: Record<BoneName, [number, number, number, number]>;
+  /** body height relative to the 1.83 m rig */
+  scale: number;
 }
 
 export interface BallState { pos: Vec3; vel: Vec3; spin: Vec3; quat: [number, number, number, number] }
@@ -64,6 +71,10 @@ export interface KickResult {
   reactionMs: number | null;
   timingErrorMs: number | null;
   decisions: DecisionLog[];
+  /** missing in records from older versions */
+  technique?: Technique; runUp?: RunUp;
+  /** part of the keeper that touched the ball first */
+  touch?: BoneName | null;
 }
 
 export interface KickRecord extends KickResult {

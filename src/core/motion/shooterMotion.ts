@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { BALL_R, PLANT_T, SPOT_Z } from '../constants';
 import { bump, clamp, clamp01, damp, lerp, smooth, track, type Key } from '../mathx';
 import { ANKLE_H, LEG, PoseBuilder, createPose, mirrorPose, type Side } from '../pose';
+import { scalePose } from '../pose';
 import type { Foot, Pose, ShooterCues, Technique, Vec2 } from '../types';
 
 export interface Deception {
@@ -19,6 +20,12 @@ export interface ShooterPlan {
   /** indices of steps (counted back from the plant step) that are shortened and delayed */
   stutters: readonly number[];
   bounce: number;
+  /** a floating jump off the last but one stride, watching the keeper */
+  hop?: boolean;
+  /** seconds lost on each stuttered step */
+  holdBack?: number;
+  /** body height relative to 1.83 m */
+  scale?: number;
   /** amplitude of truthful body tells */
   tell: number;
   /** seconds before contact at which the hips start telling the truth */
@@ -27,8 +34,35 @@ export interface ShooterPlan {
 }
 export interface ShooterInput { aim: Vec2; power: number; technique: Technique }
 export type ShooterMood = 'none' | 'celebrate' | 'dejected';
+export type Celebration = 'jump' | 'wings' | 'pump' | 'calm';
 
 interface Step { side: Side; t: number; x: number; z: number; yaw: number }
+
+/** Shape of the swing. Damped between kinds, so a late change of mind never pops. */
+interface Swing {
+  /** foot turned out (+1 inside of the boot) or in (-1 outside of the boot) */
+  open: number;
+  /** height the foot reaches after the ball */
+  follow: number;
+  /** follow-through across the body (negative) or away from it (positive) */
+  wrap: number;
+  /** how far through the ball the foot travels */
+  through: number;
+  back: number;
+  /** trunk lean away from the ball, over the plant leg */
+  side: number;
+  /** trunk pitch added at contact: positive = over the ball */
+  over: number;
+}
+const SWINGS: Readonly<Record<Technique, Swing>> = {
+  inside: { open: 1, follow: 0.6, wrap: -0.3, through: 1, back: 0.94, side: 0.2, over: 0.02 },
+  instep: { open: 0, follow: 1.02, wrap: -0.12, through: 1.08, back: 1.12, side: 0.24, over: 0.05 },
+  curl: { open: 0.8, follow: 0.86, wrap: -0.62, through: 0.94, back: 1.02, side: 0.36, over: -0.03 },
+  outside: { open: -0.62, follow: 0.7, wrap: 0.34, through: 0.94, back: 0.95, side: 0.08, over: 0.06 },
+  knuckle: { open: 0.18, follow: 0.42, wrap: 0, through: 0.62, back: 1.04, side: 0.14, over: 0.07 },
+  low: { open: 0.3, follow: 0.4, wrap: -0.16, through: 1.04, back: 1.02, side: 0.14, over: 0.2 },
+  panenka: { open: 0.55, follow: 0.34, wrap: 0, through: 0.42, back: 0.9, side: 0.1, over: -0.06 },
+};
 
 const FACE = Math.PI; // the shooter faces -z
 const UP = new Vector3(0, 1, 0), AX = new Vector3(1, 0, 0), AZ = new Vector3(0, 0, 1);
@@ -43,20 +77,22 @@ const euler = (() => {
     out.setFromAxisAngle(UP, yaw).multiply(a.setFromAxisAngle(AX, pitch)).multiply(a.setFromAxisAngle(AZ, -roll));
 })();
 
+const HOP_TIME = 0.2, HOP_H = 0.17;
 /** Foot plan for a right-footer, built backwards from the plant step. */
 function planSteps(p: ShooterPlan): Step[] {
   const dirX = Math.sin(p.angle), dirZ = -Math.cos(p.angle);
   const strides = [1.5, 1.28, 1.12, 0.98, 0.82, 0.66, 0.5, 0.42];
   const times = [0.31, 0.27, 0.27, 0.29, 0.32, 0.36, 0.4, 0.42];
-  const count = clamp(Math.round((p.duration - 0.2) / 0.31), 4, 7);
+  const hold = p.holdBack ?? 0.16;
+  const count = clamp(Math.round((p.duration - 0.2) / 0.31), 3, 7);
   const base = times.slice(0, count).reduce((a, b) => a + b, 0);
-  const scale = clamp((p.duration - 0.2 - p.stutters.length * 0.16) / base, 0.88, 1.25);
+  const scale = clamp((p.duration - 0.2 - p.stutters.length * hold - (p.hop ? HOP_TIME : 0)) / base, 0.88, 1.25);
   const steps: Step[] = [{ side: 'L', t: PLANT_T, x: PLANT.x, z: SPOT_Z + PLANT.z, yaw: 0 }];
   let t = PLANT_T, cx = PLANT.x + 0.09, cz = SPOT_Z + PLANT.z;
   for (let i = 0; i < count; i++) {
     const st = p.stutters.includes(i);
     const len = strides[i]! * (st ? 0.42 : 1);
-    t -= times[i]! * scale + (st ? 0.16 : 0);
+    t -= times[i]! * scale + (st ? hold : 0) + (p.hop && i === 1 ? HOP_TIME : 0);
     cx -= dirX * len; cz -= dirZ * len;
     const side: Side = i % 2 === 0 ? 'R' : 'L';
     const w = side === 'R' ? 0.09 : -0.09; // step width, runner's right is +x
@@ -87,17 +123,25 @@ export class ShooterMotion {
   private readonly raw = createPose();
   private readonly k: 1 | -1;
   private moodT = 0;
-  private lift = 0; private power = 0.7; private inside = 1; private late = 0;
+  private lift = 0; private power = 0.7;
+  private readonly sw: Swing;
+  private hopFrom = 9; private hopTo = 9;
+  private holdFrom = 9; private holdTo = 9;
   private plantYaw = 0;
   private readonly pelvis: { x: Key[]; z: Key[] };
   private idle = 0;
 
-  constructor(readonly plan: ShooterPlan) {
+  constructor(readonly plan: ShooterPlan, technique: Technique = 'inside', readonly celebration: Celebration = 'jump') {
     this.k = plan.foot === 'right' ? 1 : -1;
+    this.sw = { ...SWINGS[technique] };
     this.steps = planSteps(plan);
+    const at = (back: number) => this.steps[this.steps.length - 1 - back]?.t ?? 9;
+    if (plan.hop) { this.hopFrom = at(2) + 0.13; this.hopTo = at(1); }
+    const held = plan.stutters[0];
+    if (held !== undefined) { this.holdFrom = at(held + 1); this.holdTo = at(held); }
     this.start = this.steps[1]!.t + 0.02;
     this.t = this.start;
-    this.cues = { gazeYaw: 0, shoulderYaw: 0, hipYaw: 0, plantFootYaw: 0, approachAngle: plan.angle * this.k, trunkLean: 0, backswing: 0.7, stride: 1 };
+    this.cues = { gazeYaw: 0, shoulderYaw: 0, hipYaw: 0, plantFootYaw: 0, approachAngle: plan.angle * this.k, trunkLean: 0, backswing: 0.7, stride: 1, pause: 0 };
     this.footfalls = [...this.steps.slice(2).map((s) => s.t), KICK_LAND, 0.72, 1.02];
     this.pelvis = this.planPelvis();
     this.after();
@@ -161,11 +205,18 @@ export class ShooterMotion {
     cues.plantFootYaw = this.plantYaw;
     this.lift = damp(this.lift, clamp01((input.aim.y - 0.25) / 1.95) * smooth(-lead - 0.1, -lead * 0.45, t), 18, dt);
     this.power = damp(this.power, clamp01(input.power), 10, dt);
-    this.inside = damp(this.inside, input.technique === 'inside' ? 1 : input.technique === 'panenka' ? 0.8 : 0, 12, dt);
-    this.late = damp(this.late, input.technique === 'panenka' ? smooth(-0.1, -0.02, t) : 0, 30, dt);
+    const want = SWINGS[input.technique], sw = this.sw;
+    for (const k of Object.keys(sw) as (keyof Swing)[]) sw[k] = damp(sw[k], want[k], 12, dt);
+    cues.pause = Math.max(this.hopY(t) / HOP_H, plan.stutters.length ? smooth(this.holdFrom, this.holdFrom + 0.12, t) * (1 - smooth(this.holdTo - 0.12, this.holdTo, t)) : 0);
     cues.trunkLean = lerp(0.2, -0.26, this.lift) * smooth(-lead - 0.05, -lead * 0.45, t) * Math.min(1.15, plan.tell);
-    cues.backswing = lerp(0.75, 1.1, this.power);
+    cues.backswing = lerp(0.75, 1.1, this.power) * sw.back;
     cues.stride = lerp(0.9, 1.1, this.power);
+  }
+
+  /** Height of the hop above the running stride. */
+  private hopY(t: number): number {
+    const s = (t - this.hopFrom) / (this.hopTo - this.hopFrom);
+    return s > 0 && s < 1 ? HOP_H * 4 * s * (1 - s) : 0;
   }
 
   private solve(): void {
@@ -184,15 +235,15 @@ export class ShooterMotion {
     const fast = moving * smooth(this.start + 0.3, -0.5, t);
     let h = lerp(0.925, 0.885, moving) + 0.03 * (0.5 + this.plan.bounce) * Math.cos(2 * Math.PI * (phase.f - 0.82)) * fast * (1 - kick);
     h = lerp(h, track([[-0.2, 0.865], [-0.05, 0.875], [0.1, 0.905], [0.3, 0.9]], t), kick);
-    h += Math.sin(this.idle * 2.1) * 0.004;
+    h += Math.sin(this.idle * 2.1) * 0.004 + this.hopY(t);
     b.hipsPos.set(px, h, pz);
-    const retract = track([[-0.36, 0], [-0.17, 0.42], [-0.05, 0.16], [0, 0.0], [0.12, -0.34], [0.4, -0.1], [0.7, 0]], t) * lerp(1, 0.8, this.inside);
+    const retract = track([[-0.36, 0], [-0.17, 0.42], [-0.05, 0.16], [0, 0.0], [0.12, -0.34], [0.4, -0.1], [0.7, 0]], t) * lerp(1, 0.8, clamp01(this.sw.open));
     // yawR: positive turns the body towards the player's right (+x).
     const faceR = lerp(run, 0, toKick);
     const pelvisR = faceR + retract + hip + swing * 0.13 * (1 - kick);
     const post = 1 - smooth(0.3, 0.7, t), tl = cues.trunkLean * post;
-    const lean = lerp(0.03, 0.17, fast) * (1 - kick) + kick * 0.06 + tl * 0.4;
-    const side = -0.2 * kick * smooth(-0.3, -0.05, t) * (1 - smooth(0.1, 0.45, t)); // lean over the plant (left) leg
+    const lean = lerp(0.03, 0.17, fast) * (1 - kick) + kick * 0.06 + tl * 0.4 + this.sw.over * smooth(-0.3, -0.04, t) * (1 - smooth(0.12, 0.5, t));
+    const side = -this.sw.side * kick * smooth(-0.3, -0.05, t) * (1 - smooth(0.1, 0.45, t)); // lean over the plant (left) leg
     euler(FACE - pelvisR, lean * 0.55, -side * 0.7, b.hipsRot);
     const chestR = faceR + sh - swing * 0.22 * (1 - kick) + retract * -0.35 + hip * 0.25;
     euler(FACE - chestR, lean * 1.15 + tl * 0.7, -side * 1.25, b.chestRot);
@@ -205,6 +256,7 @@ export class ShooterMotion {
     if (this.mood !== 'none') this.applyMood();
     b.build(k === 1 ? this.pose : this.raw);
     if (k === -1) mirrorPose(this.raw, this.pose);
+    scalePose(this.pose, this.plan.scale ?? 1, SPOT_Z);
   }
 
   /** p increases by 1 per footfall (even = left lands); f = fraction inside the current step. */
@@ -217,6 +269,8 @@ export class ShooterMotion {
     return { p: (cur.side === 'L' ? 0 : 1) + f, f };
   }
 
+  /** 1 = the foot stands on the grass, 0 = free in the air; soft at take-off and landing */
+  private readonly ground = { L: 1, R: 1 };
   private feet(pelvisR: number): void {
     for (const side of ['L', 'R'] as const) this.oneFoot(side, pelvisR);
   }
@@ -232,11 +286,13 @@ export class ShooterMotion {
     const kicking = cur.t === PLANT_T;
     let off = next ? cur.t + interval * lerp(1.12, 0.66, clamp01((speed - 1.2) / 3)) : Infinity;
     if (kicking) off = 0.3;
+    if (cur.t < this.hopFrom && other && other.t === this.hopTo) off = this.hopFrom;
     if (i < 2 && next) off = Math.max(off, this.start + (i === 0 ? 0 : 0.18));
     const foot = b.foot[side], rot = b.footRot[side];
     const pole = (yawR: number) => b.kneePole[side].set(Math.sin(yawR), 0, -Math.cos(yawR));
 
-    if (side === 'R' && t > steps[steps.length - 5]!.t && t < KICK_LAND && this.kickFoot()) return;
+    this.ground[side] = 1;
+    if (side === 'R' && t > steps[steps.length - 5]!.t && t < KICK_LAND && this.kickFoot()) { this.ground.R = smooth(KICK_LAND - 0.12, KICK_LAND, t); return; }
 
     const roll = smooth(0.45, 1, clamp01((t - cur.t) / (off - cur.t))) * (kicking ? 0.55 : 0.85) * smooth(0, 1.6, speed + (kicking ? 2 : 0));
     this.pivot(cur, yawOf(cur), next ? roll : 0, foot, rot);
@@ -245,12 +301,13 @@ export class ShooterMotion {
 
     // Swing: from toe-off to the next landing.
     const s = clamp01((t - off) / (next.t - off));
+    this.ground[side] = Math.max(1 - smooth(0, 0.3, s), smooth(0.72, 1, s));
     const fromX = foot.x, fromY = foot.y, fromZ = foot.z;
     const e = track([[0, 0], [0.25, 0.16], [0.7, 0.82], [1, 1]], s);
     const lift = clamp(speed * 0.085, 0.07, 0.36);
     foot.x = lerp(fromX, next.x, e);
     foot.z = lerp(fromZ, next.z, e);
-    foot.y = lerp(fromY, ANKLE_H, s) + lift * track([[0, 0], [0.34, 1], [0.75, 0.3], [1, 0]], s);
+    foot.y = lerp(fromY, ANKLE_H, s) + this.hopY(t) * 0.8 + lift * track([[0, 0], [0.34, 1], [0.75, 0.3], [1, 0]], s);
     const pitch = track([[0, roll], [0.3, clamp(speed * 0.33, 0.3, 1.25)], [0.75, 0.1], [0.92, -0.16], [1, 0]], s);
     const yaw = lerp(yawOf(cur), yawOf(next), e);
     euler(FACE - yaw, pitch, 0, rot);
@@ -273,7 +330,7 @@ export class ShooterMotion {
     const last = steps[steps.length - 5]!; // last stance of the right foot
     const off = last.t + (PLANT_T - last.t) * 0.66;
     if (t < off) return false;
-    const inn = this.inside, pw = this.cues.backswing;
+    const { sw } = this, inn = clamp01(sw.open), pw = this.cues.backswing;
     const dir = this.cues.hipYaw * this.k * 0.75; // swing plane follows the hips
     const land = steps[steps.length - 3]!;
     this.pivot(last, last.yaw, 0.85, b.foot.R, b.footRot.R);
@@ -281,16 +338,18 @@ export class ShooterMotion {
     const fx = Math.sin(dir), fz = -Math.cos(dir);
     // along = distance in front of the ball along the swing plane; across = to the right of it
     const cut = 0.07 + 0.05 * inn; // ankle offset so the instep / inside meets the ball centre
-    const along = track([[-0.17, -0.98 * pw], [-0.09, -0.7 * pw], [-0.035, -0.4], [0, -(BALL_R + cut)], [0.035, 0.3], [0.1, 0.88], [0.17, 1.12], [0.28, 1.02], [KICK_LAND, 0.78]], t);
-    const across = track([[-0.17, 0.16], [0, 0.035], [0.1, -0.04 - 0.2 * inn], [0.17, -0.08 - 0.3 * inn], [KICK_LAND, 0.02]], t);
-    const top = lerp(0.95, 0.62, inn) * lerp(0.85, 1.1, this.power);
+    const along = track([[-0.17, -0.98 * pw], [-0.09, -0.7 * pw], [-0.035, -0.4], [0, -(BALL_R + cut)], [0.035, 0.3], [0.1, 0.88 * lerp(1, sw.through, 0.7)], [0.17, 1.12 * sw.through], [0.28, 1.02 * lerp(1, sw.through, 0.7)], [KICK_LAND, 0.78]], t);
+    const across = track([[-0.17, 0.16], [0, 0.035], [0.1, sw.wrap * 0.7], [0.17, sw.wrap], [KICK_LAND, 0.02]], t);
+    const top = sw.follow * lerp(0.85, 1.1, this.power);
     const up = track([[-0.17, 0.6 * pw], [-0.09, 0.44], [-0.035, 0.2], [0, lerp(0.125, 0.11, this.lift)], [0.035, 0.17], [0.1, top * 0.66], [0.17, top], [0.28, top * 0.62], [KICK_LAND, ANKLE_H]], t);
     const e = smooth(off, -0.17, t), out = smooth(0.25, KICK_LAND, t);
     const kx = fx * along + Math.cos(dir) * across, kz = fz * along + Math.sin(dir) * across;
     b.foot.R.set(lerp(lerp(x0, kx, e), land.x, out), lerp(y0, up, e) + 0.1 * bump(off, -0.17, t), SPOT_Z + lerp(lerp(z0, kz, e), land.z - SPOT_Z, out));
-    const pitch = track([[off, 0.85], [-0.17, 1.5], [-0.06, 1.15], [0, lerp(0.85, 0.12, inn)], [0.1, lerp(0.35, -0.1, inn)], [0.2, -0.1], [KICK_LAND, 0]], t);
-    const turnOut = inn * 1.05 * bump(-0.2, 0.2, t) + 0.25 * inn * bump(-0.1, 0.35, t);
+    const pitch = track([[off, 0.85], [-0.17, 1.5], [-0.06, 1.15], [0, lerp(0.85, 0.12, clamp01(Math.abs(sw.open)))], [0.1, lerp(0.35, -0.1, inn)], [0.2, -0.1], [KICK_LAND, 0]], t);
+    const turnOut = sw.open * 1.05 * bump(-0.2, 0.2, t) + 0.25 * inn * bump(-0.1, 0.35, t);
     euler(FACE - (dir + turnOut), pitch, 0, b.footRot.R);
+    const toeY = b.foot.R.y + tmp.copy(TOE).applyQuaternion(b.footRot.R).y;
+    if (toeY < 0.012) b.foot.R.y += 0.012 - toeY; // the studs brush the grass, never dig in
     const kn = dir + 0.35 * bump(-0.35, 0.02, t) + turnOut * 0.45;
     b.kneePole.R.set(Math.sin(kn), 0.25 * smooth(0, 0.15, t), -Math.cos(kn));
     return true;
@@ -304,10 +363,10 @@ export class ShooterMotion {
       const kx = s === 'L' ? 0.095 : -0.095;
       tmp.set(kx, -0.04, 0).applyQuaternion(b.hipsRot);
       const dx = b.foot[s].x - (b.hipsPos.x + tmp.x), dz = b.foot[s].z - (b.hipsPos.z + tmp.z), dd = dx * dx + dz * dz;
-      if (b.foot[s].y > 0.2 || dd > max * max * 0.9) continue;
+      if (this.ground[s] <= 0 || dd > max * max * 0.9) continue;
       const top = b.foot[s].y + Math.sqrt(max * max - dd) - tmp.y;
       const over = b.hipsPos.y - top;
-      if (over > -0.02) b.hipsPos.y -= 0.5 * (over + Math.sqrt(over * over + 0.0002)) * smooth(-0.02, 0.01, over);
+      if (over > -0.02) b.hipsPos.y -= 0.5 * (over + Math.sqrt(over * over + 0.0002)) * smooth(-0.02, 0.01, over) * this.ground[s];
     }
   }
 
@@ -329,20 +388,38 @@ export class ShooterMotion {
     armFk(this.b, side, fwd, abd, bend);
   }
 
+  private leap(m: number, w: number): void {
+    const { b } = this;
+    const jump = Math.max(0, Math.sin((m - 0.5) * 5.2)) * smooth(0.45, 0.7, m) * (1 - smooth(3.2, 3.8, m));
+    const crouch = Math.max(0, -Math.sin((m - 0.5) * 5.2)) * 0.07 * smooth(0.3, 0.7, m);
+    for (const s of ['L', 'R'] as const) {
+      b.foot[s].y += jump * 0.26;
+      b.footRot[s].multiply(q.setFromAxisAngle(AX, jump * 0.7));
+    }
+    b.hipsPos.y += jump * 0.3 - crouch;
+    b.chestRot.multiply(q.setFromAxisAngle(AX, -0.22 * w));
+    b.headRot.multiply(q.setFromAxisAngle(AX, -0.5 * w));
+    armBlend(b, 'L', 2.55 + jump * 0.2, 0.55, 0.5 + crouch * 5, w);
+    armBlend(b, 'R', 2.4 + jump * 0.25, 0.6, 1.1 - jump * 0.8, w);
+  }
+
   private applyMood(): void {
     const { b, moodT: m } = this, w = smooth(0, 0.45, m);
     if (this.mood === 'celebrate') {
-      const jump = Math.max(0, Math.sin((m - 0.5) * 5.2)) * smooth(0.45, 0.7, m) * (1 - smooth(3.2, 3.8, m));
-      const crouch = Math.max(0, -Math.sin((m - 0.5) * 5.2)) * 0.07 * smooth(0.3, 0.7, m);
-      for (const s of ['L', 'R'] as const) {
-        b.foot[s].y += jump * 0.26;
-        b.footRot[s].multiply(q.setFromAxisAngle(AX, jump * 0.7));
+      if (this.celebration === 'jump') this.leap(m, w);
+      else if (this.celebration === 'wings') {
+        const sway = Math.sin(m * 2.4) * 0.22;
+        b.chestRot.multiply(q.setFromAxisAngle(AZ, sway * w)).multiply(q.setFromAxisAngle(AX, -0.16 * w)); b.headRot.multiply(q.setFromAxisAngle(AX, -0.38 * w));
+        armBlend(b, 'L', 0.1, 1.5 + sway, 0.12, w); armBlend(b, 'R', 0.1, 1.5 - sway, 0.12, w);
+      } else if (this.celebration === 'pump') {
+        const beat = Math.max(0, Math.sin((m - 0.25) * 6.4)) * smooth(0.25, 0.5, m) * (1 - smooth(2.6, 3.2, m));
+        b.hipsPos.y -= 0.09 * w * beat; b.chestRot.multiply(q.setFromAxisAngle(AX, (0.12 - 0.3 * beat) * w)); b.headRot.multiply(q.setFromAxisAngle(AX, -0.2 * w));
+        armBlend(b, 'R', 1.9 - 1.15 * beat, 0.3, 1.7, w); armBlend(b, 'L', 0.2, 0.35, 1.2, w);
+      } else {
+        // Cool: chin up, one finger to the sky, the other arm loose.
+        b.chestRot.multiply(q.setFromAxisAngle(AX, -0.08 * w)); b.headRot.multiply(q.setFromAxisAngle(AX, -0.3 * w));
+        armBlend(b, 'R', 2.75, 0.18, 0.12, smooth(0.3, 0.9, m)); armBlend(b, 'L', 0.05, 0.16, 0.25, w);
       }
-      b.hipsPos.y += jump * 0.3 - crouch;
-      b.chestRot.multiply(q.setFromAxisAngle(AX, -0.22 * w));
-      b.headRot.multiply(q.setFromAxisAngle(AX, -0.5 * w));
-      armBlend(b, 'L', 2.55 + jump * 0.2, 0.55, 0.5 + crouch * 5, w);
-      armBlend(b, 'R', 2.4 + jump * 0.25, 0.6, 1.1 - jump * 0.8, w);
     } else {
       b.hipsPos.y -= 0.05 * w;
       b.chestRot.multiply(q.setFromAxisAngle(AX, 0.42 * w));

@@ -9,7 +9,7 @@ import type { PkWorld } from './world';
 /** Helpers shared by the simulation tests. */
 export const noHabits = habits([]);
 export const makeSim = (world: PkWorld, d: Difficulty, i: number, human: Role | null, h = noHabits) => new KickSim({
-  world, cfg: DIFFICULTIES[d], seed: i * 7919 + 13, habits: h, pressure: 0, shooter: SHOOTERS[i % 6]!, keeper: KEEPERS[(i * 5 + 1) % 6]!, human, playerFoot: 'right',
+  world, cfg: DIFFICULTIES[d], seed: i * 7919 + 13, habits: h, pressure: 0, shooter: SHOOTERS[i % SHOOTERS.length]!, keeper: KEEPERS[(i * 5 + 1) % KEEPERS.length]!, human, playerFoot: 'right',
 });
 export const speedOf = (d: Difficulty) => (DIFFICULTIES[d].speed[0] + DIFFICULTIES[d].speed[1]) / 2;
 export function play(s: KickSim, input: (s: KickSim) => Input) {

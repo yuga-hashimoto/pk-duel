@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
-import { flightVelocity } from './ball';
+import { flightVelocity, type Wobble } from './ball';
 import { BALL_M, BALL_R, DT, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R, SPOT_Z } from './constants';
 import { Fk } from './pose';
 import type { BallState, BoneName, Outcome, Pose, Vec2, Vec3 } from './types';
@@ -29,7 +29,8 @@ const CAPS: readonly Cap[] = [
 ];
 
 const REST = { ground: 0.58, post: 0.72, glove: 0.28, body: 0.38 };
-const CATCH_SPEED = 21;
+/** Only soft shots stick: in real matches about one save in ten is a clean catch. */
+const CATCH_SPEED = 18;
 let ready: Promise<void> | null = null;
 export const initPhysics = (): Promise<void> => (ready ??= RAPIER.init());
 
@@ -42,6 +43,7 @@ export class PkWorld {
   outcome: Outcome | null = null;
   crossing: Vec2 | null = null;
   touchedKeeper = false; touchedPost = false;
+  firstTouch: BoneName | null = null;
   /** ball held by the keeper */
   held = false;
 
@@ -54,6 +56,7 @@ export class PkWorld {
   private readonly parts: Part[] = [];
   private readonly fk = new Fk();
   private live = false; private time = 0; private settled = 0;
+  private wobble: Wobble | null = null; private slippery = false;
   private readonly prev: Vec3 = { x: 0, y: 0, z: 0 };
   private readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly v2 = new Vector3();
 
@@ -85,15 +88,16 @@ export class PkWorld {
     Object.assign(this.ball.pos, { x: 0, y: BALL_R, z: SPOT_Z });
     Object.assign(this.ball.vel, { x: 0, y: 0, z: 0 }); Object.assign(this.ball.spin, { x: 0, y: 0, z: 0 });
     this.ball.quat = [0, 0, 0, 1];
-    this.outcome = null; this.crossing = null; this.touchedKeeper = this.touchedPost = this.held = this.live = false;
+    this.outcome = null; this.crossing = null; this.firstTouch = null; this.touchedKeeper = this.touchedPost = this.held = this.live = false;
     this.time = this.settled = 0; this.hits = [];
     this.body.setTranslation(this.ball.pos, true); this.body.setLinvel(this.ball.vel, true); this.body.setAngvel(this.ball.spin, true);
     this.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
     for (const p of this.parts) p.body.setTranslation({ x: 0, y: -5, z: -5 }, true);
   }
 
-  kick(vel: Vec3, spin: Vec3): void {
-    this.live = true;
+  /** `slippery`: a ball that jumps out of the gloves (no spin, or struck very hard) can be parried but not held. */
+  kick(vel: Vec3, spin: Vec3, o: { wobble?: Wobble | null; slippery?: boolean } = {}): void {
+    this.live = true; this.wobble = o.wobble ?? null; this.slippery = o.slippery ?? false;
     Object.assign(this.ball.vel, vel); Object.assign(this.ball.spin, spin);
   }
 
@@ -118,7 +122,7 @@ export class PkWorld {
     Object.assign(this.prev, pos);
     const before = Math.hypot(vel.x, vel.y, vel.z), bv = { ...vel };
     const rolling = pos.y < BALL_R + 0.012 && Math.abs(vel.y) < 0.5;
-    if (rolling) { const k = Math.exp(-0.9 * DT); vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT);
+    if (rolling) { const k = Math.exp(-0.9 * DT); vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT, this.touchedKeeper || this.touchedPost ? null : this.wobble, this.time - DT);
     this.net();
     body.setLinvel(vel, true); body.setAngvel(spin, true);
     this.world.step(this.queue);
@@ -138,8 +142,8 @@ export class PkWorld {
     this.hits.push({ kind, speed: Math.min(speed, change), pos: { ...pos }, ...(bone ? { bone } : {}) });
     if (kind === 'post') this.touchedPost = true;
     if (kind !== 'glove' && kind !== 'body') return;
-    this.touchedKeeper = true;
-    if (kind === 'glove' && speed < CATCH_SPEED && this.outcome === null && this.bothHandsNear()) { this.held = true; this.outcome = 'saved'; }
+    this.touchedKeeper = true; this.firstTouch ??= bone ?? null;
+    if (kind === 'glove' && !this.slippery && speed < CATCH_SPEED && this.outcome === null && this.bothHandsNear()) { this.held = true; this.outcome = 'saved'; }
   }
 
   private bothHandsNear(): boolean {

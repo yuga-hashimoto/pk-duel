@@ -44,3 +44,6 @@ export function readShooter(c: ShooterCues, t: number, noise: number, rng: Rng, 
 
 /** Which side a keeper is really loading for: hips and push leg only. 0 = nothing certain. */
 export const readKeeper = (c: KeeperCues): -1 | 0 | 1 => (c.pushLegLoad > 0.22 && c.footTurn > 0.12 ? (c.weightShift > 0 ? 1 : -1) : 0);
+
+/** A clear sideways fake: weight and shoulders go, but the leg is not loaded. 0 = nothing worth reacting to. */
+export const looksFaked = (c: KeeperCues): -1 | 0 | 1 => (Math.abs(c.weightShift) > 0.32 && c.pushLegLoad < 0.05 ? (c.weightShift > 0 ? 1 : -1) : 0);

@@ -4,7 +4,8 @@ import { DT, PLANT_T, SPOT_Z } from '../constants';
 import { Fk } from '../pose';
 import { BONES } from '../rig';
 import type { BoneName, Foot, Technique, Vec2 } from '../types';
-import { KeeperMotion } from './keeperMotion';
+import { RUN_UPS, RUN_UP_ORDER, TECHNIQUE_ORDER } from '../kick';
+import { KeeperMotion, STANCES, type StanceName } from './keeperMotion';
 import { ShooterMotion, type Deception } from './shooterMotion';
 
 const honest: Deception = { fakeX: 0, gaze: 0, shoulders: 0 };
@@ -20,7 +21,7 @@ const AIMS: Vec2[] = [{ x: 3, y: 0.3 }, { x: -3, y: 0.3 }, { x: 3, y: 2.1 }, { x
 
 describe('shooter body', () => {
   it('meets the ball with the kicking foot at contact, both feet, every aim', () => {
-    for (const foot of ['right', 'left'] as const) for (const aim of AIMS) for (const tech of ['inside', 'instep'] as const) {
+    for (const foot of ['right', 'left'] as const) for (const aim of AIMS) for (const tech of TECHNIQUE_ORDER) {
       const m = make(foot); run(m, aim, 0, undefined, tech); fk.update(m.pose);
       const s = foot === 'right' ? 'R' : 'L';
       let near = 9;
@@ -35,12 +36,12 @@ describe('shooter body', () => {
     run(m, AIMS[0]!, 0.05, (j) => expect(j.get('toeL')!.distanceTo(at)).toBeLessThan(0.012));
   });
   it('moves without pops and never sinks into the grass', () => {
-    for (const foot of ['right', 'left'] as const) for (const extra of [{}, { stutters: [1] }, { duration: 1.7, angle: 0.3 }, { duration: 2.7 }]) {
-      const m = make(foot, honest, extra); let last = snap(m.pose);
+    for (const foot of ['right', 'left'] as const) for (const run_ of RUN_UP_ORDER) for (const tech of TECHNIQUE_ORDER) {
+      const m = make(foot, honest, { ...RUN_UPS[run_], holdBack: 0.34, angle: 0.2 + TECHNIQUE_ORDER.indexOf(tech) * 0.1 }); let last = snap(m.pose);
       run(m, AIMS[3]!, 1.4, (j) => {
-        for (const [n, p] of j) { expect(p.distanceTo(last.get(n)!), `${n} at ${m.t.toFixed(3)}`).toBeLessThan(0.2); expect(p.y, `${n} at ${m.t.toFixed(3)}`).toBeGreaterThan(-0.02); }
+        for (const [n, p] of j) { expect(p.distanceTo(last.get(n)!), `${n} at ${m.t.toFixed(3)} ${run_} ${tech}`).toBeLessThan(0.2); expect(p.y, `${n} at ${m.t.toFixed(3)}`).toBeGreaterThan(-0.02); }
         last = j;
-      });
+      }, tech);
     }
   });
   it('late tells are true whatever the deception', () => {
@@ -67,7 +68,7 @@ describe('shooter body', () => {
   });
 });
 
-const dive = (x: number, y: number, load = 0.2, arrive?: number) => { const k = new KeeperMotion(); let t = -1; k.step(DT, t, null); k.commit({ x, y }, { load, tell: 1, ...(arrive === undefined ? {} : { arrive }) }); return { k, step: () => { t += DT; k.step(DT, t, null); return t + 1; } }; };
+const dive = (x: number, y: number, load = 0.2, arrive?: number, body = {}) => { const k = new KeeperMotion(body); let t = -1; k.step(DT, t, null); k.commit({ x, y }, { load, tell: 1, ...(arrive === undefined ? {} : { arrive }) }); return { k, step: () => { t += DT; k.step(DT, t, null); return t + 1; } }; };
 
 describe('keeper body', () => {
   it('reaches the corners in human time', () => {
@@ -81,11 +82,11 @@ describe('keeper body', () => {
     }
   });
   it('moves without pops and stays above the ground', () => {
-    for (const [x, y] of [[3.3, 0.3], [-3, 2.1], [1.2, 1], [0.1, 2.2], [0, 0.4], [-0.9, 0.3]] as const) {
-      const { k, step } = dive(x, y); let last = snap(k.pose);
+    for (const [x, y] of [[3.3, 0.3], [-3, 2.1], [1.2, 1], [0.1, 2.2], [0, 0.4], [-0.9, 0.3]] as const) for (const name of Object.keys(STANCES) as StanceName[]) for (const scale of [0.96, 1.1]) {
+      const { k, step } = dive(x, y, 0.2, undefined, { stance: STANCES[name], scale, offset: name === 'gunslinger' ? 0.5 : 0 }); let last = snap(k.pose);
       for (let i = 0; i < 400; i++) {
         const t = step(), j = snap(k.pose);
-        for (const [n, p] of j) { expect(p.distanceTo(last.get(n)!), `${n} ${t.toFixed(3)} (${x},${y})`).toBeLessThan(0.16); expect(p.y, `${n} ${t.toFixed(3)} (${x},${y})`).toBeGreaterThan(-0.02); }
+        for (const [n, p] of j) { expect(p.distanceTo(last.get(n)!), `${n} ${t.toFixed(3)} (${x},${y}) ${name}`).toBeLessThan(0.17); expect(p.y, `${n} ${t.toFixed(3)} (${x},${y})`).toBeGreaterThan(-0.02); }
         last = j;
       }
     }
@@ -105,6 +106,19 @@ describe('keeper body', () => {
         shoulders = Math.max(shoulders, k.cues.shoulderLean + k.cues.armSpread);
       }
       expect(shoulders).toBeGreaterThan(0.3); expect(Math.abs(k.cues.shoulderLean)).toBeLessThan(0.05);
+    }
+  });
+  it('uses one hand for the corners, two hands nearer the body and the legs in the middle', () => {
+    expect([dive(3.2, 0.4), dive(2, 0.8), dive(0.3, 0.3), dive(0, 1.2)].map((d) => d.k.dive!.kind)).toEqual(['stretch', 'dive', 'spread', 'block']);
+    const { k, step } = dive(0, 0.3); while (step() < 0.5); fk.update(k.pose);
+    expect(fk.pos.footL.x - fk.pos.footR.x).toBeGreaterThan(1.45); expect(fk.pos.hips.y).toBeLessThan(0.5);
+  });
+  it('taller bodies are taller and still meet the ball where they aimed', () => {
+    for (const scale of [0.95, 1.1]) {
+      const { k, step } = dive(2.2, 1, 0.2, undefined, { scale }); fk.update(k.pose); const feet = fk.pos.footL.y; let near = 9;
+      expect(feet).toBeLessThan(0.16);
+      for (let i = 0; i < 100; i++) { step(); fk.update(k.pose); near = Math.min(near, fk.point('handL', 0.09, 0, 0, new Vector3()).distanceTo(new Vector3(2.2, 1, 0.44))); }
+      expect(near).toBeLessThan(0.16);
     }
   });
   it('cannot take a dive back', () => {
