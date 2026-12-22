@@ -1,0 +1,12 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'app.pkduel.game',
+  appName: 'PK DUEL',
+  webDir: 'dist',
+  backgroundColor: '#070b14',
+  android: { allowMixedContent: false },
+  ios: { contentInset: 'never', scrollEnabled: false },
+};
+
+export default config;

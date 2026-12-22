@@ -1,0 +1,77 @@
+import { clamp } from './mathx';
+import type { Difficulty, KickRecord, Role, Vec2, Zone } from './types';
+
+/** Goal split: 3 columns x 2 rows, index = row*3 + col+1 (0 = low left as the shooter sees it). */
+export const ZONES: readonly Zone[] = ([0, 1] as const).flatMap((row) => ([-1, 0, 1] as const).map((col) => ({ col, row })));
+export const zoneIndex = (p: Vec2) => (p.y > 1.15 ? 3 : 0) + (p.x < -1.22 ? 0 : p.x > 1.22 ? 2 : 1);
+
+export interface ZoneStat { attempts: number; success: number }
+export interface Summary { kicks: number; success: number; rate: number | null; reactionMs: number | null; bestReactionMs: number | null; timingMs: number | null }
+
+const mean = (v: readonly number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+
+/** Practice and tutorial kicks never count. */
+export const counted = (r: readonly KickRecord[]) => r.filter((k) => k.mode !== 'practice' && k.mode !== 'tutorial');
+
+export function summarize(records: readonly KickRecord[], by: { role?: Role; difficulty?: Difficulty } = {}): Summary {
+  const r = records.filter((k) => (!by.role || k.role === by.role) && (!by.difficulty || k.difficulty === by.difficulty));
+  const success = r.filter((k) => k.success).length;
+  const reactions = r.flatMap((k) => (k.reactionMs !== null && k.reactionMs > 0 ? [k.reactionMs] : []));
+  return {
+    kicks: r.length, success, rate: r.length ? success / r.length : null, reactionMs: mean(reactions),
+    bestReactionMs: reactions.length ? Math.min(...reactions) : null,
+    timingMs: mean(r.flatMap((k) => (k.timingErrorMs !== null ? [Math.abs(k.timingErrorMs)] : []))),
+  };
+}
+
+/** Shooter: where you aimed. Keeper: where the ball went. */
+export function zoneStats(records: readonly KickRecord[], role: Role): ZoneStat[] {
+  const z = ZONES.map(() => ({ attempts: 0, success: 0 }));
+  for (const k of records) {
+    if (k.role !== role || (role === 'keeper' && k.outcome === 'miss')) continue;
+    const s = z[zoneIndex(role === 'shooter' ? k.target : (k.crossing ?? k.target))]!;
+    s.attempts++; if (k.success) s.success++;
+  }
+  return z;
+}
+
+export function strengths(records: readonly KickRecord[], role: Role, min = 3): { best: number | null; worst: number | null } {
+  const z = zoneStats(records, role).map((s, i) => ({ i, n: s.attempts, r: s.attempts ? s.success / s.attempts : 0 })).filter((s) => s.n >= min);
+  if (z.length < 2) return { best: null, worst: null };
+  const sorted = [...z].sort((a, b) => b.r - a.r || b.n - a.n), best = sorted[0]!, worst = sorted[sorted.length - 1]!;
+  return best.r === worst.r ? { best: null, worst: null } : { best: best.i, worst: worst.i };
+}
+
+export function bestStreak(records: readonly KickRecord[], role: Role): number {
+  let cur = 0, best = 0;
+  for (const k of records) if (k.role === role) { cur = k.success ? cur + 1 : 0; best = Math.max(best, cur); }
+  return best;
+}
+
+/** Recency-weighted habits the CPU may use. Everything here comes from finished kicks. */
+export interface Habits {
+  /** probability per zone of your shots */
+  shots: number[];
+  /** your dives: left / centre / right (world x) */
+  dives: [number, number, number];
+  /** share of your dives that started before the shooter had locked */
+  early: number;
+  weight: number;
+}
+export function habits(records: readonly KickRecord[], halfLife = 8): Habits {
+  const shots = ZONES.map(() => 0.35), dives: [number, number, number] = [0.6, 0.6, 0.6];
+  let early = 0, n = 0, weight = 0, i = 0;
+  for (const k of [...records].reverse()) {
+    const w = 0.5 ** (i++ / halfLife);
+    if (i > 40) break;
+    weight += w;
+    if (k.role === 'shooter') shots[zoneIndex(k.target)]! += w;
+    else {
+      const x = k.keeperTarget?.x ?? 0;
+      dives[x < -0.7 ? 0 : x > 0.7 ? 2 : 1] += w;
+      n += w; if (k.keeperCommitAt !== null && k.keeperCommitAt < k.shooterLockedAt) early += w;
+    }
+  }
+  const norm = (v: number[]) => { const s = v.reduce((a, b) => a + b, 0); return v.map((x) => x / s); };
+  return { shots: norm(shots), dives: norm(dives) as [number, number, number], early: n ? early / n : 0, weight: clamp(weight / 5, 0, 1) };
+}

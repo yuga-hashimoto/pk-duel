@@ -1,0 +1,200 @@
+import RAPIER from '@dimforge/rapier3d-compat';
+import { Quaternion, Vector3 } from 'three';
+import { flightVelocity } from './ball';
+import { BALL_M, BALL_R, DT, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R, SPOT_Z } from './constants';
+import { Fk } from './pose';
+import type { BallState, BoneName, Outcome, Pose, Vec2, Vec3 } from './types';
+
+export type HitKind = 'glove' | 'body' | 'post' | 'ground' | 'net';
+export interface Hit { kind: HitKind; speed: number; pos: Vec3; bone?: BoneName }
+
+/** Keeper collision capsules, laid on the rendered skeleton: [bone, from, to, radius]. Local coordinates of the bone. */
+type Cap = readonly [BoneName, readonly [number, number, number], readonly [number, number, number], number];
+const CAPS: readonly Cap[] = [
+  ['head', [0, 0.04, 0.01], [0, 0.12, 0.01], 0.095],
+  ['chest', [0, 0.03, 0], [0, 0.17, 0], 0.15],
+  ['spine', [0, -0.02, 0], [0, 0.1, 0], 0.14],
+  ['hips', [-0.06, -0.03, 0], [0.06, -0.03, 0], 0.145],
+  ...(['L', 'R'] as const).flatMap((s): Cap[] => {
+    const k = s === 'L' ? 1 : -1;
+    return [
+      [`upperArm${s}`, [0.02 * k, 0, 0], [0.27 * k, 0, 0], 0.052],
+      [`foreArm${s}`, [0.01 * k, 0, 0], [0.24 * k, 0, 0], 0.045],
+      [`hand${s}`, [0.05 * k, 0, 0], [0.14 * k, 0, 0], 0.1],
+      [`thigh${s}`, [0, -0.06, 0], [0, -0.38, 0], 0.08],
+      [`shin${s}`, [0, -0.03, 0], [0, -0.36, 0], 0.058],
+      [`foot${s}`, [0, -0.03, -0.03], [0, -0.04, 0.16], 0.045],
+    ];
+  }),
+];
+
+const REST = { ground: 0.58, post: 0.72, glove: 0.28, body: 0.38 };
+const CATCH_SPEED = 21;
+let ready: Promise<void> | null = null;
+export const initPhysics = (): Promise<void> => (ready ??= RAPIER.init());
+
+interface Part { body: RAPIER.RigidBody; bone: BoneName; mid: Vector3; rot: Quaternion; glove: boolean }
+
+/** Rapier world with one ball, the goal frame and the keeper's capsules. Free flight uses ball.ts exactly. */
+export class PkWorld {
+  readonly ball: BallState = { pos: { x: 0, y: BALL_R, z: SPOT_Z }, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, quat: [0, 0, 0, 1] };
+  hits: Hit[] = [];
+  outcome: Outcome | null = null;
+  crossing: Vec2 | null = null;
+  touchedKeeper = false; touchedPost = false;
+  /** ball held by the keeper */
+  held = false;
+
+  private readonly world = new RAPIER.World({ x: 0, y: 0, z: 0 });
+  private readonly queue = new RAPIER.EventQueue(true);
+  private readonly body: RAPIER.RigidBody;
+  private readonly collider: RAPIER.Collider;
+  private readonly kinds = new Map<number, HitKind>();
+  private readonly bones = new Map<number, BoneName>();
+  private readonly parts: Part[] = [];
+  private readonly fk = new Fk();
+  private live = false; private time = 0; private settled = 0;
+  private readonly prev: Vec3 = { x: 0, y: 0, z: 0 };
+  private readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly v2 = new Vector3();
+
+  constructor() {
+    const w = this.world; w.timestep = DT;
+    w.integrationParameters.numSolverIterations = 6;
+    const fixed = (d: RAPIER.ColliderDesc, kind: HitKind, e: number, f: number) =>
+      this.kinds.set(w.createCollider(d.setRestitution(e).setFriction(f)).handle, kind);
+    fixed(RAPIER.ColliderDesc.cuboid(40, 0.5, 40).setTranslation(0, -0.5, 0), 'ground', REST.ground, 0.55);
+    const r2 = Math.SQRT1_2, px = GOAL_HALF_W + POST_R;
+    for (const s of [-1, 1]) fixed(RAPIER.ColliderDesc.cylinder((GOAL_H + 2 * POST_R) / 2, POST_R).setTranslation(s * px, GOAL_H / 2 + POST_R, 0), 'post', REST.post, 0.3);
+    fixed(RAPIER.ColliderDesc.cylinder(px, POST_R).setTranslation(0, GOAL_H + POST_R, 0).setRotation({ x: 0, y: 0, z: r2, w: r2 }), 'post', REST.post, 0.3);
+    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, BALL_R, SPOT_Z).setCcdEnabled(true).setCanSleep(false));
+    this.collider = w.createCollider(RAPIER.ColliderDesc.ball(BALL_R).setMass(BALL_M).setFriction(0.5).setRestitution(0.6)
+      .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS), this.body);
+    const up = new Vector3(0, 1, 0);
+    for (const [bone, a, b, r] of CAPS) {
+      const va = new Vector3(...a), vb = new Vector3(...b), axis = vb.clone().sub(va), half = axis.length() / 2;
+      const body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -5, -5));
+      const glove = bone.startsWith('hand');
+      const c = w.createCollider(RAPIER.ColliderDesc.capsule(half, r).setRestitution(glove ? REST.glove : REST.body).setFriction(glove ? 0.9 : 0.5), body);
+      this.kinds.set(c.handle, glove ? 'glove' : 'body'); this.bones.set(c.handle, bone);
+      this.parts.push({ body, bone, glove, mid: va.clone().add(vb).multiplyScalar(0.5), rot: new Quaternion().setFromUnitVectors(up, axis.normalize()) });
+    }
+    this.reset();
+  }
+
+  reset(): void {
+    Object.assign(this.ball.pos, { x: 0, y: BALL_R, z: SPOT_Z });
+    Object.assign(this.ball.vel, { x: 0, y: 0, z: 0 }); Object.assign(this.ball.spin, { x: 0, y: 0, z: 0 });
+    this.ball.quat = [0, 0, 0, 1];
+    this.outcome = null; this.crossing = null; this.touchedKeeper = this.touchedPost = this.held = this.live = false;
+    this.time = this.settled = 0; this.hits = [];
+    this.body.setTranslation(this.ball.pos, true); this.body.setLinvel(this.ball.vel, true); this.body.setAngvel(this.ball.spin, true);
+    this.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+    for (const p of this.parts) p.body.setTranslation({ x: 0, y: -5, z: -5 }, true);
+  }
+
+  kick(vel: Vec3, spin: Vec3): void {
+    this.live = true;
+    Object.assign(this.ball.vel, vel); Object.assign(this.ball.spin, spin);
+  }
+
+  /** Moves the keeper's capsules onto the pose that is being rendered. */
+  setKeeper(pose: Pose, teleport = false): void {
+    this.fk.update(pose);
+    for (const p of this.parts) {
+      const rot = this.fk.rot[p.bone];
+      this.v.copy(p.mid).applyQuaternion(rot).add(this.fk.pos[p.bone]);
+      this.q.copy(rot).multiply(p.rot);
+      if (teleport) { p.body.setTranslation(this.v, true); p.body.setRotation(this.q, true); }
+      p.body.setNextKinematicTranslation(this.v); p.body.setNextKinematicRotation(this.q);
+    }
+  }
+
+  step(): void {
+    this.hits.length = 0;
+    const { ball, body } = this, { pos, vel, spin } = ball;
+    if (!this.live) { this.world.step(this.queue); body.setTranslation(pos, true); body.setLinvel(vel, true); this.queue.clear(); return; }
+    this.time += DT;
+    if (this.held) { this.carry(); this.world.step(this.queue); this.queue.clear(); return; }
+    Object.assign(this.prev, pos);
+    const before = Math.hypot(vel.x, vel.y, vel.z), bv = { ...vel };
+    const rolling = pos.y < BALL_R + 0.012 && Math.abs(vel.y) < 0.5;
+    if (rolling) { const k = Math.exp(-0.9 * DT); vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT);
+    this.net();
+    body.setLinvel(vel, true); body.setAngvel(spin, true);
+    this.world.step(this.queue);
+    const p = body.translation(), v = body.linvel(), w = body.angvel(), r = body.rotation();
+    Object.assign(pos, { x: p.x, y: p.y, z: p.z }); Object.assign(vel, { x: v.x, y: v.y, z: v.z }); Object.assign(spin, { x: w.x, y: w.y, z: w.z });
+    const g = ball.quat; g[0] = r.x; g[1] = r.y; g[2] = r.z; g[3] = r.w;
+    this.queue.drainCollisionEvents((a, b, started) => { if (started) this.contact(a === this.collider.handle ? b : a, before, bv); });
+    this.judge();
+  }
+
+  private contact(handle: number, speed: number, before: Vec3): void {
+    const kind = this.kinds.get(handle);
+    if (!kind) return;
+    const { pos, vel } = this.ball;
+    const change = Math.hypot(vel.x - before.x, vel.y - before.y, vel.z - before.z);
+    const bone = this.bones.get(handle);
+    this.hits.push({ kind, speed: Math.min(speed, change), pos: { ...pos }, ...(bone ? { bone } : {}) });
+    if (kind === 'post') this.touchedPost = true;
+    if (kind !== 'glove' && kind !== 'body') return;
+    this.touchedKeeper = true;
+    if (kind === 'glove' && speed < CATCH_SPEED && this.outcome === null && this.bothHandsNear()) { this.held = true; this.outcome = 'saved'; }
+  }
+
+  private bothHandsNear(): boolean {
+    const { pos } = this.ball;
+    return (['handL', 'handR'] as const).every((b) => {
+      this.fk.point(b, b === 'handL' ? 0.09 : -0.09, 0, 0, this.v);
+      return Math.hypot(this.v.x - pos.x, this.v.y - pos.y, this.v.z - pos.z) < 0.27;
+    });
+  }
+
+  private carry(): void {
+    this.fk.point('handL', 0.1, 0, 0, this.v); this.fk.point('handR', -0.1, 0, 0, this.v2);
+    this.v.add(this.v2).multiplyScalar(0.5); this.v.z += 0.07;
+    const { pos, vel } = this.ball, k = 0.35;
+    vel.x = vel.y = vel.z = 0;
+    pos.x += (this.v.x - pos.x) * k; pos.y += (Math.max(BALL_R, this.v.y) - pos.y) * k; pos.z += (this.v.z - pos.z) * k;
+    this.body.setTranslation(pos, true); this.body.setLinvel(vel, true);
+  }
+
+  /** Net as soft planes: takes the speed out and lets the ball drop. */
+  private net(): void {
+    const { pos, vel } = this.ball;
+    if (pos.z > -BALL_R || pos.z < -NET_DEPTH - 0.6 || !this.inside) return;
+    const soft = (pen: number, v: number) => (pen > 0 ? v - (pen * 380 + v * 20) * DT : v);
+    const hit = pos.z < -NET_DEPTH + 0.1 || Math.abs(pos.x) > GOAL_HALF_W - 0.1 || pos.y > GOAL_H - 0.1;
+    const speed = Math.hypot(vel.x, vel.y, vel.z);
+    if (hit && speed > 2 && !this.netHit) { this.netHit = true; this.hits.push({ kind: 'net', speed, pos: { ...pos } }); }
+    vel.z = -soft(-NET_DEPTH + 0.1 - pos.z, -vel.z);
+    vel.x = Math.sign(pos.x) * soft(Math.abs(pos.x) - GOAL_HALF_W + 0.08, Math.sign(pos.x) * vel.x);
+    vel.y = soft(pos.y - GOAL_H + 0.08, vel.y);
+    if (hit) { const k = Math.exp(-3 * DT); vel.x *= k; vel.z *= k; }
+  }
+  private netHit = false;
+  /** the ball entered through the mouth (not around the post) */
+  private inside = false;
+
+  private judge(): void {
+    const { pos, vel } = this.ball, { prev } = this;
+    if (prev.z > 0 && pos.z <= 0 && !this.crossing) {
+      const f = prev.z / (prev.z - pos.z);
+      this.crossing = { x: prev.x + (pos.x - prev.x) * f, y: prev.y + (pos.y - prev.y) * f };
+    }
+    if (prev.z > 0 && pos.z <= 0) { this.inside = Math.abs(pos.x) < GOAL_HALF_W && pos.y < GOAL_H; this.netHit = false; }
+    if (this.outcome !== null) return;
+    // Whole ball over the line, between the posts and under the bar.
+    if (pos.z < -BALL_R && this.inside) { this.outcome = 'goal'; return; }
+    const speed = Math.hypot(vel.x, vel.y, vel.z);
+    const failed: Outcome = this.touchedKeeper ? 'saved' : this.touchedPost ? 'post' : 'miss';
+    if (pos.z < -BALL_R - 0.05 && !this.inside) this.outcome = failed;
+    else if ((this.touchedKeeper || this.touchedPost) && vel.z > 0.6 && pos.z > 0.75) this.outcome = failed;
+    else {
+      this.settled = speed < 0.5 ? this.settled + DT : 0;
+      if (this.settled > 0.35 || this.time > 3.5) this.outcome = failed;
+    }
+  }
+
+  dispose(): void { this.queue.free(); this.world.free(); }
+}
