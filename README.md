@@ -4,6 +4,8 @@
 
 ## 遊ぶ
 
+Androidは、[Releases](../../releases) のAPKをダウンロードして開くとインストールできます。ブラウザで遊ぶ場合は次の手順です。
+
 ```bash
 npm install
 npm run dev
@@ -66,6 +68,16 @@ npm run build     # Web/PWA用に dist/ を作成
 - Android: `npm run android:build` (Android SDKが必要。APKは `android/app/build/outputs/apk/debug/`)
 - iOS: `npm run ios:open` でXcodeが開きます。実機に入れるときは、XcodeのSigningで自分のチームを選んでください。
 - `npm run dev` 中に `/dev/studio.html` で選手、`/dev/scene.html?cam=keeper&t=-0.15` で任意の瞬間を確認できます。
+
+### CIとリリース
+
+`main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。APKは実行結果の「Artifacts」から取れます。
+
+リリースするときは、`package.json` のバージョンを上げてコミットし、同じ番号のタグをpushします。すべての確認に通ると、APKとWeb版がReleasesに並びます。
+
+```bash
+npm version minor && git push --follow-tags
+```
 
 ```
 src/core/     物理、モーション、AI、ルール(画面に依存せず、Nodeで動く)
