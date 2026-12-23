@@ -7,7 +7,7 @@ import { KEEPERS, SHOOTERS } from './roster';
 import { idleInput, KickSim } from './session';
 import { zoneIndex } from './stats';
 import { DIFFICULTIES } from './difficulty';
-import { noHabits, play } from './testkit';
+import { makeSim, noHabits, play } from './testkit';
 import type { KickResult, Technique } from './types';
 import { initPhysics, PkWorld } from './world';
 
@@ -46,10 +46,14 @@ describe('every kick is its own kick', () => {
     const k = launch('knuckle', { x: 0, y: 1 }, 24, 'right', 0.8, 0, new Rng(5));
     expect(Math.hypot(k.spin.x, k.spin.y, k.spin.z)).toBe(0); expect(k.wobble).not.toBeNull(); expect(k.slippery).toBe(true);
   });
-  it('the player may change kick and run-up until the first step, then no more', () => {
+  it('the player may change the run-up until the first step; the flick decides the kick', () => {
     const s = sim(1, 'shooter');
-    for (const t of TECHNIQUE_ORDER) for (const r of RUN_UP_ORDER) expect(s.choose(t, r)).toBe(true);
-    s.step({ ...idleInput(), start: true }); expect(s.phase).toBe('runup'); expect(s.choose('inside', 'normal')).toBe(false); expect(s.technique).toBe('panenka');
+    for (const r of RUN_UP_ORDER) expect(s.choose(r)).toBe(true);
+    s.step({ ...idleInput(), start: true }); expect(s.phase).toBe('runup'); expect(s.choose('normal')).toBe(false);
+    for (const technique of TECHNIQUE_ORDER) {
+      const k = sim(2, 'shooter'), shot = { technique, aim: { x: 2.4, y: 1 }, power: 0.6, curl: 0 }, r = play(k, (x) => ({ ...idleInput(), start: true, shot: x.t > -0.3 ? shot : null }));
+      expect(r.technique).toBe(technique); expect(r.shooterLockedAt).toBeLessThan(-0.28);
+    }
   });
 });
 
@@ -73,5 +77,24 @@ describe('opponents differ', () => {
       expect(l.newestObservation).toBeLessThanOrEqual(l.lockedAt - l.reactionDelay + 1e-6);
     }
     expect(fooled).toBeGreaterThan(n * 0.3); expect(fooled).toBeLessThan(n * 0.95);
+  });
+});
+
+describe('the flick', () => {
+  const shot = { technique: 'inside', aim: { x: 2.6, y: 0.6 }, power: 0.6, curl: 0 } as const;
+  const kick = (from: number, to = 9) => { const s = sim(3, 'shooter'); play(s, (x) => ({ ...idleInput(), start: true, shot: x.t >= from && x.t < to ? shot : null })); return s; };
+  it('is ignored far from the ball, works during the approach and shows on the body only afterwards', () => {
+    expect(kick(-2, -1.1).reasons.includes('noRelease') || kick(-2, -1.1).result!.speed < 17).toBe(true);
+    const s = sim(3, 'shooter'); s.step({ ...idleInput(), start: true });
+    while (s.t < -0.3) { s.step(idleInput()); expect(Math.abs(s.shooter.cues.hipYaw)).toBeLessThan(1e-6); }
+    s.step({ ...idleInput(), shot }); expect(s.locked).toBe(true); while (s.t < -0.02) s.step(idleInput()); expect(s.shooter.cues.hipYaw).toBeGreaterThan(0.15);
+  });
+  it('an unfinished flick still counts when the foot meets the ball', () => {
+    const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true, pending: () => shot })); expect(r.target.x).toBeCloseTo(2.6); expect(r.timingErrorMs).toBeGreaterThan(70);
+  });
+  it('only a late one costs accuracy, and easier levels keep it inside the frame', () => {
+    expect(kick(-0.9).result!.timingErrorMs).toBeLessThan(-700);
+    const wide = { ...shot, aim: { x: 4, y: 2.9 } }, aim = (d: 'beginner' | 'pro') => { const s = makeSim(world, d, 3, 'shooter'); play(s, (x) => ({ ...idleInput(), start: true, shot: x.t > -0.3 ? wide : null })); return s.aim; };
+    expect(aim('beginner').x).toBeLessThan(3.4); expect(aim('pro').x).toBeCloseTo(4);
   });
 });

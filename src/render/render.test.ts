@@ -16,10 +16,14 @@ const camera = (s: Shot, aspect: number) => { const c = new PerspectiveCamera(s.
 const spot = { x: 0, y: 0.11, z: 11 };
 
 describe('cameras', () => {
-  it('shooter view keeps the whole goal and the ball on screen on every device', () => {
+  it('shooter view keeps the ball on screen, and the whole goal except while a tall screen moves in on the keeper', () => {
     for (const a of ASPECTS) for (const foot of ['right', 'left'] as const) {
-      const c = camera(shooterShot(foot, -0.5, spot, a), a);
-      for (const p of [[-3.72, 0, 0], [3.72, 0, 0], [-3.72, 2.5, 0], [3.72, 2.5, 0], [0, 0, 11]] as const) { const v = new Vector3(...p).project(c); expect(Math.abs(v.x), `${a} ${p}`).toBeLessThan(1); expect(Math.abs(v.y), `${a} ${p}`).toBeLessThan(1); }
+      const goal = [[-3.72, 0, 0], [3.72, 0, 0], [-3.72, 2.5, 0], [3.72, 2.5, 0]] as const, tall = (t: number) => { const c = camera(shooterShot(foot, t, spot, a), a); return new Vector3(0, 1.9, 0.3).project(c).y - new Vector3(0, 0, 0.3).project(c).y; };
+      for (const t of [-2, -0.5, 0.25]) {
+        const c = camera(shooterShot(foot, t, spot, a), a), watching = t === -0.5 && a < 1.2;
+        for (const p of [...(watching ? [[-1.6, 0, 0], [1.6, 2.2, 0]] as const : goal), ...(t < 0 ? [[0, 0, 11]] as const : [])]) { const v = new Vector3(...p).project(c); expect(Math.abs(v.x), `${a} ${t} ${p}`).toBeLessThan(1); expect(Math.abs(v.y), `${a} ${t} ${p}`).toBeLessThan(1); }
+      }
+      if (a < 1.2) expect(tall(-0.5)).toBeGreaterThan(tall(-2) * 1.3); // the keeper's body is what you have to read
     }
   });
   it('the shooter never hides the keeper while it matters', () => {

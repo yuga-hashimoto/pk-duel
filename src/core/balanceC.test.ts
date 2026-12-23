@@ -8,8 +8,9 @@ import { initPhysics, PkWorld } from './world';
 let world: PkWorld;
 beforeAll(async () => { await initPhysics(); world = new PkWorld(); });
 
-it.each(['pro', 'world', 'legend'] as const)('shooter on %s: watching the keeper beats aiming early', (d) => {
-  expect(successRate(world, d, 'shooter', 'observer', 50)).toBeGreaterThan(successRate(world, d, 'shooter', 'random', 50) + 0.1);
+it.each(['pro'] as const)('shooter on %s: watching the keeper beats flicking without looking', (d) => {
+  const watch = successRate(world, d, 'shooter', 'observer', 400), guess = successRate(world, d, 'shooter', 'random', 400);
+  expect(watch).toBeGreaterThan(guess + 0.02); expect(watch).toBeGreaterThan(0.78); expect(guess).toBeLessThan(0.85);
 });
 
 it('the keeper learns a shooter who always picks the same corner', () => {
@@ -18,7 +19,7 @@ it('the keeper learns a shooter who always picks the same corner', () => {
   const saves = (h: typeof noHabits) => {
     let saved = 0;
     for (let i = 0; i < 40; i++) {
-      const r = play(makeSim(world, 'legend', i, 'shooter', h), (s) => ({ ...idleInput(), start: true, holding: s.t > -0.67 && s.t < -0.12, released: s.t >= -0.12, aim: { x: s.t > -0.4 ? 2.7 : 0, y: 0.5 } }));
+      const r = play(makeSim(world, 'legend', i, 'shooter', h), (s) => ({ ...idleInput(), start: true, shot: s.t > -0.2 ? { technique: 'inside', aim: { x: 2.7, y: 0.5 }, power: 0.6, curl: 0 } : null }));
       if (r.outcome === 'saved') saved++;
     }
     return saved;

@@ -1,3 +1,4 @@
+import { IDEAL_RELEASE } from './constants';
 import { clamp } from './mathx';
 import type { Difficulty, KickRecord, Role, Technique, Vec2, Zone } from './types';
 
@@ -6,7 +7,7 @@ export const ZONES: readonly Zone[] = ([0, 1] as const).flatMap((row) => ([-1, 0
 export const zoneIndex = (p: Vec2) => (p.y > 1.15 ? 3 : 0) + (p.x < -1.22 ? 0 : p.x > 1.22 ? 2 : 1);
 
 export interface ZoneStat { attempts: number; success: number }
-export interface Summary { kicks: number; success: number; rate: number | null; reactionMs: number | null; bestReactionMs: number | null; timingMs: number | null }
+export interface Summary { kicks: number; success: number; rate: number | null; reactionMs: number | null; bestReactionMs: number | null; /** how long before the strike you decided */ leadMs: number | null }
 
 const mean = (v: readonly number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
 
@@ -20,7 +21,7 @@ export function summarize(records: readonly KickRecord[], by: { role?: Role; dif
   return {
     kicks: r.length, success, rate: r.length ? success / r.length : null, reactionMs: mean(reactions),
     bestReactionMs: reactions.length ? Math.min(...reactions) : null,
-    timingMs: mean(r.flatMap((k) => (k.timingErrorMs !== null ? [Math.abs(k.timingErrorMs)] : []))),
+    leadMs: mean(r.flatMap((k) => (k.timingErrorMs !== null ? [Math.max(0, -IDEAL_RELEASE * 1000 - k.timingErrorMs)] : []))),
   };
 }
 

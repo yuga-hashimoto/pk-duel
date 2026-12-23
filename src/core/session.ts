@@ -1,17 +1,17 @@
-import { DT, FULL_CHARGE, IDEAL_RELEASE, LAST_RELEASE, MAX_CHARGE } from './constants';
+import { ARMED_FROM, DT, GOAL_H, IDEAL_RELEASE, LAST_RELEASE } from './constants';
 import { KeeperAI } from './ai/keeperAI';
 import { readKeeper } from './ai/perception';
 import { ShooterAI, SHOOTER_LOCK } from './ai/shooterAI';
 import type { DifficultyConfig } from './difficulty';
-import { kickSigma, RUN_UPS, strike, TECHNIQUES, type KickTuning, type Launch } from './kick';
-import { smooth } from './mathx';
+import { RUN_UPS, strike, TECHNIQUES, type KickTuning, type Launch } from './kick';
+import { clamp, smooth } from './mathx';
 import { copyPose, createPose, lerpPose } from './pose';
 import { KeeperMotion, STANCES } from './motion/keeperMotion';
 import { ShooterMotion, type ShooterPlan } from './motion/shooterMotion';
 import { Rng } from './rng';
 import type { KeeperProfile, ShooterProfile } from './roster';
 import type { Habits } from './stats';
-import type { Foot, KickCommand, KickResult, Pose, Role, RunUp, Technique, Vec2 } from './types';
+import type { Foot, KickCommand, KickResult, Pose, Role, RunUp, Shot, Technique, Vec2 } from './types';
 import type { Hit, PkWorld } from './world';
 
 export interface KickOptions {
@@ -20,24 +20,32 @@ export interface KickOptions {
   /** null = both sides are CPU (title screen) */
   human: Role | null;
   playerFoot: Foot;
-  /** your choice, or the kick a CPU shooter must use (practice) */
+  /** the kick a CPU shooter must use (practice) */
   technique?: Technique | null; runUp?: RunUp;
 }
 export interface Input {
   /** shooter */
-  start: boolean; holding: boolean; released: boolean; aim: Vec2; curl: number;
+  start: boolean; shot: Shot | null;
+  /** what an unfinished flick would be if the foot met the ball now */
+  pending: (() => Shot | null) | null;
   /** keeper */
   dive: Vec2 | null; feint: -1 | 0 | 1;
 }
-export const idleInput = (): Input => ({ start: false, holding: false, released: false, aim: { x: 0, y: 0.9 }, curl: 0, dive: null, feint: 0 });
+export const idleInput = (): Input => ({ start: false, shot: null, pending: null, dive: null, feint: 0 });
 
 export type SimEvent = { type: 'start' | 'step' | 'kick' | 'dive' | 'land' | 'result'; strength: number } | { type: 'hit'; hit: Hit; strength: number };
 export type ReasonCode =
-  | 'wrongFooted' | 'beatHim' | 'calmFinish' | 'releasedEarly' | 'releasedLate' | 'noRelease' | 'overpowered' | 'tooWeak' | 'aimMoved' | 'keeperRead' | 'tooCentral' | 'frame'
+  | 'wrongFooted' | 'beatHim' | 'calmFinish' | 'releasedEarly' | 'releasedLate' | 'noRelease' | 'overpowered' | 'tooWeak' | 'keeperRead' | 'tooCentral' | 'frame'
   | 'baited' | 'legSave' | 'fingertips' | 'goodRead' | 'greatReflex' | 'divedEarly' | 'fooled' | 'wrongWay' | 'tooLate' | 'justShort' | 'stayed' | 'theyMissed';
 
-/** A release before this moment only cancels the charge. */
-const ARMED_FROM = -0.5;
+/** Until you flick, your body points nowhere: a late decision cannot be read. */
+const NEUTRAL: Readonly<Vec2> = { x: 0, y: 0.9 };
+/** Deciding earlier than this before contact gives a keeper time to read it. */
+const EARLY = -0.4;
+/** A late flick gives a keeper nothing to read, so against you their gloves follow the ball further. */
+const VERSUS_YOU = 1.6;
+/** Easier levels pull a flick that would just miss back towards the frame. */
+const SAFE = { x: 3.15, y: 2.05 };
 /** The loading of a real dive can always be seen for at least this long. */
 const MIN_LOAD = 0.16;
 const PLAYER_LOAD = 0.13;
@@ -54,8 +62,9 @@ export class KickSim {
   readonly events: SimEvent[] = [];
   phase: 'ready' | 'runup' | 'flight' | 'result' = 'ready';
   t: number;
-  charge = 0;
-  aim: Vec2 = { x: 0, y: 0.9 };
+  aim: Vec2 = { ...NEUTRAL };
+  /** how fast this kick is being shown (1 = real time), so that reactions are measured in the player's time */
+  rate = 1;
   result: KickResult | null = null;
   reasons: ReasonCode[] = [];
   locked = false;
@@ -66,11 +75,10 @@ export class KickSim {
   private readonly wait: number;
   private waited = 0;
   private releaseT: number | null = null;
-  private held = false; private hold = 0;
-  private aimLog: { t: number; x: number; y: number }[] = [];
+  private clock = 0;
   private command: KickCommand | null = null;
   private speed = 0; private intended: Vec2 = { x: 0, y: 0 };
-  private tellT: number | null = null; private loadSeenT: number | null = null; private aimAtLoad: Vec2 | null = null; private switchT: number | null = null;
+  private tellT: number | null = null; private loadSeen: { at: number; side: number } | null = null; private flickedAt: number | null = null;
   private keeperCommitT: number | null = null; private keeperTarget: Vec2 | null = null;
   private readonly from = createPose(); private readonly shown = createPose(); private blend = 1;
   private stepIndex = 0; private landed = false;
@@ -80,8 +88,8 @@ export class KickSim {
     const { cfg, human } = o;
     this.shooterAI = human === 'shooter' ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null);
     const place = human === 'keeper' ? 0 : o.keeper.offset * (this.rng.chance(0.5) ? 1 : -1);
-    this.keeperAI = human === 'keeper' ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place);
-    if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else { this.technique = o.technique ?? 'inside'; this.runUp = o.runUp ?? 'normal'; }
+    this.keeperAI = human === 'keeper' ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter');
+    if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else this.runUp = o.runUp ?? 'normal';
     this.shooter = this.makeShooter();
     const k = o.keeper;
     this.keeper = new KeeperMotion(human === 'keeper' ? { stance: STANCES.classic, scale: PLAYER_HEIGHT, spring: PLAYER_SPRING, readsBend: 1 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), human === 'keeper' ? 'fists' : k.celebration);
@@ -93,29 +101,27 @@ export class KickSim {
 
   private makeShooter(): ShooterMotion {
     const { shooterAI: ai, o } = this, run = RUN_UPS[this.runUp];
-    const mine: ShooterPlan = { foot: o.playerFoot, duration: run.duration, angle: TECHNIQUES[this.technique].angle, stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: 0.45, tell: TECHNIQUES[this.technique].tell, tellLead: 0.44 - run.hide, deception: { fakeX: 0, gaze: 0, shoulders: 0 } };
+    const mine: ShooterPlan = { foot: o.playerFoot, duration: run.duration, angle: TECHNIQUES.inside.angle, stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: 0.45, tell: 1, tellLead: 0.44 - run.hide, deception: { fakeX: 0, gaze: 0, shoulders: 0 } };
     return new ShooterMotion(ai?.plan ?? mine, this.technique, ai ? o.shooter.celebration : 'jump');
   }
 
-  /** Picks your kick and run-up. Only possible before the first step: afterwards the body is committed to it. */
-  choose(technique: Technique, runUp: RunUp): boolean {
+  /** Picks your run-up. Only possible before the first step; the kick itself is decided by the flick. */
+  choose(runUp: RunUp): boolean {
     if (this.shooterAI || this.phase !== 'ready') return false;
-    if (technique === this.technique && runUp === this.runUp) return true;
+    if (runUp === this.runUp) return true;
     copyPose(this.shooterPose, this.from); this.blend = 0;
-    this.technique = technique; this.runUp = runUp;
+    this.runUp = runUp;
     this.shooter = this.makeShooter(); this.t = this.shooter.start; this.stepIndex = 0;
     return true;
   }
 
   get shooterPose(): Pose { return this.blend < 1 ? this.shown : this.shooter.pose; }
   get keeperPose(): Pose { return this.keeper.pose; }
-  /** Expected 1-sigma error if the player released now: drives the reticle size. */
-  get expectedError(): number {
-    return kickSigma({ aim: this.aim, power: this.charge, timingError: 0, aimDrift: this.drift(), technique: this.technique, curl: 0 }, this.tuning(), this.runUp);
-  }
+  /** A flick made now counts. */
+  get armed(): boolean { return this.phase === 'runup' && !this.locked && this.t >= ARMED_FROM; }
 
   step(input: Input): void {
-    this.events.length = 0;
+    this.events.length = 0; this.clock += DT / this.rate;
     const { human } = this.o;
     if (this.phase === 'ready') {
       this.waited += DT;
@@ -139,36 +145,25 @@ export class KickSim {
 
   private playerShoots(input: Input): void {
     if (this.locked || this.phase === 'flight' || this.phase === 'result') return;
-    this.aim = { x: input.aim.x, y: input.aim.y };
-    if (this.phase !== 'runup') return;
-    this.aimLog.push({ t: this.t, ...this.aim });
-    if (this.aimLog.length > 40) this.aimLog.shift();
-    if (input.holding) { this.held = true; this.hold += DT; this.charge = Math.min(MAX_CHARGE, this.hold / FULL_CHARGE); }
-    if (input.released && this.held) {
-      if (this.t < ARMED_FROM) { this.held = false; this.hold = 0; this.charge = 0; } else this.lock(this.t, input.curl);
-    } else if (this.t >= LAST_RELEASE) this.lock(null, 0);
+    if (!this.armed) return;
+    if (input.shot) this.lock(input.shot, this.t);
+    else if (this.t >= LAST_RELEASE) { const s = input.pending?.() ?? null; this.lock(s, s ? this.t : null); }
   }
 
-  private lock(at: number | null, curl: number): void {
-    this.locked = true; this.releaseT = at;
-    const power = at === null ? Math.max(0.12, this.charge * 0.6) : this.charge;
-    const { technique } = this, y = technique === 'low' ? 0.15 : this.aim.y;
-    this.command = { aim: { x: this.aim.x, y }, power, timingError: at === null ? 0.16 : at - IDEAL_RELEASE, aimDrift: this.drift(), technique, curl };
-  }
-
-  /** Average aim speed over the last 150 ms, m/s. */
-  private drift(): number {
-    const log = this.aimLog, last = log[log.length - 1];
-    if (!last) return 0;
-    let i = log.length - 1, d = 0;
-    while (i > 0 && log[i - 1]!.t > last.t - 0.15) { d += Math.hypot(log[i]!.x - log[i - 1]!.x, log[i]!.y - log[i - 1]!.y); i--; }
-    return d / 0.15;
+  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed forward. */
+  private lock(shot: Shot | null, at: number | null): void {
+    const s: Shot = shot ?? { technique: 'inside', aim: { x: 0, y: 0.5 }, power: 0.05, curl: 0 }, { errorScale } = this.o.cfg;
+    const help = clamp(errorScale * 2 - 1, 0, 1), into = (v: number, safe: number) => Math.sign(v) * (Math.min(Math.abs(v), safe) + Math.max(0, Math.abs(v) - safe) * help);
+    this.locked = true; this.releaseT = at; this.flickedAt = at === null ? null : this.clock; this.technique = s.technique;
+    this.shooter.plan.tell = TECHNIQUES[s.technique].tell;
+    this.aim = { x: into(s.aim.x, SAFE.x), y: into(s.aim.y, SAFE.y) };
+    this.command = { aim: this.aim, power: s.power, timingError: at === null ? 0.16 : at - IDEAL_RELEASE, technique: s.technique, curl: s.curl };
   }
 
   private moveShooter(): void {
     const ai = this.shooterAI;
     if (ai) this.technique = ai.technique;
-    const input = ai ? { aim: ai.aim, power: ai.power, technique: ai.technique } : { aim: this.aim, power: this.command?.power ?? Math.max(0.5, this.charge), technique: this.technique };
+    const input = ai ? { aim: ai.aim, power: ai.power, technique: ai.technique } : { aim: this.aim, power: this.command?.power ?? 0.6, technique: this.technique };
     this.shooter.step(DT, input, this.phase === 'ready');
     if (this.blend < 1) { this.blend = Math.min(1, this.blend + DT / 0.35); lerpPose(this.from, this.shooter.pose, smooth(0, 1, this.blend), this.shown); }
     const f = this.shooter.footfalls;
@@ -187,7 +182,7 @@ export class KickSim {
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
     this.keeperCommitT = this.t; this.keeperTarget = { ...target };
-    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands : this.o.cfg.handAssist);
+    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist);
     this.emit('dive', 1);
   }
 
@@ -206,7 +201,7 @@ export class KickSim {
       const c = this.shooterAI.command(this.o.pressure);
       this.command = c.command; this.speed = c.speed; this.intended = c.command.aim; ball = c;
     } else {
-      if (!this.command) this.lock(null, 0);
+      if (!this.command) this.lock(null, null);
       const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp);
       this.speed = s.speed; this.intended = this.command!.aim; ball = s;
     }
@@ -221,8 +216,8 @@ export class KickSim {
     const { shooter, keeper, t } = this;
     if (this.tellT === null && this.shooterAI && t >= -0.8 && (Math.abs(shooter.cues.hipYaw) > VISIBLE_YAW || t >= -0.2)) this.tellT = t;
     if (this.shooterAI) return;
-    if (this.loadSeenT === null && readKeeper(keeper.cues) !== 0) { this.loadSeenT = t; this.aimAtLoad = { ...this.aim }; }
-    if (this.aimAtLoad && this.switchT === null && !this.locked && Math.abs(this.aim.x - this.aimAtLoad.x) > 0.8) this.switchT = t;
+    const side = readKeeper(keeper.cues);
+    if (!this.loadSeen && side !== 0) this.loadSeen = { at: this.clock, side };
   }
 
   private finish(): void {
@@ -231,7 +226,7 @@ export class KickSim {
     const lockT = this.shooterAI ? this.shooterAI.log?.lockedAt ?? SHOOTER_LOCK : this.releaseT ?? LAST_RELEASE;
     const reaction = human === 'keeper'
       ? this.keeperCommitT !== null && this.tellT !== null ? (this.keeperCommitT - this.tellT) * 1000 : null
-      : human === 'shooter' && this.switchT !== null && this.loadSeenT !== null ? (this.switchT - this.loadSeenT) * 1000 : null;
+      : this.flickedAt !== null && this.loadSeen && Math.sign(this.aim.x) !== this.loadSeen.side ? (this.flickedAt - this.loadSeen.at) * 1000 : null;
     this.result = {
       outcome, target: { ...this.intended }, crossing: world.crossing ? { ...world.crossing } : null, speed: this.speed,
       keeperTarget: this.keeperTarget, keeperCommitAt: this.keeperCommitT, shooterLockedAt: lockT,
@@ -248,14 +243,12 @@ export class KickSim {
 
   private explainShot(goal: boolean): ReasonCode[] {
     const c = this.command!, r = this.result!, w = this.o.cfg.window, end = r.crossing?.x ?? r.target.x, dive = this.keeper.dive;
-    if (goal) return [dive && dive.dir !== 0 && dive.dir !== Math.sign(end) ? 'wrongFooted' : dive && Math.abs(c.timingError) <= w ? 'beatHim' : 'calmFinish'];
+    if (goal) return [dive && dive.dir !== 0 && dive.dir !== Math.sign(end) ? 'wrongFooted' : dive && c.timingError <= w ? 'beatHim' : 'calmFinish'];
     const out: ReasonCode[] = [];
     if (this.releaseT === null) out.push('noRelease');
-    else if (c.timingError < -w * 1.3) out.push('releasedEarly');
-    else if (c.timingError > w * 1.3) out.push('releasedLate');
-    if (c.power > 0.98) out.push('overpowered');
-    if (c.aimDrift > 6) out.push('aimMoved');
-    if (r.outcome === 'saved') out.push(Math.abs(end) < 1.5 ? 'tooCentral' : this.speed < 18.5 && !out.length ? 'tooWeak' : 'keeperRead');
+    else if (c.timingError > w * 1.3 && r.outcome !== 'saved') out.push('releasedLate');
+    if (r.outcome === 'miss' && c.aim.y > GOAL_H - 0.1) out.push('overpowered');
+    if (r.outcome === 'saved') out.push(Math.abs(end) < 1.5 ? 'tooCentral' : this.releaseT !== null && this.releaseT < EARLY ? 'releasedEarly' : this.speed < 18.5 ? 'tooWeak' : 'keeperRead');
     else if (!out.length) out.push('frame');
     return out;
   }

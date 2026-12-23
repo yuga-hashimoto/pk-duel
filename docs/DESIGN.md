@@ -20,15 +20,19 @@ Body cues (`ShooterCues`): gazeYaw, shoulderYaw, hipYaw, plantFootYaw, approachA
 - Real biomechanics: plant foot points roughly at the target; hips open to push the ball to the kicking-foot side... concretely a right-footer opening the hips sends the ball to +x (own right), closing/wrapping across sends it to -x. Trunk leaning back = high ball, over the ball = low ball. Longer backswing + faster last strides = power. Straighter approach = instep, wider = inside foot.
 - `ShooterMotion.step(dt, input)` integrates smoothed cues toward the current aim: weight of the true aim grows over time (gaze first unless faked, then shoulders, hips, plant foot), so aiming early leaks early.
 - Phases: address, run-up (stride cycle, optional stutter), plant lands at t=-0.20, contact t=0, follow-through.
-- A CPU shooter locks at t=-0.30, before the plant foot lands. A human may still move the aim until the release; the plant foot then keeps its old direction, which disguises the shot but costs accuracy.
+- A CPU shooter locks at t=-0.30, before the plant foot lands. A human may flick after that; the plant foot then points nowhere, which disguises the shot.
 
-### Player input (shooter mode), identical on every device
-Run-up starts by tap/Space/A. During the run-up **press-and-hold charges power** (ideal hold about 0.55 s, 0.75 s = max, beyond = overcharge that lifts the ball), **drag/mouse/stick/arrows moves the aim**, **release = strike command**. Release sets the aim. Ideal release is t=-0.12. Contact itself always happens at t=0, in the animation.
-- Early release: locks (and so shows) the aim early and adds error. Late: up to t=-0.02 accepted with growing error. No release: weak, inaccurate shot at the current aim.
-- Moving the aim fast in the last 150 ms adds error (late switch is possible but costs precision).
+### Player input (shooter mode)
+The eyes belong on the keeper, so nothing on screen has to be aimed at. A tap starts the run-up; **one flick anywhere** (`input/flick.ts`) then decides the whole kick: direction = side (as a line drawn from the ball in the camera's perspective), length = height, speed = pace, shape = technique (bent = curl or outside, S = knuckle, short and quick = low, long and gentle = chip, hard = laces). Resting, pulling back first and lifting late are ignored. Keys and gamepads: direction + button, hold = pace, kick from the list.
+- Flicks count from t=-1.0 to -0.02 and are clean until about -0.05; later ones scatter. No flick: the ball is only stubbed. Contact always happens at t=0 in the animation.
+- Before the flick the body is neutral and gives nothing away. After it, hips and plant foot tell the truth, so an early decision can be read.
+- From t=-0.72 the shooter's time slows to `cfg.focus` (0.32-0.35) until the flick. The simulation itself is unchanged: CPU reactions are in simulation time, the player's are measured in real time (`KickSim.rate`).
+- High balls scatter more (`HIGH_RISK`): under the bar they cannot be reached, so precision is the price. Easier levels pull a flick that just misses back to the frame.
+- Against a player the keeper ignores a neutral body, sometimes waits until the last moment, picks a height, and adjusts the gloves further (`VERSUS_YOU`).
+- Simulated players with 5 degrees / 12 % thumb error, 600 kicks per level, watching vs guessing: 99/91, 96/86, 91/81, 86/78, 83/72 %.
 
 ### Kicks and run-ups
-`core/kick.ts` holds one table for both sides. Seven techniques differ in pace, spread, spin, tell strength, run-up angle and swing (`SWINGS` in `shooterMotion.ts`). Curl and outside spin opposite ways (Magnus); a knuckleball has no spin but a smooth deterministic side force fixed at the strike; the low drive skims (`solveSkim`), so its height cannot be chosen. Five run-ups change duration, stops, a hop, pace, spread and how late the tells start. The player's choice is fixed at the first step (`KickSim.choose`).
+`core/kick.ts` holds one table for both sides. Seven techniques differ in pace, spread, spin, tell strength, run-up angle and swing (`SWINGS` in `shooterMotion.ts`). Curl and outside spin opposite ways (Magnus); a knuckleball has no spin but a smooth deterministic side force fixed at the strike; the low drive skims (`solveSkim`), so its height cannot be chosen. Five run-ups change duration, stops, a hop, pace, spread and how late the tells start. The player's run-up is fixed at the first step (`KickSim.choose`); the technique comes from the flick.
 
 ### Calibration with real penalties
 `core/realData.ts`: totals from 1026 penalties in StatsBomb Open Data, plus published figures (sources in the file). The eight takers' zone weights average to the real distribution. Reference level is *world class*: CPU v CPU goal rate, corners, distance from the centre and pace are compared with the real numbers in `variety.test.ts`. Measured over 640 kicks: goals 69 % (real 72 %), off target or frame 8 % (9 %), median pace 21.4 m/s (21.3). Known gap: shots at the low natural corner are saved more often (38 % against 24 %), because a CPU keeper reads a CPU taker better than people read people.

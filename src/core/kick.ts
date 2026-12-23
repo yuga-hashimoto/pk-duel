@@ -44,12 +44,14 @@ export const RUN_UPS: Readonly<Record<RunUp, RunUpSpec>> = {
 };
 export const RUN_UP_ORDER = ['normal', 'stop', 'hop', 'short', 'long'] as const satisfies readonly RunUp[];
 
-/** One-sigma placement error in metres. Continuous and monotonic in every mistake, so it can be learned. */
+/** Lifting the ball under the bar is the hardest shot to save and the easiest to waste. */
+const HIGH_RISK = 3.8;
+/** One-sigma placement error in metres. Continuous and monotonic in every mistake, so it can be learned. Deciding early is no mistake here. */
 export function kickSigma(c: KickCommand, k: KickTuning, runUp: RunUp = 'normal'): number {
-  const mistimed = Math.max(0, Math.abs(c.timingError) - k.window);
+  const mistimed = Math.max(0, c.timingError - k.window);
   const over = Math.max(0, c.power - 0.9);
-  const base = lerp(0.17, 0.085, k.accuracy) * TECHNIQUES[c.technique].sigma * RUN_UPS[runUp].sigma;
-  return (base + 5.2 * mistimed + 0.045 * Math.max(0, c.aimDrift - 1.5) + 0.5 * over) * k.errorScale;
+  const base = lerp(0.17, 0.085, k.accuracy) * TECHNIQUES[c.technique].sigma * RUN_UPS[runUp].sigma * (1 + HIGH_RISK * smooth(0.9, 1.9, c.aim.y));
+  return (base + 3 * mistimed + 0.5 * over) * k.errorScale;
 }
 
 /** Turns "this kind of kick, to there, at this pace" into a ball in the air. Shared by both sides. */
@@ -69,7 +71,7 @@ export function launch(technique: Technique, target: Vec2, speed: number, foot: 
 
 export function strike(c: KickCommand, k: KickTuning, rng: Rng, foot: Foot = 'right', runUp: RunUp = 'normal'): Strike {
   const sigma = kickSigma(c, k, runUp), spec = TECHNIQUES[c.technique];
-  const mistimed = Math.max(0, Math.abs(c.timingError) - k.window);
+  const mistimed = Math.max(0, c.timingError - k.window);
   const over = Math.max(0, c.power - 0.95);
   const target = {
     x: c.aim.x + rng.gauss() * sigma,

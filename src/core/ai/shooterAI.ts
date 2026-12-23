@@ -104,6 +104,6 @@ export class ShooterAI {
     const sigma = scuffed * cfg.shotSigma * lerp(1.15, 0.6, me.accuracy) * nerve * Math.sqrt(spec.sigma) * run.sigma * 0.8;
     const target = { x: this.aim.x + rng.gauss() * sigma, y: technique === 'low' ? 0.15 : Math.max(0.11, this.aim.y + rng.gauss() * sigma * 0.9) };
     const speed = technique === 'panenka' ? spec.speed[0] : lerp(cfg.speed[0], cfg.speed[1], clamp(lerp(this.power, me.power, 0.5) * 0.95, 0, 1)) * spec.pace * run.speed;
-    return { command: { aim: this.aim, power: this.power, timingError: 0, aimDrift: 0, technique, curl: 0 }, target, speed, ...launch(technique, target, speed, me.foot, this.power, 0, rng) };
+    return { command: { aim: this.aim, power: this.power, timingError: 0, technique, curl: 0 }, target, speed, ...launch(technique, target, speed, me.foot, this.power, 0, rng) };
   }
 }

@@ -38,7 +38,7 @@ function Banner() {
         <span>{t(kickKey(h.technique))}</span>
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}
         {h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
-        {tm !== null && <span>{Math.abs(tm) <= w ? t('perfect') : `${t(tm < 0 ? 'early' : 'late')} ${Math.abs(tm)}ms`}</span>}
+        {tm !== null && <span>{t(tm < -280 ? 'early' : tm > w ? 'late' : 'perfect')}</span>}
       </div>
     </div>
   );

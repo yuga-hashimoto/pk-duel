@@ -17,16 +17,17 @@ describe('fairness: no after-the-fact decisions', () => {
     }
   });
   it('a CPU keeper cannot react to an aim changed inside its reaction time', () => {
+    // Your body gives away a flick, but only after the keeper's own delay.
     for (let i = 0; i < 12; i++) {
-      const run = (late: number) => {
+      const run = (flick: number) => {
         const s = makeSim(world, 'legend', i, 'shooter'); let lock = 0, target = 0;
         for (let g = 0; !s.result && g < 900; g++) {
           const dive = s.keeper.dive; if (dive && !lock) { lock = dive.start; target = dive.target.x; }
-          s.step({ ...idleInput(), start: true, holding: s.t > -0.65 && s.t < -0.12, released: s.t >= -0.12, aim: { x: s.t > late ? 2.8 : 0, y: 0.6 } });
+          s.step({ ...idleInput(), start: true, shot: s.t >= flick ? { technique: 'inside', aim: { x: 2.8, y: 0.6 }, power: 0.7, curl: 0 } : null });
         }
         return { lock, target };
       };
-      const a = run(99);
+      const a = run(-0.03);
       if (!a.lock) continue;
       const b = run(a.lock - DIFFICULTIES.legend.reaction + 0.01);
       expect(b).toEqual(a);

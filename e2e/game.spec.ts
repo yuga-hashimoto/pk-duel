@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /* Real browser, real events. Input is fired inside the page so that automation latency does not decide the kick. */
-interface Sim { t: number; phase: string; result: { outcome: string } | null; shooter: { cues: { hipYaw: number } } }
+interface Sim { t: number; phase: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
 interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void }; store: { getState(): { records: unknown[] } } }
 declare global { interface Window { __pk: Pk } }
 
@@ -20,30 +20,26 @@ test('first visit offers the tutorial, which runs and can be skipped', async ({ 
   await page.click('.tut .ghost'); await expect(page.locator('.title')).toBeVisible(); expect(errors).toEqual([]);
 });
 
-test('shooter: start, charge and strike; the kick is recorded and survives a reload', async ({ page, isMobile }) => {
+test('shooter: start and flick (or keys); the kick is recorded and survives a reload', async ({ page, isMobile }) => {
   const errors = await open(page);
   await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
   if (isMobile) {
     await page.evaluate(() => {
-      const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, done = new Set<string>();
-      const ev = (t: string, x: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: x, clientY: 500, bubbles: true, cancelable: true }));
-      const once = (k: string, f: () => void) => { if (!done.has(k)) { done.add(k); f(); } };
-      ev('pointerdown', 200); ev('pointerup', 200);
-      const tick = () => {
-        if (sim.result) return;
-        requestAnimationFrame(tick);
-        if (sim.t > -0.67) once('down', () => ev('pointerdown', 200));
-        if (sim.t > -0.4) once('move', () => ev('pointermove', 255));
-        if (sim.t > -0.13) once('up', () => ev('pointerup', 255));
+      const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
+      const ev = (t: string, d: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true }));
+      ev('pointerdown', 0); ev('pointerup', 0); let i = 0;
+      const tick = () => { // one step of the flick per frame, once the ball is near
+        if (sim.phase === 'runup' && sim.t > -0.5) { ev(i ? 'pointermove' : 'pointerdown', path[i]!); i++; }
+        if (i < path.length) requestAnimationFrame(tick); else ev('pointerup', path[path.length - 1]!);
       };
       tick();
     });
   } else {
-    await page.keyboard.press('Space'); await after(page, -0.67); await page.keyboard.down('Space'); await after(page, -0.14); await page.keyboard.up('Space');
+    await page.keyboard.press('Space'); await page.keyboard.down('ArrowRight'); await after(page, -0.7); await page.keyboard.press('Space', { delay: 120 }); await page.keyboard.up('ArrowRight');
   }
   await expect(page.locator('.banner')).toBeVisible({ timeout: 10_000 }); await expect(page.locator('.chips')).toContainText('km/h');
   const count = () => page.evaluate(() => window.__pk.store.getState().records.length);
-  await expect.poll(count).toBe(1);
+  await expect.poll(count).toBe(1); expect(await page.evaluate(() => window.__pk.controller.sim.result!.target.x)).toBeGreaterThan(1.5);
   await page.reload(); await page.waitForSelector('.title'); expect(await count()).toBe(1); expect(errors).toEqual([]);
 });
 

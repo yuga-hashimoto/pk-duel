@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry,
+  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BallState, BoneName, Pose, Vec2 } from '../core/types';
@@ -112,11 +112,6 @@ export class GameView {
   dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
-  /** Goal-plane point under a screen position, in world metres. */
-  goalPoint(px: number, py: number): Vec2 | null {
-    ndc.set((px / this.width) * 2 - 1, -(py / this.height) * 2 + 1); ray.setFromCamera(ndc, this.camera);
-    return ray.ray.intersectPlane(goalPlane, hit) ? { x: hit.x, y: hit.y } : null;
-  }
   /** Screen position of a world point in CSS pixels. */
   project(x: number, y: number, z: number, out: Vec2): Vec2 {
     hit.set(x, y, z).project(this.camera); out.x = (hit.x * 0.5 + 0.5) * this.width; out.y = (-hit.y * 0.5 + 0.5) * this.height; return out;
@@ -124,7 +119,7 @@ export class GameView {
 }
 
 const TRUE_MARK = '#c8ff2e', LIE_MARK = '#ff5a4e';
-const look = new Vector3(), fwd = new Vector3(), hit = new Vector3(), quat = new Quaternion(), ndc = new Vector2(), ray = new Raycaster(), goalPlane = new Plane(new Vector3(0, 0, 1), 0);
+const look = new Vector3(), fwd = new Vector3(), hit = new Vector3(), quat = new Quaternion();
 /** Solid arrow along +z, readable from any height. */
 function arrow(): BufferGeometry {
   const shaft = new BoxGeometry(0.05, 0.05, 0.3); shaft.translate(0, 0, 0.33);

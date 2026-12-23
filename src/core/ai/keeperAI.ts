@@ -27,7 +27,9 @@ export class KeeperAI {
   private high = 0.4; private aimX = 0; private trust = 0;
   private nextLook = -9;
 
-  constructor(me: KeeperProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, foot: Foot = 'right', offset = 0) {
+  constructor(me: KeeperProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, foot: Foot = 'right', offset = 0,
+    /** The taker decides at the last moment, so a body that points nowhere says nothing rather than "down the middle". */
+    private readonly hides = false) {
     const s = me.strategy;
     this.strategy = (['early', 'read', 'late', 'hold'] as const)[rng.weighted([s.early, s.read, s.late, s.hold])]!;
     this.eyes = new CueBuffer<ShooterCues>(cfg.reaction);
@@ -41,6 +43,8 @@ export class KeeperAI {
     const latest = -cfg.keeperLoad * me.quick + 0.02;
     this.nervous = this.strategy === 'early' && rng.chance(0.85 * (1 - me.patience));
     this.commitAt = this.strategy === 'early' ? latest - rng.range(0.1, 0.24) : this.strategy === 'read' ? latest - rng.range(0, 0.07) : this.strategy === 'late' ? rng.range(-0.05, 0.02) : rng.range(-0.12, 0);
+    // Good keepers know that you are waiting for them, and sometimes wait longer than you can.
+    if (hides && rng.chance(0.25 * cfg.memory)) this.commitAt = Math.max(this.commitAt, rng.range(-0.1, -0.02));
     let t = -rng.range(1.35, 1.6);
     while (t < this.commitAt - 0.42) {
       if (rng.chance(cfg.feintRate * lerp(0.35, 1, me.trickery))) {
@@ -66,7 +70,7 @@ export class KeeperAI {
     const seen = this.eyes.at(t);
     if (!seen) return;
     const g = readShooter(seen.cues, seen.t, this.cfg.cueNoise, this.rng, 0.5 - 0.2 * this.cfg.memory);
-    if (g.trust <= 0) return;
+    if (g.trust <= 0 || (this.hides && Math.abs(seen.cues.hipYaw) < 0.03)) return;
     this.aimX = lerp(this.aimX, g.x, 0.5); this.trust = g.trust;
     this.high = lerp(this.high, g.high, 0.4);
     const sigma = lerp(3.2, 1.15, g.trust);
@@ -84,7 +88,9 @@ export class KeeperAI {
     const c = this.rng.weighted(col.map((v) => v ** pow)), side = c - 1;
     const up = this.belief[c + 3]! / (this.belief[c]! + this.belief[c + 3]!);
     const x = side === 0 ? clamp(this.aimX * 0.2, -0.35, 0.35) : side * lerp(2.6, clamp(this.aimX * side, 2, 3.2), 0.5 * this.trust);
-    const y = clamp(lerp(0.4, 1.75, up) + this.rng.gauss() * 0.12, 0.25, 2.2);
+    // Without a sign of the height a keeper picks one instead of diving in between.
+    const lift = this.hides && this.trust === 0 ? (this.rng.chance(clamp(up * 1.5, 0.15, 0.85)) ? 0.92 : 0.08) : up;
+    const y = clamp(lerp(0.4, 1.75, lift) + this.rng.gauss() * 0.12, 0.25, 2.2);
     const target = { x: x + this.rng.gauss() * 0.12, y };
     this.log = { by: 'keeper', lockedAt: t, reactionDelay: this.cfg.reaction, newestObservation: this.eyes.newest, target, strategy: this.strategy };
     return { type: 'dive', target };

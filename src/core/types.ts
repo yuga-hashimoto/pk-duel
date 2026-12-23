@@ -47,11 +47,13 @@ export interface BallState { pos: Vec3; vel: Vec3; spin: Vec3; quat: [number, nu
 export interface KickCommand {
   aim: Vec2;            // intended point on the goal plane
   power: number;        // 0..1, >1 = overcharged
-  timingError: number;  // seconds, signed; negative = early
-  aimDrift: number;     // m/s of aim movement just before lock
+  timingError: number;  // seconds from the ideal moment; negative = decided early, which costs nothing but gives the keeper time
   technique: Technique;
   curl: number;         // -1..1
 }
+
+/** What the player asks for with one flick (or direction keys). */
+export interface Shot { technique: Technique; aim: Vec2; power: number; curl: number }
 
 export interface DecisionLog {
   by: Role; lockedAt: number; reactionDelay: number;

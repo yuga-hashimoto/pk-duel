@@ -56,7 +56,7 @@ describe('statistics', () => {
   it('averages and splits by role', () => {
     const r = [k({}), k({ success: false, reactionMs: 350, timingErrorMs: 40 }), k({ role: 'keeper', reactionMs: null })];
     const s = summarize(r, { role: 'shooter' });
-    expect(s).toMatchObject({ kicks: 2, success: 1, rate: 0.5, reactionMs: 300, bestReactionMs: 250, timingMs: 30 });
+    expect(s).toMatchObject({ kicks: 2, success: 1, rate: 0.5, reactionMs: 300, bestReactionMs: 250, leadMs: 90 });
   });
   it('maps zones and finds strong and weak corners', () => {
     expect([zoneIndex({ x: -3, y: 0.2 }), zoneIndex({ x: 0, y: 0.2 }), zoneIndex({ x: 3, y: 2 })]).toEqual([0, 1, 5]);

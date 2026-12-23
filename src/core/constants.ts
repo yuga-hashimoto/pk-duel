@@ -13,8 +13,8 @@ export const KEEPER_Z = 0.28;
 
 /** Shooter timeline, seconds relative to contact. */
 export const PLANT_T = -0.2;
-export const IDEAL_RELEASE = -0.12;
+/** A flick up to here is struck cleanly; later ones get scruffier until LAST_RELEASE. */
+export const IDEAL_RELEASE = -0.1;
 export const LAST_RELEASE = -0.02;
-/** Hold time that maps to power 1.0. */
-export const FULL_CHARGE = 0.75;
-export const MAX_CHARGE = 1.3;
+/** A flick before this moment is ignored: the taker is still far from the ball. */
+export const ARMED_FROM = -1;

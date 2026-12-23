@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { InputHub } from './hub';
-import { cursorDive, directionDive, dragAim, START_AIM, swipeDive } from './mapping';
+import { cursorDive, directionDive, swipeDive } from './mapping';
 
 describe('mappings', () => {
-  it('shooter: dragging right and up moves the aim to world +x and up', () => {
-    const a = dragAim(START_AIM, 60, -40, 375, 1); expect(a.x).toBeGreaterThan(1.5); expect(a.y).toBeGreaterThan(START_AIM.y);
-    expect(dragAim(START_AIM, 90, 0, 375, 1).x).toBeGreaterThan(3.4); // a corner is a short thumb movement away
-  });
   it('keeper: screen right is world -x for swipe, cursor and keys', () => {
     expect(swipeDive(80, 0, 1, 375, 1).x).toBeLessThan(-2.5); expect(cursorDive(0.95, 0.5).x).toBeLessThan(-2.5); expect(directionDive(1, 0).x).toBeLessThan(-2);
     expect(swipeDive(-80, -50, 1, 375, 1)).toSatisfy((p: { x: number; y: number }) => p.x > 2 && p.y > 1.4);
@@ -25,13 +21,19 @@ describe('InputHub', () => {
   const key = (type: string, code: string, t: number) => { const e = new KeyboardEvent(type, { code, bubbles: true, cancelable: true }); Object.defineProperty(e, 'timeStamp', { value: t }); window.dispatchEvent(e); };
   beforeEach(() => { hub?.dispose(); el = document.createElement('div'); document.body.append(el); el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 375, height: 700 }) as DOMRect; hub = new InputHub(el); hub.enabled = true; });
 
-  it('first tap starts the run-up, the second press charges, letting go strikes at its own time', () => {
-    hub.reset('shooter');
-    fire('pointerdown', 100, 500, 10); fire('pointerup', 100, 500, 60);
-    expect(hub.sample(12)).toMatchObject({ start: true, holding: false }); expect(hub.sample(70)).toMatchObject({ start: false, released: false });
-    fire('pointerdown', 100, 500, 1000); fire('pointermove', 150, 470, 1200); fire('pointerup', 150, 470, 1550);
-    expect(hub.sample(999).holding).toBe(false); expect(hub.sample(1008).holding).toBe(true); expect(hub.sample(1541).released).toBe(false);
-    expect(hub.sample(1550)).toMatchObject({ released: true }); expect(hub.aim.x).toBeGreaterThan(1); expect(hub.sample(1560)).toMatchObject({ released: false, holding: false });
+  const flick = (t0: number, kind = 'touch', lift = true) => { fire('pointerdown', 100, 500, t0, kind); for (let i = 1; i <= 8; i++) fire('pointermove', 100 + i * 12, 500 - i * 12, t0 + i * 15, kind); if (lift) fire('pointerup', 196, 404, t0 + 122, kind); };
+  it('a tap starts the run-up, a flick anywhere on the screen strikes at the moment it ends', () => {
+    hub.reset('shooter'); fire('pointerdown', 100, 500, 10); fire('pointerup', 100, 500, 60);
+    expect(hub.sample(12)).toMatchObject({ start: true, shot: null }); expect(hub.sample(70)).toMatchObject({ start: false, shot: null });
+    flick(1000); expect(hub.sample(1100).shot).toBeNull(); const s = hub.sample(1123).shot!; expect(s.aim.x).toBeGreaterThan(2); expect(hub.sample(1130).shot).toBeNull();
+  });
+  it('the finger may rest on the screen since the start, and may stay there after the flick', () => {
+    hub.reset('shooter'); flick(1000, 'touch', false); expect(hub.sample(1001).start).toBe(true); hub.poll(1150); expect(hub.sample(1150).shot).toBeNull();
+    hub.poll(1200); expect(hub.sample(1200).shot!.technique).toBe('inside'); fire('pointerup', 196, 404, 1500); expect(hub.sample(1510).shot).toBeNull();
+  });
+  it('a flick with the mouse button held works the same, and an unfinished one can be asked for', () => {
+    hub.reset('shooter'); fire('pointermove', 300, 300, 5, 'mouse'); flick(1000, 'mouse', false); expect(hub.sample(1125).pending!()!.aim.x).toBeGreaterThan(2);
+    fire('pointerup', 196, 404, 1126, 'mouse'); expect(hub.sample(1130).shot).not.toBeNull();
   });
   it('a swipe dives as soon as it is clearly a swipe, once', () => {
     hub.reset('keeper'); fire('pointerdown', 180, 400, 10); fire('pointermove', 190, 400, 18); expect(hub.sample(18).dive).toBeNull();
@@ -48,14 +50,16 @@ describe('InputHub', () => {
     hub.reset('keeper'); key('keydown', 'KeyZ', 1); expect(hub.sample(2)).toMatchObject({ feint: 1, dive: null }); expect(hub.sample(3).feint).toBe(0);
     hub.feint(1, 4); expect(hub.sample(5).feint).toBe(-1); key('keydown', 'KeyA', 6); expect(hub.sample(7).dive!.x).toBeGreaterThan(2);
   });
-  it('keyboard: arrows aim, space strikes; arrows + space or a letter dive', () => {
-    hub.reset('shooter'); key('keydown', 'ArrowRight', 1); for (let i = 0; i < 20; i++) hub.poll(i * 16, 0.016); expect(hub.aim.x).toBeGreaterThan(1);
-    key('keyup', 'ArrowRight', 2); hub.reset('keeper'); key('keydown', 'ArrowLeft', 3); key('keydown', 'Space', 4); expect(hub.sample(5).dive!.x).toBeGreaterThan(2);
+  it('keyboard: space starts, arrows and space strike; arrows + space or a letter dive', () => {
+    hub.reset('shooter'); hub.kind = 'curl'; key('keydown', 'Space', 1); key('keyup', 'Space', 40); expect(hub.sample(41)).toMatchObject({ start: true, shot: null });
+    key('keydown', 'ArrowRight', 900); key('keydown', 'Space', 1000); expect(hub.sample(1100).pending!()!.technique).toBe('curl'); key('keyup', 'Space', 1200); expect(hub.sample(1201).shot!.aim.x).toBeGreaterThan(2);
+    key('keyup', 'ArrowRight', 1202); hub.reset('keeper'); key('keydown', 'ArrowLeft', 3); key('keydown', 'Space', 4); expect(hub.sample(5).dive!.x).toBeGreaterThan(2);
     hub.reset('keeper'); key('keydown', 'KeyE', 6); expect(hub.sample(7).dive).toEqual(directionDive(1, 1));
   });
-  it('gamepad: stick aims and A strikes', () => {
+  it('gamepad: A starts, stick and A strike', () => {
     const pad = { connected: true, axes: [1, 0], buttons: Array.from({ length: 10 }, () => ({ pressed: false, value: 0 })) }; vi.stubGlobal('navigator', { getGamepads: () => [pad] });
-    hub.reset('shooter'); pad.buttons[0]!.pressed = true; hub.poll(5, 0.016); expect(hub.sample(6).start).toBe(true); expect(hub.aim.x).toBeGreaterThan(0); vi.unstubAllGlobals();
+    const a = pad.buttons[0]!; hub.reset('shooter'); a.pressed = true; hub.poll(5); expect(hub.sample(6).start).toBe(true); a.pressed = false; hub.poll(50); a.pressed = true; hub.poll(1000); a.pressed = false; hub.poll(1200);
+    expect(hub.sample(1201).shot!.aim.x).toBeGreaterThan(2); vi.unstubAllGlobals();
   });
   it('while disabled a tap only skips', () => { const skip = vi.fn(); hub.reset('shooter'); hub.enabled = false; hub.onSkip = skip; fire('pointerdown', 1, 1, 1); expect(skip).toHaveBeenCalledOnce(); expect(hub.sample(9).start).toBe(false); });
 });

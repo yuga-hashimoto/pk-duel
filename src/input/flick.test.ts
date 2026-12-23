@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import type { Shot } from '../core/types';
+import { directionShot, readFlick, type PathPoint } from './flick';
+
+/** A flick as a finger makes it: easing out of rest, sampled at 120 Hz. `bow` bulges to the right, `wave` is an S. */
+function draw(o: { deg?: number; len: number; ms: number; bow?: number; wave?: number; rest?: number; tail?: number; pull?: number }): PathPoint[] {
+  const a = ((o.deg ?? 0) * Math.PI) / 180, out: PathPoint[] = [], at = (u: number) => {
+    const s = Math.sin((u * Math.PI) / 2) ** 1.4, d = s * o.len, side = ((o.bow ?? 0) * Math.sin(Math.PI * s) + (o.wave ?? 0) * Math.sin(2 * Math.PI * s)) * o.len;
+    return { x: 200 + Math.sin(a) * d + Math.cos(a) * side, y: 600 - Math.cos(a) * d + Math.sin(a) * side };
+  };
+  let t = 0;
+  for (; t < (o.rest ?? 0); t += 16) out.push({ x: 200, y: 600, t });
+  if (o.pull) for (let i = 0; i < 8; i++, t += 8) out.push({ x: 200, y: 600 - o.pull + (o.pull * i) / 8, t });
+  for (let i = 0; i <= o.ms / 8; i++, t += 8) out.push({ ...at(Math.min(1, (i * 8) / o.ms)), t });
+  const end = out[out.length - 1]!;
+  for (let i = 0; i < (o.tail ?? 0) / 16; i++, t += 16) out.push({ ...end, t });
+  return out;
+}
+const read = (o: Parameters<typeof draw>[0], foot: 'right' | 'left' = 'right'): Shot => readFlick(draw(o), 375, 1, foot)!;
+
+describe('one flick decides the whole kick', () => {
+  it('direction gives the side, straight up is the middle', () => {
+    expect(Math.abs(read({ len: 130, ms: 120 }).aim.x)).toBeLessThan(0.1);
+    expect(read({ deg: 45, len: 130, ms: 120 }).aim.x).toBeGreaterThan(2.2); expect(read({ deg: -45, len: 130, ms: 120 }).aim.x).toBeLessThan(-2.2);
+    expect(read({ deg: 25, len: 130, ms: 120 }).aim.x).toBeLessThan(read({ deg: 40, len: 130, ms: 120 }).aim.x);
+  });
+  it('length gives the height: short stays low, long goes up, too long flies over', () => {
+    const y = [70, 130, 200, 260].map((len) => read({ deg: 30, len, ms: len }).aim.y);
+    expect([...y].sort((a, b) => a - b)).toEqual(y); expect(y[0]!).toBeLessThan(0.7); expect(y[2]!).toBeGreaterThan(1.3); expect(read({ len: 370, ms: 280 }).aim.y).toBeGreaterThan(2.5);
+  });
+  it('speed gives the pace, and a hard flick becomes a power shot', () => {
+    expect(read({ deg: 30, len: 140, ms: 170 }).power).toBeGreaterThan(read({ deg: 30, len: 140, ms: 260 }).power);
+    expect(read({ deg: 30, len: 140, ms: 120 }).technique).toBe('inside'); expect(read({ deg: 30, len: 190, ms: 60 }).technique).toBe('instep');
+  });
+  it('shape gives the kind of kick, mirrored for a left foot', () => {
+    expect(read({ deg: -30, len: 150, ms: 130, bow: 0.2 }).technique).toBe('curl'); expect(read({ deg: 30, len: 150, ms: 130, bow: -0.2 }).technique).toBe('outside');
+    expect(read({ deg: -30, len: 150, ms: 130, bow: 0.2 }, 'left').technique).toBe('outside'); expect(read({ deg: 30, len: 150, ms: 130, bow: -0.2 }, 'left').technique).toBe('curl');
+    expect(read({ deg: 20, len: 170, ms: 150, wave: 0.12 }).technique).toBe('knuckle');
+    expect(read({ deg: 30, len: 62, ms: 50 }).technique).toBe('low'); expect(read({ len: 170, ms: 520 }).technique).toBe('panenka');
+  });
+  it('a natural thumb arc is still a straight kick', () => { for (const bow of [-0.07, 0.07]) expect(read({ deg: 30, len: 140, ms: 130, bow }).technique).toBe('inside'); });
+  it('resting, pulling back first or stopping before lifting does not change the kick', () => {
+    const plain = read({ deg: 35, len: 140, ms: 130 });
+    for (const o of [{ rest: 900 }, { tail: 90 }, { pull: 40 }]) { const s = read({ deg: 35, len: 140, ms: 130, ...o }); expect(s.technique).toBe(plain.technique); expect(Math.abs(s.aim.x - plain.aim.x), JSON.stringify(o)).toBeLessThan(0.45); expect(Math.abs(s.power - plain.power), JSON.stringify(o)).toBeLessThan(0.2); }
+  });
+  it('taps, trembling and downward strokes are not kicks', () => {
+    expect(readFlick([], 375, 1, 'right')).toBeNull(); expect(readFlick(draw({ len: 20, ms: 60 }), 375, 1, 'right')).toBeNull(); expect(readFlick(draw({ deg: 180, len: 150, ms: 100 }), 375, 1, 'right')).toBeNull();
+  });
+  it('keys and sticks: direction places it, holding longer hits it harder', () => {
+    expect(directionShot(1, 1, 0.1, 'curl').aim.x).toBeGreaterThan(2.4); expect(directionShot(1, 1, 0.1, 'curl').aim.y).toBeGreaterThan(1.5); expect(directionShot(0, 0, 0.1, 'inside').aim.x).toBe(0);
+    expect(directionShot(-1, 0, 0.5, 'inside').power).toBeGreaterThan(directionShot(-1, 0, 0.1, 'inside').power);
+  });
+});

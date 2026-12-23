@@ -2,16 +2,6 @@ import { clamp } from '../core/mathx';
 import type { Vec2 } from '../core/types';
 
 /** Pure input maths. World x is the shooter's right; the keeper camera is mirrored, so keeper maps negate x. */
-export const AIM_LIMIT = { x: 4.1, top: 2.95, bottom: 0.12 };
-export const START_AIM: Vec2 = { x: 0, y: 0.95 };
-export const clampAim = (a: Vec2): Vec2 => ({ x: clamp(a.x, -AIM_LIMIT.x, AIM_LIMIT.x), y: clamp(a.y, AIM_LIMIT.bottom, AIM_LIMIT.top) });
-
-/** Thumb drag in pixels → aim change in metres. 42 % of the short screen side crosses the whole goal. */
-export function dragAim(from: Vec2, dx: number, dy: number, shortSide: number, sensitivity: number): Vec2 {
-  const gain = (7.32 / (shortSide * 0.42)) * sensitivity;
-  return clampAim({ x: from.x + dx * gain, y: from.y - dy * gain * 0.72 });
-}
-
 export const SWIPE_START = 0.055;
 /** Swipe (pixels, plus its speed in px/ms) → dive target. Fast short flicks reach as far as long swipes. */
 export function swipeDive(dx: number, dy: number, speed: number, shortSide: number, sensitivity: number): Vec2 {

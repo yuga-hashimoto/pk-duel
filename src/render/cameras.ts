@@ -11,7 +11,9 @@ export const mixShot = (a: Shot, b: Shot, t: number): Shot => ({ pos: mix(a.pos,
 
 /** Long lens behind the shooter, on the side opposite to the run-up, so the keeper is never hidden by the shooter. */
 export function shooterShot(foot: Foot, t: number, ball: Vec3, aspect: number): Shot {
-  const k = foot === 'right' ? 1 : -1, fov = fit(15.2, 21.5, aspect), after = smooth(0.05, 0.55, t);
+  const k = foot === 'right' ? 1 : -1, after = smooth(0.05, 0.55, t);
+  // Before the strike only the keeper matters; a tall screen moves in on the body and opens up again for the flight.
+  const watch = smooth(-1.4, -0.75, t) * (1 - smooth(-0.03, 0.2, t)), fov = fit(15.2, lerp(21.5, 14, watch), aspect);
   return {
     pos: { x: 1.25 * k * (1 - after * 0.4), y: 2.15, z: 22 - after * 3.2 },
     look: { x: ball.x * 0.35 * after, y: lerp(0.72, 0.95, after), z: 0 },

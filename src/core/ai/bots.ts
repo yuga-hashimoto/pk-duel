@@ -1,25 +1,25 @@
-import { IDEAL_RELEASE } from '../constants';
 import { clamp, smooth } from '../mathx';
 import { Rng } from '../rng';
 import { idleInput, type Input, type KickSim } from '../session';
-import type { KeeperCues, ShooterCues, Vec2 } from '../types';
+import type { ShooterCues, Vec2 } from '../types';
 import { CueBuffer, readKeeper } from './perception';
 
 /** Models of human players, for balancing and tests. They see only the opponent's visible cues, with human delay. */
 export type BotKind = 'observer' | 'random' | 'early';
 const HUMAN_DELAY = 0.23;
+/** Seeing which way the keeper goes, choosing the other side and moving the thumb, in the player's own time. */
+const SEE = 0.3, FLICK = 0.12;
 
 export class Bot {
   private readonly rng: Rng;
   private readonly seeShooter = new CueBuffer<ShooterCues>(HUMAN_DELAY);
-  private readonly seeKeeper = new CueBuffer<KeeperCues>(HUMAN_DELAY);
-  private aim: Vec2; private goal: Vec2; private released = false; private readonly release: number; private readonly diveAt: number; private dived = false;
+  private goal: Vec2; private side: { at: number; dir: number } | null = null; private readonly release: number; private readonly diveAt: number; private dived = false;
   constructor(private readonly kind: BotKind, seed: number, ballSpeed = 20) {
     this.rng = new Rng(seed);
     const r = this.rng;
     this.goal = { x: (r.chance(0.5) ? 1 : -1) * r.range(2.4, 2.95), y: r.chance(0.55) ? r.range(0.3, 0.6) : r.range(1.55, 1.95) };
-    this.aim = { x: 0, y: 0.9 };
-    this.release = IDEAL_RELEASE + r.gauss() * 0.022;
+    // Those who watch wait as long as they dare; the others flick when it suits them.
+    this.release = kind === 'observer' ? -0.085 + r.gauss() * 0.015 : kind === 'early' ? r.range(-0.8, -0.6) : r.range(-0.4, -0.15);
     // A good player times the dive by the pace of the opponent; nobody can wait for the ball itself.
     this.diveAt = kind === 'early' ? -0.6 : clamp(10.9 / ballSpeed - 0.56, -0.2, 0.15) + r.gauss() * 0.03;
   }
@@ -30,21 +30,15 @@ export class Bot {
 
   private shoot(sim: KickSim): Input {
     const inp = idleInput(), { t } = sim;
-    this.seeKeeper.push(t, sim.keeper.cues);
     if (sim.phase === 'ready') return { ...inp, start: true };
-    if (this.kind === 'observer' && t < this.release) {
-      const seen = this.seeKeeper.at(t), side = seen ? readKeeper(seen.cues) : 0;
-      if (side !== 0 && Math.sign(this.goal.x) === side) this.goal = { x: -side * 2.5, y: 0.5 };
-    }
-    // An observer hides the aim near the middle and moves late; the others go straight to their corner.
-    const from = this.kind === 'observer' ? -0.42 : -1.2, speed = this.kind === 'observer' ? 14 : 6;
-    if (t > from) {
-      const d = Math.hypot(this.goal.x - this.aim.x, this.goal.y - this.aim.y), s = Math.min(1, (speed / 120) / Math.max(d, 1e-6));
-      this.aim = { x: this.aim.x + (this.goal.x - this.aim.x) * s, y: this.aim.y + (this.goal.y - this.aim.y) * s };
-    }
-    const rel = t >= this.release && !this.released;
-    if (rel) this.released = true;
-    return { ...inp, aim: this.aim, holding: t > this.release - 0.55 && !this.released, released: rel };
+    const dir = readKeeper(sim.keeper.cues), pace = sim.o.cfg.focus;
+    if (this.kind === 'observer' && dir !== 0 && !this.side) this.side = { at: t, dir };
+    const seen = this.side !== null && t >= this.side.at + (SEE + FLICK) * pace;
+    if (seen) this.goal = { x: -this.side!.dir * 2.5, y: 0.6 };
+    if (sim.locked || (!seen && t < this.release)) return inp;
+    // A thumb is not a ruler: about five degrees of direction and an eighth of the length.
+    const r = this.rng, aim = { x: this.goal.x + r.gauss() * 0.45, y: Math.max(0.15, this.goal.y + r.gauss() * (0.12 + 0.1 * this.goal.y)) };
+    return { ...inp, shot: { technique: 'inside', aim, power: clamp(0.6 + r.gauss() * 0.15, 0.2, 1), curl: 0 } };
   }
 
   private keep(sim: KickSim): Input {

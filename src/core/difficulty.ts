@@ -29,19 +29,20 @@ export interface DifficultyConfig {
   handAssist: number;
   /** the same limit for the CPU keeper */
   cpuHands: number;
-  timingRing: boolean; tellMarks: boolean;
+  /** how fast time runs in the last moments before you strike, 1 = real time */
+  focus: number;
 }
 
 export const DIFFICULTY_ORDER = ['beginner', 'amateur', 'pro', 'world', 'legend'] as const satisfies readonly Difficulty[];
 
 const row = (tell: number, tellLead: number, keeperLoad: number, feintRate: number, feintStrength: number, reaction: number, cueNoise: number, shotSigma: number,
-  speed: readonly [number, number], memory: number, punish: number, bait: number, window: number, errorScale: number, handAssist: number, cpuHands: number, timingRing: boolean, tellMarks: boolean): DifficultyConfig =>
-  ({ tell, tellLead, keeperLoad, feintRate, feintStrength, reaction, cueNoise, shotSigma, speed, memory, punish, bait, window, errorScale, handAssist, cpuHands, timingRing, tellMarks });
+  speed: readonly [number, number], memory: number, punish: number, bait: number, window: number, errorScale: number, handAssist: number, cpuHands: number, focus: number): DifficultyConfig =>
+  ({ tell, tellLead, keeperLoad, feintRate, feintStrength, reaction, cueNoise, shotSigma, speed, memory, punish, bait, window, errorScale, handAssist, cpuHands, focus });
 
 export const DIFFICULTIES: Readonly<Record<Difficulty, DifficultyConfig>> = {
-  beginner: row(1.35, 0.76, 0.36, 0.1, 0.45, 0.42, 0.14, 0.5, [14.5, 17], 0, 0, 0.75, 0.06, 0.55, 0.85, 0.08, true, true),
-  amateur: row(1.2, 0.66, 0.31, 0.3, 0.6, 0.35, 0.11, 0.42, [16.5, 19], 0.3, 0.25, 0.65, 0.052, 0.75, 0.76, 0.12, true, false),
-  pro: row(1.05, 0.57, 0.27, 0.5, 0.75, 0.29, 0.085, 0.34, [19.2, 22.8], 0.55, 0.55, 0.5, 0.044, 1, 0.6, 0.18, true, false),
-  world: row(0.92, 0.52, 0.23, 0.7, 0.88, 0.24, 0.065, 0.27, [21, 25], 0.8, 0.8, 0.38, 0.037, 1.15, 0.54, 0.24, false, false),
-  legend: row(0.84, 0.47, 0.19, 0.85, 1, 0.2, 0.05, 0.21, [22, 26.5], 1, 1, 0.28, 0.031, 1.3, 0.54, 0.31, false, false),
+  beginner: row(1.35, 0.76, 0.36, 0.1, 0.45, 0.42, 0.14, 0.5, [14.5, 17], 0, 0, 0.75, 0.06, 0.55, 0.85, 0.08, 0.32),
+  amateur: row(1.2, 0.66, 0.31, 0.3, 0.6, 0.35, 0.11, 0.42, [16.5, 19], 0.3, 0.25, 0.65, 0.052, 0.75, 0.76, 0.12, 0.34),
+  pro: row(1.05, 0.57, 0.27, 0.5, 0.75, 0.29, 0.085, 0.34, [19.2, 22.8], 0.55, 0.55, 0.5, 0.044, 1, 0.6, 0.18, 0.35),
+  world: row(0.92, 0.52, 0.23, 0.7, 0.88, 0.24, 0.065, 0.27, [21, 25], 0.8, 0.8, 0.38, 0.037, 1.15, 0.54, 0.24, 0.35),
+  legend: row(0.84, 0.47, 0.19, 0.85, 1, 0.2, 0.05, 0.21, [22, 26.5], 1, 1, 0.28, 0.031, 1.3, 0.54, 0.31, 0.35),
 };

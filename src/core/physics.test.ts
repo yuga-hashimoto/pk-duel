@@ -68,15 +68,15 @@ describe('saves are contacts with the visible body', () => {
 });
 
 describe('strike error', () => {
-  const cmd = (o: Partial<KickCommand>): KickCommand => ({ aim: { x: 2.8, y: 0.6 }, power: 0.75, timingError: 0, aimDrift: 0, technique: 'inside', curl: 0, ...o });
+  const cmd = (o: Partial<KickCommand>): KickCommand => ({ aim: { x: 2.8, y: 0.6 }, power: 0.75, timingError: 0, technique: 'inside', curl: 0, ...o });
   const k = { window: 0.044, errorScale: 1, accuracy: 0.8, shotPower: 0.4 };
-  it('grows smoothly with every mistake', () => {
+  it('grows smoothly with lateness; deciding early costs no accuracy', () => {
     expect(kickSigma(cmd({}), k)).toBeLessThan(0.12);
     expect(kickSigma(cmd({ timingError: 0.03 }), k)).toBe(kickSigma(cmd({}), k));
     let last = 0;
-    for (const e of [0, 0.05, 0.08, 0.12, 0.2]) { const s = kickSigma(cmd({ timingError: -e }), k); expect(s).toBeGreaterThanOrEqual(last); last = s; }
-    expect(last).toBeGreaterThan(0.6);
-    expect(kickSigma(cmd({ aimDrift: 12 }), k)).toBeGreaterThan(0.4);
+    for (const e of [0, 0.05, 0.08, 0.12, 0.2]) { const s = kickSigma(cmd({ timingError: e }), k); expect(s).toBeGreaterThanOrEqual(last); last = s; }
+    expect(last).toBeGreaterThan(0.5);
+    expect(kickSigma(cmd({ timingError: -0.5 }), k)).toBe(kickSigma(cmd({}), k));
   });
   it('overcharging lifts the ball', () => {
     const mean = (p: number) => { const r = new Rng(4); let y = 0; for (let i = 0; i < 200; i++) y += strike(cmd({ power: p }), k, r).target.y; return y / 200; };
