@@ -71,7 +71,7 @@ npm run build     # Web/PWA用に dist/ を作成
 
 ### CIとリリース
 
-`main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。APKは実行結果の「Artifacts」から取れます。
+`main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。APKは実行結果の「Artifacts」に7日間残ります(GitHubの保存容量に空きがある場合)。
 
 リリースするときは、`package.json` のバージョンを上げてコミットし、同じ番号のタグをpushします。すべての確認に通ると、APKとWeb版がReleasesに並びます。
 
