@@ -46,8 +46,13 @@ describe.runIf(URL_)('a running server', () => {
   }, 120_000);
   it('brings friends together by code, without points', async () => {
     const [a, b] = [new Phone(await join('friend-a')), new Phone(await join('friend-b'))], wait = a.seek('friend'); await expect.poll(() => a.code).toMatch(/^\d{4}$/); await expect(b.seek('friend', a.code === '0000' ? '1111' : '0000')).rejects.toThrow('code');
-    await Promise.all([b.seek('friend', a.code!), wait]); a.enter(); b.enter(); await expect.poll(() => a.client.match?.friendly).toBe(true); a.leave(); await expect.poll(() => b.client.end, { timeout: 5000 }).toMatchObject({ winner: b.client.match!.seat, reward: null }); a.stop(); b.stop();
+    await Promise.all([b.seek('friend', a.code!), wait]); a.enter(); b.enter(); await expect.poll(() => a.client.match?.friendly).toBe(true); a.leave(); await expect.poll(() => b.client.end, { timeout: 5000 }).toMatchObject({ reward: null }); expect(b.client.end!.winner).toBe(b.client.match!.seat); a.stop(); b.stop();
   }, 60_000);
+  it('plays a friendly match through a cut line (leaves the public table alone)', async () => {
+    const [a, b] = [new Phone(await join('play-a')), new Phone(await join('play-b'))], wait = a.seek('friend'); await expect.poll(() => a.code).toMatch(/^\d{4}$/); await Promise.all([b.seek('friend', a.code!), wait]); a.enter(); b.enter();
+    await expect.poll(() => Math.min(a.judged, b.judged), { timeout: 40_000, interval: 200 }).toBeGreaterThanOrEqual(2); b.cut(); await sleep(1500); expect(a.client.awayUntil).not.toBeNull(); b.enter(); await expect.poll(() => a.client.awayUntil, { timeout: 4000 }).toBeNull();
+    await expect.poll(() => Math.min(a.judged, b.judged), { timeout: 40_000, interval: 200 }).toBeGreaterThanOrEqual(4); expect(a.mismatches).toEqual([]); expect(b.mismatches).toEqual([]); a.leave(); await expect.poll(() => b.client.end, { timeout: 5000 }).toMatchObject({ reward: null }); a.stop(); b.stop();
+  }, 100_000);
   it('offers a CPU-driven team when nobody is there', async () => {
     await sleep(3000); const a = new Phone(await join('alone')), t = Date.now(); await a.seek('ranked'); expect(Date.now() - t).toBeGreaterThan(9000); a.enter(); await expect.poll(() => a.client.match?.cpu).toBe(1);
     await expect.poll(() => a.judged, { timeout: 45_000, interval: 200 }).toBeGreaterThanOrEqual(3); expect(a.mismatches).toEqual([]); a.stop();

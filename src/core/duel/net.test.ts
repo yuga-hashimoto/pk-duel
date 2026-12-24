@@ -39,7 +39,11 @@ class Net {
     }
     for (const e of this.q.filter((x) => !x.off).sort((a, b) => a.at - b.at)) if (this.room.over && e.at < this.t + 500) { e.off = true; e.f(); }
   }
+  /** Delivers what is still on its way. */
+  flush() { for (const e of this.q.filter((x) => !x.off).sort((a, c) => a.at - c.at)) if (e.at < this.t + 500) { e.off = true; e.f(); } for (const e of this.q.filter((x) => !x.off)) if (e.at < this.t + 500) { e.off = true; e.f(); } }
 }
+/** Lets the promise of the booked result settle. */
+const tick = () => new Promise((r) => setTimeout(r, 0));
 /** Plays both sides like people would. */
 function people(n: Net, only?: Seat) {
   const minds = new Map<string, TakerPerson | KeeperPerson>();
@@ -93,6 +97,12 @@ describe('trouble', () => {
     const n = new Net({ delay: 20 }); n.connect(0); n.connect(1); n.run(12_000, people(n)); n.drop(0); n.run(PACE.away + 500, people(n)); expect(n.report).toMatchObject({ winner: 1, reason: 'left' });
     const m = new Net(); m.connect(0); m.connect(1); m.run(9000); m.room.message(1, '{"k":"leave"}'); expect(m.report).toMatchObject({ winner: 0, reason: 'left' });
   }, 30000);
+  it('whoever comes after the end is told the result', async () => {
+    const early = new Net(); early.connect(0); early.run(300); early.room.message(0, '{"k":"leave"}'); await tick(); early.connect(1); early.run(8); early.flush();
+    expect(early.clients[1]!.end).toMatchObject({ winner: 1, reason: 'left', reward: { coins: 2 } });
+    const n = new Net({ delay: 20 }); n.connect(0); n.connect(1); n.run(12_000, people(n)); n.drop(1); n.run(200); n.room.message(0, '{"k":"leave"}'); await tick(); const b = n.connect(1); n.flush();
+    expect(b.end).toMatchObject({ winner: 1, reason: 'left' }); expect(b.scored).toEqual(n.clients[0]!.scored);
+  });
   it('a rival who never arrives does not block the other', () => { const n = new Net(); n.connect(0); n.run(PACE.away + 200); expect(n.report).toMatchObject({ winner: 0, reason: 'left' }); });
   it('rubbish, moves of the other role, the future and the distant past change nothing', () => {
     const n = new Net({ seed: 2 }); const c = n.connect(0); n.connect(1); n.run(PACE.teams + PACE.kick + 500); const spec = c.spec!, s = spec.shooter, k = other(s);

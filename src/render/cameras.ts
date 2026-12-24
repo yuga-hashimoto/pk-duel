@@ -57,6 +57,7 @@ export function showShot(at: Vec3, keeper: boolean, time: number, aspect: number
 }
 
 export function menuShot(time: number, aspect: number): Shot {
-  const a = Math.sin(time * 0.045) * 0.5;
-  return { pos: { x: 7.6 * Math.sin(a) + 2.6, y: 1.5 + 0.25 * Math.sin(time * 0.1), z: 16.6 }, look: { x: aspect > 1 ? 1.7 : 0, y: aspect > 1 ? 1.75 : 2.6, z: 0 }, fov: fit(29, 26, aspect) };
+  // Beside the menu on the left: the less room it leaves, the further the goal moves to the right. Phones held sideways leave the least.
+  const a = Math.sin(time * 0.045) * 0.5, x = aspect > 1.95 ? -4.6 : aspect > 1 ? (aspect - 2.05) * 3.2 : 0;
+  return { pos: { x: 7.6 * Math.sin(a) + 2.6, y: 1.5 + 0.25 * Math.sin(time * 0.1), z: 16.6 }, look: { x, y: aspect > 1 ? 1.75 : 2.6, z: 0 }, fov: fit(29, 26, aspect) };
 }

@@ -8,6 +8,9 @@ import type { Env } from './index';
 
 export interface Opening { players: readonly [PlayerInfo, PlayerInfo]; tickets: readonly [string, string]; cpu: Seat | null; friendly: boolean }
 
+/** ms the result stays available for somebody whose connection was down at the end; longer than their phone keeps trying */
+const KEEP = 20_000;
+
 /** One match: gives the rules in core/duel/room.ts a clock, sockets and a place to report to. */
 export class Room extends DurableObject<Env> {
   private match: DuelRoom | null = null; private opening: Opening | null = null; private readonly sockets: [WebSocket | null, WebSocket | null] = [null, null];
@@ -19,7 +22,7 @@ export class Room extends DurableObject<Env> {
       now: () => Date.now(), random, after: (ms, f) => { const t = setTimeout(f, ms); return () => clearTimeout(t); },
       send: (s, m) => this.send(s, m),
       finished: async (r) => {
-        setTimeout(() => { for (const s of this.sockets) s?.close(1000, 'over'); this.match = null; world.dispose(); }, 4000);
+        setTimeout(() => { for (const s of this.sockets) s?.close(1000, 'over'); this.match = null; world.dispose(); }, KEEP);
         const [a, b] = await this.env.HUB.get(this.env.HUB.idFromName('hub')).settle(id, o.players, r, { cpu: o.cpu, friendly: o.friendly }); return [a, b] as [Reward | null, Reward | null];
       },
     }, { cpu: o.cpu, friendly: o.friendly });

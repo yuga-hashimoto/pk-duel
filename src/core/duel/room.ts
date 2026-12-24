@@ -30,7 +30,7 @@ export class DuelRoom {
   private so: Shootout; private spec: KickSpec | null = null; private go: { at: number; runUp: RunUp } | null = null; private kick: DuelKick | null = null; private moves: Stamped[] = [];
   private readonly here: [boolean, boolean]; private readonly awayUntil: [(() => void) | null, (() => void) | null] = [null, null];
   private readonly tally: [Tally, Tally] = [{ goals: 0, saves: 0, signature: 0 }, { goals: 0, saves: 0, signature: 0 }];
-  private timer: (() => void) | null = null; private started = false; over = false;
+  private timer: (() => void) | null = null; private started = false; over = false; private result: readonly [ServerMsg, ServerMsg] | null = null;
 
   constructor(private readonly world: PkWorld, private readonly players: readonly [PlayerInfo, PlayerInfo], private readonly io: RoomIo, private readonly o: { cpu: Seat | null; friendly: boolean }) {
     this.so = createShootout(io.random() < 0.5 ? 'you' : 'cpu'); this.here = [o.cpu === 0, o.cpu === 1];
@@ -44,11 +44,18 @@ export class DuelRoom {
 
   /** A player connected, or came back. */
   join(seat: Seat): void {
-    if (this.over || seat === this.o.cpu) return;
+    if (seat === this.o.cpu) return;
+    if (this.over) { this.late(seat); return; }
     this.here[seat] = true; this.awayUntil[seat]?.(); this.awayUntil[seat] = null;
     this.io.send(seat, { k: 'match', seat, players: this.players, cpu: this.o.cpu, friendly: this.o.friendly, now: this.io.now() });
     if (this.started) { this.io.send(seat, { k: 'state', scored: this.scored, spec: this.spec, go: this.go, moves: this.moves }); this.io.send(other(seat), { k: 'away', seat, until: null }); }
     if (!this.started && this.here[0] && this.here[1]) { this.started = true; this.later(PACE.teams, () => this.nextKick()); }
+  }
+  /** Somebody comes after the end: they still learn how it went, now or as soon as the result is booked. */
+  private late(seat: Seat): void {
+    this.here[seat] = true;
+    this.io.send(seat, { k: 'match', seat, players: this.players, cpu: this.o.cpu, friendly: this.o.friendly, now: this.io.now() }); this.io.send(seat, { k: 'state', scored: this.scored, spec: null, go: null, moves: [] });
+    if (this.result) this.io.send(seat, this.result[seat]);
   }
   /** The connection broke. The match goes on without them for a while. */
   drop(seat: Seat): void {
@@ -118,6 +125,7 @@ export class DuelRoom {
     const goals = (s: Seat) => this.scored.filter((k) => k.seat === s && k.goal).length;
     let reward: readonly [Reward | null, Reward | null] = [null, null];
     try { reward = await this.io.finished({ winner, reason, tally: this.tally, score: [goals(0), goals(1)], kicks: this.so.kicks.length }); } catch (e) { console.error('match result was not stored', e); }
-    for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, { k: 'end', winner, reason, reward: reward[s] });
+    const result = [{ k: 'end', winner, reason, reward: reward[0] }, { k: 'end', winner, reason, reward: reward[1] }] as const; this.result = result;
+    for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, result[s]);
   }
 }
