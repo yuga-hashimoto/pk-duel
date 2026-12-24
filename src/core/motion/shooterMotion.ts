@@ -34,7 +34,7 @@ export interface ShooterPlan {
 }
 export interface ShooterInput { aim: Vec2; power: number; technique: Technique }
 export type ShooterMood = 'none' | 'celebrate' | 'dejected';
-export type Celebration = 'jump' | 'wings' | 'pump' | 'calm';
+export type Celebration = 'jump' | 'wings' | 'pump' | 'calm' | 'bow' | 'robot' | 'sword' | 'dance';
 
 interface Step { side: Side; t: number; x: number; z: number; yaw: number }
 
@@ -415,6 +415,26 @@ export class ShooterMotion {
         const beat = Math.max(0, Math.sin((m - 0.25) * 6.4)) * smooth(0.25, 0.5, m) * (1 - smooth(2.6, 3.2, m));
         b.hipsPos.y -= 0.09 * w * beat; b.chestRot.multiply(q.setFromAxisAngle(AX, (0.12 - 0.3 * beat) * w)); b.headRot.multiply(q.setFromAxisAngle(AX, -0.2 * w));
         armBlend(b, 'R', 1.9 - 1.15 * beat, 0.3, 1.7, w); armBlend(b, 'L', 0.2, 0.35, 1.2, w);
+      } else if (this.celebration === 'bow') {
+        // Stands straight, then bows deeply and slowly comes up again.
+        const deep = smooth(0.45, 1.05, m) * (1 - smooth(1.9, 2.6, m));
+        b.chestRot.multiply(q.setFromAxisAngle(AX, 0.95 * deep)); b.headRot.multiply(q.setFromAxisAngle(AX, 0.4 * deep));
+        armBlend(b, 'L', 0.12 + 0.5 * deep, 0.12, 0.1, w); armBlend(b, 'R', 0.12 + 0.5 * deep, 0.12, 0.1, w);
+      } else if (this.celebration === 'robot') {
+        // Moves from pose to pose without anything in between.
+        const n = m * 2.6, i = Math.floor(n), snap = smooth(0, 0.22, n - i), pose = (j: number, side: number) => ((j + side) % 2 ? [1.55, 0.25, 1.5] : [0.1, 1.45, 1.5]) as [number, number, number], turn = (j: number) => (j % 2 ? 0.35 : -0.35);
+        for (const [s, o] of [['L', 0], ['R', 1]] as const) { const a = pose(Math.max(0, i - 1), o), c = pose(i, o); armBlend(b, s, lerp(a[0], c[0], snap), lerp(a[1], c[1], snap), lerp(a[2], c[2], snap), w); }
+        b.headRot.multiply(q.setFromAxisAngle(AY, lerp(turn(Math.max(0, i - 1)), turn(i), snap) * w));
+      } else if (this.celebration === 'sword') {
+        // Hand to the hip, one cut upwards, and the arm stays where the cut ended.
+        const cut = smooth(0.75, 0.95, m), ready = smooth(0.15, 0.6, m);
+        b.chestRot.multiply(q.setFromAxisAngle(AY, (0.55 * ready - 0.95 * cut) * w)).multiply(q.setFromAxisAngle(AX, (0.18 * ready - 0.26 * cut) * w)); b.hipsPos.y -= 0.05 * ready * (1 - cut);
+        armBlend(b, 'R', lerp(0.75, 2.05, cut), lerp(-0.45, 0.95, cut), lerp(1.35, 0.05, cut), ready); armBlend(b, 'L', 0.15, 0.25, 0.9, w);
+      } else if (this.celebration === 'dance') {
+        const beat = m * 7, up = 0.5 + 0.5 * Math.sin(beat);
+        b.hipsPos.x += 0.05 * Math.sin(beat) * w; b.hipsPos.y -= 0.03 * Math.abs(Math.cos(beat)) * w;
+        b.chestRot.multiply(q.setFromAxisAngle(AZ, 0.16 * Math.sin(beat) * w)).multiply(q.setFromAxisAngle(AY, 0.3 * Math.sin(beat / 2) * w)); b.headRot.multiply(q.setFromAxisAngle(AZ, -0.18 * Math.sin(beat) * w));
+        armBlend(b, 'L', 1.1 + 1.5 * up, 0.45, 1.2 - 0.9 * up, w); armBlend(b, 'R', 2.6 - 1.5 * up, 0.45, 0.3 + 0.9 * up, w);
       } else {
         // Cool: chin up, one finger to the sky, the other arm loose.
         b.chestRot.multiply(q.setFromAxisAngle(AX, -0.08 * w)); b.headRot.multiply(q.setFromAxisAngle(AX, -0.3 * w));
@@ -430,6 +450,7 @@ export class ShooterMotion {
   }
 }
 
+const AY = new Vector3(0, 1, 0);
 const q = new Quaternion(), tmp = new Vector3(), dirU = new Vector3(), fore = new Vector3(), sh = new Vector3(), was = new Vector3(), wasP = new Vector3();
 
 /** Places a hand from joint-like angles in the chest frame. */

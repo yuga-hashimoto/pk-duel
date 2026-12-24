@@ -27,6 +27,11 @@ export const STANCES = {
   spring: { width: 0.3, height: 0.7, arms: [0.55, 0.62, 1.05], sway: 0.8, hop: 3.6, wave: 0, jelly: 0 },
   wall: { width: 0.38, height: 0.7, arms: [0.25, 0.95, 0.35], sway: 0.3, hop: 0.1, wave: 0, jelly: 0 },
   gunslinger: { width: 0.26, height: 0.8, arms: [0.05, 0.42, 0.35], sway: 0.6, hop: 0.5, wave: 0, jelly: 0 },
+  cross: { width: 0.13, height: 0.85, arms: [0.05, 1.55, 0.05], sway: 0.5, hop: 0, wave: 0, jelly: 0 },
+  sumo: { width: 0.42, height: 0.66, arms: [0.75, 0.6, 0.9], sway: 0.9, hop: 0, wave: 0, jelly: 0 },
+  beckon: { width: 0.24, height: 0.78, arms: [1.5, 0.5, 1.7], sway: 1, hop: 0.6, wave: 0.55, jelly: 0 },
+  crouch: { width: 0.36, height: 0.64, arms: [0.85, 0.7, 0.75], sway: 1.8, hop: 0.8, wave: 0, jelly: 0 },
+  prayer: { width: 0.2, height: 0.83, arms: [0.95, 0.25, 1.75], sway: 0.5, hop: 0.3, wave: 0.1, jelly: 0 },
   windmill: { width: 0.24, height: 0.79, arms: [1.75, 0.85, 0.5], sway: 1.6, hop: 2.4, wave: 1, jelly: 0.2 },
 } as const satisfies Record<string, Stance>;
 export type StanceName = keyof typeof STANCES;

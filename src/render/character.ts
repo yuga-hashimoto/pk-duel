@@ -1,17 +1,30 @@
-import { Bone, FrontSide, Group, Matrix4, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector2, Vector3, type BufferGeometry, type CanvasTexture } from 'three';
+import { Bone, FrontSide, Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector2, Vector3, type BufferGeometry, type CanvasTexture, type Material } from 'three';
+import type { Art, Finish } from '../core/cards/art';
 import { BONES } from '../core/rig';
 import type { Kit, Look } from '../core/roster';
 import type { BoneName, Pose } from '../core/types';
 import { paintPlayer } from './atlas';
 import { buildBody } from './body';
+import { buildGear, type Mat } from './gear';
 import { paintSurface, type Surface } from './surface';
 
-export interface CharacterSpec { look: Look; kit: Kit; number: number; name: string; sponsor: string; keeper: boolean }
+export interface CharacterSpec { look: Look; kit: Kit; number: number; name: string; sponsor: string; keeper: boolean; art?: Art | undefined }
+
+/** Loose parts trail the body; the part nearest the hem swings most. */
+const CLOTH = (w: string) => `#include <skinning_vertex>\ntransformed += uLag * loose * loose * (0.7 + 0.3 * sin(position.x * ${w} + position.y * 23.0));`;
+/** Bodies that are not made of flesh. `p` is the resting position in metres. */
+const FINISH: Readonly<Record<Exclude<Finish, 'skin' | 'bone'>, string>> = {
+  metal: 'vec2 q = fract(vRest.xy * 14.0); float seam = step(0.045, q.x) * step(0.045, q.y); diffuseColor.rgb *= 0.72 + 0.28 * seam;',
+  stone: 'float n = hsh(floor(vRest * 90.0)) * 0.35 + hsh(floor(vRest * 24.0)) * 0.4; float crack = smoothstep(0.035, 0.0, abs(sin(vRest.x * 23.0 + sin(vRest.y * 17.0) * 2.2) * sin(vRest.y * 19.0 + sin(vRest.z * 21.0) * 2.0))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))), 0.35) * (0.72 + n * 0.55) * (1.0 - 0.55 * crack);',
+  fur: 'float n = hsh(floor(vRest * vec3(260.0, 90.0, 260.0))); diffuseColor.rgb *= mix(1.0, 0.8 + 0.36 * n, furry);',
+  cosmos: 'float s = hsh(floor(vRest * 85.0)); float neb = 0.5 + 0.5 * sin(vRest.y * 9.0 + sin(vRest.x * 11.0) * 2.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.14, 0.62), neb * 0.35); totalEmissiveRadiance += vec3(0.75, 0.9, 1.0) * step(0.987, s) * 1.6 + vec3(0.1, 0.05, 0.28) * neb;',
+};
 
 /** A player on screen: one skinned mesh driven directly by core poses. */
 export class Character {
   readonly root = new Group();
   readonly mesh: SkinnedMesh<BufferGeometry, MeshStandardMaterial>;
+  private readonly gear: SkinnedMesh<BufferGeometry, Material>[] = [];
   private readonly bones: Bone[];
   private readonly map: CanvasTexture; private readonly surface: Surface | null;
   /** how the loose cloth lags behind the body, metres */
@@ -19,21 +32,26 @@ export class Character {
   private readonly was = new Vector3(); private readonly speed = new Vector3(); private started = false;
 
   constructor(spec: CharacterSpec, detail: 'high' | 'low') {
-    const geometry = buildBody({ look: spec.look, keeper: spec.keeper, detail });
+    const geometry = buildBody({ look: spec.look, keeper: spec.keeper, detail, headless: spec.art?.headless ?? false });
     this.map = paintPlayer(spec.kit, spec.look, spec.number, spec.name, spec.sponsor);
     this.surface = detail === 'high' ? paintSurface(spec.look, spec.keeper, spec.number) : null;
+    const finish = spec.art?.finish ?? 'skin';
     const material = new MeshStandardMaterial({ map: this.map, vertexColors: true, roughness: this.surface ? 1 : 0.72, metalness: 0, side: FrontSide, ...(this.surface ? { normalMap: this.surface.normal, normalScale: new Vector2(0.9, 0.9), roughnessMap: this.surface.rough } : {}) });
     material.onBeforeCompile = (sh) => {
       sh.uniforms.uLag = this.lag;
-      // Loose cloth trails the body; the part nearest the hem swings most.
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; uniform vec3 uLag;')
-        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed += uLag * loose * loose * (0.7 + 0.3 * sin(position.x * 31.0 + position.y * 23.0));');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; uniform vec3 uLag; varying vec3 vRest;')
+        .replace('#include <skinning_vertex>', CLOTH('31.0')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+      if (finish !== 'skin' && finish !== 'bone') sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; float hsh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float furry = step(0.5, vMapUv.x) * step(vMapUv.y, 0.375) * step(0.25, vMapUv.y); ${FINISH[finish]} }`);
+      if (finish === 'metal') sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.55;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.34;');
+      if (finish !== 'skin') return;
       // Light scatters inside skin: its shadow edge is soft and red, cloth and boots keep a hard one.
       sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         float skin = smoothstep(0.02, 0.12, diffuseColor.r - diffuseColor.b) * smoothstep(0.0, 0.05, diffuseColor.r - diffuseColor.g) * (1.0 - smoothstep(0.55, 0.75, roughnessFactor));
         float rim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
         reflectedLight.indirectDiffuse += skin * diffuseColor.rgb * vec3(0.16, 0.055, 0.035) + rim * diffuseColor.rgb * 0.2;`);
     };
+    material.customProgramCacheKey = () => `body-${finish}`;
     this.bones = BONES.map(() => new Bone());
     const at = new Map<BoneName, Vector3>(), inverse: Matrix4[] = [];
     BONES.forEach((b, i) => {
@@ -47,6 +65,20 @@ export class Character {
     this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 100);
     this.root.add(this.mesh);
+    for (const [mat, g] of buildGear(spec.art?.gear ?? [], detail)) this.dress(mat, g, detail);
+  }
+
+  /** Costume parts share the skeleton, so they move with every pose. */
+  private dress(mat: Mat, g: BufferGeometry, detail: 'high' | 'low'): void {
+    const m = mat === 'glow' ? new MeshBasicMaterial({ vertexColors: true }) : new MeshStandardMaterial({ vertexColors: true, roughness: mat === 'metal' ? 0.32 : mat === 'fur' ? 1 : 0.78, metalness: mat === 'metal' ? (detail === 'high' ? 0.75 : 0.3) : 0 });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uLag = this.lag; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float loose; uniform vec3 uLag;').replace('#include <skinning_vertex>', CLOTH('9.0'));
+      if (mat === 'fur') sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.0) * diffuseColor.rgb * 0.45;');
+    };
+    m.customProgramCacheKey = () => `gear-${mat}`;
+    const mesh = new SkinnedMesh<BufferGeometry, Material>(g, m);
+    mesh.bind(this.mesh.skeleton, new Matrix4()); mesh.castShadow = mat !== 'glow'; mesh.receiveShadow = mat !== 'glow'; mesh.frustumCulled = false; mesh.boundingSphere = new Sphere(new Vector3(), 100);
+    this.gear.push(mesh); this.root.add(mesh);
   }
 
   apply(pose: Pose): void {
@@ -67,13 +99,16 @@ export class Character {
 
   /** First-person fading: 0 hides the body completely. */
   set opacity(v: number) {
-    const m = this.mesh.material, solid = v >= 0.995;
-    this.mesh.visible = v > 0.01;
-    if (m.transparent === solid) { m.transparent = !solid; m.needsUpdate = true; }
-    m.opacity = v;
+    const solid = v >= 0.995;
+    for (const mesh of [this.mesh, ...this.gear]) {
+      const m = mesh.material;
+      mesh.visible = v > 0.01;
+      if (m.transparent === solid) { m.transparent = !solid; m.needsUpdate = true; }
+      m.opacity = v;
+    }
   }
 
-  dispose(): void { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose(); this.surface?.dispose(); this.mesh.skeleton.dispose(); this.root.removeFromParent(); }
+  dispose(): void { for (const g of this.gear) { g.geometry.dispose(); g.material.dispose(); } this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose(); this.surface?.dispose(); this.mesh.skeleton.dispose(); this.root.removeFromParent(); }
 }
 
 const tmp = new Vector3();

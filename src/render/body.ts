@@ -84,13 +84,13 @@ function dense(rings: readonly Ring[], step: number): Ring[] {
   return out;
 }
 
-export interface BodySpec { look: Look; keeper: boolean; detail: 'high' | 'low' }
+export interface BodySpec { look: Look; keeper: boolean; detail: 'high' | 'low'; headless?: boolean }
 
 export function buildBody(spec: BodySpec): BufferGeometry {
   const m = new Mesher(), hi = spec.detail === 'high', seg = hi ? 28 : 14, st = hi ? 0.022 : 0.05;
   const bulk = 0.96 + spec.look.build * 0.09;
   torso(m, seg, st, bulk); legs(m, spec, hi ? 20 : 10, st, bulk); arms(m, spec, hi ? 16 : 8, st, bulk);
-  head(m, spec, hi ? 44 : 22, hi ? 40 : 20);
+  if (!spec.headless) head(m, spec, hi ? 44 : 22, hi ? 40 : 20);
   return m.build();
 }
 

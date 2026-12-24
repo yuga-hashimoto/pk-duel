@@ -1,6 +1,7 @@
 import type { KeeperCelebration, StanceName } from './motion/keeperMotion';
 import type { Celebration } from './motion/shooterMotion';
 import type { Foot, RunUp, Technique } from './types';
+import type { Art } from './cards/art';
 
 export interface Text { readonly ja: string; readonly en: string }
 export type HairStyle = 'crop' | 'fade' | 'curly' | 'long' | 'shaved' | 'mohawk';
@@ -20,6 +21,8 @@ export interface ShooterProfile {
   waits: number;
   duration: number; angle: number; bounce: number; celebration: Celebration;
   tag: Text; note: Text; hint: Text;
+  /** costume of the special characters */
+  art?: Art;
 }
 export type Strategy = 'early' | 'read' | 'late' | 'hold';
 export interface KeeperProfile {
@@ -40,6 +43,7 @@ export interface KeeperProfile {
   /** -1..1 preference for a side, world x */
   bias: number; celebration: KeeperCelebration;
   tag: Text; note: Text; hint: Text;
+  art?: Art;
 }
 
 export const CLUBS: readonly Club[] = [
@@ -55,6 +59,9 @@ export const CLUBS: readonly Club[] = [
   { id: 'savan', name: { ja: 'サヴァン・ユナイテッド', en: 'Savan United' }, short: 'SVU',
     outfield: { shirt: '#ffd02e', accent: '#1d6b3a', pattern: 'half', shorts: '#1d6b3a', socks: '#ffd02e', boots: '#ffffff' },
     keeper: { shirt: '#4dc4ff', accent: '#1687c4', pattern: 'hoops', shorts: '#f2f7fa', socks: '#14405a', boots: '#ffd02e', gloves: '#ffffff' } },
+  { id: 'wonder', name: { ja: 'ワンダー・オールスターズ', en: 'Wonder All-Stars' }, short: 'WAS',
+    outfield: { shirt: '#22304d', accent: '#c8ff2e', pattern: 'sash', shorts: '#141c2e', socks: '#22304d', boots: '#c8ff2e' },
+    keeper: { shirt: '#c8ff2e', accent: '#22304d', pattern: 'fadeDown', shorts: '#141c2e', socks: '#c8ff2e', boots: '#ffffff', gloves: '#ffffff' } },
 ];
 export const clubOf = (id: string): Club => CLUBS.find((c) => c.id === id) ?? CLUBS[0]!;
 
