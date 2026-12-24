@@ -22,4 +22,4 @@ No randomness or clocks in `src/core` except those passed in. Original names onl
 - [x] **4 Server, accounts, packs.** `server/{index,hub,room}.ts`, `core/economy.ts` (`draw(rng, state, n, week)`), `app/online.ts`, `ui/Packs.tsx`. Tests: odds over 200k draws, pity, idempotent draw, wrong token refused.
 - [x] **5 Live duels.** `core/duel/room.ts` (`DuelRoom` with injected clock and sender), `server/room.ts`, `app/duelFlow.ts`, `ui/Duel.tsx`. Tests: full matches with 0-300 ms delay and jitter end equal on both sides; drop, return, give up; rubbish input.
 - [x] **6 Ranking, seasons, daily goals.** `core/rating.ts`, hub queries, `ui/Ranking.tsx`. Tests: Elo, tiers, month change, table order.
-- [ ] **7 Polish and checks.** title screen, sounds, tutorial texts, README and DESIGN, all tests, two real browsers against a local server, Android emulator.
+- [x] **7 Polish and checks.** title screen, sounds, tutorial texts, README and DESIGN, all tests, two real browsers against a local server, Android emulator.

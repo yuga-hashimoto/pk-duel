@@ -4,7 +4,7 @@ import { useGame } from '../app/store';
 import { cardOf, squadStrength } from '../core/cards';
 import { EMOTES, other, type PlayerInfo } from '../core/duel/protocol';
 import { progress, tierOf, TIERS } from '../core/rating';
-import type { Key } from '../i18n';
+import { table, type Key } from '../i18n';
 import { CardFace } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { NetGate, Panel } from './Menus';
@@ -31,9 +31,12 @@ export function Lobby() {
   );
 }
 
+/** Teams of the house have a name in both languages; people's names are shown as they are. */
+export const useTeamName = () => { const t = useT(); return (p: PlayerInfo): string => { const k = p.id.replace(':', '_'); return p.id.startsWith('house:') && k in table ? t(k as Key) : p.name; }; };
+
 function Side({ p, cpu, side }: { p: PlayerInfo; cpu: boolean; side: 'mine' | 'theirs' }) {
-  const t = useT();
-  return <section className={side}><header><h2>{p.name}</h2><TierBadge rating={p.rating} />{cpu && <em>{t('cpuDriven')}</em>}<span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} size="mini" /></span>)}</div></section>;
+  const t = useT(), named = useTeamName();
+  return <section className={side}><header><h2>{named(p)}</h2><TierBadge rating={p.rating} />{cpu && <em>{t('cpuDriven')}</em>}<span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} size="mini" /></span>)}</div></section>;
 }
 /** Both teams, before the first kick. */
 export function Versus() {

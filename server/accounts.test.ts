@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { STARTER_CARDS, STARTERS } from '../src/core/cards';
 import type { MatchReport } from '../src/core/duel/room';
 import { PRICE, REWARD, START } from '../src/core/economy';
+import { table } from '../src/i18n';
+import { validSquad } from '../src/core/cards';
 import { Accounts } from './accounts';
+import { houseTeam } from './house';
 
 /** The little of the Cloudflare SQL interface that is used, on Node's own SQLite. */
 function storage(): SqlStorage {
@@ -58,6 +61,13 @@ describe('matches', () => {
     const c = a.settle('c', p, report({ winner: 1 }), { cpu: 1, friendly: false }); expect(c[1]).toBeNull(); expect(c[0]!.coins).toBeGreaterThanOrEqual(REWARD.loss / 2); expect(a.profile(y)!.wins).toBe(0);
   });
   it('against the CPU on the device pay five times a day', async () => { const me = id((await a.join('x')).token), c = a.profile(me)!.coins; for (let i = 0; i < 9; i++) a.cpuMatch(me); expect(a.profile(me)).toMatchObject({ coins: c + REWARD.cpuMatches * REWARD.cpuMatch, cpuLeft: 0 }); });
+});
+
+describe('teams of the house', () => {
+  it('are complete, fit the rating and have a name in both languages', () => {
+    for (let r = 700; r < 2000; r += 50) for (const x of [0, 0.4, 0.99]) { const h = houseTeam(r, () => x); expect(validSquad(h.squad, h.levels), h.name).toBe(true); expect(Object.keys(table)).toContain(h.id.replace(':', '_')); }
+    expect(houseTeam(1700, () => 0).rating).toBeGreaterThan(houseTeam(900, () => 0).rating);
+  });
 });
 
 describe('ranking', () => {

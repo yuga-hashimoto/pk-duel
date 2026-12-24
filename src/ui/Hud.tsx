@@ -7,7 +7,7 @@ import { DIFFICULTIES } from '../core/difficulty';
 import { reasonText } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Feints, kickKey, KickPicker } from './Kicks';
-import { DuelBits, Matchup, Versus } from './Online';
+import { DuelBits, Matchup, useTeamName, Versus } from './Online';
 
 function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
   const n = Math.max(slots, kicks.length), from = n > 10 ? n - 5 : slots === KICKS_EACH && n > KICKS_EACH ? n - KICKS_EACH : 0;
@@ -15,13 +15,13 @@ function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
 }
 
 function Score() {
-  const t = useT(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
+  const t = useT(), named = useTeamName(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length;
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp?.name[lang]}</span></div>;
   return (
     <div className="score">
       <div className="side you"><b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : 10} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? m.players[m.seat ? 0 : 1].name : t('cpu')}</b></div> : null}
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b></div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? null : <span>{t(h.difficulty)}</span>}<span className="who">{opp?.name[lang]}</span></div>
     </div>
   );

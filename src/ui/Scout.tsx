@@ -10,11 +10,14 @@ import { NetGate, Panel, Purse } from './Menus';
 import type { Key } from '../i18n';
 import { CardDetail } from './Team';
 
+/** crypto.randomUUID only exists on https pages. */
+const wish = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
 export function Scout() {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), p = useClub((s) => s.profile), [cards, setCards] = useState<readonly Drawn[] | null>(null), [busy, setBusy] = useState(false), [why, setWhy] = useState<ApiError | null>(null), [odds, setOdds] = useState(false), [look, setLook] = useState(false);
   const star = featuredOf(weekOf(p.now || 0)), key = useRef<string | null>(null);
   const draw = async (n: 1 | 10) => {
-    if (busy) return; setBusy(true); setWhy(null); key.current ??= crypto.randomUUID(); // a repeated try after a lost answer is the same wish
+    if (busy) return; setBusy(true); setWhy(null); key.current ??= wish(); // a repeated try after a lost answer is the same wish
     try { const r = await ctl.club.draw(n, key.current); key.current = null; setCards(r.cards); } catch (e) { const w = e instanceof ClubError ? e.why : 'busy'; if (w !== 'offline') key.current = null; setWhy(w); } finally { setBusy(false); }
   };
   if (cards) return <Opening cards={cards} onDone={() => setCards(null)} />;
