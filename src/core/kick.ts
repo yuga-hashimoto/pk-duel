@@ -4,7 +4,7 @@ import { clamp, lerp, smooth } from './mathx';
 import type { Rng } from './rng';
 import type { Foot, KickCommand, RunUp, Technique, Vec2, Vec3 } from './types';
 
-export interface KickTuning { window: number; errorScale: number; accuracy: number; shotPower: number }
+export interface KickTuning { window: number; errorScale: number; accuracy: number; shotPower: number; /** side spin relative to the usual */ bend?: number }
 export interface Strike extends Launch { target: Vec2; speed: number; sigma: number }
 export interface Launch { vel: Vec3; spin: Vec3; wobble: Wobble | null; slippery: boolean }
 export const BALL_SPOT: Vec3 = { x: 0, y: BALL_R, z: SPOT_Z };
@@ -55,9 +55,9 @@ export function kickSigma(c: KickCommand, k: KickTuning, runUp: RunUp = 'normal'
 }
 
 /** Turns "this kind of kick, to there, at this pace" into a ball in the air. Shared by both sides. */
-export function launch(technique: Technique, target: Vec2, speed: number, foot: Foot, power: number, flick: number, rng: Rng): Launch {
+export function launch(technique: Technique, target: Vec2, speed: number, foot: Foot, power: number, flick: number, rng: Rng, bend = 1): Launch {
   const k = foot === 'right' ? 1 : -1, spec = TECHNIQUES[technique];
-  const side = technique === 'panenka' || technique === 'knuckle' ? 0 : spec.bend * k + clamp(flick, -1, 1) * 24;
+  const side = technique === 'panenka' || technique === 'knuckle' ? 0 : spec.bend * k * bend + clamp(flick, -1, 1) * 24;
   const slippery = technique === 'knuckle' || speed > 25;
   if (technique === 'low') {
     const spin = { x: -20, y: side, z: 0 };
@@ -79,5 +79,5 @@ export function strike(c: KickCommand, k: KickTuning, rng: Rng, foot: Foot = 'ri
   };
   const speed = c.technique === 'panenka' ? spec.speed[0]
     : (lerp(spec.speed[0], spec.speed[1], clamp(c.power, 0, 1.1)) + k.shotPower * 2) * RUN_UPS[runUp].speed * (1 - clamp(mistimed * 2.2, 0, 0.3));
-  return { target, speed, sigma, ...launch(c.technique, target, speed, foot, c.power, c.curl, rng) };
+  return { target, speed, sigma, ...launch(c.technique, target, speed, foot, c.power, c.curl, rng, k.bend) };
 }

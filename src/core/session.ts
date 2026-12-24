@@ -1,5 +1,6 @@
 import { ARMED_FROM, DT, GOAL_H, IDEAL_RELEASE, LAST_RELEASE } from './constants';
 import { KeeperAI } from './ai/keeperAI';
+import { PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill } from './cards/skills';
 import { readKeeper } from './ai/perception';
 import { ShooterAI, SHOOTER_LOCK } from './ai/shooterAI';
 import type { DifficultyConfig } from './difficulty';
@@ -17,8 +18,10 @@ import type { Hit, PkWorld } from './world';
 export interface KickOptions {
   world: PkWorld; cfg: DifficultyConfig; seed: number; habits: Habits; pressure: number;
   shooter: ShooterProfile; keeper: KeeperProfile;
-  /** null = both sides are CPU (title screen) */
-  human: Role | null;
+  /** who is played by a person; null = nobody (title screen), 'both' = a duel */
+  human: Role | 'both' | null;
+  /** the cards that people play with */
+  skill?: { shooter?: ShooterSkill; keeper?: KeeperSkill };
   playerFoot: Foot;
   /** the kick a CPU shooter must use (practice) */
   technique?: Technique | null; runUp?: RunUp;
@@ -28,10 +31,12 @@ export interface Input {
   start: boolean; shot: Shot | null;
   /** what an unfinished flick would be if the foot met the ball now */
   pending: (() => Shot | null) | null;
+  /** pretend to look to this side of the goal */
+  look: -1 | 0 | 1;
   /** keeper */
   dive: Vec2 | null; feint: -1 | 0 | 1;
 }
-export const idleInput = (): Input => ({ start: false, shot: null, pending: null, dive: null, feint: 0 });
+export const idleInput = (): Input => ({ start: false, shot: null, pending: null, look: 0, dive: null, feint: 0 });
 
 export type SimEvent = { type: 'start' | 'step' | 'kick' | 'dive' | 'land' | 'result'; strength: number } | { type: 'hit'; hit: Hit; strength: number };
 export type ReasonCode =
@@ -48,11 +53,13 @@ const VERSUS_YOU = 1.6;
 const SAFE = { x: 3.15, y: 2.05 };
 /** The loading of a real dive can always be seen for at least this long. */
 const MIN_LOAD = 0.16;
-const PLAYER_LOAD = 0.13;
-const PLAYER_HEIGHT = 1.03, PLAYER_SPRING = 1.1;
-const PLAYER_SKILL = { accuracy: 0.8, shotPower: 0.4 };
+/** A fake look has to come before the last strides, and works once per kick. */
+const LOOK_UNTIL = -0.45;
+/** What a decisive kick does to somebody without nerve. */
+const SHAKY = 0.35, STEADY = 0.05;
 /** hip yaw (rad) that a person can tell from neutral */
 const VISIBLE_YAW = 0.07;
+const plausible = (ms: number | null): number | null => (ms !== null && ms > 120 && ms < 1200 ? Math.round(ms) : null);
 
 /** One penalty from the whistle to the outcome, advanced in fixed 1/120 s steps. */
 export class KickSim {
@@ -70,6 +77,7 @@ export class KickSim {
   locked = false;
 
   private readonly rng: Rng;
+  private readonly mine: ShooterSkill; private readonly gloves: KeeperSkill;
   private readonly shooterAI: ShooterAI | null;
   private readonly keeperAI: KeeperAI | null;
   private readonly wait: number;
@@ -86,24 +94,29 @@ export class KickSim {
   constructor(readonly o: KickOptions) {
     this.rng = new Rng(o.seed);
     const { cfg, human } = o;
-    this.shooterAI = human === 'shooter' ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null);
-    const place = human === 'keeper' ? 0 : o.keeper.offset * (this.rng.chance(0.5) ? 1 : -1);
-    this.keeperAI = human === 'keeper' ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter');
+    this.mine = o.skill?.shooter ?? PLAIN_SHOOTER; this.gloves = o.skill?.keeper ?? PLAIN_KEEPER;
+    const shoots = human === 'shooter' || human === 'both', keeps = human === 'keeper' || human === 'both';
+    this.shooterAI = shoots ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null);
+    const place = keeps ? 0 : o.keeper.offset * (this.rng.chance(0.5) ? 1 : -1);
+    this.keeperAI = keeps ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter');
     if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else this.runUp = o.runUp ?? 'normal';
     this.shooter = this.makeShooter();
     const k = o.keeper;
-    this.keeper = new KeeperMotion(human === 'keeper' ? { stance: STANCES.classic, scale: PLAYER_HEIGHT, spring: PLAYER_SPRING, readsBend: 1 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), human === 'keeper' ? 'fists' : k.celebration);
+    this.keeper = new KeeperMotion(keeps ? { stance: STANCES[this.gloves.stance], scale: this.gloves.height, spring: this.gloves.spring, reach: this.gloves.reach, readsBend: 1 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), keeps ? this.gloves.celebration : k.celebration);
     this.t = this.shooter.start;
-    this.wait = human === 'shooter' ? 12 : this.rng.range(1.1, 2.4);
+    this.wait = shoots ? 12 : this.rng.range(1.1, 2.4);
     this.keeper.step(DT, this.t, null);
     o.world.reset(); o.world.setKeeper(this.keeper.pose, true);
   }
 
   private makeShooter(): ShooterMotion {
-    const { shooterAI: ai, o } = this, run = RUN_UPS[this.runUp];
-    const mine: ShooterPlan = { foot: o.playerFoot, duration: run.duration, angle: TECHNIQUES.inside.angle, stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: 0.45, tell: 1, tellLead: 0.44 - run.hide, deception: { fakeX: 0, gaze: 0, shoulders: 0 } };
-    return new ShooterMotion(ai?.plan ?? mine, this.technique, ai ? o.shooter.celebration : 'jump');
+    const { shooterAI: ai, o, mine: me } = this, run = RUN_UPS[this.runUp];
+    const mine: ShooterPlan = { foot: o.playerFoot, duration: run.duration, angle: TECHNIQUES.inside.angle, stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: me.bounce, scale: me.height, tell: 1, tellLead: 0.44 - run.hide, deception: { fakeX: 0, gaze: 0, shoulders: 0 } };
+    return new ShooterMotion(ai?.plan ?? mine, this.technique, ai ? o.shooter.celebration : me.celebration);
   }
+
+  /** Starts the run-up at once, without anybody standing around first. */
+  begin(): void { if (this.phase === 'ready') { this.phase = 'runup'; this.emit('start', 1); } }
 
   /** Picks your run-up. Only possible before the first step; the kick itself is decided by the flick. */
   choose(runUp: RunUp): boolean {
@@ -122,15 +135,15 @@ export class KickSim {
 
   step(input: Input): void {
     this.events.length = 0; this.clock += DT / this.rate;
-    const { human } = this.o;
+    
     if (this.phase === 'ready') {
       this.waited += DT;
-      if (this.waited > this.wait || (human === 'shooter' && input.start)) { this.phase = 'runup'; this.emit('start', 1); }
+      if (this.waited > this.wait || (!this.shooterAI && input.start)) { this.phase = 'runup'; this.emit('start', 1); }
     } else this.t += DT;
     if (this.shooterAI) this.shooterAI.act(this.t, this.keeper.cues); else this.playerShoots(input);
     this.moveShooter();
     this.keeper.show = this.phase === 'ready' ? 1 : 1 - smooth(-1, -0.55, this.t);
-    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, PLAYER_LOAD, 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, 0.95);
+    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load, 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, this.gloves.tricks);
     this.moveKeeper();
     if (this.phase === 'runup' && this.t >= -1e-6) this.strikeBall();
     this.o.world.step();
@@ -141,10 +154,14 @@ export class KickSim {
 
   private emit(type: 'start' | 'step' | 'kick' | 'dive' | 'land' | 'result', strength: number): void { this.events.push({ type, strength }); }
 
-  private tuning(): KickTuning { return { window: this.o.cfg.window, errorScale: this.o.cfg.errorScale, ...PLAYER_SKILL }; }
+  private tuning(): KickTuning {
+    const { cfg, pressure } = this.o, me = this.mine, own = this.technique === me.signature;
+    return { window: cfg.window + me.timing, errorScale: cfg.errorScale * (own ? 0.85 : 1) * (1 + pressure * (SHAKY * (1 - me.nerve) - STEADY * me.nerve)), accuracy: me.accuracy, shotPower: me.shotPower + (own ? 0.25 : 0), bend: me.bend };
+  }
 
   private playerShoots(input: Input): void {
     if (this.locked || this.phase === 'flight' || this.phase === 'result') return;
+    if (input.look && this.phase === 'runup' && this.t < LOOK_UNTIL && !this.shooter.plan.deception.gaze) this.shooter.plan.deception = { fakeX: input.look * 2.7, gaze: this.mine.tricks, shoulders: this.mine.tricks * 0.8 };
     if (!this.armed) return;
     if (input.shot) this.lock(input.shot, this.t);
     else if (this.t >= LAST_RELEASE) { const s = input.pending?.() ?? null; this.lock(s, s ? this.t : null); }
@@ -153,7 +170,7 @@ export class KickSim {
   /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed forward. */
   private lock(shot: Shot | null, at: number | null): void {
     const s: Shot = shot ?? { technique: 'inside', aim: { x: 0, y: 0.5 }, power: 0.05, curl: 0 }, { errorScale } = this.o.cfg;
-    const help = clamp(errorScale * 2 - 1, 0, 1), into = (v: number, safe: number) => Math.sign(v) * (Math.min(Math.abs(v), safe) + Math.max(0, Math.abs(v) - safe) * help);
+    const help = clamp(errorScale * 2 - 1, 0, 1) * (1 - this.mine.steady), into = (v: number, safe: number) => Math.sign(v) * (Math.min(Math.abs(v), safe) + Math.max(0, Math.abs(v) - safe) * help);
     this.locked = true; this.releaseT = at; this.flickedAt = at === null ? null : this.clock; this.technique = s.technique;
     this.shooter.plan.tell = TECHNIQUES[s.technique].tell;
     this.aim = { x: into(s.aim.x, SAFE.x), y: into(s.aim.y, SAFE.y) };
@@ -182,7 +199,7 @@ export class KickSim {
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
     this.keeperCommitT = this.t; this.keeperTarget = { ...target };
-    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist);
+    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
     this.emit('dive', 1);
   }
 
@@ -214,7 +231,7 @@ export class KickSim {
   private observe(): void {
     if (this.phase === 'ready') return;
     const { shooter, keeper, t } = this;
-    if (this.tellT === null && this.shooterAI && t >= -0.8 && (Math.abs(shooter.cues.hipYaw) > VISIBLE_YAW || t >= -0.2)) this.tellT = t;
+    if (this.tellT === null && (this.shooterAI || this.o.human === 'both') && t >= -0.8 && (Math.abs(shooter.cues.hipYaw) > VISIBLE_YAW || t >= -0.2)) this.tellT = t;
     if (this.shooterAI) return;
     const side = readKeeper(keeper.cues);
     if (!this.loadSeen && side !== 0) this.loadSeen = { at: this.clock, side };
@@ -224,22 +241,26 @@ export class KickSim {
     const { world, human } = this.o, outcome = world.outcome!;
     this.phase = 'result';
     const lockT = this.shooterAI ? this.shooterAI.log?.lockedAt ?? SHOOTER_LOCK : this.releaseT ?? LAST_RELEASE;
-    const reaction = human === 'keeper'
-      ? this.keeperCommitT !== null && this.tellT !== null ? (this.keeperCommitT - this.tellT) * 1000 : null
+    const reaction = human === 'keeper' ? this.keeperReaction()
       : this.flickedAt !== null && this.loadSeen && Math.sign(this.aim.x) !== this.loadSeen.side ? (this.flickedAt - this.loadSeen.at) * 1000 : null;
     this.result = {
       outcome, target: { ...this.intended }, crossing: world.crossing ? { ...world.crossing } : null, speed: this.speed,
       keeperTarget: this.keeperTarget, keeperCommitAt: this.keeperCommitT, shooterLockedAt: lockT,
-      reactionMs: reaction !== null && reaction > 120 && reaction < 1200 ? Math.round(reaction) : null,
-      timingErrorMs: human === 'shooter' && this.command ? Math.round(this.command.timingError * 1000) : null,
+      reactionMs: plausible(reaction),
+      timingErrorMs: !this.shooterAI && this.command ? Math.round(this.command.timingError * 1000) : null,
       decisions: [this.shooterAI?.log, this.keeperAI?.log].flatMap((l) => (l ? [l] : [])),
       technique: this.technique, runUp: this.runUp, touch: world.firstTouch,
     };
-    this.reasons = human ? (human === 'shooter' ? this.explainShot(outcome === 'goal') : this.explainSave(outcome)) : [];
+    this.reasons = human ? this.explain(human === 'keeper' ? 'keeper' : 'shooter') : [];
     this.shooter.setMood(outcome === 'goal' ? 'celebrate' : 'dejected');
     this.keeper.setMood(outcome === 'goal' ? 'dejected' : 'celebrate');
     this.emit('result', 1);
   }
+
+  private keeperReaction(): number | null { return this.keeperCommitT !== null && this.tellT !== null ? (this.keeperCommitT - this.tellT) * 1000 : null; }
+  /** Why it ended like this, from one side's point of view. */
+  explain(role: Role): ReasonCode[] { const { outcome } = this.result!; return role === 'shooter' ? this.explainShot(outcome === 'goal') : this.explainSave(outcome); }
+  reactionOf(role: Role): number | null { return role === 'keeper' ? plausible(this.keeperReaction()) : this.result!.reactionMs; }
 
   private explainShot(goal: boolean): ReasonCode[] {
     const c = this.command!, r = this.result!, w = this.o.cfg.window, end = r.crossing?.x ?? r.target.x, dive = this.keeper.dive;

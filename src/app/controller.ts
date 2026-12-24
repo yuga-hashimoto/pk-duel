@@ -241,7 +241,7 @@ export class GameController {
     g.patchHud({ outcome: r.outcome, success, reason: s.reasons[0] ?? null, speed: Math.round(r.speed * 3.6), reaction: r.reactionMs, timing: r.timingErrorMs, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     const f = this.flow;
     if (f?.kind === 'match' && human) {
-      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
+      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human as Role, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push(rec); void this.storage.addKick(rec); g.set({ records: this.storage.all() });
       if (f.shootout) { f.shootout = recordKick(f.shootout, goal); g.patchHud({ you: kicksOf(f.shootout, 'you'), cpu: kicksOf(f.shootout, 'cpu') }); } else g.patchHud({ you: f.kicks.map((k) => k.success) });
     }
