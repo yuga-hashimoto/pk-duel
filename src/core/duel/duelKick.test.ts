@@ -15,8 +15,8 @@ const moves = (k: DuelKick): Stamped[] => {
 };
 const path = (seed: number, deliver: (k: DuelKick, m: Stamped[]) => void) => {
   world.reset(); const k = new DuelKick(world, setup(seed)); deliver(k, moves(k)); k.finish();
-  // Everybody looks at the same moment, half a second after the longest kick.
-  const end = JSON.stringify(k.sim.result); k.advance(Math.max(k.step, k.line.stepOf(3)));
+  // Everybody looks at the same moment, after even the longest kick is over.
+  const end = JSON.stringify(k.sim.result); k.advance(Math.max(k.step, k.line.stepOf(4.5)));
   return end + JSON.stringify([world.ball.pos, k.sim.keeperPose.root, k.sim.shooterPose.rot.head]);
 };
 

@@ -89,7 +89,7 @@ export class PkWorld {
     Object.assign(this.ball.vel, { x: 0, y: 0, z: 0 }); Object.assign(this.ball.spin, { x: 0, y: 0, z: 0 });
     this.ball.quat = [0, 0, 0, 1];
     this.outcome = null; this.crossing = null; this.firstTouch = null; this.touchedKeeper = this.touchedPost = this.held = this.live = false;
-    this.time = this.settled = 0; this.hits = [];
+    this.time = this.settled = 0; this.hits = []; this.netHit = this.inside = false; this.wobble = null;
     this.body.setTranslation(this.ball.pos, true); this.body.setLinvel(this.ball.vel, true); this.body.setAngvel(this.ball.spin, true);
     this.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
     for (const p of this.parts) p.body.setTranslation({ x: 0, y: -5, z: -5 }, true);
