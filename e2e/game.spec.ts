@@ -22,7 +22,7 @@ test('first visit offers the tutorial, which runs and can be skipped', async ({ 
 
 test('shooter: start and flick (or keys); the kick is recorded and survives a reload', async ({ page, isMobile }) => {
   const errors = await open(page);
-  await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
+  await page.locator('.modes button').filter({ hasText: /ひとりで|Play alone/ }).click(); await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
   if (isMobile) {
     await page.evaluate(() => {
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];

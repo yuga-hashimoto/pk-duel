@@ -1,7 +1,7 @@
 /** Shared contracts. See docs/DESIGN.md. World metres, y up, goal line z=0, pitch +z, shooter's right = +x. */
 export type Difficulty = 'beginner' | 'amateur' | 'pro' | 'world' | 'legend';
 export type Role = 'shooter' | 'keeper';
-export type GameMode = 'shooter' | 'keeper' | 'shootout' | 'practice' | 'tutorial';
+export type GameMode = 'shooter' | 'keeper' | 'shootout' | 'practice' | 'tutorial' | 'duel';
 export type Foot = 'right' | 'left';
 /** How the ball is struck. Each has its own swing, spin, pace and accuracy. */
 export type Technique = 'inside' | 'instep' | 'curl' | 'outside' | 'knuckle' | 'low' | 'panenka';

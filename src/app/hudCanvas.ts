@@ -1,7 +1,7 @@
 import { SPOT_Z } from '../core/constants';
 import type { InputHub } from '../input/hub';
 import type { KickSim } from '../core/session';
-import type { Vec2 } from '../core/types';
+import type { Role, Vec2 } from '../core/types';
 import type { GameView } from '../render/gameView';
 
 const LIME = '#c8ff2e', CORAL = '#ff5a4e', INK = 'rgba(4,8,16,.55)';
@@ -14,10 +14,10 @@ export class HudCanvas {
   clear(): void { this.c.clearRect(0, 0, this.w, this.h); }
 
   /** `left`: share of the time to flick that remains, above 1 before it starts to matter */
-  draw(sim: KickSim, hub: InputHub, view: GameView, left: number): void {
+  draw(sim: KickSim, role: Role | null, hub: InputHub, view: GameView, left: number): void {
     this.clear();
-    if (sim.o.human === 'shooter' && sim.phase !== 'result') this.flick(sim, hub, view, left);
-    if (sim.o.human === 'keeper' && sim.phase !== 'result') this.dive(sim, hub);
+    if (role === 'shooter' && sim.phase !== 'result') this.flick(sim, hub, view, left);
+    if (role === 'keeper' && sim.phase !== 'result') this.dive(sim, hub);
   }
 
   private arc(x: number, y: number, r: number, a: number, b: number, w: number, col: string): void { const { c } = this; c.beginPath(); c.arc(x, y, r, a, b); c.lineWidth = w; c.strokeStyle = col; c.stroke(); }

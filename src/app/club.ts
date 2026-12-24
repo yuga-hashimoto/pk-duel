@@ -1,0 +1,72 @@
+import { create } from 'zustand';
+import type { ApiError, DrawReply, Profile, Ranking } from '../core/account';
+import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
+import { START_RATING } from '../core/rating';
+
+/** `idle` before the first try; `old`: this app is too old for the server */
+export type Net = 'idle' | 'connecting' | 'online' | 'offline';
+interface ClubState { net: Net; profile: Profile; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
+
+/** The team everybody has, also without a connection. */
+export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, goals: [], cpuLeft: 0, now: 0, news: {} };
+export const useClub = create<ClubState>()((set) => ({ net: 'idle', profile: NEWCOMER, news: null, set: (p) => set(p) }));
+
+export interface Vault { load(key: string): Promise<unknown>; save(key: string, v: unknown): Promise<void> }
+export class ClubError extends Error { constructor(readonly why: ApiError) { super(why); } }
+
+/** Where the server is. On the web the game and the server share an address; the apps are built with VITE_SERVER. */
+export const SERVER: string = (import.meta.env.VITE_SERVER as string | undefined) ?? '';
+export const socketUrl = (path: string, base = SERVER): string => new URL(path, base || location.href).href.replace(/^http/, 'ws');
+const TIMEOUT = 9000;
+
+/** Account, cards and coins. The server decides; the last known state is kept on the device so that the team is there offline. */
+export class Club {
+  token: string | null = null;
+  private dirty = false; private joining: Promise<boolean> | null = null;
+  constructor(private readonly vault: Vault, private readonly fetcher: typeof fetch = (...a) => fetch(...a)) {}
+
+  async open(): Promise<void> {
+    const [token, saved] = await Promise.all([this.vault.load('token'), this.vault.load('club')]);
+    if (typeof token === 'string') this.token = token;
+    const p = saved as Profile | undefined;
+    if (p && typeof p === 'object' && p.owned && validSquad(p.squad, p.owned)) useClub.getState().set({ profile: { ...NEWCOMER, ...p, news: {} } });
+  }
+
+  private async call<T>(path: string, body?: object): Promise<T> {
+    let res: Response;
+    try { res = await this.fetcher(`${SERVER}/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(TIMEOUT) }); } catch { throw this.lost(); }
+    let v: unknown; try { v = await res.json(); } catch { throw this.lost(); } // some other web server answered
+    if (!res.ok) throw new ClubError((v as { error?: ApiError }).error ?? 'busy');
+    return v as T;
+  }
+  private lost(): ClubError { useClub.getState().set({ net: 'offline' }); return new ClubError('offline'); }
+  private async keep(p: Profile): Promise<Profile> {
+    const { news, ...rest } = p, g = useClub.getState();
+    g.set({ net: 'online', profile: { ...rest, news: {} }, ...(news.visit || news.season ? { news } : {}) }); await this.vault.save('club', { ...rest, news: {} }); return p;
+  }
+
+  /** Signs in, or silently makes an account on the first visit. False = no connection. */
+  connect(): Promise<boolean> { return (this.joining ??= this.enter().finally(() => { this.joining = null; })); }
+  private async enter(): Promise<boolean> {
+    const g = useClub.getState(); if (g.net !== 'online') g.set({ net: 'connecting' });
+    try {
+      if (this.token) { const want = this.dirty ? g.profile.squad : null; await this.keep(await this.call<Profile>('me')); if (want) await this.squad(want); return true; }
+      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token; await this.vault.save('token', r.token); await this.keep(r.profile); return true;
+    } catch (e) { if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
+  }
+  async draw(n: 1 | 10, key: string): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key }); await this.keep(r.profile); return r; }
+  /** Shown at once; sent now or with the next connection. */
+  async squad(s: Squad): Promise<void> {
+    const g = useClub.getState(), profile = { ...g.profile, squad: s }; g.set({ profile }); this.dirty = true; await this.vault.save('club', profile);
+    if (!this.token) return;
+    try { await this.keep(await this.call<Profile>('squad', { squad: s })); this.dirty = false; } catch (e) { if (e instanceof ClubError && e.why === 'bad') { this.dirty = false; await this.connect(); } }
+  }
+  async rename(name: string): Promise<void> { await this.keep(await this.call<Profile>('name', { name })); }
+  async cpuMatch(): Promise<void> { if (this.token) try { await this.keep(await this.call<Profile>('cpu', {})); } catch { /* the coins of one match against the CPU */ } }
+  ranking(): Promise<Ranking> { return this.call<Ranking>('ranking'); }
+  /** Moves an account to this device. */
+  async adopt(token: string): Promise<boolean> {
+    const was = this.token; this.token = token.trim();
+    try { await this.keep(await this.call<Profile>('me')); await this.vault.save('token', this.token); this.dirty = false; return true; } catch { this.token = was; return false; }
+  }
+}

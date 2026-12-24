@@ -1,6 +1,5 @@
 import { useGame } from '../app/store';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
-import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
 import type { RunUp, Technique } from '../core/types';
 import type { Key } from '../i18n';
 import { useCtl, useT } from './hooks';
@@ -27,7 +26,7 @@ function FlickIcon({ kind, left }: { kind: Technique; left: boolean }) {
 
 /** Shown while the ball waits on the spot. Everything else on the screen still starts the run-up. */
 export function KickPicker() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), left = useGame((s) => s.settings.foot === 'left');
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), left = h.foot === 'left';
   if (!h.choosing) return null;
   const done = (e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.blur();
   return (
@@ -44,22 +43,4 @@ export function Feints() {
   const t = useT(), ctl = useCtl(), on = useGame((s) => s.hud.canFeint);
   if (!on) return null;
   return <div className="feints">{([-1, 1] as const).map((d) => <button key={d} onPointerDown={(e) => { e.preventDefault(); ctl.hub.feint(d, e.timeStamp); }}><i data-d={d} />{t(d < 0 ? 'fakeLeft' : 'fakeRight')}</button>)}</div>;
-}
-
-/** Who you are up against, before the first kick against them. */
-export function RivalCard() {
-  const t = useT(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang);
-  if (!h.card) return null;
-  const s = SHOOTERS.find((p) => p.id === h.opponent), k = KEEPERS.find((p) => p.id === h.opponent), p = s ?? k;
-  if (!p) return null;
-  const kit = s ? clubOf(p.club).outfield : clubOf(p.club).keeper;
-  return (
-    <section className="rival" style={{ borderColor: kit.shirt }}>
-      <small>{t('newRival')}</small>
-      <h2>{p.name[lang]}</h2>
-      <strong>{p.tag[lang]}</strong>
-      <p>{p.note[lang]}</p>
-      <p className="facts"><span>{t('heightCm', { n: Math.round(p.height * 183) })}</span>{s && <span>{t(s.foot === 'left' ? 'leftFoot' : 'rightFoot')}</span>}<span>{clubOf(p.club).name[lang]}</span></p>
-    </section>
-  );
 }

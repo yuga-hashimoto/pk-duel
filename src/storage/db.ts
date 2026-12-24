@@ -48,6 +48,9 @@ export class Storage {
   async addKick(k: KickRecord): Promise<void> { this.kicks = [...this.kicks, k]; try { await this.db?.add('kicks', k); } catch { /* kept in memory */ } }
   async loadSettings(): Promise<Settings> { try { return sanitize((await this.db?.get('kv', 'settings')) ?? this.kv.get('settings')); } catch { return sanitize(this.kv.get('settings')); } }
   async saveSettings(s: Settings): Promise<void> { this.kv.set('settings', s); try { await this.db?.put('kv', { ...s }, 'settings'); } catch { /* kept in memory */ } }
+  /** Account and team (see app/club.ts). */
+  async load(key: string): Promise<unknown> { try { return (await this.db?.get('kv', key)) ?? this.kv.get(key); } catch { return this.kv.get(key); } }
+  async save(key: string, v: unknown): Promise<void> { this.kv.set(key, v); try { await this.db?.put('kv', v, key); } catch { /* kept in memory */ } }
   async clearKicks(): Promise<void> { this.kicks = []; try { await this.db?.clear('kicks'); } catch { /* nothing to clear */ } }
   close(): void { this.db?.close(); }
 }

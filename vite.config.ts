@@ -43,10 +43,12 @@ export default defineConfig(({ mode }) => ({
         ]),
   ],
   resolve: { dedupe: ['three'] },
+  // npm run server
+  server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } },
   build: { target: 'es2022', chunkSizeWarningLimit: 3000 },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts'],
     testTimeout: 30000,
     coverage: { provider: 'v8', include: ['src/core/**', 'src/storage/**', 'src/i18n/**'] },
   },

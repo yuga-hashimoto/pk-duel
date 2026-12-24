@@ -11,7 +11,7 @@ describe('rating', () => {
   it('has tiers without gaps', () => {
     expect(tierOf(0).id).toBe('bronze'); expect(tierOf(1099).id).toBe('bronze'); expect(tierOf(1100).id).toBe('silver'); expect(tierOf(5000).id).toBe('legend');
     TIERS.reduce((a, b) => { expect(b.from).toBeGreaterThan(a.from); expect(b.prize).toBeGreaterThan(a.prize); return b; });
-    expect(progress(1175)).toBeCloseTo(0.5); expect(progress(1800)).toBe(1);
+    expect(progress(1175)).toBeCloseTo(0.5); expect(progress(1000)).toBeCloseTo(0.5); expect(progress(400)).toBe(0); expect(progress(1800)).toBe(1);
   });
   it('comes halfway back in a new season', () => { expect(newSeason(1600)).toBe(1300); expect(newSeason(800)).toBe(900); });
 });

@@ -1,4 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
@@ -9,36 +10,62 @@ import type { Key } from '../i18n';
 import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { kickKey } from './Kicks';
+import { TierBadge } from './Online';
 
 const go = (screen: Screen) => useGame.getState().set({ screen });
 const useBack = () => useCallback(() => go('title'), []);
 
+export function Purse() { const n = useClub((s) => s.profile.coins), t = useT(); return <span className="coin" aria-label={t('coins')}>{n.toLocaleString()}</span>; }
+/** Screens that need the server say so instead of showing old numbers. */
+export function NetGate({ children }: { children: ReactNode }) {
+  const t = useT(), ctl = useCtl(), net = useClub((s) => s.net);
+  if (net === 'online') return <>{children}</>;
+  return <section className="gate"><h3>{t(net === 'offline' ? 'e_offline' : 'connecting')}</h3>{net === 'offline' && <><p>{t('needNet')}</p><button className="line" data-primary onClick={() => void ctl.club.connect()}><b>{t('retry')}</b></button></>}</section>;
+}
+
+/** Coins for the visit and the end of a season, once. */
+function News() {
+  const t = useT(), n = useClub((s) => s.news); useEffect(() => { if (!n) return; const x = setTimeout(() => useClub.getState().set({ news: null }), 6000); return () => clearTimeout(x); }, [n]);
+  if (!n) return null;
+  return <aside className="news" role="status" onClick={() => useClub.getState().set({ news: null })}>{n.season && <p><b>{t('seasonOver', { m: Number(n.season.id.slice(5)), tier: t(`tier_${n.season.tier}`) })}</b><span className="coin">+{n.season.prize}</span></p>}{n.visit && <p><b>{t('visitT')}</b><span className="coin">+{n.visit}</span></p>}</aside>;
+}
+function Goals() {
+  const t = useT(), g = useClub((s) => s.profile.goals), online = useClub((s) => s.net === 'online'); if (!online || !g.length) return null;
+  return <section className="goals"><h3>{t('goalsT')}</h3><ul>{g.map((x) => <li key={x.kind} data-done={x.have >= x.need}><span>{t(`g_${x.kind}`, { n: x.need })}</span><i><u style={{ width: `${(x.have / x.need) * 100}%` }} /></i><b>{x.have}/{x.need}</b></li>)}</ul></section>;
+}
+
 export function Title() {
-  const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent);
+  const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile);
   useMenuNav(true);
-  const open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
-  const modes: [Key, Key, () => void][] = [['shooter', 'shooterD', () => open('shooter')], ['keeper', 'keeperD', () => open('keeper')], ['practice', 'practiceD', () => go('practice')], ['tutorial', 'tutorialD', () => ctl.startTutorial()]];
+  const tiles: [Key, Key, Screen][] = [['team', 'teamD', 'team'], ['scout', 'scoutD', 'scout'], ['ranking', 'rankingD', 'ranking'], ['solo', 'soloD', 'solo']];
   return (
     <main className="title" data-menu>
       <header><h1>PK <br />DUEL</h1><p>{t('tagline')}</p></header>
+      <div className="me">{net === 'online' ? <><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></> : <span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span>}</div>
       <nav>
-        {done ? <button className="big" data-primary onClick={() => open('shootout')}><b>{t('shootout')}</b><span>{t('shootoutD')}</span></button>
-          : <button className="big" data-primary onClick={() => ctl.startTutorial()}><b>{t('tutorial')}</b><span>{t('tutorialD')}</span></button>}
-        <div className="modes">
-          {!done && <button onClick={() => open('shootout')}><b>{t('shootout')}</b><span>{t('shootoutD')}</span></button>}
-          {modes.filter(([k]) => done || k !== 'tutorial').map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}
-        </div>
+        {!done && <button className="big" data-primary onClick={() => ctl.startTutorial()}><b>{t('tutorial')}</b><span>{t('tutorialD')}</span></button>}
+        <button className={done ? 'big' : 'line'} {...(done ? { 'data-primary': true } : {})} onClick={() => ctl.toLobby()}><b>{t('online')}</b><span>{t('onlineD')}</span></button>
+        <div className="modes">{tiles.map(([k, d, to]) => <button key={k} onClick={() => go(to)} data-dot={k === 'scout' && p.tickets > 0 ? '' : undefined}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div>
+        <Goals />
         <div className="links"><button onClick={() => go('stats')}>{t('stats')}</button><button onClick={() => go('settings')}>{t('settings')}</button></div>
         <InstallHint />
         {!persistent && <p className="warn">{t('notSaved')}</p>}
       </nav>
+      <News />
     </main>
   );
 }
 
-export function Panel({ title, children, foot, split }: { title: string; children: ReactNode; foot?: ReactNode; split?: boolean }) {
-  const t = useT(), back = useBack(); useMenuNav(true, back);
-  return <main className="panel" data-menu><header><button className="back" onClick={back}>{t('back')}</button><h2>{title}</h2></header><div className={split ? 'body split' : 'body'}>{children}</div>{foot && <footer>{foot}</footer>}</main>;
+/** Everything that needs no opponent. */
+export function Solo() {
+  const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
+  const modes: [Key, Key, () => void][] = [['shooter', 'shooterD', () => open('shooter')], ['keeper', 'keeperD', () => open('keeper')], ['practice', 'practiceD', () => go('practice')], ['tutorial', 'tutorialD', () => ctl.startTutorial()]];
+  return <Panel title={t('solo')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('shootout')}</b><span>{t('shootoutD')}</span></button><div className="modes">{modes.map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div>{online && <p className="note">{t('cpuLeftN', { n: left })}</p>}</Panel>;
+}
+
+export function Panel({ title, children, foot, split, wide, aside, onBack }: { title: string; children: ReactNode; foot?: ReactNode; split?: boolean; wide?: boolean; aside?: ReactNode; onBack?: () => void }) {
+  const t = useT(), home = useBack(), back = onBack ?? home; useMenuNav(true, back);
+  return <main className={wide ? 'panel wide' : 'panel'} data-menu><header><button className="back" onClick={back}>{t('back')}</button><h2>{title}</h2>{aside}</header><div className={split ? 'body split' : 'body'}>{children}</div>{foot && <footer>{foot}</footer>}</main>;
 }
 
 export function Choice<V extends string | number>({ label, value, options, onPick, grid }: { grid?: boolean; label: string; value: V; options: readonly (readonly [V, string])[]; onPick: (v: V) => void }) {

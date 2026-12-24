@@ -3,7 +3,7 @@ import type { KeeperSkill, ShooterSkill } from '../cards/skills';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../kick';
 import { clamp } from '../mathx';
 import { habits } from '../stats';
-import type { Foot, Outcome, Role, RunUp } from '../types';
+import type { Outcome, Role, RunUp } from '../types';
 import type { DuelSetup, Move, Stamped } from './duelKick';
 
 /** Messages between the two players and the server. Bump when old apps must not play with new ones. */
@@ -12,7 +12,7 @@ export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;
 
-export interface PlayerInfo { id: string; name: string; rating: number; squad: Squad; levels: Owned; foot: Foot }
+export interface PlayerInfo { id: string; name: string; rating: number; squad: Squad; levels: Owned }
 export interface KickSpec { n: number; shooter: Seat; seed: number; pressure: number; /** server time from which the run-up may start, and when it starts by itself */ opens: number; closes: number }
 export interface Reward { coins: number; rating: number; delta: number }
 export type EndReason = 'score' | 'left';
@@ -55,14 +55,14 @@ export function parseClient(text: unknown): ClientMsg | null {
 }
 
 /** The team member whose turn it is: the n-th kick of a player is taken by the n-th taker. */
-export const takerAt = (p: PlayerInfo, turn: number): string => p.squad.takers[turn % p.squad.takers.length]!;
+export const takerAt = (p: Pick<PlayerInfo, 'squad'>, turn: number): string => p.squad.takers[turn % p.squad.takers.length]!;
 const skillOf = (p: PlayerInfo, id: string): ShooterSkill => takerSkill(cardOf(id) as TakerCard, p.levels[id] ?? 1);
 const gloves = (p: PlayerInfo): KeeperSkill => goalieSkill(cardOf(p.squad.keeper) as KeeperCard, p.levels[p.squad.keeper] ?? 1);
 
 /** Everything both sides need to simulate the same kick. */
 export function setupOf(players: readonly [PlayerInfo, PlayerInfo], spec: KickSpec, turn: number, runUp: RunUp, cpu: Seat | null): DuelSetup {
   const s = players[spec.shooter], k = players[other(spec.shooter)], id = takerAt(s, turn), role: Role | null = cpu === null ? null : cpu === spec.shooter ? 'shooter' : 'keeper', shooter = takerProfile(id);
-  return { seed: spec.seed, pressure: spec.pressure, foot: role === 'shooter' ? shooter.foot : s.foot, runUp, skill: { shooter: skillOf(s, id), keeper: gloves(k) }, habits: habits([]), cpu: role, level: cpu === null ? 0 : cpuLevel(players[cpu].rating), shooter, keeper: goalieProfile(k.squad.keeper) };
+  return { seed: spec.seed, pressure: spec.pressure, foot: shooter.foot, runUp, skill: { shooter: skillOf(s, id), keeper: gloves(k) }, habits: habits([]), cpu: role, level: cpu === null ? 0 : cpuLevel(players[cpu].rating), shooter, keeper: goalieProfile(k.squad.keeper) };
 }
 /** 0..1: how well the CPU plays for somebody with this rating. */
 export const cpuLevel = (rating: number): number => clamp((rating - 850) / 850, 0, 1);

@@ -31,6 +31,7 @@ jobs:
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
 
@@ -57,6 +58,8 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      # Address of the game server for the app; without it the app plays offline only.
+      VITE_SERVER: ${{ vars.SERVER_URL }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

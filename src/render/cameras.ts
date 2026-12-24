@@ -50,6 +50,12 @@ export function heroShot(goal: boolean, shooter: Vec3, keeper: Vec3, age: number
   return { pos: { x: at.x + 1.35 - drift, y: goal ? 1.35 : 1.15, z: at.z + (goal ? -4.1 : 4.4) }, look: { x: at.x, y: clamp(at.y + (goal ? 0.3 : 0.2), 0.55, 1.5), z: at.z }, fov: fit(30, 24, aspect) };
 }
 
+/** Slow half circle around somebody who presents themselves. On a tall screen the card covers the lower half. */
+export function showShot(at: Vec3, keeper: boolean, time: number, aspect: number): Shot {
+  const a = Math.sin(time * 0.35) * 0.5, d = 4.6, k = keeper ? 1 : -1, tall = aspect < 1;
+  return { pos: { x: at.x + Math.sin(a) * d, y: 1.25, z: at.z + k * Math.cos(a) * d }, look: { x: at.x + (tall ? 0 : k * 0.75), y: tall ? 0.35 : 1.0, z: at.z }, fov: fit(tall ? 46 : 32, 26, aspect) };
+}
+
 export function menuShot(time: number, aspect: number): Shot {
   const a = Math.sin(time * 0.045) * 0.5;
   return { pos: { x: 7.6 * Math.sin(a) + 2.6, y: 1.5 + 0.25 * Math.sin(time * 0.1), z: 16.6 }, look: { x: aspect > 1 ? 1.7 : 0, y: aspect > 1 ? 1.75 : 2.6, z: 0 }, fov: fit(29, 26, aspect) };

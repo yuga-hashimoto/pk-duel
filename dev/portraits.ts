@@ -1,11 +1,11 @@
 /** Photo studio for the card portraits (development only, see scripts/portraits.mjs). Not part of the game bundle. */
 import { ACESFilmicToneMapping, AmbientLight, BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, PerspectiveCamera, PMREMGenerator, Scene, SpotLight, WebGLRenderer } from 'three';
-import { cardOf, CARDS, kitOf, type Card } from './core/cards';
-import { DT } from './core/constants';
-import { KeeperMotion, STANCES } from './core/motion/keeperMotion';
-import { ShooterMotion } from './core/motion/shooterMotion';
-import type { Pose } from './core/types';
-import { Character } from './render/character';
+import { cardOf, CARDS, kitOf, type Card } from '../src/core/cards';
+import { DT } from '../src/core/constants';
+import { KeeperMotion, STANCES } from '../src/core/motion/keeperMotion';
+import { ShooterMotion } from '../src/core/motion/shooterMotion';
+import type { Pose } from '../src/core/types';
+import { Character } from '../src/render/character';
 
 const gl = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 gl.toneMapping = ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; gl.setClearColor(0, 0); document.body.append(gl.domElement);
@@ -35,7 +35,8 @@ async function shoot(id: string, w: number, h: number, view: 'bust' | 'full' | '
   const q = pose(c, 0); ch.apply(q); scene.add(ch.root); ch.root.updateMatrixWorld(true);
   const [x, , z] = q.root, head = ch.bone('head').getWorldPosition(cam.position.clone()), face = c.kind === 'keeper' ? 1 : -1;
   void x; const a = (view === 'back' ? Math.PI : 0) + (c.kind === 'keeper' ? 0.32 : -0.32) + (face > 0 ? 0 : 0), front = ch.bone('chest').getWorldDirection(cam.position.clone()), yaw = Math.atan2(front.x, front.z) + a;
-  const full = view !== 'bust', dist = full ? 6.4 : 2.75, ty = full ? 1.02 : head.y - 0.06, tx = full ? q.root[0] : head.x * 0.6 + q.root[0] * 0.4, tz = full ? z : head.z * 0.6 + z * 0.4;
+  const wide = p.art?.gear.some(([k]) => ['wings', 'drums', 'manyArms', 'halo'].includes(k)), tall = p.art?.gear.some(([k]) => ['rabbitHead', 'witchHat', 'alienHead', 'dragonHead', 'flameCrest', 'santaHat', 'kabuto', 'snowmanHead', 'robotHead', 'knightHelm', 'cosmosHead', 'chefHat', 'hornHelmet', 'threeHeads'].includes(k));
+  const full = view !== 'bust', dist = full ? 6.4 : wide ? 2.75 : tall ? 2.4 : 2.05, ty = full ? 1.02 : head.y - (wide ? 0.06 : tall ? 0.03 : 0.08), tx = full ? q.root[0] : head.x * 0.6 + q.root[0] * 0.4, tz = full ? z : head.z * 0.6 + z * 0.4;
   gl.setPixelRatio(2); gl.setSize(w, h); cam.aspect = w / h; cam.position.set(tx + Math.sin(yaw) * dist, ty + (full ? 0.25 : 0.02), tz + Math.cos(yaw) * dist); cam.lookAt(tx, ty, tz); cam.updateProjectionMatrix();
   for (const l of [key]) { l.position.set(tx + Math.sin(yaw - 0.6) * 4, 3.4, tz + Math.cos(yaw - 0.6) * 4); l.target.position.set(tx, 1.4, tz); l.target.updateMatrixWorld(); }
   await gl.compileAsync(scene, cam); gl.render(scene, cam);

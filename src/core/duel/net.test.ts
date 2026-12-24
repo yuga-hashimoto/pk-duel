@@ -7,7 +7,7 @@ import { KeeperPerson, TakerPerson } from './people';
 import { other, type ClientMsg, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
 import { DuelRoom, PACE, type MatchReport } from './room';
 
-const player = (id: string, rating = 1000): PlayerInfo => ({ id, name: id, rating, squad: STARTERS, levels: STARTER_CARDS, foot: 'right' });
+const player = (id: string, rating = 1000): PlayerInfo => ({ id, name: id, rating, squad: STARTERS, levels: STARTER_CARDS });
 let worlds: PkWorld[];
 beforeAll(async () => { await initPhysics(); worlds = [new PkWorld(), new PkWorld(), new PkWorld()]; });
 

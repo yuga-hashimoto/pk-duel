@@ -1,0 +1,21 @@
+import { Hub } from './hub';
+import { Room } from './room';
+
+export { Hub, Room };
+export interface Env { HUB: DurableObjectNamespace<Hub>; ROOM: DurableObjectNamespace<Room>; ASSETS: Fetcher }
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400' };
+
+/** Serves the game itself, passes /api to the one hub and /api/room/<id> to the match. */
+export default {
+  async fetch(req, env): Promise<Response> {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    const room = /^\/api\/room\/([0-9a-f]{64})$/.exec(url.pathname);
+    const res = room ? await env.ROOM.get(env.ROOM.idFromString(room[1]!)).fetch(req) : await env.HUB.get(env.HUB.idFromName('hub')).fetch(req);
+    if (res.webSocket) return res;
+    const out = new Response(res.body, res); for (const [k, v] of Object.entries(CORS)) out.headers.set(k, v); out.headers.set('cache-control', 'no-store');
+    return out;
+  },
+} satisfies ExportedHandler<Env>;

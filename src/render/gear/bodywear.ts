@@ -60,12 +60,12 @@ export const BODYWEAR: Partial<Record<GearKind, Make>> = {
   shoulderPlates: shoulders,
   drums: (f, a, b) => {
     // The ring of drums of a thunder god floats behind the back.
-    f.add('chest', f.ring(0.43, 0.011, 48), b, { at: [0, 1.56, -0.24], mat: 'metal' });
-    for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.39, at: V3 = [Math.sin(t) * 0.43, 1.56 + Math.cos(t) * 0.43, -0.24]; f.add('chest', f.tube(0.068, 0.068, 0.05, 22), a, { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.tube(0.06, 0.06, 0.056, 22), '#fbf1d4', { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.ring(0.066, 0.006, 20), b, { at: [at[0], at[1], -0.214], mat: 'metal' }); for (let k = 0; k < 3; k++) f.add('chest', f.horn([[at[0] + Math.sin(k * 2.1) * 0.012, at[1] + Math.cos(k * 2.1) * 0.012, -0.21], [at[0] + Math.sin(k * 2.1 + 0.9) * 0.03, at[1] + Math.cos(k * 2.1 + 0.9) * 0.03, -0.21], [at[0] + Math.sin(k * 2.1 + 2) * 0.034, at[1] + Math.cos(k * 2.1 + 2) * 0.034, -0.21]], [0.009, 0.007, 0.001], 6, 7), '#17130c'); }
+    f.add('chest', f.ring(0.36, 0.01, 48), b, { at: [0, 1.56, -0.24], mat: 'metal' });
+    for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.39, at: V3 = [Math.sin(t) * 0.36, 1.56 + Math.cos(t) * 0.36, -0.24]; f.add('chest', f.tube(0.058, 0.058, 0.05, 22), a, { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.tube(0.051, 0.051, 0.056, 22), '#fbf1d4', { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.ring(0.056, 0.005, 20), b, { at: [at[0], at[1], -0.214], mat: 'metal' }); for (let k = 0; k < 3; k++) f.add('chest', f.horn([[at[0] + Math.sin(k * 2.1) * 0.012, at[1] + Math.cos(k * 2.1) * 0.012, -0.21], [at[0] + Math.sin(k * 2.1 + 0.9) * 0.03, at[1] + Math.cos(k * 2.1 + 0.9) * 0.03, -0.21], [at[0] + Math.sin(k * 2.1 + 2) * 0.034, at[1] + Math.cos(k * 2.1 + 2) * 0.034, -0.21]], [0.009, 0.007, 0.001], 6, 7), '#17130c'); }
   },
   wings: (f, a, b, c) => {
     for (const s of [1, -1]) for (let row = 0; row < 3; row++) for (let i = 0; i < 8 - row; i++) {
-      const u = i / (7 - row), ang = 1.25 - u * 1.9 + row * 0.12, len = (0.62 - row * 0.17) * (1 - 0.32 * Math.abs(u - 0.35)), x0 = s * (0.09 + u * 0.13), y0 = 1.44 - u * 0.12, z = -0.14 - row * -0.012 - u * 0.02, dx = s * Math.cos(ang), dy = Math.sin(ang);
+      const u = i / (7 - row), ang = 1.25 - u * 1.9 + row * 0.12, len = (0.49 - row * 0.13) * (1 - 0.32 * Math.abs(u - 0.35)), x0 = s * (0.09 + u * 0.13), y0 = 1.44 - u * 0.12, z = -0.14 - row * -0.012 - u * 0.02, dx = s * Math.cos(ang), dy = Math.sin(ang);
       f.add('chest', f.horn([[x0, y0, z], [x0 + dx * len * 0.4, y0 + dy * len * 0.4 + 0.02, z - 0.05], [x0 + dx * len * 0.8, y0 + dy * len * 0.8 + 0.01, z - 0.045], [x0 + dx * len, y0 + dy * len - 0.02, z - 0.02]], [0.012, 0.042 - row * 0.006, 0.03 - row * 0.004, 0.001], 7, 11), row === 2 ? b : row === 1 ? a : c, { scale: [1, 1, 1], to: [row === 0 ? a : b, (p) => ramp(0.45, 0.1, Math.hypot(p.x, p.y - 1.4)) * (row === 0 ? 0.6 : 1)], mat: 'glow', loose: (p) => ramp(0.2, 0.75, Math.hypot(p.x, p.y - 1.4)) * 2 });
     }
   },

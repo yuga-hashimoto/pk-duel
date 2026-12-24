@@ -5,7 +5,7 @@ import { idleInput, KickSim, type Input } from '../session';
 import type { Habits } from '../stats';
 import type { Foot, Role, RunUp, Shot, Vec2 } from '../types';
 import type { PkWorld } from '../world';
-import { BODY, cpuConfig, DUEL, Timeline } from './timeline';
+import { BODY, cpuConfig, DUEL, paceAt, Timeline } from './timeline';
 
 /** Everything a player can do during a kick, as it travels over the network. */
 export type Move = { k: 'shot'; shot: Shot } | { k: 'dive'; x: number; y: number } | { k: 'feint'; dir: -1 | 1 } | { k: 'look'; dir: -1 | 1 };
@@ -57,8 +57,8 @@ export class DuelKick {
     return true;
   }
 
-  advance(to: number, each?: (sim: KickSim) => void): void {
-    while (this.step < to) { this.sim.rate = 1; this.sim.step(this.inputAt(this.step)); this.step++; each?.(this.sim); }
+  advance(to: number, each?: (sim: KickSim) => void, before?: (sim: KickSim) => void): void {
+    while (this.step < to) { before?.(this.sim); this.sim.rate = this.idle ? 1 : paceAt(this.sim.t); this.sim.step(this.inputAt(this.step)); this.step++; each?.(this.sim); }
   }
   /** The list the server settled on replaces what was heard on the way. */
   settle(moves: readonly Stamped[]): boolean {

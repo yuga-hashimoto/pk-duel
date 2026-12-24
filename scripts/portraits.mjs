@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const url = process.env.STUDIO ?? 'http://localhost:5173/studio.html', out = new URL('../public/cards/', import.meta.url);
+const url = process.env.STUDIO ?? 'http://localhost:5173/dev/portraits.html', out = new URL('../public/cards/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] });
 const page = await browser.newPage();

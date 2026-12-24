@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { TUTORIAL } from '../app/scenarios';
 import { useGame } from '../app/store';
 import { KICKS_EACH } from '../core/match';
-import { KEEPERS, SHOOTERS } from '../core/roster';
+import { cardOf } from '../core/cards';
 import { DIFFICULTIES } from '../core/difficulty';
 import { reasonText } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
-import { Feints, kickKey, KickPicker, RivalCard } from './Kicks';
+import { Feints, kickKey, KickPicker } from './Kicks';
+import { DuelBits, Matchup, Versus } from './Online';
 
 function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
   const n = Math.max(slots, kicks.length), from = n > 10 ? n - 5 : slots === KICKS_EACH && n > KICKS_EACH ? n - KICKS_EACH : 0;
@@ -14,14 +15,14 @@ function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
 }
 
 function Score() {
-  const t = useT(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout';
-  const opp = [...SHOOTERS, ...KEEPERS].find((p) => p.id === h.opponent), count = (k: readonly boolean[]) => k.filter(Boolean).length;
+  const t = useT(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
+  const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length;
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp?.name[lang]}</span></div>;
   return (
     <div className="score">
-      <div className="side you"><b>{t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : 10} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{t('cpu')}</b></div> : null}
-      <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span><span>{t(h.difficulty)}</span><span className="who">{opp?.name[lang]}</span></div>
+      <div className="side you"><b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : 10} /><strong>{count(h.you)}</strong></div>
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? m.players[m.seat ? 0 : 1].name : t('cpu')}</b></div> : null}
+      <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? null : <span>{t(h.difficulty)}</span>}<span className="who">{opp?.name[lang]}</span></div>
     </div>
   );
 }
@@ -35,7 +36,7 @@ function Banner() {
       <strong>{t(h.outcome)}</strong>
       {h.reason && <p>{reasonText(lang, h.reason)}</p>}
       <div className="chips">
-        <span>{t(kickKey(h.technique))}</span>
+        {h.signature && <span className="sig">{t('sigUsed')}</span>}<span>{t(kickKey(h.technique))}</span>
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}
         {h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
         {tm !== null && <span>{t(tm < -280 ? 'early' : tm > w ? 'late' : 'perfect')}</span>}
@@ -64,23 +65,25 @@ function RotateHint() {
 }
 
 export function Play() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused);
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
+  if (versus) return <div className="hud"><Versus />{paused && <Pause />}</div>;
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
       <Score />
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
-      {h.intro && !h.tutorial && <div className={h.card ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
+      {h.intro && !h.tutorial && <div className={h.taker ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
       {h.hint && <div className="hint">{t(h.hint)}</div>}
-      <RivalCard /><KickPicker /><Feints />
+      <Matchup /><KickPicker /><Feints /><DuelBits />
       <Banner />
       {h.replay && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
-      <TutorialCard />{h.intro && !h.tutorial && <RotateHint />}
+      <TutorialCard />{h.intro && !h.tutorial && h.kick === 1 && h.mode !== 'duel' && <RotateHint />}
       {paused && <Pause />}
     </div>
   );
 }
 
 function Pause() {
-  const t = useT(), ctl = useCtl(); useMenuNav(true);
+  const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null); useMenuNav(true);
+  if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
   return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button><button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }

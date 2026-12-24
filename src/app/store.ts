@@ -1,10 +1,13 @@
 import { create } from 'zustand';
+import type { ApiError } from '../core/account';
+import type { Match } from '../core/duel/client';
+import type { EndReason, Reward } from '../core/duel/protocol';
 import type { ReasonCode } from '../core/session';
-import type { Difficulty, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
+import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
 import type { Key, Lang } from '../i18n';
 import { DEFAULTS, type Settings } from '../storage/db';
 
-export type Screen = 'boot' | 'title' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'error';
+export type Screen = 'boot' | 'title' | 'solo' | 'team' | 'scout' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'error';
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
   /** kicks so far: true = good for that side */
@@ -21,17 +24,29 @@ export interface Hud {
   canFeint: boolean;
   /** first meeting with this opponent: show the card */
   card: boolean;
+  /** cards of the two people in this kick; null in the older modes without a team */
+  taker: string | null; goalie: string | null;
+  /** foot of the taker, for the shape of the flicks */
+  foot: Foot;
+  /** the signature kick was used */
+  signature: boolean;
+}
+/** What the screens of an online match show. */
+export interface Duel {
+  phase: 'seeking' | 'versus' | 'playing' | 'failed' | 'over'; mode: 'ranked' | 'friend'; code: string | null; why: ApiError | null; match: Match | null;
+  /** latest stamp of each player, with a number so that the same one can come twice */
+  emotes: readonly [{ i: number; at: number } | null, { i: number; at: number } | null]; away: boolean; broken: boolean; result: { won: boolean; reason: EndReason; reward: Reward | null } | null;
 }
 export interface MatchResult { mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
-export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false };
+export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 
 interface State {
-  screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean;
+  screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
   set: (p: Partial<Omit<State, 'set' | 'patchHud'>>) => void;
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false,
+  screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null,
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));

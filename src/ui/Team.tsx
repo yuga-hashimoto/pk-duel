@@ -1,0 +1,61 @@
+import { useEffect, useState } from 'react';
+import { useClub } from '../app/club';
+import { useGame } from '../app/store';
+import { cardOf, CARDS, figuresOf, MAX_LEVEL, squadStrength, strengthOf, type Card, type Squad } from '../core/cards';
+import { collected } from '../core/economy';
+import { CardFace, figureKeys, Stars } from './Card';
+import { useCtl, useMenuNav, useT } from './hooks';
+import { kickKey, runKey } from './Kicks';
+import { Panel } from './Menus';
+import type { Key } from '../i18n';
+import type { RunUp } from '../core/types';
+
+/** A place in the team: -1 is the goal, 0 to 4 the order of the kicks. */
+type Slot = number;
+export const slotCard = (s: Squad, i: Slot): string => (i < 0 ? s.keeper : s.takers[i]!);
+/** Puts a card in a place; a taker who is already in the team changes places. */
+export function place(s: Squad, i: Slot, id: string): Squad {
+  if (i < 0) return { ...s, keeper: id };
+  const from = s.takers.indexOf(id), out = s.takers[i]!;
+  return { ...s, takers: s.takers.map((x, j) => (j === i ? id : j === from ? out : x)) };
+}
+
+export function SquadRow({ squad, owned, slot, onPick }: { squad: Squad; owned: Readonly<Record<string, number>>; slot?: Slot | null; onPick?: (i: Slot) => void }) {
+  const t = useT();
+  return <div className="squad">{[-1, 0, 1, 2, 3, 4].map((i) => { const c = cardOf(slotCard(squad, i))!, face = <><CardFace card={c} level={owned[c.id] ?? 1} size="mini" /><small>{i < 0 ? t('keepers') : t('kicksNth', { n: i + 1 })}</small></>; return onPick ? <button key={i} aria-pressed={slot === i} onClick={() => onPick(i)}>{face}</button> : <div key={i}>{face}</div>; })}</div>;
+}
+
+/** One card large, its story, and what each figure does. The character stands on the pitch behind it. */
+export function CardDetail({ card, onClose, onUse, using }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined }) {
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), p = card.profile, f = figuresOf(card, level ?? 1); useMenuNav(true, onClose);
+  useEffect(() => { ctl.showcase(card.id); return () => ctl.showcase(null); }, [ctl, card.id]);
+  const run = card.kind === 'taker' ? (Object.entries(card.profile.runUps) as [RunUp, number][]).sort((a, b) => b[1] - a[1])[0]![0] : null;
+  return (
+    <main className={`detail r${card.rarity}`} data-menu>
+      <button className="back" onClick={onClose}>{t('back')}</button>
+      <section>
+        <h2>{p.name[lang]}</h2><p className="tag"><Stars n={card.rarity} /> {p.tag[lang]}</p><p>{p.note[lang]}</p>
+        {level ? <p className="lvl"><b>{t('levelN', { n: level })}</b>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}{level >= MAX_LEVEL && <span>{t('maxLevel')}</span>}</p> : <p className="lvl">{t('notOwned')}</p>}
+        <ul className="figures">{figureKeys(card).map((k, i) => <li key={k}><b>{t(k)}</b><i><u style={{ width: `${f[i]}%` }} /></i><strong>{f[i]}</strong><small>{t(k.replace('f_', 'fx_') as Key)}</small></li>)}</ul>
+        {card.kind === 'taker' && <p className="note"><b>{t('signatureT')}: {t(kickKey(card.signature))}</b> {t('signatureD')} / {t('runUpT')}: {t(runKey(run!))}</p>}
+        {onUse && <button className="big" data-primary disabled={using} onClick={onUse}><b>{t(using ? 'inTeam' : 'putIn')}</b></button>}
+      </section>
+    </main>
+  );
+}
+
+export function Team() {
+  const t = useT(), ctl = useCtl(), { squad, owned } = useClub((s) => s.profile), [slot, setSlot] = useState<Slot | null>(null), [kind, setKind] = useState<'taker' | 'keeper'>('taker'), [open, setOpen] = useState<Card | null>(null);
+  const list = CARDS.filter((c) => c.kind === kind).sort((a, b) => Number(!!owned[b.id]) - Number(!!owned[a.id]) || b.rarity - a.rarity || strengthOf(b, owned[b.id] ?? 1) - strengthOf(a, owned[a.id] ?? 1)), mine = [squad.keeper, ...squad.takers];
+  const assign = (c: Card, at: Slot) => { void ctl.club.squad(place(squad, at, c.id)); setSlot(null); };
+  const pick = (c: Card) => { if (slot !== null && owned[c.id] && (c.kind === 'keeper') === slot < 0) assign(c, slot); else setOpen(c); };
+  if (open) return <CardDetail card={open} onClose={() => setOpen(null)} using={mine.includes(open.id)} onUse={owned[open.id] ? () => { assign(open, open.kind === 'keeper' ? -1 : weakest(squad, owned)); setOpen(null); } : undefined} />;
+  return (
+    <Panel wide title={t('team')} aside={<span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span>}>
+      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} /><p className="note">{t('pickSlot')} {t('orderNote')}</p></section>
+      <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div>
+        <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => pick(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small>{t('inTeam')}</small>}</button>)}</div></section>
+    </Panel>
+  );
+}
+function weakest(s: Squad, owned: Readonly<Record<string, number>>): number { let at = 0, low = Infinity; s.takers.forEach((id, i) => { const v = strengthOf(cardOf(id)!, owned[id] ?? 1); if (v < low) { low = v; at = i; } }); return at; }

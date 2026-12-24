@@ -52,7 +52,18 @@ Cues (`KeeperCues`): weightShift (-1..1, +x positive), hipDrop, pushLegLoad, sho
 - A shooter who sees a fake step (weight goes, leg not loaded) may fall for it and choose the other side: `bait`.
 - 5 difficulties: beginner, amateur, pro, world, legend. Config scales: tell amplitude, tell lead, feint rate, reaction delay, noise, shot error, ball speed, timing window, assists. Legend stays readable: truthful late tells last >= 0.20 s for the keeper mode and CPU keeper's load is >= 0.16 s visible before its launch, reaction delay >= 0.18 s.
 
+## 4b. Duels between people
+Design: `docs/superpowers/specs/2026-12-24-online-cards-design.md`.
+- `core/duel/timeline.ts` maps steps to real time; the slow part before the strike is the same for both and depends on nothing else. `BODY` makes a dive as slow as in reality, so a corner has to be chosen before the strike.
+- `DuelKick` is a kick plus the list of moves with the step they belong to. A late move replays the kick from its first step (about 27 us per step on a laptop), so the order of arrival cannot matter. Clients blend the correction over 0.16 s.
+- `DuelRoom` (server, no sockets inside) opens kicks, stamps moves (at most 0.4 s old, never from the future), judges 0.2 s after the last useful moment and sends moves, outcome and the ball's path. `DuelClient` is the other end.
+- `people.ts` models two humans (0.26 s to see, 0.13 s to act, network on top). Goals in percent, 140-300 kicks each: watch v late 74, watch v early guess 90, early decision v late 45, fake look v reader 90, fake step v watcher 51, v patient watcher 65. The best mix for both sides is about 68. `mindgame.test.ts` pins the order, `edge.test.ts` the size of the card advantage (all figures 64 v 94: about 5 points per kick).
+- A side driven by the CPU runs inside the simulation on both ends (`cpuConfig(level)`); watching it scores 90 % at level 0 and 74 % at level 1.
+- Figures of a card become a `ShooterSkill` or `KeeperSkill` (`core/cards/skills.ts`). CPU takers and keepers keep using their personality.
+- Accounts, draws and results live in `server/accounts.ts` only. Settling a match and drawing are idempotent.
+
 ## 5. Picture
+Special characters are the same rigged body with costume parts welded to its bones (`render/gear`), so they move, dive and collide exactly like everybody else; costumes never change what is judged. `render/fx.ts` draws the trail of a signature kick. Card portraits are photographs of the same models (`dev/portraits.ts`).
 Stands, crowd and sky are a separate scene, rendered small, blurred like a long lens (radius from focal length and focus distance) and laid behind the play (`backdrop.ts`). The pitch is one shader with analytic lines and wear, plus thin shells of real-height blades near the play (`pitch.ts`). Four ambiences set light, sky, reflections and rain (`ambience.ts`). Players have relief and gloss maps painted from code (`surface.ts`), ambient shading per vertex and hems that trail the movement. The low tier drops shells, relief and reflections.
 
 ## 6. Layout
@@ -64,6 +75,7 @@ src/input/     pointer, keyboard, gamepad -> InputFrame
 src/storage/   IndexedDB
 src/i18n/      ja, en
 src/ui/        React screens, HUD
-src/app/       zustand store, glue
+src/app/       zustand stores, glue, account (club.ts), match sockets (duelLink.ts)
+server/        Cloudflare Worker: Hub (accounts, table, queue), Room (one match)
 ```
 `src/core` imports nothing from the other folders. `three` math classes are allowed in core, three rendering is not.

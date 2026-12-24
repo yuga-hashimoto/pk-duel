@@ -4,7 +4,7 @@ import { directionShot, readFlick, type PathPoint } from './flick';
 import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START } from './mapping';
 
 type Role = 'shooter' | 'keeper' | 'none';
-type Ev = { at: number; type: 'start' } | { at: number; type: 'shot'; shot: Shot } | { at: number; type: 'dive'; target: Vec2 } | { at: number; type: 'feint'; dir: -1 | 1 };
+type Ev = { at: number; type: 'start' } | { at: number; type: 'shot'; shot: Shot } | { at: number; type: 'dive'; target: Vec2 } | { at: number; type: 'feint'; dir: -1 | 1 } | { at: number; type: 'look'; dir: -1 | 1 };
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 const WASD: Readonly<Record<string, readonly [number, number]>> = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
 
@@ -31,7 +31,7 @@ export class InputHub {
   onRunUp: ((step: number) => void) | null = null;
 
   private events: Ev[] = []; private started = false; private heldFrom: number | null = null;
-  private pointer: number | null = null; private from: Vec2 = { x: 0, y: 0 }; private stick: readonly [number, number] = [0, 0]; private flicked = false;
+  private pointer: number | null = null; private from: Vec2 = { x: 0, y: 0 }; private stick: readonly [number, number] = [0, 0]; private flicked = false; /** this touch began after the start */ private running = false;
   private last = { x: 0, y: 0, t: 0, vx: 0, vy: 0 }; private dived = false; private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
   private readonly keys = new Set<string>();
   private readonly off: (() => void)[] = [];
@@ -48,7 +48,7 @@ export class InputHub {
 
   /** New kick: forget everything that happened before it. */
   reset(role: Role): void {
-    this.role = role; this.events = []; this.started = this.dived = this.flicked = false; this.pointer = null; this.heldFrom = null; this.stick = [0, 0]; this.swipe = [];
+    this.role = role; this.events = []; this.started = this.dived = this.flicked = this.running = false; this.pointer = null; this.heldFrom = null; this.stick = [0, 0]; this.swipe = [];
   }
 
   private get short(): number { return Math.min(this.w, this.h); }
@@ -62,7 +62,7 @@ export class InputHub {
     if (this.pointer !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
     this.pointer = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
     this.from = p; this.last = { ...p, t: e.timeStamp, vx: 0, vy: 0 };
-    if (this.role === 'shooter') { this.begin(e.timeStamp); this.flicked = false; this.swipe = [{ ...p, t: e.timeStamp }]; }
+    if (this.role === 'shooter') { this.running = this.started; this.begin(e.timeStamp); this.flicked = false; this.swipe = [{ ...p, t: e.timeStamp }]; }
     if (this.role === 'keeper') { if (this.device === 'mouse') this.dive(cursorDive(p.x / this.w, p.y / this.h), e.timeStamp); else this.swipe = [{ ...p, t: e.timeStamp }]; }
   }
 
@@ -87,7 +87,7 @@ export class InputHub {
   private up(e: PointerEvent, cancelled: boolean): void {
     if (e.pointerId !== this.pointer) return;
     this.pointer = null;
-    if (this.role === 'shooter') { if (!cancelled && !this.flicked) this.flick(e.timeStamp); }
+    if (this.role === 'shooter') { if (!cancelled && !this.flicked) { this.flick(e.timeStamp); if (!this.flicked) this.tap(e.timeStamp); } }
     else if (this.role === 'keeper' && !this.dived && !cancelled && this.device === 'touch') this.dive({ x: 0, y: 1 }, e.timeStamp);
   }
 
@@ -96,6 +96,9 @@ export class InputHub {
     const shot = readFlick(this.swipe, this.short, this.sensitivity, this.foot);
     if (shot) { this.flicked = true; this.events.push({ at, type: 'shot', shot }); }
   }
+  /** A tap that is no flick, once the run-up has begun: the eyes go to that side. */
+  private tap(at: number): void { if (this.running && Math.hypot(this.last.x - this.from.x, this.last.y - this.from.y) < 12) this.look(this.from.x < this.w / 2 ? -1 : 1, at); }
+  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && this.role === 'shooter' && !this.flicked) this.events.push({ at, type: 'look', dir: side }); }
   /** The button is let go: direction keys or stick say where, the time it was held says how hard. */
   private keyShot(at: number): Shot | null {
     if (this.heldFrom === null) return null;
@@ -116,7 +119,7 @@ export class InputHub {
   private extra(e: KeyboardEvent, down: boolean): boolean {
     const n = /^(?:Digit|Numpad)([1-7])$/.exec(e.code);
     if (this.role === 'shooter' && (n || e.code === 'KeyR')) { if (down && !e.repeat) { this.device = 'keyboard'; if (n) this.onKick?.(Number(n[1]) - 1, 0); else this.onRunUp?.(e.shiftKey ? -1 : 1); } return true; }
-    if (this.role === 'keeper' && (e.code === 'KeyZ' || e.code === 'KeyC')) { if (down && !e.repeat) { this.device = 'keyboard'; this.feint(e.code === 'KeyZ' ? -1 : 1, e.timeStamp); } return true; }
+    if (e.code === 'KeyZ' || e.code === 'KeyC') { if (down && !e.repeat) { const s = e.code === 'KeyZ' ? -1 : 1; this.device = 'keyboard'; if (this.role === 'keeper') this.feint(s, e.timeStamp); else if (this.started) this.look(s, e.timeStamp); } return true; }
     return false;
   }
 
@@ -154,7 +157,7 @@ export class InputHub {
       this.stick = [px, py];
       if (a !== this.padWas) { this.padWas = a; if (this.role === 'shooter') this.button(a, now); else if (this.role === 'keeper' && a) this.dive(directionDive(px, py), now); }
       const side = (pad.buttons[5]?.pressed ? 1 : 0) - (pad.buttons[4]?.pressed ? 1 : 0), up = (pad.buttons[13]?.pressed ? 1 : 0) - (pad.buttons[12]?.pressed ? 1 : 0);
-      if (side && side !== this.padSide) { this.device = 'gamepad'; if (this.role === 'shooter') this.onKick?.(null, side); else this.feint(side > 0 ? 1 : -1, now); }
+      if (side && side !== this.padSide) { this.device = 'gamepad'; if (this.role === 'shooter') { if (this.started) this.look(side > 0 ? 1 : -1, now); else this.onKick?.(null, side); } else this.feint(side > 0 ? 1 : -1, now); }
       if (up && up !== this.padUp && this.role === 'shooter') this.onRunUp?.(up);
       this.padSide = side; this.padUp = up;
       const st = !!pad.buttons[9]?.pressed; if (st && !this.padStart) this.onPause?.(); this.padStart = st;
@@ -170,6 +173,7 @@ export class InputHub {
       const e = this.events.shift()!;
       if (e.type === 'dive') { this.dived = true; out.dive = e.target; continue; }
       if (e.type === 'feint') { out.feint = e.dir; continue; }
+      if (e.type === 'look') { out.look = e.dir; continue; }
       if (e.type === 'start') { out.start = true; continue; }
       out.shot = e.shot; break;
     }

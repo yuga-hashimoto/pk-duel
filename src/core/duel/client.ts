@@ -59,11 +59,13 @@ export class DuelClient {
     this.kick.add(m); this.send({ k: 'move', n: this.spec!.n, m });
   }
   /** Brings the picture to the present. */
-  advance(real: number, each?: (s: KickSim) => void): void {
+  advance(real: number, each?: (s: KickSim) => void, before?: (s: KickSim) => void): void {
     if (!this.kick) return;
-    if (!this.go) { this.kick.advance(this.kick.step + Math.max(0, Math.round(real * 120)), each); return; }
-    this.kick.advance(Math.min(this.kick.step + 60, this.kick.line.stepAt(this.elapsed)), each);
+    if (!this.go) { this.kick.advance(this.kick.step + Math.max(0, Math.round(real * 120)), each, before); return; }
+    this.kick.advance(Math.min(this.kick.step + 60, this.kick.line.stepAt(this.elapsed)), each, before);
   }
+  /** 0..1 between the last step and the next one, for smooth drawing. */
+  get between(): number { const { kick } = this; if (!kick || !this.go) return 1; const a = kick.line.realAt(kick.step), b = kick.line.realAt(kick.step + 1); return Math.min(1, Math.max(0, (this.elapsed - a) / (b - a))); }
   /** Position of the ball in the server's version, t seconds after the strike. */
   tracked(t: number): { x: number; y: number; z: number } | null {
     const tr = this.verdict?.track; if (!tr || tr.length < 6 || t < 0) return null;

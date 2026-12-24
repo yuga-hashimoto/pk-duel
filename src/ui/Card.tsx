@@ -1,0 +1,26 @@
+import { KEEPER_FIGURES, MAX_LEVEL, strengthOf, figuresOf, TAKER_FIGURES, type Card } from '../core/cards';
+import { useGame } from '../app/store';
+import type { Key } from '../i18n';
+import { useT } from './hooks';
+import { KickIcon } from './Kicks';
+
+export const portrait = (id: string): string => `./cards/${id}.webp`;
+export const figureKeys = (c: Card): readonly Key[] => (c.kind === 'taker' ? TAKER_FIGURES : KEEPER_FIGURES).map((f) => `f_${f}` as Key);
+export const Stars = ({ n }: { n: number }) => <span className="stars" aria-label={`${n}`}>{'★'.repeat(n)}</span>;
+
+/** A player as a collectible card. `size`: `mini` shows only face, number and name. Unknown cards are dark shapes. */
+export function CardFace({ card, level = 1, size = 'full', hidden = false }: { card: Card; level?: number; size?: 'full' | 'mini'; hidden?: boolean }) {
+  const t = useT(), lang = useGame((s) => s.lang), f = figuresOf(card, level), keys = figureKeys(card), name = card.profile.name[lang];
+  return (
+    <article className={`card r${card.rarity} ${size} ${hidden ? 'dark' : ''}`} aria-label={hidden ? t('unknown') : `${name} ${strengthOf(card, level)}`}>
+      <div className="paper"><i className="shine" />
+        <img src={portrait(card.id)} alt="" loading="lazy" draggable={false} width={360} height={440} />
+        <header><b>{hidden ? '?' : strengthOf(card, level)}</b><span>{t(card.kind === 'taker' ? 'posTaker' : 'posKeeper')}</span>{card.kind === 'taker' && !hidden && <KickIcon kind={card.signature} />}</header>
+        {level > 1 && !hidden && <em className="lv">{level >= MAX_LEVEL ? 'MAX' : `+${level - 1}`}</em>}
+        <footer><strong className={name.length > 9 ? 'long' : ''}>{hidden ? t('unknown') : name}</strong>
+          {size === 'full' && !hidden && <ul>{keys.map((k, i) => <li key={k}><b>{f[i]}</b>{t(k)}</li>)}</ul>}
+          <Stars n={card.rarity} /></footer>
+      </div>
+    </article>
+  );
+}

@@ -1,7 +1,9 @@
 import type { ReasonCode } from '../core/session';
+import { CLUB } from './club';
 
 /** [Japanese, English]. One table keeps both languages complete by construction. */
 const T = {
+  ...CLUB,
   tagline: ['蹴る前に、読め。', 'Read before they strike.'],
   loading: ['スタジアムを準備中', 'Preparing the stadium'],
   play: ['プレイ', 'Play'], stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],

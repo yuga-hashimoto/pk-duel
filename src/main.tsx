@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { Club, useClub } from './app/club';
 import { GameController, setHaptics } from './app/controller';
 import { HudCanvas } from './app/hudCanvas';
 import { useGame } from './app/store';
@@ -12,6 +13,7 @@ import { Storage } from './storage/db';
 import { App } from './ui/App';
 import { watchInstall } from './ui/Install';
 import './ui/style.css';
+import './ui/club.css';
 
 const ui = createRoot(document.getElementById('root')!), $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const draw = (c: GameController | null) => ui.render(<App controller={c} />);
@@ -36,14 +38,15 @@ async function boot(): Promise<void> {
   audio.volumes(settings);
   const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); };
   size(); new ResizeObserver(size).observe(stage);
-  const c = new GameController(view, audio, storage, hub, hud, new PkWorld());
+  const club = new Club(storage); await club.open();
+  const c = new GameController(view, audio, storage, hub, hud, new PkWorld(), club);
   if (q.has('seed')) c.setSeed(Number(q.get('seed')));
   c.frame(performance.now()); view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (useGame.getState().screen === 'play') c.pause(); audio.suspend(); } else audio.resume(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel) c.pause(); audio.suspend(); } else audio.resume(); });
   g.set({ screen: 'title' }); draw(c); c.run();
-  void nativeShell();
-  (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, view };
+  void nativeShell(); if (!q.has('offline')) void club.connect();
+  (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, view };
 }
 
 /** Native extras (vibration, full screen); on the web the standard API is used. */
