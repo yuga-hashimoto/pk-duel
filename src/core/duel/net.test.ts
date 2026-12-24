@@ -1,0 +1,107 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { STARTER_CARDS, STARTERS } from '../cards';
+import { Rng } from '../rng';
+import { initPhysics, PkWorld } from '../world';
+import { DuelClient } from './client';
+import { KeeperPerson, TakerPerson } from './people';
+import { other, type ClientMsg, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
+import { DuelRoom, PACE, type MatchReport } from './room';
+
+const player = (id: string, rating = 1000): PlayerInfo => ({ id, name: id, rating, squad: STARTERS, levels: STARTER_CARDS, foot: 'right' });
+let worlds: PkWorld[];
+beforeAll(async () => { await initPhysics(); worlds = [new PkWorld(), new PkWorld(), new PkWorld()]; });
+
+/** Two phones and a server in one process, with a clock that we turn by hand. */
+class Net {
+  t = 1_000_000; private q: { at: number; f: () => void; off: boolean }[] = []; readonly rng: Rng;
+  room: DuelRoom; clients: (DuelClient | null)[] = [null, null]; report: MatchReport | null = null; line = [true, true]; readonly heard: ServerMsg[][] = [[], []];
+  constructor(readonly o: { delay?: number; jitter?: number; seed?: number; cpu?: Seat | null; skew?: number } = {}) {
+    this.rng = new Rng(o.seed ?? 1);
+    this.room = new DuelRoom(worlds[2]!, [player('a'), player('b', 1200)], {
+      now: () => this.t, after: (ms, f) => this.after(ms, f), random: () => this.rng.next(),
+      send: (s, m) => { const json = JSON.stringify(m); this.after(this.lag(), () => { if (this.line[s]) { const x = JSON.parse(json) as ServerMsg; this.heard[s]!.push(x); this.clients[s]?.receive(x); } }); },
+      finished: async (r) => { this.report = r; return [{ coins: 1, rating: 1000, delta: 1 }, { coins: 2, rating: 1000, delta: -1 }]; },
+    }, { cpu: o.cpu ?? null, friendly: false });
+  }
+  private lag() { return (this.o.delay ?? 0) + this.rng.next() * (this.o.jitter ?? 0); }
+  after(ms: number, f: () => void) { const e = { at: this.t + ms, f, off: false }; this.q.push(e); return () => { e.off = true; }; }
+  connect(s: Seat) {
+    this.line[s] = true; const skew = s ? this.o.skew ?? 0 : 0;
+    const c = (this.clients[s] = new DuelClient(worlds[s]!, (m: ClientMsg) => { const text = JSON.stringify(m); this.after(this.lag(), () => { if (this.line[s]) this.room.message(s, text); }); }, () => this.t + skew));
+    this.after(this.lag(), () => this.room.join(s)); for (let i = 0; i < 5; i++) this.after(50 + i * 120, () => c.ping()); return c;
+  }
+  drop(s: Seat) { this.line[s] = false; this.clients[s] = null; this.after(this.lag(), () => this.room.drop(s)); }
+  /** Runs for so many ms; `each` is called on every 8 ms frame. */
+  run(ms: number, each?: () => void) {
+    for (const end = this.t + ms; this.t < end && !this.room.over; this.t += 8) {
+      for (;;) { const due = this.q.filter((e) => e.at <= this.t && !e.off).sort((a, b) => a.at - b.at)[0]; if (!due) break; due.off = true; due.f(); }
+      this.q = this.q.filter((e) => !e.off); for (const c of this.clients) c?.advance(0.008); each?.();
+    }
+    for (const e of this.q.filter((x) => !x.off).sort((a, b) => a.at - b.at)) if (this.room.over && e.at < this.t + 500) { e.off = true; e.f(); }
+  }
+}
+/** Plays both sides like people would. */
+function people(n: Net, only?: Seat) {
+  const minds = new Map<string, TakerPerson | KeeperPerson>();
+  return () => n.clients.forEach((c, s) => {
+    if (!c?.spec || !c.kick || c.verdict || (only !== undefined && s !== only)) return;
+    if (!c.go) { if (c.canStart() && c.now() > c.spec.opens + 400) { c.start(); } return; }
+    const key = `${s}:${c.spec.n}`; if (!minds.has(key)) minds.set(key, c.shooting ? new TakerPerson('watch', c.spec.n * 31 + s, 0) : new KeeperPerson(c.spec.n % 2 ? 'late' : 'read', c.spec.n * 17 + s, 0));
+    if (c.sim!.t < 0.12) { const m = minds.get(key)!.act(c.sim!, c.elapsed); if (m) c.act(m); }
+  });
+}
+
+describe('a match over the network', () => {
+  for (const [delay, jitter, skew] of [[0, 0, 0], [40, 20, 3500], [110, 60, -90_000], [150, 40, 12]] as const) it(`ends the same on both screens with ${delay}-${delay + jitter} ms each way`, async () => {
+    const n = new Net({ delay, jitter, seed: delay + 3, skew }), a = n.connect(0), b = n.connect(1), play = people(n); let compared = 0; const seen = new Set<number>();
+    n.run(400_000, () => {
+      play();
+      if (a.verdict && b.verdict && a.verdict.n === b.verdict.n && a.sim?.result && b.sim?.result && !seen.has(a.verdict.n)) {
+        seen.add(a.verdict.n); compared++;
+        expect(a.sim.result.outcome).toBe(a.verdict.outcome); expect(b.sim.result.outcome).toBe(b.verdict.outcome);
+        expect(a.sim.result).toEqual(b.sim.result); expect(a.sim.o.shooter.id).toBe(b.sim.o.shooter.id);
+      }
+    });
+    await Promise.resolve(); await Promise.resolve();
+    expect(n.room.over).toBe(true); expect(compared).toBeGreaterThanOrEqual(6); expect(n.report!.reason).toBe('score');
+    expect(n.report!.score[n.report!.winner]).toBeGreaterThan(n.report!.score[other(n.report!.winner)]);
+    // The late moves really took part: nobody's flick or dive was thrown away.
+    expect(n.heard[0]!.filter((m) => m.k === 'verdict').every((m) => m.k === 'verdict' && m.moves.some((x) => x.move.k === 'shot'))).toBe(true);
+  }, 30000);
+
+  it('is finished by the taker’s patience when nobody touches the screen', async () => {
+    const n = new Net({ delay: 30 }); n.connect(0); n.connect(1); n.run(PACE.teams + PACE.kick + PACE.patience + 6000);
+    expect(n.clients[0]!.scored.length).toBe(1); expect(n.room.over).toBe(false);
+  });
+
+  it('against the CPU needs only one person', async () => {
+    const n = new Net({ delay: 60, jitter: 20, cpu: 1, seed: 5 }), a = n.connect(0), play = people(n, 0); let same = true;
+    n.run(400_000, () => { play(); if (a.verdict && a.sim?.result) same &&= a.sim.result.outcome === a.verdict.outcome; });
+    expect(n.room.over).toBe(true); expect(same).toBe(true); expect(n.report!.kicks).toBeGreaterThanOrEqual(6);
+  }, 30000);
+});
+
+describe('trouble', () => {
+  it('a short loss of the connection is forgiven, in the middle of a kick', () => {
+    const n = new Net({ delay: 40, seed: 8 }); n.connect(0); n.connect(1); const play = people(n);
+    n.run(PACE.teams + PACE.kick + 1800, play); expect(n.clients[0]!.go).not.toBeNull();
+    n.drop(1); n.run(3000, play); expect(n.clients[0]!.awayUntil).not.toBeNull();
+    const b = n.connect(1); n.run(400, play); expect(n.clients[0]!.awayUntil).toBeNull(); expect(b.scored.length).toBe(n.clients[0]!.scored.length); expect(b.spec?.n).toBe(n.clients[0]!.spec?.n);
+    n.run(400_000, play); expect(n.report!.reason).toBe('score');
+  }, 30000);
+  it('whoever stays away loses, whoever leaves loses at once', () => {
+    const n = new Net({ delay: 20 }); n.connect(0); n.connect(1); n.run(12_000, people(n)); n.drop(0); n.run(PACE.away + 500, people(n)); expect(n.report).toMatchObject({ winner: 1, reason: 'left' });
+    const m = new Net(); m.connect(0); m.connect(1); m.run(9000); m.room.message(1, '{"k":"leave"}'); expect(m.report).toMatchObject({ winner: 0, reason: 'left' });
+  }, 30000);
+  it('a rival who never arrives does not block the other', () => { const n = new Net(); n.connect(0); n.run(PACE.away + 200); expect(n.report).toMatchObject({ winner: 0, reason: 'left' }); });
+  it('rubbish, moves of the other role, the future and the distant past change nothing', () => {
+    const n = new Net({ seed: 2 }); const c = n.connect(0); n.connect(1); n.run(PACE.teams + PACE.kick + 500); const spec = c.spec!, s = spec.shooter, k = other(s);
+    for (const x of [undefined, 7, '', '{', 'null', '[]', '{"k":"move"}', '{"k":"start","n":0,"runUp":"fly"}', '{"k":"start","n":3,"runUp":"normal"}', 'x'.repeat(9999), `{"k":"move","n":0,"m":{"step":1e99,"move":{"k":"dive","x":1,"y":1}}}`]) n.room.message(s, x);
+    n.room.message(k, `{"k":"start","n":0,"runUp":"normal"}`); n.run(300); expect(c.go).toBeNull();
+    n.room.message(s, `{"k":"start","n":0,"runUp":"normal"}`); n.run(1500); expect(c.go).not.toBeNull();
+    const move = (seat: Seat, step: number, m: object) => n.room.message(seat, JSON.stringify({ k: 'move', n: 0, m: { step, move: m } }));
+    const dive = { k: 'dive', x: 99, y: -4 }, moves = () => (n.heard[s]!.filter((m) => m.k === 'move'));
+    move(s, 100, dive); move(k, 5000, dive); move(k, -3, dive); move(k, 100, { k: 'dive', x: 'a', y: 1 }); n.run(40); expect(moves()).toHaveLength(0);
+    move(k, 10, dive); move(k, 150, dive); n.run(40); expect(moves()).toHaveLength(1); const got = moves()[0]!; if (got.k === 'move') { expect(got.m.step).toBeGreaterThan(60); expect(got.m.move).toEqual({ k: 'dive', x: 3.6, y: 0.16 }); }
+  });
+});

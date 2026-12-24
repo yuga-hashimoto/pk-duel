@@ -5,7 +5,7 @@ import { idleInput, KickSim, type Input } from '../session';
 import type { Habits } from '../stats';
 import type { Foot, Role, RunUp, Shot, Vec2 } from '../types';
 import type { PkWorld } from '../world';
-import { BODY, DUEL, Timeline } from './timeline';
+import { BODY, cpuConfig, DUEL, Timeline } from './timeline';
 
 /** Everything a player can do during a kick, as it travels over the network. */
 export type Move = { k: 'shot'; shot: Shot } | { k: 'dive'; x: number; y: number } | { k: 'feint'; dir: -1 | 1 } | { k: 'look'; dir: -1 | 1 };
@@ -14,6 +14,8 @@ export interface DuelSetup {
   seed: number; pressure: number; foot: Foot; runUp: RunUp; skill: { shooter: ShooterSkill; keeper: KeeperSkill }; habits: Habits;
   /** which side is driven by the CPU; its choices are part of the simulation */
   cpu: Role | null;
+  /** 0..1 how good the CPU is */
+  level?: number;
   /** CPU personalities */
   shooter?: ShooterProfile; keeper?: KeeperProfile;
 }
@@ -32,16 +34,17 @@ export class DuelKick {
   corrections = 0;
   private readonly moves: Stamped[] = [];
 
-  constructor(private readonly world: PkWorld, readonly setup: DuelSetup) {
+  /** `idle`: both stand and wait; the kick itself is a new object once the server has set the start */
+  constructor(private readonly world: PkWorld, readonly setup: DuelSetup, private readonly idle = false) {
     this.sim = this.make();
     this.line = new Timeline(this.sim.t);
   }
 
   private make(): KickSim {
-    const { seed, pressure, foot, runUp, skill, habits, cpu, shooter = SHOOTERS[0]!, keeper = KEEPERS[0]! } = this.setup;
-    const sim = new KickSim({ world: this.world, cfg: DUEL, seed, habits, pressure, shooter, keeper, human: cpu === null ? 'both' : cpu === 'keeper' ? 'shooter' : 'keeper', playerFoot: foot, runUp,
+    const { seed, pressure, foot, runUp, skill, habits, cpu, level = 0.5, shooter = SHOOTERS[0]!, keeper = KEEPERS[0]! } = this.setup;
+    const sim = new KickSim({ world: this.world, cfg: cpu === null ? DUEL : cpuConfig(level), seed, habits, pressure, shooter, keeper, human: cpu === null ? 'both' : cpu === 'keeper' ? 'shooter' : 'keeper', playerFoot: foot, runUp, hold: true,
       skill: { shooter: skill.shooter, keeper: { ...skill.keeper, load: skill.keeper.load + BODY.load, spring: skill.keeper.spring * BODY.spring } } });
-    sim.begin();
+    if (!this.idle) sim.begin();
     return sim;
   }
 
@@ -57,6 +60,13 @@ export class DuelKick {
   advance(to: number, each?: (sim: KickSim) => void): void {
     while (this.step < to) { this.sim.rate = 1; this.sim.step(this.inputAt(this.step)); this.step++; each?.(this.sim); }
   }
+  /** The list the server settled on replaces what was heard on the way. */
+  settle(moves: readonly Stamped[]): boolean {
+    if (JSON.stringify(moves) === JSON.stringify(this.moves)) return false;
+    const now = this.step; this.moves.splice(0, this.moves.length, ...moves); this.world.reset(); this.sim = this.make(); this.step = 0; this.corrections++; this.advance(now);
+    return true;
+  }
+  get log(): readonly Stamped[] { return this.moves; }
   /** Runs to the verdict. */
   finish(each?: (sim: KickSim) => void, limit = 1600): void { for (let i = 0; !this.sim.result && i < limit; i++) this.advance(this.step + 1, each); }
 

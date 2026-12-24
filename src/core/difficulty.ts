@@ -31,6 +31,8 @@ export interface DifficultyConfig {
   cpuHands: number;
   /** how fast time runs in the last moments before you strike, 1 = real time */
   focus: number;
+  /** When a CPU taker decides, the shortest warning its hips give, and how often a CPU keeper waits you out. Only set in duels, where time is slow for the keeper as well. */
+  lock?: number; lead?: number; waits?: number;
 }
 
 export const DIFFICULTY_ORDER = ['beginner', 'amateur', 'pro', 'world', 'legend'] as const satisfies readonly Difficulty[];

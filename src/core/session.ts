@@ -25,6 +25,8 @@ export interface KickOptions {
   playerFoot: Foot;
   /** the kick a CPU shooter must use (practice) */
   technique?: Technique | null; runUp?: RunUp;
+  /** nobody starts by themselves; the run-up begins with `begin()` */
+  hold?: boolean;
 }
 export interface Input {
   /** shooter */
@@ -138,7 +140,7 @@ export class KickSim {
     
     if (this.phase === 'ready') {
       this.waited += DT;
-      if (this.waited > this.wait || (!this.shooterAI && input.start)) { this.phase = 'runup'; this.emit('start', 1); }
+      if ((this.waited > this.wait && !this.o.hold) || (!this.shooterAI && input.start && !this.o.hold)) { this.phase = 'runup'; this.emit('start', 1); }
     } else this.t += DT;
     if (this.shooterAI) this.shooterAI.act(this.t, this.keeper.cues); else this.playerShoots(input);
     this.moveShooter();

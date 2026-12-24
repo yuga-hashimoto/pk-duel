@@ -1,0 +1,123 @@
+import { createShootout, KICKS_EACH, nextTeam, recordKick, stakes, winnerOf, type Shootout, type Team } from '../match';
+import { cardOf, type TakerCard } from '../cards';
+import type { RunUp } from '../types';
+import type { PkWorld } from '../world';
+import { DuelKick, ROLE_OF, type Stamped } from './duelKick';
+import { other, parseClient, setupOf, takerAt, type EndReason, type KickSpec, type PlayerInfo, type Reward, type Seat, type ServerMsg } from './protocol';
+import { LAST_INPUT } from './timeline';
+
+export interface RoomIo {
+  now(): number;
+  /** runs f later; returns a function that cancels it */
+  after(ms: number, f: () => void): () => void;
+  send(seat: Seat, m: ServerMsg): void;
+  random(): number;
+  /** called once; the answer is what each player gets for the match */
+  finished(r: MatchReport): Promise<readonly [Reward | null, Reward | null]>;
+}
+export interface Tally { goals: number; saves: number; signature: number }
+export interface MatchReport { winner: Seat; reason: EndReason; tally: readonly [Tally, Tally]; score: readonly [number, number]; kicks: number }
+
+/** ms: introduction of the teams, of each kick, patience with a taker, notice before the first step, pause after a verdict */
+export const PACE = { teams: 7000, kick: 1900, patience: 9000, notice: 260, after: 2700, away: 15000 } as const;
+/** How old a move may be when it arrives, and how long the server waits for the last ones. */
+export const LAG = { move: 0.4, last: 0.2, early: 0.05 } as const;
+const TRACK = 4; // every fourth step: 30 per second
+const team = (s: Seat): Team => (s === 0 ? 'you' : 'cpu'), seatOf = (t: Team): Seat => (t === 'you' ? 0 : 1);
+
+/** One match, run by the server: turns, clock, inputs, verdicts. Knows nothing about sockets or accounts. */
+export class DuelRoom {
+  private so: Shootout; private spec: KickSpec | null = null; private go: { at: number; runUp: RunUp } | null = null; private kick: DuelKick | null = null; private moves: Stamped[] = [];
+  private readonly here: [boolean, boolean]; private readonly awayUntil: [(() => void) | null, (() => void) | null] = [null, null];
+  private readonly tally: [Tally, Tally] = [{ goals: 0, saves: 0, signature: 0 }, { goals: 0, saves: 0, signature: 0 }];
+  private timer: (() => void) | null = null; private started = false; over = false;
+
+  constructor(private readonly world: PkWorld, private readonly players: readonly [PlayerInfo, PlayerInfo], private readonly io: RoomIo, private readonly o: { cpu: Seat | null; friendly: boolean }) {
+    this.so = createShootout(io.random() < 0.5 ? 'you' : 'cpu'); this.here = [o.cpu === 0, o.cpu === 1];
+    // Somebody who never arrives must not keep the other one waiting.
+    for (const s of [0, 1] as const) if (s !== o.cpu) this.awayUntil[s] = io.after(PACE.away, () => this.gone(s));
+  }
+
+  private all(m: ServerMsg): void { for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, m); }
+  private later(ms: number, f: () => void): void { this.timer?.(); this.timer = this.io.after(ms, () => { this.timer = null; if (!this.over) f(); }); }
+  private get scored() { return this.so.kicks.map((k) => ({ seat: seatOf(k.team), goal: k.scored })); }
+
+  /** A player connected, or came back. */
+  join(seat: Seat): void {
+    if (this.over || seat === this.o.cpu) return;
+    this.here[seat] = true; this.awayUntil[seat]?.(); this.awayUntil[seat] = null;
+    this.io.send(seat, { k: 'match', seat, players: this.players, cpu: this.o.cpu, friendly: this.o.friendly, now: this.io.now() });
+    if (this.started) { this.io.send(seat, { k: 'state', scored: this.scored, spec: this.spec, go: this.go, moves: this.moves }); this.io.send(other(seat), { k: 'away', seat, until: null }); }
+    if (!this.started && this.here[0] && this.here[1]) { this.started = true; this.later(PACE.teams, () => this.nextKick()); }
+  }
+  /** The connection broke. The match goes on without them for a while. */
+  drop(seat: Seat): void {
+    if (this.over || !this.here[seat] || seat === this.o.cpu) return;
+    this.here[seat] = false; this.awayUntil[seat]?.(); this.awayUntil[seat] = this.io.after(PACE.away, () => this.gone(seat));
+    this.all({ k: 'away', seat, until: this.io.now() + PACE.away });
+  }
+  private gone(seat: Seat): void { if (!this.over && !this.here[seat]) void this.end(other(seat), 'left'); }
+
+  message(seat: Seat, text: unknown): void {
+    const m = parseClient(text); if (!m || this.over) return;
+    if (m.k === 'ping') { this.io.send(seat, { k: 'pong', c: m.c, s: this.io.now() }); return; }
+    if (m.k === 'leave') { void this.end(other(seat), 'left'); return; }
+    if (m.k === 'emote') { this.all({ k: 'emote', seat, i: m.i }); return; }
+    if (!this.spec || m.n !== this.spec.n) return;
+    if (m.k === 'start') { if (seat === this.spec.shooter && !this.go && this.io.now() >= this.spec.opens - 60) this.runUp(m.runUp); return; }
+    this.move(seat, m.m);
+  }
+
+  private nextKick(): void {
+    const t = nextTeam(this.so)!, stake = stakes(this.so), now = this.io.now(), opens = now + PACE.kick;
+    this.spec = { n: this.so.kicks.length, shooter: seatOf(t), seed: Math.floor(this.io.random() * 4294967296), pressure: stake === 'must' ? 1 : stake === 'win' ? 0.7 : this.so.kicks.length >= KICKS_EACH * 2 ? 0.8 : 0, opens, closes: opens + PACE.patience };
+    this.go = null; this.kick = null; this.moves = [];
+    this.all({ k: 'kick', spec: this.spec });
+    if (this.o.cpu === this.spec.shooter) this.later(PACE.kick + 500 + this.io.random() * 1300, () => this.runUp('normal')); else this.later(PACE.kick + PACE.patience, () => this.runUp('normal'));
+  }
+  private get turn(): number { return this.so.kicks.filter((k) => k.team === team(this.spec!.shooter)).length; }
+
+  private runUp(runUp: RunUp): void {
+    const at = this.io.now() + PACE.notice; this.go = { at, runUp };
+    this.world.reset(); this.kick = new DuelKick(this.world, setupOf(this.players, this.spec!, this.turn, runUp, this.o.cpu));
+    this.all({ k: 'go', n: this.spec!.n, at, runUp });
+    const { line } = this.kick;
+    this.later(PACE.notice + (line.realAt(line.stepOf(LAST_INPUT)) + LAG.last) * 1000, () => this.judge());
+  }
+
+  private move(seat: Seat, m: Stamped): void {
+    const { go, kick } = this; if (!go || !kick) return;
+    const role = ROLE_OF[m.move.k], mine = seat === this.spec!.shooter ? 'shooter' : 'keeper';
+    if (role !== mine || this.moves.filter((x) => x.move.k === m.move.k).length >= (m.move.k === 'feint' ? 3 : 1)) return;
+    const real = (this.io.now() - go.at) / 1000, newest = kick.line.stepAt(real + LAG.early), oldest = kick.line.stepAt(real - LAG.move);
+    if (m.step > newest || m.step < 0 || m.step > kick.line.stepOf(LAST_INPUT)) return; // from the future, or too late to matter
+    const s: Stamped = { step: Math.max(m.step, oldest), move: m.move };
+    this.moves.push(s);
+    const to = other(seat); if (to !== this.o.cpu && this.here[to]) this.io.send(to, { k: 'move', n: this.spec!.n, m: s });
+  }
+
+  private judge(): void {
+    const { kick, spec } = this; if (!kick || !spec) return;
+    kick.settle(this.moves);
+    const track: number[] = [], strike = kick.line.stepOf(0);
+    kick.finish((s) => { if (kick.step >= strike && (kick.step - strike) % TRACK === 0) track.push(...[this.world.ball.pos.x, this.world.ball.pos.y, this.world.ball.pos.z].map((v) => Math.round(v * 100))); void s; });
+    const r = kick.sim.result!, goal = r.outcome === 'goal', taker = takerAt(this.players[spec.shooter], this.turn);
+    const a = this.tally[spec.shooter], b = this.tally[other(spec.shooter)];
+    if (goal) { a.goals++; if ((cardOf(taker) as TakerCard).signature === r.technique) a.signature++; } else if (r.outcome === 'saved') b.saves++;
+    this.so = recordKick(this.so, goal);
+    this.all({ k: 'verdict', n: spec.n, outcome: r.outcome, moves: kick.log, track, scored: this.scored });
+    // The pictures still have to catch up with the verdict.
+    const shown = this.go!.at + kick.line.realAt(kick.step) * 1000 - this.io.now(), w = winnerOf(this.so);
+    this.kick = null;
+    this.later(Math.max(0, shown) + PACE.after, () => { if (w) void this.end(seatOf(w), 'score'); else this.nextKick(); });
+  }
+
+  private async end(winner: Seat, reason: EndReason): Promise<void> {
+    if (this.over) return;
+    this.over = true; this.timer?.(); this.awayUntil.forEach((c) => c?.());
+    const goals = (s: Seat) => this.scored.filter((k) => k.seat === s && k.goal).length;
+    let reward: readonly [Reward | null, Reward | null] = [null, null];
+    try { reward = await this.io.finished({ winner, reason, tally: this.tally, score: [goals(0), goals(1)], kicks: this.so.kicks.length }); } catch (e) { console.error('match result was not stored', e); }
+    for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, { k: 'end', winner, reason, reward: reward[s] });
+  }
+}

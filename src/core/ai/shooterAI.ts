@@ -66,7 +66,7 @@ export class ShooterAI {
     const base = this.runUp === 'normal' ? me.duration : run.duration;
     return {
       foot: me.foot, duration: base + rng.range(-0.1, 0.12), angle: lerp(me.angle, spec.angle, 0.5), stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: me.bounce, scale: me.height,
-      tell: cfg.tell * spec.tell, tellLead: Math.max(MIN_LEAD, cfg.tellLead - run.hide), deception,
+      tell: cfg.tell * spec.tell, tellLead: Math.max(cfg.lead ?? MIN_LEAD, cfg.tellLead - run.hide), deception,
     };
   }
 
@@ -80,7 +80,7 @@ export class ShooterAI {
       const near = Math.abs(this.aim.x) < 1 || Math.sign(this.aim.x) === side;
       if (side !== 0 && near) { this.technique = 'inside'; this.aim = this.point(-side, this.rng.chance(0.7) ? 0 : 1); this.switched = true; }
     }
-    if (t >= SHOOTER_LOCK) {
+    if (t >= (this.cfg.lock ?? SHOOTER_LOCK)) {
       this.log = { by: 'shooter', lockedAt: t, reactionDelay: this.cfg.reaction, newestObservation: this.eyes.newest, target: { ...this.aim }, strategy: this.switched ? 'punish' : this.baited ? 'baited' : 'plan' };
     }
   }

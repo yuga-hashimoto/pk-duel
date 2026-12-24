@@ -44,7 +44,7 @@ export class KeeperAI {
     this.nervous = this.strategy === 'early' && rng.chance(0.85 * (1 - me.patience));
     this.commitAt = this.strategy === 'early' ? latest - rng.range(0.1, 0.24) : this.strategy === 'read' ? latest - rng.range(0, 0.07) : this.strategy === 'late' ? rng.range(-0.05, 0.02) : rng.range(-0.12, 0);
     // Good keepers know that you are waiting for them, and sometimes wait longer than you can.
-    if (hides && rng.chance(0.25 * cfg.memory)) this.commitAt = Math.max(this.commitAt, rng.range(-0.1, -0.02));
+    if (hides && rng.chance(cfg.waits ?? 0.25 * cfg.memory)) this.commitAt = Math.max(this.commitAt, rng.range(-0.1, -0.02));
     let t = -rng.range(1.35, 1.6);
     while (t < this.commitAt - 0.42) {
       if (rng.chance(cfg.feintRate * lerp(0.35, 1, me.trickery))) {

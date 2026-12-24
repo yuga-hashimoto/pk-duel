@@ -1,0 +1,73 @@
+import type { KickSim } from '../session';
+import type { RunUp } from '../types';
+import type { PkWorld } from '../world';
+import { DuelKick, type Move } from './duelKick';
+import { other, setupOf, type ClientMsg, type KickSpec, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
+
+export type Match = Extract<ServerMsg, { k: 'match' }>;
+type Verdict = Extract<ServerMsg, { k: 'verdict' }>;
+
+/** One player's view of a match: keeps the server's clock, simulates the current kick, and corrects it when news arrive. No rendering. */
+export class DuelClient {
+  match: Match | null = null; spec: KickSpec | null = null; go: { at: number; runUp: RunUp } | null = null; verdict: Verdict | null = null; end: Extract<ServerMsg, { k: 'end' }> | null = null;
+  scored: Extract<ServerMsg, { k: 'state' }>['scored'] = []; kick: DuelKick | null = null; awayUntil: number | null = null;
+  /** round trip, ms */ rtt = 0;
+  onChange: ((m: ServerMsg) => void) | null = null;
+  private offset = 0; private best = Infinity; private runUp: RunUp = 'normal';
+
+  constructor(private readonly world: PkWorld, private readonly send: (m: ClientMsg) => void, private readonly clock: () => number) {}
+
+  /** the server's time */
+  now(): number { return this.clock() + this.offset; }
+  get seat(): Seat { return this.match!.seat; }
+  get shooting(): boolean { return this.spec?.shooter === this.match?.seat; }
+  get sim(): KickSim | null { return this.kick?.sim ?? null; }
+  get me(): PlayerInfo { return this.match!.players[this.seat]; }
+  get rival(): PlayerInfo { return this.match!.players[other(this.seat)]; }
+  turnOf(seat: Seat): number { return this.scored.filter((k) => k.seat === seat).length; }
+  /** Several times at the beginning, then now and then. */
+  ping(): void { this.send({ k: 'ping', c: this.clock() }); }
+
+  receive(m: ServerMsg): void {
+    switch (m.k) {
+      case 'pong': { const rtt = this.clock() - m.c; if (rtt <= this.best * 1.15) { this.best = Math.min(this.best, rtt); this.offset = m.s + rtt / 2 - this.clock(); } this.rtt = rtt; break; }
+      case 'match': this.match = m; if (this.best === Infinity) this.offset = m.now - this.clock(); break;
+      case 'kick': this.verdict = null; this.go = null; this.spec = m.spec; this.stand('normal'); break;
+      case 'go': if (m.n === this.spec?.n) this.begin(m.at, m.runUp); break;
+      case 'move': if (m.n === this.spec?.n) this.kick?.add(m.m); break;
+      case 'state': this.scored = m.scored; this.spec = m.spec; if (m.spec) { if (m.go) { this.begin(m.go.at, m.go.runUp); m.moves.forEach((x) => this.kick!.add(x)); } else this.stand('normal'); } break;
+      case 'verdict': if (m.n === this.spec?.n) { if (this.go) this.kick?.settle(m.moves); this.verdict = m; this.scored = m.scored; } break;
+      case 'away': if (m.seat !== this.match?.seat) this.awayUntil = m.until; break;
+      case 'end': this.end = m; break;
+    }
+    this.onChange?.(m);
+  }
+
+  private setup(runUp: RunUp) { const { match, spec } = this; const s = spec!.shooter, turn = this.turnOf(s) - (this.verdict ? 1 : 0); return setupOf(match!.players, spec!, turn, runUp, match!.cpu); }
+  /** Both wait: shown with the chosen run-up. */
+  stand(runUp: RunUp): void { this.runUp = runUp; this.world.reset(); this.kick = new DuelKick(this.world, this.setup(runUp), true); }
+  private begin(at: number, runUp: RunUp): void { this.go = { at, runUp }; this.world.reset(); this.kick = new DuelKick(this.world, this.setup(runUp)); }
+
+  canStart(): boolean { return !!this.spec && !this.go && this.shooting && this.now() >= this.spec.opens; }
+  start(): void { if (this.canStart()) this.send({ k: 'start', n: this.spec!.n, runUp: this.runUp }); }
+  /** seconds since the first step, negative before it */
+  get elapsed(): number { return this.go ? (this.now() - this.go.at) / 1000 : -1; }
+  /** Applied here at once, on the other side as soon as it gets there. `ago`: seconds since it happened */
+  act(move: Move, ago = 0): void {
+    if (!this.go || !this.kick) return;
+    const step = Math.min(this.kick.step, Math.max(0, this.kick.line.stepAt(this.elapsed - ago))), m = { step, move };
+    this.kick.add(m); this.send({ k: 'move', n: this.spec!.n, m });
+  }
+  /** Brings the picture to the present. */
+  advance(real: number, each?: (s: KickSim) => void): void {
+    if (!this.kick) return;
+    if (!this.go) { this.kick.advance(this.kick.step + Math.max(0, Math.round(real * 120)), each); return; }
+    this.kick.advance(Math.min(this.kick.step + 60, this.kick.line.stepAt(this.elapsed)), each);
+  }
+  /** Position of the ball in the server's version, t seconds after the strike. */
+  tracked(t: number): { x: number; y: number; z: number } | null {
+    const tr = this.verdict?.track; if (!tr || tr.length < 6 || t < 0) return null;
+    const f = Math.min(tr.length / 3 - 1.001, t * 30), i = Math.floor(f), k = f - i, v = (j: number) => (tr[i * 3 + j]! + (tr[i * 3 + 3 + j]! - tr[i * 3 + j]!) * k) / 100;
+    return { x: v(0), y: v(1), z: v(2) };
+  }
+}
