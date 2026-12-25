@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Shot } from '../core/types';
-import { directionShot, readFlick, type PathPoint } from './flick';
+import { directionShot, readDrag, readFlick, type PathPoint } from './flick';
 
 /** A flick as a finger makes it: easing out of rest, sampled at 120 Hz. `bow` bulges to the right, `wave` is an S. */
 function draw(o: { deg?: number; len: number; ms: number; bow?: number; wave?: number; rest?: number; tail?: number; pull?: number }): PathPoint[] {
@@ -45,6 +45,13 @@ describe('one flick decides the whole kick', () => {
   });
   it('taps, trembling and downward strokes are not kicks', () => {
     expect(readFlick([], 375, 1, 'right')).toBeNull(); expect(readFlick(draw({ len: 20, ms: 60 }), 375, 1, 'right')).toBeNull(); expect(readFlick(draw({ deg: 180, len: 150, ms: 100 }), 375, 1, 'right')).toBeNull();
+  });
+  it('a flat swipe goes to the corner on that side instead of being ignored', () => {
+    for (const deg of [80, 90, 100]) { const r = read({ deg, len: 130, ms: 120 }), l = read({ deg: -deg, len: 130, ms: 120 }); expect(r.aim.x, `${deg}`).toBeGreaterThan(3); expect(r.aim.x).toBeLessThan(3.66); expect(l.aim.x).toBeCloseTo(-r.aim.x, 5); }
+  });
+  it('slow, careful aiming is a placed kick and not a chip', () => {
+    expect(read({ deg: 30, len: 140, ms: 900 })).toMatchObject({ technique: 'inside', power: 0.5 });
+    const path = [...draw({ deg: 40, len: 150, ms: 200 }), ...draw({ deg: -40, len: 150, ms: 200 }).slice(-1).map((p) => ({ ...p, t: 900 }))]; expect(readDrag(path, 375, 1)!.aim.x).toBeLessThan(-1.5); expect(readDrag(path.slice(0, 2), 375, 1)).toBeNull();
   });
   it('keys and sticks: direction places it, holding longer hits it harder', () => {
     expect(directionShot(1, 1, 0.1, 'curl').aim.x).toBeGreaterThan(2.4); expect(directionShot(1, 1, 0.1, 'curl').aim.y).toBeGreaterThan(1.5); expect(directionShot(0, 0, 0.1, 'inside').aim.x).toBe(0);

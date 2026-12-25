@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /* Real browser, real events. Input is fired inside the page so that automation latency does not decide the kick. */
-interface Sim { t: number; phase: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
-interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void }; store: { getState(): { records: unknown[] } } }
+interface Sim { t: number; phase: string; runUp: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
+interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void }; store: { getState(): { records: unknown[]; hud: { runUp: string }; set(p: object): void } } }
 declare global { interface Window { __pk: Pk } }
 
 async function open(page: Page) {
@@ -41,6 +41,36 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
   const count = () => page.evaluate(() => window.__pk.store.getState().records.length);
   await expect.poll(count).toBe(1); expect(await page.evaluate(() => window.__pk.controller.sim.result!.target.x)).toBeGreaterThan(1.5);
   await page.reload(); await page.waitForSelector('.title'); expect(await count()).toBe(1); expect(errors).toEqual([]);
+});
+
+test('the run-up and the kinds of kick can be chosen, and nothing starts by accident', async ({ page, isMobile }) => {
+  const errors = await open(page); await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: 'mizuno' })); await live(page);
+  const runUp = () => page.evaluate(() => [window.__pk.controller.sim.phase, window.__pk.controller.sim.runUp, window.__pk.store.getState().hud.runUp]);
+  await page.locator('.tools button').first().click(); await page.locator('.runlist button').nth(2).click(); await expect(page.locator('.sheet')).toHaveCount(0); expect(await runUp()).toEqual(['ready', 'hop', 'hop']);
+  await page.locator('.tools button').last().click(); await expect(page.locator('.sheet li')).toHaveCount(7); await page.locator('.sheet').click({ position: { x: 8, y: 8 } }); await expect(page.locator('.sheet')).toHaveCount(0); expect((await runUp())[0]).toBe('ready');
+  if (!isMobile) { await page.keyboard.press('Digit3'); await expect(page.locator('.kicks [aria-pressed=true] kbd')).toHaveText('3'); }
+  expect(errors).toEqual([]);
+});
+
+test('one swipe is enough to shoot, wherever it begins', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch only'); const errors = await open(page); await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: 'mizuno' })); await live(page);
+  await page.evaluate(() => { const el = document.querySelector('.tools button')!, r = el.getBoundingClientRect(), ev = (t: string, d: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 6, pointerType: 'touch', clientX: r.x + 30 + d, clientY: r.y + 20 - d, bubbles: true, cancelable: true })); ev('pointerdown', 0); let i = 0; const tick = () => { i++; ev('pointermove', i * 24); if (i < 5) requestAnimationFrame(tick); else ev('pointerup', 120); }; requestAnimationFrame(tick); });
+  await expect(page.locator('.banner')).toBeVisible({ timeout: 15_000 }); expect(await page.evaluate(() => window.__pk.controller.sim.result!.target.x)).toBeGreaterThan(1.5); expect(errors).toEqual([]);
+});
+
+test('every screen fits: nothing past the edge, no button under something else', async ({ page }) => {
+  const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = [];
+  for (const size of [page.viewportSize()!, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size);
+    for (const screen of ['title', 'solo', 'team', 'scout', 'lobby', 'ranking', 'setup', 'practice', 'stats', 'settings']) {
+      await page.evaluate((x) => window.__pk.store.getState().set({ screen: x }), screen); await page.waitForTimeout(150);
+      bad.push(...(await page.evaluate((at) => [...document.querySelectorAll<HTMLElement>('#root button, #root input, #root code')].flatMap((e) => {
+        e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), name = `${at}: ${e.innerText || e.getAttribute('aria-label') || e.tagName}`;
+        return !r.width ? [] : [...(r.left < -1 || r.right > innerWidth + 1 ? [`${name} is cut off`] : []), ...(hit && (hit === e || e.contains(hit)) ? [] : [`${name} is covered`])];
+      }), `${size.width} ${screen}`)));
+    }
+  }
+  expect(bad).toEqual([]); expect(errors).toEqual([]);
 });
 
 test('keeper: a dive on the visible cue is accepted and judged', async ({ page, isMobile }) => {

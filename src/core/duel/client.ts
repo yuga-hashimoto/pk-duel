@@ -1,7 +1,8 @@
 import type { KickSim } from '../session';
 import type { RunUp } from '../types';
 import type { PkWorld } from '../world';
-import { DuelKick, type Move } from './duelKick';
+import { DuelKick, type Move, type Stamped } from './duelKick';
+import { LAST_INPUT } from './timeline';
 import { other, setupOf, type ClientMsg, type KickSpec, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
 
 export type Match = Extract<ServerMsg, { k: 'match' }>;
@@ -36,12 +37,15 @@ export class DuelClient {
       case 'go': if (m.n === this.spec?.n) this.begin(m.at, m.runUp); break;
       case 'move': if (m.n === this.spec?.n) this.kick?.add(m.m); break;
       case 'state': this.scored = m.scored; this.spec = m.spec; if (m.spec) { if (m.go) { this.begin(m.go.at, m.go.runUp); m.moves.forEach((x) => this.kick!.add(x)); } else this.stand('normal'); } break;
-      case 'verdict': if (m.n === this.spec?.n) { if (this.go) this.kick?.settle(m.moves); this.verdict = m; this.scored = m.scored; } break;
+      case 'verdict': if (m.n === this.spec?.n) { if (this.go && this.kick) this.kick.settle([...m.moves, ...this.late(this.kick)]); this.verdict = m; this.scored = m.scored; } break;
       case 'away': if (m.seat !== this.match?.seat) this.awayUntil = m.until; break;
       case 'end': this.end = m; break;
     }
     this.onChange?.(m);
   }
+
+  /** Moves after the last useful moment are not judged, but whoever dived too late still sees themselves dive. */
+  private late(k: DuelKick): Stamped[] { const last = k.line.stepOf(LAST_INPUT); return k.log.filter((m) => m.step > last); }
 
   private setup(runUp: RunUp) { const { match, spec } = this; const s = spec!.shooter, turn = this.turnOf(s) - (this.verdict ? 1 : 0); return setupOf(match!.players, spec!, turn, runUp, match!.cpu); }
   /** Both wait: shown with the chosen run-up. */

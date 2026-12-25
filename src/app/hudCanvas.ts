@@ -1,10 +1,24 @@
-import { SPOT_Z } from '../core/constants';
+import { GOAL_H, GOAL_HALF_W, SPOT_Z } from '../core/constants';
 import type { InputHub } from '../input/hub';
 import type { KickSim } from '../core/session';
 import type { Role, Vec2 } from '../core/types';
 import type { GameView } from '../render/gameView';
 
 const LIME = '#c8ff2e', CORAL = '#ff5a4e', INK = 'rgba(4,8,16,.55)';
+/** seconds of the finger that shows how to shoot, and how long one round takes */
+const SHOW = 0.7, ROUND = 2.4;
+
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** The spot in the goal that the kick is meant for, and its kind in words. */
+export interface Aim { at: Vec2; name: string; /** the finger is still drawing it */ drawn: boolean }
+export interface HudState {
+  /** share of the time to flick that remains, above 1 before it starts to matter */
+  left: number;
+  aim: Aim | null; time: number;
+  /** show how to shoot */
+  coach: boolean;
+}
 
 /** Everything on the HUD that moves every frame, drawn on one 2D canvas (no React, no layout). */
 export class HudCanvas {
@@ -13,10 +27,13 @@ export class HudCanvas {
   resize(w: number, h: number): void { const d = Math.min(2, devicePixelRatio || 1); this.w = w; this.h = h; this.el.width = w * d; this.el.height = h * d; this.c.setTransform(d, 0, 0, d, 0, 0); }
   clear(): void { this.c.clearRect(0, 0, this.w, this.h); }
 
-  /** `left`: share of the time to flick that remains, above 1 before it starts to matter */
-  draw(sim: KickSim, role: Role | null, hub: InputHub, view: GameView, left: number): void {
+  draw(sim: KickSim, role: Role | null, hub: InputHub, view: GameView, o: HudState): void {
     this.clear();
-    if (role === 'shooter' && sim.phase !== 'result') this.flick(sim, hub, view, left);
+    if (role === 'shooter' && sim.phase !== 'result') {
+      if (sim.phase === 'ready' && o.coach && !hub.touching) this.demo(view, o.time);
+      if (o.aim) this.target(view, o.aim, hub);
+      this.flick(sim, hub, view, o.left);
+    }
     if (role === 'keeper' && sim.phase !== 'result') this.dive(sim, hub);
   }
 
@@ -34,8 +51,30 @@ export class HudCanvas {
       view.project(0, 0.11, SPOT_Z, p); const y = Math.min(p.y, this.h - 34), a = -Math.PI / 2, k = Math.max(0, left);
       this.arc(p.x, y, 24, 0, 7, 7, INK); this.arc(p.x, y, 24, a, a + Math.PI * 2 * k, 4, k < 0.25 ? CORAL : LIME);
     }
-    if (sim.phase === 'ready' || sim.t > 0.45) return;
-    c.globalAlpha = sim.t > 0.1 ? 1 - (sim.t - 0.1) / 0.35 : sim.armed || sim.locked ? 1 : 0.4; this.path(hub); c.globalAlpha = 1;
+    if (sim.t > 0.1) return;
+    c.globalAlpha = hub.drawing ? 1 : 0.35; if (hub.drawing || sim.locked) this.path(hub); c.globalAlpha = 1;
+  }
+
+  /** A ring on the goal, as large as half a metre there. Red when it would miss the frame. */
+  private target(view: GameView, aim: Aim, hub: InputHub): void {
+    const { c, p, w } = this; view.project(aim.at.x + 0.27, aim.at.y, 0, p); const edge = p.x; view.project(aim.at.x, aim.at.y, 0, p);
+    const r = Math.min(30, Math.max(9, Math.abs(edge - p.x))), x = Math.min(w - r - 6, Math.max(r + 6, p.x)), y = p.y, out = Math.abs(aim.at.x) > GOAL_HALF_W || aim.at.y > GOAL_H, col = out ? CORAL : LIME;
+    this.arc(x, y, r, 0, 7, 6, INK); this.arc(x, y, r, 0, 7, 2.5, col); c.beginPath(); c.arc(x, y, 2.6, 0, 7); c.fillStyle = col; c.fill();
+    const tip = hub.swipe[hub.swipe.length - 1]; if (!aim.drawn || !tip) return;
+    // Beside the finger, where the thumb does not cover it.
+    c.font = '700 15px system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif'; c.textAlign = 'center'; const half = c.measureText(aim.name).width / 2 + 10, tx = Math.min(w - half - 6, Math.max(half + 6, tip.x)), ty = Math.max(24, tip.y - 58);
+    c.fillStyle = 'rgba(7,11,20,.8)'; c.fillRect(tx - half, ty - 15, half * 2, 27); c.fillStyle = LIME; c.fillText(aim.name, tx, ty + 4);
+  }
+
+  /** A finger that draws from the ball towards a corner, left and right in turn. */
+  private demo(view: GameView, time: number): void {
+    const { c, p } = this, at = CALM.matches ? 1.1 : time, u = (at % ROUND) / ROUND, side = Math.floor(at / ROUND) % 2 ? -1 : 1, k = Math.min(1, u * ROUND / SHOW), ease = 1 - (1 - k) ** 2, fade = u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.2);
+    if (fade <= 0) return;
+    view.project(0, 0.11, SPOT_Z, p); const x0 = p.x, y0 = Math.min(p.y + this.h * 0.03, this.h * 0.86); view.project(side * 2.7, 0.9, 0, p); const x1 = x0 + (p.x - x0) * 0.72 * ease, y1 = y0 + (p.y - y0) * 0.72 * ease;
+    c.save(); c.globalAlpha = fade * 0.9; c.lineCap = 'round'; const g = c.createLinearGradient(x0, y0, x1 + 0.01, y1); g.addColorStop(0, 'rgba(200,255,46,0)'); g.addColorStop(1, LIME); c.strokeStyle = g; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    c.beginPath(); c.arc(x1, y1, 15, 0, 7); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); this.arc(x1, y1, 15, 0, 7, 2.5, '#fff');
+    if (k >= 1) { const e = Math.min(1, (u * ROUND - SHOW) / 0.35); view.project(side * 2.7, 0.9, 0, p); c.globalAlpha = fade * e; this.arc(p.x, p.y, 10 + (1 - e) * 14, 0, 7, 2.5, LIME); }
+    c.restore();
   }
 
   private dive(sim: KickSim, hub: InputHub): void {

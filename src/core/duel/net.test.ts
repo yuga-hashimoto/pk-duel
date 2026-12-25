@@ -6,6 +6,7 @@ import { DuelClient } from './client';
 import { KeeperPerson, TakerPerson } from './people';
 import { other, type ClientMsg, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
 import { DuelRoom, PACE, type MatchReport } from './room';
+import { LAST_INPUT } from './timeline';
 
 const player = (id: string, rating = 1000): PlayerInfo => ({ id, name: id, rating, squad: STARTERS, levels: STARTER_CARDS });
 let worlds: PkWorld[];
@@ -77,6 +78,18 @@ describe('a match over the network', () => {
     const n = new Net({ delay: 30 }); n.connect(0); n.connect(1); n.run(PACE.teams + PACE.kick + PACE.patience + 6000);
     expect(n.clients[0]!.scored.length).toBe(1); expect(n.room.over).toBe(false);
   });
+
+  it('whoever dives too late concedes, and still sees themselves dive', () => {
+    const n = new Net({ delay: 40, seed: 4 }); n.connect(0); n.connect(1); let dived = false, seen: { judged: boolean; shown: boolean } | null = null;
+    n.run(PACE.teams + PACE.kick + 6000, () => {
+      const taker = n.clients.find((c) => c?.spec && c.shooting), keeper = n.clients.find((c) => c?.spec && !c.shooting); if (!taker || !keeper || seen) return;
+      if (taker.canStart()) taker.start(); if (!taker.go || !keeper.go) return;
+      const s = taker.sim!; if (s.armed && !s.locked && s.t > -0.3) taker.act({ k: 'shot', shot: { technique: 'inside', aim: { x: -2.5, y: 0.6 }, power: 0.6, curl: 0 } });
+      if (!dived && keeper.sim!.t > LAST_INPUT + 0.06) { dived = true; keeper.act({ k: 'dive', x: 3, y: 1 }); }
+      if (keeper.verdict) seen = { judged: keeper.verdict.moves.some((m) => m.move.k === 'dive'), shown: keeper.sim!.keeper.dive !== null };
+    });
+    expect(dived).toBe(true); expect(seen).toEqual({ judged: false, shown: true });
+  }, 20000);
 
   it('against the CPU needs only one person', async () => {
     const n = new Net({ delay: 60, jitter: 20, cpu: 1, seed: 5 }), a = n.connect(0), play = people(n, 0); let same = true;

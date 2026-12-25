@@ -133,6 +133,8 @@ export class KickSim {
   get shooterPose(): Pose { return this.blend < 1 ? this.shown : this.shooter.pose; }
   get keeperPose(): Pose { return this.keeper.pose; }
   /** A flick made now counts. */
+  /** the taker chose this kick, it was not a stub for want of a choice */
+  get chosen(): boolean { return this.releaseT !== null; }
   get armed(): boolean { return this.phase === 'runup' && !this.locked && this.t >= ARMED_FROM; }
 
   step(input: Input): void {

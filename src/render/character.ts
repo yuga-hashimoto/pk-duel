@@ -6,6 +6,7 @@ import type { BoneName, Pose } from '../core/types';
 import { paintPlayer } from './atlas';
 import { buildBody } from './body';
 import { buildGear, type Mat } from './gear';
+import { OwnHands } from './ownHands';
 import { paintSurface, type Surface } from './surface';
 
 export interface CharacterSpec { look: Look; kit: Kit; number: number; name: string; sponsor: string; keeper: boolean; art?: Art | undefined }
@@ -24,6 +25,8 @@ const FINISH: Readonly<Record<Exclude<Finish, 'skin' | 'bone'>, string>> = {
 export class Character {
   readonly root = new Group();
   readonly mesh: SkinnedMesh<BufferGeometry, MeshStandardMaterial>;
+  /** what a keeper sees of themselves */
+  readonly own: OwnHands | null;
   private readonly gear: SkinnedMesh<BufferGeometry, Material>[] = [];
   private readonly bones: Bone[];
   private readonly map: CanvasTexture; private readonly surface: Surface | null;
@@ -65,6 +68,7 @@ export class Character {
     this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false; this.mesh.boundingSphere = new Sphere(new Vector3(), 100);
     this.root.add(this.mesh);
+    this.own = spec.keeper ? new OwnHands(geometry, material) : null; this.own?.addTo(this.root);
     for (const [mat, g] of buildGear(spec.art?.gear ?? [], detail)) this.dress(mat, g, detail);
   }
 
@@ -108,7 +112,7 @@ export class Character {
     }
   }
 
-  dispose(): void { for (const g of this.gear) { g.geometry.dispose(); g.material.dispose(); } this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose(); this.surface?.dispose(); this.mesh.skeleton.dispose(); this.root.removeFromParent(); }
+  dispose(): void { this.own?.dispose(); for (const g of this.gear) { g.geometry.dispose(); g.material.dispose(); } this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose(); this.surface?.dispose(); this.mesh.skeleton.dispose(); this.root.removeFromParent(); }
 }
 
 const tmp = new Vector3();
