@@ -153,6 +153,8 @@ export class GameView {
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Screen position of a world point in CSS pixels. */
+  /** Where a sound comes from, as the camera hears it: -1 left .. 1 right. */
+  side(p: Vec3): number { hit.set(p.x, p.y, p.z).applyMatrix4(this.camera.matrixWorldInverse); return Math.max(-0.8, Math.min(0.8, hit.x / Math.max(2, hit.length()) * 1.3)); }
   project(x: number, y: number, z: number, out: Vec2): Vec2 {
     hit.set(x, y, z).project(this.camera); out.x = (hit.x * 0.5 + 0.5) * this.width; out.y = (-hit.y * 0.5 + 0.5) * this.height; return out;
   }

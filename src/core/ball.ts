@@ -2,7 +2,12 @@ import { BALL_M, BALL_R, DT, GRAVITY } from './constants';
 import type { Vec2, Vec3 } from './types';
 
 const AREA = Math.PI * BALL_R * BALL_R;
-const DRAG = (0.5 * 1.2 * AREA * 0.24) / BALL_M;
+/**
+ * Drag crisis: around 12 m/s the air behind a football tears off earlier and the drag coefficient doubles.
+ * A struck ball therefore keeps its pace, and one that lost it at a glove or a post dies quickly.
+ */
+export const dragCoefficient = (v: number): number => 0.225 + 0.235 / (1 + Math.exp((v - 11.5) / 1.4));
+const DRAG = (0.5 * 1.2 * AREA) / BALL_M;
 /** Lift coefficient grows with spin ratio; this constant gives ~0.7 m of bend at 25 m/s and 25 rad/s. */
 export const MAGNUS = (0.5 * 1.2 * AREA * BALL_R * 1.15) / BALL_M;
 
@@ -18,7 +23,7 @@ function wobble(vel: Vec3, w: Wobble, t: number, dt: number): void {
 export function flightVelocity(vel: Vec3, spin: Vec3, dt: number, w: Wobble | null = null, t = 0): void {
   if (w) wobble(vel, w, t, dt);
   const v = Math.hypot(vel.x, vel.y, vel.z);
-  const k = DRAG * v;
+  const k = DRAG * dragCoefficient(v) * v;
   const mx = spin.y * vel.z - spin.z * vel.y;
   const my = spin.z * vel.x - spin.x * vel.z;
   const mz = spin.x * vel.y - spin.y * vel.x;

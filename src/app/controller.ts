@@ -12,7 +12,7 @@ import { paceAt } from '../core/duel/timeline';
 import { clubOf, KEEPERS, keeperOf, SHOOTERS, shooterOf, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
 import { counted, habits } from '../core/stats';
-import type { BallState, Difficulty, KickRecord, Role, RunUp, Technique, Vec3 } from '../core/types';
+import type { BallState, Difficulty, KickRecord, Outcome, Role, RunUp, Technique, Vec3 } from '../core/types';
 import type { PkWorld } from '../core/world';
 import { translate, type Key } from '../i18n';
 import type { Asked, InputHub } from '../input/hub';
@@ -87,7 +87,7 @@ export class GameController {
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [o[i], o[j]] = [o[j]!, o[i]!]; }
     return o;
   }
-  private weather(): void { const want = useGame.getState().settings.ambience; this.view.setAmbience(want === 'auto' ? AMBIENCE_ORDER[Math.floor(this.rand() * AMBIENCE_ORDER.length)]! : want); }
+  private weather(): void { const want = useGame.getState().settings.ambience, now = want === 'auto' ? AMBIENCE_ORDER[Math.floor(this.rand() * AMBIENCE_ORDER.length)]! : want; this.view.setAmbience(now); this.audio.setRain(now === 'rain'); }
   startTutorial(step = 0): void { this.flow = { kind: 'tutorial', step }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
   tutorialNext(): void {
     if (this.flow?.kind !== 'tutorial') return;
@@ -96,8 +96,8 @@ export class GameController {
   }
   startPractice(s: Scenario): void { this.flow = { kind: 'practice', s }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
   restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') this.startMatch({ ...f.cfg }); else { useGame.getState().set({ paused: false, screen: 'play' }); this.nextKick(); } }
-  pause(): void { if (this.stage === 'menu' || this.stage === 'show') return; useGame.getState().set({ paused: true }); this.audio.setTension(0.1); }
-  resume(): void { useGame.getState().set({ paused: false }); this.last = performance.now(); this.acc = 0; }
+  pause(): void { if (this.stage === 'menu' || this.stage === 'show') return; useGame.getState().set({ paused: true }); this.audio.rest(true); }
+  resume(): void { useGame.getState().set({ paused: false }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
   quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') this.flow.link.leave(); this.flow = null; this.audio.setSlow(false); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
@@ -122,7 +122,7 @@ export class GameController {
   private demo(): void {
     this.scenario = null; this.stage = 'menu'; this.view.only(null); this.showing = null; this.lead = null; this.merge = 1; this.weather();
     this.build(null, SHOOTERS[Math.floor(this.rand() * SHOOTERS.length)]!, KEEPERS[Math.floor(this.rand() * KEEPERS.length)]!, DIFFICULTIES.world, 'world', 0);
-    this.hub.enabled = false; this.audio.setTension(0.12); this.view.excite(0.08); this.scale = 1;
+    this.hub.enabled = false; this.audio.rest(false); this.audio.setTension(0.12); this.audio.sing(0); this.view.excite(0.08); this.scale = 1;
   }
 
   private nextKick(): void {
@@ -130,9 +130,9 @@ export class GameController {
     const s = f.kind === 'match' ? this.matchKick(f) : this.stagedKick(f.kind === 'tutorial' ? TUTORIAL[f.step]! : f.s, f.kind === 'tutorial' ? f.step : null);
     this.hub.reset(s.human ?? 'none'); this.intent.reset(); this.impact = 0; this.hub.enabled = false; this.hub.sensitivity = g.settings.sensitivity; this.hub.foot = this.sim!.o.playerFoot; this.hub.kind = g.settings.technique;
     this.pace = 1; this.focused = false;
-    this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false);
+    this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
     const met = f.kind === 'match' && s.hud.opponent !== this.metId; this.metId = s.hud.opponent ?? ''; this.introFor = met ? CARD : INTRO;
-    this.audio.setTension(s.pressure > 0.5 ? 0.75 : 0.42); this.view.excite(0.12 + s.pressure * 0.12);
+    this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
     g.patchHud({ outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
@@ -201,9 +201,12 @@ export class GameController {
   /** What the person at this device does in the current kick. */
   private get role(): Role | null { const f = this.flow; if (f?.kind === 'duel') return f.link.client.shooting ? 'shooter' : 'keeper'; const h = this.sim!.o.human; return h === 'both' ? null : h; }
 
+  /** The stands before a kick: songs behind the own taker, the more there is at stake the louder. */
+  private expect(pressure: number): void { this.audio.setTension(pressure > 0.5 ? 0.75 : 0.42); this.audio.sing(this.flow?.kind === 'tutorial' || this.flow?.kind === 'practice' ? 0 : pressure > 0.5 ? 1 : 0.65); }
+
   private goLive(): void {
-    this.stage = 'live'; this.stageT = 0; this.hub.enabled = this.role !== null; this.audio.play('whistle', 0.55);
-    const human = this.role;
+    this.stage = 'live'; this.stageT = 0; this.hub.enabled = this.role !== null; this.audio.play('whistle', 0.55, 1, 0.3);
+    const human = this.role; if (human === 'keeper' && (this.flow?.kind === 'match' || this.flow?.kind === 'duel')) this.audio.play('jeer', 0.55, 0.94 + this.rand() * 0.12, this.rand() - 0.5);
     useGame.getState().patchHud({ intro: false, card: false, hint: this.hint(), choosing: human === 'shooter' && (!this.scenario || !!this.scenario.choose), canFeint: false });
   }
   /** Slows time while the shooter waits for the keeper to move, and lets it run again with the flick. */
@@ -250,6 +253,7 @@ export class GameController {
     this.heartbeat(real);
   }
   private heartbeat(real: number): void {
+    this.audio.hush(this.stage === 'live' && this.sim!.phase === 'runup');
     if (this.stage !== 'live' || this.sim!.o.pressure < 0.5) return;
     if ((this.heart -= real) <= 0) { this.audio.play('heart', 0.7); this.heart = 0.78; }
   }
@@ -257,13 +261,13 @@ export class GameController {
   private react(): void {
     const s = this.sim!, a = this.audio, menu = this.stage === 'menu', v = menu ? 0.25 : 1, { settings } = useGame.getState();
     for (const e of s.events) {
-      if (e.type === 'step') a.play('step', 0.35 * v, 0.9 + this.rand() * 0.25);
+      if (e.type === 'step') a.play('step', 0.35 * v, 0.9 + this.rand() * 0.25, this.view.side(this.S));
       if (e.type === 'dive' && this.role === 'keeper' && !menu) { a.play('dive', 0.8); this.buzz(14); }
-      if (e.type === 'kick') { this.ignite(s); this.view.turf(this.world.ball.pos, menu ? 6 : 14 + e.strength * 26, 1 + e.strength * 1.6); a.play('kick', (0.55 + e.strength * 0.5) * v, 1.1 - e.strength * 0.15); if (settings.shake && !menu) this.view.shake(0.012 * e.strength); this.buzz(18); }
-      if (e.type === 'land') { a.play('land', 0.6 * v); const [x, , z] = s.keeperPose.root; this.view.turf({ x, y: 0.05, z }, 46, 2.1); if (settings.shake && !menu && this.role === 'keeper') this.view.shake(0.01); }
+      if (e.type === 'kick') { this.ignite(s); this.view.turf(this.world.ball.pos, menu ? 6 : 14 + e.strength * 26, 1 + e.strength * 1.6); a.play('kick', (0.55 + e.strength * 0.5) * v, 1.1 - e.strength * 0.15, this.view.side(this.world.ball.pos)); if (settings.shake && !menu) this.view.shake(0.012 * e.strength); this.buzz(18); }
+      if (e.type === 'land') { a.play('land', 0.6 * v, 1, this.view.side(this.K)); const [x, , z] = s.keeperPose.root; this.view.turf({ x, y: 0.05, z }, 46, 2.1); if (settings.shake && !menu && this.role === 'keeper') this.view.shake(0.01); }
       if (e.type === 'hit') {
-        const g = Math.min(1, e.strength / 18) * v, { kind } = e.hit;
-        if (kind === 'ground') { if (e.strength > 1) a.play('ground', g * 0.8); } else a.play(kind, kind === 'net' ? g * 0.8 : Math.max(0.35 * v, g));
+        const g = Math.min(1, e.strength / 18) * v, { kind } = e.hit, pan = this.view.side(e.hit.pos);
+        if (kind === 'ground') { if (e.strength > 1) a.play('ground', g * 0.8, 1, pan); } else a.play(kind, kind === 'net' ? g * 0.8 : Math.max(0.35 * v, g), 1, pan);
         if ((kind === 'post' || kind === 'glove') && !menu) { if (settings.shake) this.view.shake(kind === 'post' ? 0.03 : 0.018); this.buzz(kind === 'post' ? 40 : 28); if (this.impact <= 0 && s.t > 0.2 && this.flow?.kind !== 'duel') this.impact = IMPACT; }
       }
       if (e.type === 'result' && this.flow?.kind !== 'duel') this.onResult();
@@ -281,7 +285,7 @@ export class GameController {
     if (r.outcome === 'saved' && this.stage !== 'menu') { const k = cardOf(s.o.keeper.id); if (k && k.fx !== 'none' && this.role) this.view.sparks.burst(k.fx, this.world.ball.pos, 70, 3.2); }
     if (this.stage === 'menu') { this.stageT = 0; return; }
     const human = this.role, success = human === 'keeper' ? r.outcome === 'saved' : goal;
-    this.audio.play(goal ? 'cheer' : r.outcome === 'saved' ? (human === 'keeper' ? 'cheer' : 'groan') : 'ooh', goal || success ? 1 : 0.85);
+    this.answer(r.outcome, success);
     this.view.cheer(goal ? 'taker' : r.outcome === 'saved' ? 'keeper' : null); this.view.excite(success || goal ? 1 : 0.35); this.audio.setTension(success ? 0.9 : 0.35);
     this.stage = 'after'; this.stageT = 0; this.hub.enabled = false; this.heart = 0;
     const g = useGame.getState();
@@ -293,6 +297,15 @@ export class GameController {
       if (f.shootout) { f.shootout = recordKick(f.shootout, goal); g.patchHud({ you: kicksOf(f.shootout, 'you'), cpu: kicksOf(f.shootout, 'cpu') }); } else g.patchHud({ you: f.kicks.map((k) => k.success) });
     }
     if (f?.kind === 'tutorial') { const passed = TUTORIAL[f.step]!.passed; g.patchHud({ tutorial: { step: f.step, watch: human === null, done: passed ? passed(s) : true } }); }
+  }
+
+  /** The home end cheers for the person playing; a goal for the others is a groan here and a cheer from the far corner. */
+  private answer(outcome: Outcome, glad: boolean): void {
+    const a = this.audio, vary = 0.97 + this.rand() * 0.06, far = this.rand() < 0.5 ? -0.8 : 0.8;
+    a.sing(0);
+    if (glad) { a.play('cheer', 1, vary); a.play('claps', 0.7, vary); return; }
+    if (outcome === 'miss' || outcome === 'post') a.play('ooh', 0.85, vary); else a.play('groan', 0.85, vary);
+    a.play('cheer', 0.28, 1.06, far);
   }
 
   private wantsReplay(): boolean {
@@ -316,7 +329,7 @@ export class GameController {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
       if (winner || (!f.shootout && f.kicks.length >= SERIES)) {
         g.set({ screen: 'result', result: { mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout) void this.club.cpuMatch();
-        this.audio.play(winner === 'cpu' ? 'groan' : 'cheer'); this.demo(); return;
+        this.audio.play(winner === 'cpu' ? 'groan' : 'cheer'); if (winner !== 'cpu') this.audio.play('claps', 0.8); this.demo(); return;
       }
     }
     this.nextKick();
@@ -354,7 +367,7 @@ export class GameController {
     this.sim = sim; this.scenario = null; this.scale = 1; this.pace = 1; this.focused = false; this.merge = 1; this.lead = null; f.corrections = c.kick!.corrections; f.judged = -1;
     this.view.resetBall(); this.view.cheer(null); this.view.only(null); this.buffer.clear(); this.dressed(sim.o.shooter, sim.o.keeper, role); this.snap(); this.snap();
     this.hub.reset(role); this.intent.reset(); this.impact = 0; this.asked = null; this.hub.enabled = false; this.hub.foot = sim.o.playerFoot; this.hub.sensitivity = useGame.getState().settings.sensitivity; this.hub.kind = useGame.getState().settings.technique;
-    this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.setTension(spec.pressure > 0.5 ? 0.75 : 0.42); this.view.excite(0.12 + spec.pressure * 0.12); this.patchDuel({ phase: 'playing' });
+    this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.expect(spec.pressure); this.view.excite(0.12 + spec.pressure * 0.12); this.patchDuel({ phase: 'playing' });
     const mine = c.shooting, stake: Key | null = spec.pressure === 0.8 ? 'sudden' : spec.pressure === 1 ? (mine ? 'must' : 'saveWin') : spec.pressure === 0.7 ? (mine ? 'win' : 'saveMust') : null;
     useGame.getState().patchHud({ mode: 'duel', role, difficulty: 'pro', opponent: (mine ? sim.o.keeper : sim.o.shooter).id, taker: sim.o.shooter.id, goalie: sim.o.keeper.id, foot: sim.o.playerFoot, you, cpu: them, kick: Math.floor(c.scored.length / 2) + 1, total: Math.max(KICKS_EACH, Math.floor(c.scored.length / 2) + 1), stake, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: false, signature: false, notice: null, tutorial: null, runUp: useGame.getState().settings.runUp, technique: useGame.getState().settings.technique });
     if (mine) c.stand(useGame.getState().settings.runUp);
@@ -392,7 +405,7 @@ export class GameController {
   private duelOver(): void {
     const f = this.flow; if (f?.kind !== 'duel') return;
     f.link.close(); this.flow = null; this.hub.enabled = false; const won = !!useGame.getState().duel?.result?.won; this.patchDuel({ phase: 'over' }); useGame.getState().set({ screen: 'result', result: null });
-    this.audio.setSlow(false); this.audio.play(won ? 'cheer' : 'groan'); this.demo(); void this.club.connect();
+    this.audio.setSlow(false); this.audio.play(won ? 'cheer' : 'groan'); if (won) this.audio.play('claps', 0.8); this.demo(); void this.club.connect();
   }
 
   // ---- a card in person ---------------------------------------------------------
@@ -475,7 +488,7 @@ export class GameController {
     this.replayT += real * REPLAY_SPEED * (from > 0.02 ? 1.25 : 1);
     const f = buffer.at(this.replayT), goal = s.result!.outcome === 'goal';
     if (!f || this.replayT > Math.min(buffer.end, 1.05)) { this.advance(); return; }
-    const snd = buffer.soundBetween(from, this.replayT); if (snd === 'kick' || snd === 'post' || snd === 'glove') this.audio.play(snd, 0.9);
+    const snd = buffer.soundBetween(from, this.replayT); if (snd === 'kick' || snd === 'post' || snd === 'glove') this.audio.play(snd, 0.9, 1, this.view.side(this.ball.pos));
     lerpPose(f.a.shooter, f.b.shooter, f.k, this.outS); lerpPose(f.a.keeper, f.b.keeper, f.k, this.outK); copyBall(f.a.ball, this.ball); lerpVec(f.a.ball.pos, f.b.ball.pos, f.k, this.ball.pos); this.locate();
     this.angle = this.replayT < 0.05 ? 'strike' : goal ? 'net' : 'front';
     view.pose(this.outS, this.outK, this.ball); if (view.keeper) view.keeper.opacity = 1;
