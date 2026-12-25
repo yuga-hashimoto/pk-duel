@@ -1,4 +1,4 @@
-/** Development page: a CPU v CPU kick frozen at ?t= seen from ?cam=shooter|keeper|strike|net|front|menu|hero. */
+/** Development page: a CPU v CPU kick frozen at ?t= seen from ?cam=shooter|keeper|strike|net|front|menu|hero, or cam=free with x y z lx ly lz fov. */
 import { DIFFICULTIES } from '../src/core/difficulty';
 import { clubOf, KEEPERS, SHOOTERS } from '../src/core/roster';
 import { idleInput, KickSim } from '../src/core/session';
@@ -18,7 +18,7 @@ const until = num('t', -0.15); let n = 0;
 while ((sim.phase === 'ready' || sim.t < until) && n++ < 3000) { sim.step(idleInput()); if (sim.phase === 'flight' || sim.phase === 'result') v.net.update(1 / 120, world.ball.pos); }
 const pos = (p: { root: [number, number, number] }) => ({ x: p.root[0], y: p.root[1], z: p.root[2] }), a = v.aspect, S = pos(sim.shooterPose), K = pos(sim.keeperPose), cam = q.get('cam') ?? 'shooter';
 const ks = keeperShot(sim.t, sim.keeper.dive?.launch ?? null, S, K, world.ball.pos, a);
-const shot: Shot = cam === 'shooter' ? shooterShot(s.foot, sim.t, world.ball.pos, a) : cam === 'keeper' ? ks : cam === 'menu' ? menuShot(num('t', 0), a) : cam === 'hero' ? heroShot(sim.result?.outcome === 'goal', S, K, 0, a) : replayShot(cam as 'net', world.ball.pos, K, s.foot, a);
+const shot: Shot = cam === 'shooter' ? shooterShot(s.foot, sim.t, world.ball.pos, a) : cam === 'keeper' ? ks : cam === 'menu' ? menuShot(num('t', 0), a) : cam === 'free' ? { pos: { x: num('x', 0), y: num('y', 3), z: num('z', 20) }, look: { x: num('lx', 0), y: num('ly', 0), z: num('lz', 0) }, fov: num('fov', 40) } : cam === 'hero' ? heroShot(sim.result?.outcome === 'goal', S, K, 0, a) : replayShot(cam as 'net', world.ball.pos, K, s.foot, a);
 v.setAmbience((q.get('sky') ?? 'night') as 'night'); v.pose(sim.shooterPose, sim.keeperPose, world.ball); if (cam === 'keeper') v.keeper!.opacity = ks.body; v.excite(num('ex', 0.1));
 if (q.has('marks')) v.mark('shooter', [{ bone: 'hips', mode: 'arrow', on: true }, { bone: s.foot === 'right' ? 'footL' : 'footR', mode: 'ground', on: true }]);
 for (let i = 0; i < 3; i++) v.frame(shot, world.ball, i ? 0.001 : 1, { netTouch: false, hand: 0, real: 0.016 });

@@ -1,6 +1,8 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RGBAFormat } from 'three';
 import type { Look } from '../core/roster';
-import { beardMask, hairMask, hash, REGION, SIZE, type Region } from './atlas';
+import { REGION, SIZE, type Region } from './atlas';
+import { azimuthOf, beardMask, hairMask } from './face';
+import { hash } from './noise';
 
 /** Size of the relief map; half of the colour atlas is enough for folds and pores. */
 const N = 1024;
@@ -44,15 +46,15 @@ function reliefCanvas(look: Look, keeper: boolean, seed: number): HTMLCanvasElem
   });
   region(c, 'socks', (w, h) => { for (let x = 0; x < w; x += 4) { c.fillStyle = x % 8 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.16)'; c.fillRect(x, 0, 2, h); } for (let i = 0; i < 9; i++) fold(c, R(i + 190) * w, h * (0.78 + R(i + 195) * 0.2), 40, 5, Math.PI / 2, 0.3); });
   region(c, 'skin', (w, h) => {
-    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.07)'; c.fillRect(R(i) * w, R(i + 0.5) * h, 1.3, 1.3); }
+    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.03)'; c.fillRect(R(i) * w, R(i + 0.5) * h, 1.3, 1.3); }
     for (let i = 0; i < 7; i++) fold(c, ((i + 0.5) / 7) * w, h * 0.45, h * 0.8, 9, (R(i + 200) - 0.5) * 0.2, 0.13, 4); // muscle lines
   });
   region(c, 'head', (w, h) => {
     for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.07)'; c.fillRect(R(i) * w, R(i + 0.5) * h, 1.4, 1.4); }
     const strand = (n: number, len: number, alpha: number, at: (i: number) => [number, number, number] | null) => { for (let i = 0; i < n; i++) { const p = at(i); if (!p) continue; c.strokeStyle = i % 2 ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0] + Math.cos(p[2]) * len, p[1] + Math.sin(p[2]) * len); c.stroke(); } };
     const curly = look.style === 'curly';
-    strand(look.style === 'shaved' ? 2500 : 15000, look.style === 'shaved' ? 2 : curly ? 5 : 13, 0.4, (i) => { const u = R(i), f = R(i + 0.31); return R(i + 0.7) < hairMask(look, (u - 0.5) * 2 * Math.PI, f) ? [u * w, h * (1 - f), curly ? R(i + 0.9) * 6.28 : Math.PI / 2 + (R(i + 0.9) - 0.5) * 0.7] : null; });
-    if (look.beard > 0) strand(Math.round(5000 * look.beard), 5, 0.38, (i) => { const a = (R(i) - 0.5) * 1.16, f = R(i + 0.31) * 0.36; return R(i + 0.7) < beardMask(a * Math.PI, f) ? [w / 2 + a * w * 0.5, h * (1 - f), Math.PI / 2 + (R(i + 0.9) - 0.5)] : null; });
+    strand(look.style === 'shaved' ? 2500 : 15000, look.style === 'shaved' ? 2 : curly ? 5 : 13, 0.4, (i) => { const u = R(i), f = R(i + 0.31); return R(i + 0.7) < hairMask(look, azimuthOf(u), f) ? [u * w, h * (1 - f), curly ? R(i + 0.9) * 6.28 : Math.PI / 2 + (R(i + 0.9) - 0.5) * 0.7] : null; });
+    if (look.beard > 0) strand(Math.round(5000 * look.beard), 5, 0.38, (i) => { const u = 0.5 + (R(i) - 0.5) * 0.86, f = R(i + 0.31) * 0.36; return R(i + 0.7) < beardMask(azimuthOf(u), f) ? [u * w, h * (1 - f), Math.PI / 2 + (R(i + 0.9) - 0.5)] : null; });
   });
   region(c, 'boots', (w, h) => { c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, h * 0.78, w, 3); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(255,255,255,.35)'; c.fillRect(w * (0.34 + i * 0.05), 0, 3, h * 0.35); } });
   region(c, 'glove', (w, h) => { c.fillStyle = 'rgba(0,0,0,.4)'; for (let y = 6; y < h; y += 12) c.fillRect(w * 0.24, y, w, 2); for (let x = 0.3; x < 1; x += 0.13) c.fillRect(w * x, 0, 2, h); });
@@ -74,7 +76,7 @@ export function paintSurface(look: Look, keeper: boolean, seed: number, wet = fa
   for (const [name, [rx, ry, rw, rh]] of Object.entries(REGION) as [Region, readonly [number, number, number, number]][]) {
     for (let y = Math.floor(ry * k); y < (ry + rh) * k; y++) for (let x = Math.floor(rx * k); x < (rx + rw) * k; x++) {
       let v = ROUGH[name];
-      if (name === 'head') { const u = (x / k - rx) / rw, f = 1 - (y / k - ry) / rh, a = (u - 0.5) * 2 * Math.PI; v = hairMask(look, a, f) > 0.5 && look.style !== 'shaved' ? 0.6 : Math.abs(a) < 0.5 && f > 0.28 ? 0.43 : 0.52; }
+      if (name === 'head') { const u = (x / k - rx) / rw, f = 1 - (y / k - ry) / rh, a = azimuthOf(u); v = hairMask(look, a, f) > 0.5 && look.style !== 'shaved' ? 0.6 : Math.abs(a) < 0.5 && f > 0.28 ? 0.43 : 0.52; }
       const i = ((M - 1 - y) * M + x) * 4; rgh[i + 1] = Math.round((wet ? v * 0.62 : v) * 255); rgh[i + 2] = 0;
     }
   }

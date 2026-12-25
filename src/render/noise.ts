@@ -1,0 +1,2 @@
+/** Repeatable pseudo-random number 0..1 for anything painted or scattered. */
+export const hash = (n: number): number => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };

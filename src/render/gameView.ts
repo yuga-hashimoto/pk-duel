@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, type BufferGeometry, type Light,
+  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Light,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BallState, BoneName, Pose, Vec2, Vec3 } from '../core/types';
@@ -12,6 +12,7 @@ import { Sparks } from './fx';
 import type { Fx } from '../core/cards/art';
 import { GoalNet } from './goalNet';
 import { HANDS, type Own } from './ownHands';
+import { Post } from './post';
 import { AdaptiveResolution, isWebKit, QUALITY, type QualitySpec, type Tier } from './quality';
 import { buildStadium, type Stadium } from './stadium';
 
@@ -27,7 +28,7 @@ export class GameView {
   shooter: Character | null = null;
   keeper: Character | null = null;
   readonly q: QualitySpec;
-  private readonly backdrop: Backdrop;
+  private readonly backdrop: Backdrop; private readonly post: Post | null;
   private readonly ball: Mesh; private readonly trail = new Trail();
   readonly sparks = new Sparks();
   private readonly grass = new Sparks();
@@ -41,11 +42,12 @@ export class GameView {
 
   constructor(canvas: HTMLCanvasElement, readonly tier: Tier) {
     this.q = QUALITY[tier];
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    this.renderer = new WebGLRenderer({ canvas, antialias: !this.q.glow, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
     r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = isWebKit(navigator.userAgent) ? BasicShadowMap : PCFShadowMap;
     this.stadium = buildStadium(this.scene, this.q, r);
     this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
+    this.post = this.q.glow ? new Post(this.q.glow, 4) : null;
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
     this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points);
     this.scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(HANDS); });
@@ -67,7 +69,7 @@ export class GameView {
   private applyScale(): void {
     this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
     this.renderer.setSize(this.width, this.height, false);
-    this.backdrop.resize(this.width * this.renderer.getPixelRatio(), this.height * this.renderer.getPixelRatio());
+    this.renderer.getDrawingBufferSize(size); this.backdrop.resize(size.x, size.y); this.post?.resize(size.x, size.y);
   }
 
   /** Draws one person only (card viewer and entrances). */
@@ -78,7 +80,11 @@ export class GameView {
   private solo: 'shooter' | 'keeper' | null = null;
 
   /** Compiles every shader before play so the first kick does not stutter. */
-  warmUp(): void { this.renderer.compile(this.scene, this.camera); this.renderer.compile(this.stadium.far, this.camera); }
+  warmUp(): void {
+    const r = this.renderer; // a shader belongs to the kind of picture it draws into
+    r.setRenderTarget(this.post?.target ?? null); r.compile(this.scene, this.camera);
+    r.setRenderTarget(this.backdrop.target); r.compile(this.stadium.far, this.camera); r.setRenderTarget(null); this.post?.warmUp(r);
+  }
 
   pose(shooter: Pose, keeper: Pose, ball: BallState): void {
     this.shooter?.apply(shooter); this.keeper?.apply(keeper);
@@ -92,7 +98,7 @@ export class GameView {
   }
 
   shake(amount: number): void { this.shakeAmt = Math.max(this.shakeAmt, amount); }
-  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.wet = n === 'rain'; }
+  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.post?.grade(n); this.wet = n === 'rain'; }
   private wet = false;
   /** Blades and soil, or water in the rain, thrown up by a foot or a body. */
   turf(at: Vec3, n: number, push: number): void { this.grass.burst(this.wet ? 'spray' : 'turf', { x: at.x, y: 0.03, z: at.z }, Math.round(n), push, 1.1 + push * 0.75); }
@@ -108,12 +114,13 @@ export class GameView {
     if (Math.abs(c.fov - s.fov) > 0.001) c.fov = s.fov;
     c.lookAt(look); if (s.roll) c.rotateZ(s.roll); c.updateProjectionMatrix();
     // A net right in front of the lens must not hide the play.
-    this.net.netMaterial.opacity = s.pos.z < -2 ? 0.24 : 0.55;
+    this.net.netMaterial.opacity = (s.pos.z < -2 ? 0.24 : 0.55) * (this.post ? 0.5 : 1);
     this.net.update(dt, o.netTouch ? ball.pos : null);
     this.trail.update(ball, c, dt); this.sparks.trail(this.kickFx, ball.pos, dt); this.sparks.update(dt, c, this.height * this.renderer.getPixelRatio()); this.grass.update(dt, c, this.height * this.renderer.getPixelRatio()); this.stadium.update(dt);
     this.backdrop.render(this.renderer, this.stadium.far, c, c.position.distanceTo(look));
-    this.renderer.render(this.scene, c);
+    this.renderer.setRenderTarget(this.post?.target ?? null); this.renderer.render(this.scene, c);
     if (this.keeper?.own && !this.solo) this.keeper.own.draw(this.renderer, this.scene, this.own, c, o.real);
+    this.post?.render(this.renderer, o.real);
     if (this.adapt.sample(o.real)) this.applyScale();
   }
 
@@ -130,7 +137,7 @@ export class GameView {
       m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
     });
   }
-  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.post?.dispose(); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Screen position of a world point in CSS pixels. */
@@ -140,7 +147,7 @@ export class GameView {
 }
 
 const TRUE_MARK = '#c8ff2e', LIE_MARK = '#ff5a4e';
-const look = new Vector3(), fwd = new Vector3(), hit = new Vector3(), quat = new Quaternion();
+const size = new Vector2(), look = new Vector3(), fwd = new Vector3(), hit = new Vector3(), quat = new Quaternion();
 /** Solid arrow along +z, readable from any height. */
 function arrow(): BufferGeometry {
   const shaft = new BoxGeometry(0.05, 0.05, 0.3); shaft.translate(0, 0, 0.33);
