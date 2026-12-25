@@ -1,8 +1,8 @@
 import {
-  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, type BufferGeometry,
+  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer, type BufferGeometry, type Light,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { BallState, BoneName, Pose, Vec2 } from '../core/types';
+import type { BallState, BoneName, Pose, Vec2, Vec3 } from '../core/types';
 import type { AmbienceName } from './ambience';
 import { Backdrop } from './backdrop';
 import { blobShadow, ballMesh, Trail } from './ballMesh';
@@ -11,6 +11,7 @@ import { Character, type CharacterSpec } from './character';
 import { Sparks } from './fx';
 import type { Fx } from '../core/cards/art';
 import { GoalNet } from './goalNet';
+import { HANDS, type Own } from './ownHands';
 import { AdaptiveResolution, isWebKit, QUALITY, type QualitySpec, type Tier } from './quality';
 import { buildStadium, type Stadium } from './stadium';
 
@@ -29,6 +30,8 @@ export class GameView {
   private readonly backdrop: Backdrop;
   private readonly ball: Mesh; private readonly trail = new Trail();
   readonly sparks = new Sparks();
+  private readonly grass = new Sparks();
+  readonly own: Own = { show: 0, lean: 0, drop: 0, to: null };
   /** trail of the kick in the air */
   kickFx: Fx = 'none';
   private readonly blobs: Mesh[]; private readonly marks: Mesh[];
@@ -44,7 +47,8 @@ export class GameView {
     this.stadium = buildStadium(this.scene, this.q, r);
     this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
-    this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points);
+    this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points);
+    this.scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(HANDS); });
     this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
     this.marks = [0, 1, 2].map(() => { const m = new Mesh(arrow(), new MeshBasicMaterial({ color: TRUE_MARK, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
   }
@@ -88,9 +92,12 @@ export class GameView {
   }
 
   shake(amount: number): void { this.shakeAmt = Math.max(this.shakeAmt, amount); }
-  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); }
+  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.wet = n === 'rain'; }
+  private wet = false;
+  /** Blades and soil, or water in the rain, thrown up by a foot or a body. */
+  turf(at: Vec3, n: number, push: number): void { this.grass.burst(this.wet ? 'spray' : 'turf', { x: at.x, y: 0.03, z: at.z }, Math.round(n), push, 1.1 + push * 0.75); }
   excite(v: number): void { this.stadium.excite(v); }
-  resetBall(): void { this.trail.reset(); this.net.reset(); this.sparks.clear(); this.kickFx = 'none'; }
+  resetBall(): void { this.trail.reset(); this.net.reset(); this.sparks.clear(); this.grass.clear(); this.kickFx = 'none'; }
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
     this.shooter?.swing(dt); this.keeper?.swing(dt);
@@ -99,13 +106,14 @@ export class GameView {
     c.position.set(s.pos.x + Math.sin(w * 1.1) * o.hand * 0.012, s.pos.y + Math.sin(w * 1.7 + 1) * o.hand * 0.01, s.pos.z);
     look.set(s.look.x + Math.sin(w * 0.9) * j + Math.sin(w * 53) * this.shakeAmt, s.look.y + Math.cos(w * 1.3) * j + Math.sin(w * 47) * this.shakeAmt, s.look.z);
     if (Math.abs(c.fov - s.fov) > 0.001) c.fov = s.fov;
-    c.lookAt(look); c.updateProjectionMatrix();
+    c.lookAt(look); if (s.roll) c.rotateZ(s.roll); c.updateProjectionMatrix();
     // A net right in front of the lens must not hide the play.
     this.net.netMaterial.opacity = s.pos.z < -2 ? 0.24 : 0.55;
     this.net.update(dt, o.netTouch ? ball.pos : null);
-    this.trail.update(ball, c, dt); this.sparks.trail(this.kickFx, ball.pos, dt); this.sparks.update(dt, c, this.height * this.renderer.getPixelRatio()); this.stadium.update(dt);
+    this.trail.update(ball, c, dt); this.sparks.trail(this.kickFx, ball.pos, dt); this.sparks.update(dt, c, this.height * this.renderer.getPixelRatio()); this.grass.update(dt, c, this.height * this.renderer.getPixelRatio()); this.stadium.update(dt);
     this.backdrop.render(this.renderer, this.stadium.far, c, c.position.distanceTo(look));
     this.renderer.render(this.scene, c);
+    if (this.keeper?.own && !this.solo) this.keeper.own.draw(this.renderer, this.scene, this.own, c, o.real);
     if (this.adapt.sample(o.real)) this.applyScale();
   }
 

@@ -1,10 +1,27 @@
 import type { Foot, Shot, Technique, Vec2 } from '../core/types';
 import { idleInput, type Input } from '../core/session';
-import { directionShot, readFlick, type PathPoint } from './flick';
-import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START } from './mapping';
+import { directionShot, readDrag, readFlick, type PathPoint } from './flick';
+import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START, SWIPE_SURE } from './mapping';
 
 type Role = 'shooter' | 'keeper' | 'none';
-type Ev = { at: number; type: 'start' } | { at: number; type: 'shot'; shot: Shot } | { at: number; type: 'dive'; target: Vec2 } | { at: number; type: 'feint'; dir: -1 | 1 } | { at: number; type: 'look'; dir: -1 | 1 };
+type Ev = { at: number; type: 'start' } | { at: number; type: 'stay' } | { at: number; type: 'shot'; shot: Shot } | { at: number; type: 'dive'; target: Vec2 } | { at: number; type: 'feint'; dir: -1 | 1 } | { at: number; type: 'look'; dir: -1 | 1 };
+/** What the hands did since the last step. Whether the moment is right for it is decided in `intent.ts`. */
+export interface Asked extends Input { /** a tap by the keeper: hold the middle */ stay: boolean }
+/** One finger (or the mouse button) from the first contact to the last. */
+interface Touch {
+  id: number; at: number;
+  /** where the present swipe began, and when: a finger that rests starts again from there */
+  from: Vec2; since: number;
+  last: { x: number; y: number; t: number; vx: number; vy: number }; path: PathPoint[];
+  /** it began on a button: only a swipe is ours, a tap belongs to the button */
+  on: boolean; feint: -1 | 0 | 1;
+  /** it was down before this kick opened: a swipe counts, letting go does not */
+  old: boolean;
+  /** this swipe was already used */
+  spent: boolean;
+  /** it began after the first step of the run-up */
+  running: boolean;
+}
 const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 const WASD: Readonly<Record<string, readonly [number, number]>> = { KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, 1], KeyS: [0, -1] };
 
@@ -14,7 +31,6 @@ const WASD: Readonly<Record<string, readonly [number, number]>> = { KeyA: [-1, 0
  */
 export class InputHub {
   role: Role = 'none';
-  enabled = false;
   sensitivity = 1;
   foot: Foot = 'right';
   /** the kind of kick used with keys and gamepads; a flick chooses its own */
@@ -30,75 +46,113 @@ export class InputHub {
   onKick: ((index: number | null, step: number) => void) | null = null;
   onRunUp: ((step: number) => void) | null = null;
 
+  /** While true only lifting the finger ends a flick; otherwise resting it does as well. */
+  patient = false;
+
   private events: Ev[] = []; private started = false; private heldFrom: number | null = null;
-  private pointer: number | null = null; private from: Vec2 = { x: 0, y: 0 }; private stick: readonly [number, number] = [0, 0]; private flicked = false; /** this touch began after the start */ private running = false;
-  private last = { x: 0, y: 0, t: 0, vx: 0, vy: 0 }; private dived = false; private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
+  private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false;
+  private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
   private readonly keys = new Set<string>();
   private readonly off: (() => void)[] = [];
   private w = 1; private h = 1;
 
   constructor(private readonly el: HTMLElement) {
     const on = <K extends keyof HTMLElementEventMap>(t: EventTarget, n: K, f: (e: HTMLElementEventMap[K]) => void) => { t.addEventListener(n, f as EventListener, { passive: false }); this.off.push(() => t.removeEventListener(n, f as EventListener)); };
-    on(el, 'pointerdown', (e) => this.down(e)); on(el, 'pointermove', (e) => this.move(e)); on(el, 'pointerup', (e) => this.up(e, false)); on(el, 'pointercancel', (e) => this.up(e, true));
+    // Swipes may begin on the buttons of the HUD as well, so everything after the first contact is heard on the window.
+    on(window, 'pointerdown', (e) => this.down(e)); on(window, 'pointermove', (e) => this.move(e)); on(window, 'pointerup', (e) => this.up(e, false)); on(window, 'pointercancel', (e) => this.up(e, true));
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(el, 'wheel', (e) => { e.preventDefault(); this.wheel += (e as WheelEvent).deltaY; if (Math.abs(this.wheel) > 40) { if (this.enabled && this.role === 'shooter') this.onKick?.(null, Math.sign(this.wheel)); this.wheel = 0; } });
     on(window, 'keydown', (e) => this.key(e, true)); on(window, 'keyup', (e) => this.key(e, false));
   }
   dispose(): void { this.off.forEach((f) => f()); }
 
-  /** New kick: forget everything that happened before it. */
+  /** New kick: forget everything that happened before it. A finger that is still down may swipe in the new one. */
   reset(role: Role): void {
-    this.role = role; this.events = []; this.started = this.dived = this.flicked = this.running = false; this.pointer = null; this.heldFrom = null; this.stick = [0, 0]; this.swipe = [];
+    this.role = role; this.events = []; this.started = false; this.heldFrom = null; this.stick = [0, 0]; this.swipe = []; this.patient = false; this.renew();
   }
+  get enabled(): boolean { return this.open; }
+  set enabled(v: boolean) { if (v && !this.open) this.renew(); this.open = v; }
+  private renew(): void {
+    const g = this.touch; if (!g) return; const { x, y, t } = g.last;
+    g.from = { x, y }; g.since = t; g.path = [{ x, y, t }]; g.old = true; g.spent = g.running = false; if (!g.on) this.swipe = g.path;
+  }
+  /** a finger is on the screen */
+  get touching(): boolean { return this.touch !== null && !this.touch.on; }
+  /** a finger is drawing right now */
+  get drawing(): boolean { return !!this.touch && !this.touch.spent && moved(this.touch) > TAP; }
 
   private get short(): number { return Math.min(this.w, this.h); }
   private local(e: PointerEvent): Vec2 { const r = this.el.getBoundingClientRect(); this.w = r.width; this.h = r.height; return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   private down(e: PointerEvent): void {
+    const target = e.target instanceof Element ? e.target : null, stage = !!target && this.el.contains(target), button = stage ? null : target?.closest<HTMLElement>('[data-swipe]') ?? null;
+    if (!stage && !button) return;
     this.device = e.pointerType === 'mouse' ? 'mouse' : 'touch';
-    const p = this.local(e);
-    if (!this.enabled) { this.onSkip?.(); return; }
-    e.preventDefault();
-    if (this.pointer !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    this.pointer = e.pointerId; try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
-    this.from = p; this.last = { ...p, t: e.timeStamp, vx: 0, vy: 0 };
-    if (this.role === 'shooter') { this.running = this.started; this.begin(e.timeStamp); this.flicked = false; this.swipe = [{ ...p, t: e.timeStamp }]; }
-    if (this.role === 'keeper') { if (this.device === 'mouse') this.dive(cursorDive(p.x / this.w, p.y / this.h), e.timeStamp); else this.swipe = [{ ...p, t: e.timeStamp }]; }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = this.local(e), t = e.timeStamp, now = this.touch;
+    // Another finger takes over, unless this one is in the middle of a swipe. So a resting thumb never blocks the other hand.
+    if (now && now.id !== e.pointerId && t - now.last.t < BUSY && moved(now) > TAP && !now.spent) return;
+    const g: Touch = { id: e.pointerId, at: t, from: p, since: t, last: { ...p, t, vx: 0, vy: 0 }, path: [{ ...p, t }], on: !!button, feint: (Number(button?.dataset.feint) || 0) as Touch['feint'], old: !this.enabled, spent: false, running: this.started };
+    this.touch = g;
+    if (!this.enabled) { if (stage) this.onSkip?.(); return; }
+    if (stage) { e.preventDefault(); try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic events */ } this.swipe = g.path; }
+    if (this.role === 'keeper' && this.device === 'mouse' && !g.on) { g.spent = true; this.dive(cursorDive(p.x / this.w, p.y / this.h), t); }
   }
 
   private move(e: PointerEvent): void {
-    if (e.pointerType === 'mouse') { this.device = 'mouse'; this.cursor = this.local(e); if (this.role !== 'shooter') return; }
-    if (e.pointerId !== this.pointer) return;
-    e.preventDefault();
+    if (e.pointerType === 'mouse' && this.enabled) { this.device = 'mouse'; this.cursor = this.local(e); if (this.role !== 'shooter') return; }
+    if (e.pointerId !== this.touch?.id) return;
+    if (this.enabled) e.preventDefault();
     const list = e.getCoalescedEvents?.() ?? [];
     for (const c of list.length ? list : [e]) this.touchMove(this.local(c), c.timeStamp);
   }
 
   private touchMove(p: Vec2, t: number): void {
-    const dt = Math.max(1, t - this.last.t), k = Math.min(1, dt / 24);
-    this.last = { x: p.x, y: p.y, t, vx: this.last.vx + ((p.x - this.last.x) / dt - this.last.vx) * k, vy: this.last.vy + ((p.y - this.last.y) / dt - this.last.vy) * k };
-    const dx = p.x - this.from.x, dy = p.y - this.from.y;
-    if (this.role === 'shooter') { if (!this.flicked) this.swipe.push({ ...p, t }); return; }
-    if (this.role !== 'keeper' || this.dived) return;
-    this.swipe.push({ ...p, t });
-    if (Math.hypot(dx, dy) > this.short * SWIPE_START) this.dive(swipeDive(dx, dy, Math.hypot(this.last.vx, this.last.vy), this.short, this.sensitivity), t);
+    const g = this.touch!, was = g.last, dt = Math.max(1, t - was.t), k = Math.min(1, dt / 24);
+    if (this.role === 'keeper' && this.rested(g, t)) { g.from = { x: was.x, y: was.y }; g.since = t; g.spent = false; g.path.splice(0, g.path.length, { x: was.x, y: was.y, t }); }
+    g.last = { x: p.x, y: p.y, t, vx: was.vx + ((p.x - was.x) / dt - was.vx) * k, vy: was.vy + ((p.y - was.y) / dt - was.vy) * k };
+    if (!this.enabled) return;
+    if (g.path !== this.swipe && moved(g) > TAP) this.swipe = g.path;
+    if (!g.spent || this.role === 'keeper') g.path.push({ ...p, t });
+    if (this.role !== 'keeper' || g.spent || this.device === 'mouse') return;
+    // A few samples more than the first jerk of the finger: they say much better where it goes.
+    const far = moved(g); if (far > this.short * SWIPE_START && (t - g.since >= SETTLE || far > this.short * SWIPE_SURE)) this.throwSelf(g, t);
+  }
+  /** The finger lay still until now, so this is the start of something new. */
+  private rested(g: Touch, t: number): boolean {
+    if (t - g.last.t > REST / 2) return true;
+    let i = g.path.length - 1; while (i >= 0 && g.path[i]!.t > t - REST) i--;
+    const old = g.path[i]; return !!old && Math.hypot(g.last.x - old.x, g.last.y - old.y) < TAP;
+  }
+  private throwSelf(g: Touch, t: number): void {
+    g.spent = true; this.dive(swipeDive(g.last.x - g.from.x, g.last.y - g.from.y, Math.hypot(g.last.vx, g.last.vy), this.short, this.sensitivity), t);
   }
 
   private up(e: PointerEvent, cancelled: boolean): void {
-    if (e.pointerId !== this.pointer) return;
-    this.pointer = null;
-    if (this.role === 'shooter') { if (!cancelled && !this.flicked) { this.flick(e.timeStamp); if (!this.flicked) this.tap(e.timeStamp); } }
-    else if (this.role === 'keeper' && !this.dived && !cancelled && this.device === 'touch') this.dive({ x: 0, y: 1 }, e.timeStamp);
+    const g = this.touch; if (e.pointerId !== g?.id) return;
+    const t = e.timeStamp; this.touch = null;
+    if (cancelled || !this.enabled || g.spent) return;
+    if (this.role === 'keeper') {
+      // The whole swipe may have happened between two frames.
+      if (moved(g) > this.short * SWIPE_START * 0.7) this.throwSelf(g, t);
+      else if (g.feint) this.feint(g.feint, t);
+      else if (!g.on && !g.old) this.events.push({ at: t, type: 'stay' });
+    }
+    if (this.role === 'shooter') {
+      const shot = this.read(g.path);
+      if (shot) { g.spent = true; this.begin(t); this.events.push({ at: t, type: 'shot', shot }); }
+      else if (g.on || g.old) return;
+      else if (!this.started) this.begin(t);
+      // A tap that is no flick, once the run-up has begun: the eyes go to that side.
+      else if (g.running && moved(g) < TAP) this.look(g.from.x < this.w / 2 ? -1 : 1, t);
+    }
   }
 
   private begin(at: number): void { if (!this.started) { this.started = true; this.events.push({ at, type: 'start' }); } }
-  private flick(at: number): void {
-    const shot = readFlick(this.swipe, this.short, this.sensitivity, this.foot);
-    if (shot) { this.flicked = true; this.events.push({ at, type: 'shot', shot }); }
-  }
-  /** A tap that is no flick, once the run-up has begun: the eyes go to that side. */
-  private tap(at: number): void { if (this.running && Math.hypot(this.last.x - this.from.x, this.last.y - this.from.y) < 12) this.look(this.from.x < this.w / 2 ? -1 : 1, at); }
-  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && this.role === 'shooter' && !this.flicked) this.events.push({ at, type: 'look', dir: side }); }
+  private read(path: readonly PathPoint[]): Shot | null { return readFlick(path, this.short, this.sensitivity, this.foot) ?? (this.patient ? readDrag(path, this.short, this.sensitivity) : null); }
+  /** The kick that would come from lifting the finger now. */
+  preview(): Shot | null { return this.role === 'shooter' && this.touch && !this.touch.spent && moved(this.touch) > TAP ? this.read(this.touch.path) : null; }
+  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && this.role === 'shooter') this.events.push({ at, type: 'look', dir: side }); }
   /** The button is let go: direction keys or stick say where, the time it was held says how hard. */
   private keyShot(at: number): Shot | null {
     if (this.heldFrom === null) return null;
@@ -109,11 +163,11 @@ export class InputHub {
     if (down) { if (this.started) this.heldFrom = at; else this.begin(at); return; }
     const shot = this.keyShot(at); this.heldFrom = null; if (shot) this.events.push({ at, type: 'shot', shot });
   }
-  private dive(target: Vec2, at: number): void { if (this.dived) return; this.events.push({ at, type: 'dive', target }); }
+  private dive(target: Vec2, at: number): void { this.events.push({ at, type: 'dive', target }); }
 
   /** Fake step towards a side of the screen (-1 left, 1 right). */
   feint(side: -1 | 1, at = performance.now()): void {
-    if (this.enabled && this.role === 'keeper' && !this.dived) this.events.push({ at, type: 'feint', dir: side === 1 ? -1 : 1 });
+    if (this.enabled && this.role === 'keeper') this.events.push({ at, type: 'feint', dir: side === 1 ? -1 : 1 });
   }
   /** Kick selection and fake steps. True when the key was one of them. */
   private extra(e: KeyboardEvent, down: boolean): boolean {
@@ -146,10 +200,14 @@ export class InputHub {
     return [Math.sign(x), Math.sign(y)];
   }
 
-  /** Once per frame: the gamepad, and a finger that stopped without being lifted. */
+  /** Once per frame: the gamepad, a finger that waits on the screen, and one that stopped without being lifted. */
   poll(now: number): void {
     if (!this.enabled) { this.padSkip(); return; }
-    if (this.role === 'shooter' && this.pointer !== null && !this.flicked && now - this.last.t > FINISHED && Math.hypot(this.last.x - this.from.x, this.last.y - this.from.y) > this.short * 0.2) this.flick(now);
+    const g = this.touch;
+    if (this.role === 'shooter' && g && !g.spent && !g.on) {
+      if (!this.started && !g.old && now - g.at > HOLD && moved(g) < TAP) this.begin(now);
+      else if (!this.patient && now - g.last.t > FINISHED && moved(g) > this.short * 0.2) { const shot = this.read(g.path); if (shot) { g.spent = true; this.begin(now); this.events.push({ at: now, type: 'shot', shot }); } }
+    }
     const pad = pads();
     if (pad) {
       const px = dead(pad.axes[0] ?? 0), py = -dead(pad.axes[1] ?? 0), a = !!pad.buttons[0]?.pressed || (pad.buttons[7]?.value ?? 0) > 0.4;
@@ -166,12 +224,13 @@ export class InputHub {
   private padSkip(): void { const a = !!pads()?.buttons[0]?.pressed; if (a && !this.padWas) this.onSkip?.(); this.padWas = a; }
 
   /** The input that was valid at wall-clock time `at` (same clock as event.timeStamp). */
-  sample(at: number): Input {
-    const out = idleInput();
-    if (this.role === 'shooter') out.pending = () => this.keyShot(at) ?? (this.pointer !== null && !this.flicked ? readFlick(this.swipe, this.short, this.sensitivity, this.foot) : null);
+  sample(at: number): Asked {
+    const out: Asked = { ...idleInput(), stay: false };
+    if (this.role === 'shooter') out.pending = () => this.keyShot(at) ?? this.preview();
     while (this.events.length && this.events[0]!.at <= at) {
       const e = this.events.shift()!;
-      if (e.type === 'dive') { this.dived = true; out.dive = e.target; continue; }
+      if (e.type === 'dive') { out.dive ??= e.target; continue; }
+      if (e.type === 'stay') { out.stay = true; continue; }
       if (e.type === 'feint') { out.feint = e.dir; continue; }
       if (e.type === 'look') { out.look = e.dir; continue; }
       if (e.type === 'start') { out.start = true; continue; }
@@ -180,6 +239,15 @@ export class InputHub {
     return out;
   }
 }
+const moved = (g: Touch): number => Math.hypot(g.last.x - g.from.x, g.last.y - g.from.y);
+/** CSS pixels: a finger that moves less was only put down */
+const TAP = 12;
+/** ms: held this long without moving, the finger starts the run-up and can flick later */
+const HOLD = 220;
+/** ms: how long a swipe is watched before it becomes a dive, unless it is long enough to be sure */
+const SETTLE = 28;
+/** ms without real movement after which a finger starts afresh; and since its last movement, for being in the middle of one */
+const REST = 250, BUSY = 90;
 /** a finger resting this long after a flick has finished it, ms */
 const FINISHED = 70;
 const dead = (v: number) => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);

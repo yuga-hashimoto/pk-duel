@@ -1,16 +1,28 @@
-import { KEEPER_Z, SPOT_Z } from '../core/constants';
+import { GOAL_HALF_W, KEEPER_Z, SPOT_Z } from '../core/constants';
 import { clamp, lerp, smooth } from '../core/mathx';
-import type { Foot, Vec3 } from '../core/types';
+import type { Foot, KeeperCues, Vec3 } from '../core/types';
 
-export interface Shot { pos: Vec3; look: Vec3; /** vertical degrees */ fov: number }
+export interface Shot { pos: Vec3; look: Vec3; /** vertical degrees */ fov: number; /** radians the head is tilted, positive to the left */ roll?: number }
 const RAD = Math.PI / 180;
 /** Vertical field of view that shows at least `v` degrees vertically and `h` degrees horizontally. */
 export const fit = (v: number, h: number, aspect: number) => Math.max(v, (2 * Math.atan(Math.tan((h * RAD) / 2) / aspect)) / RAD);
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) });
-export const mixShot = (a: Shot, b: Shot, t: number): Shot => ({ pos: mix(a.pos, b.pos, t), look: mix(a.look, b.look, t), fov: lerp(a.fov, b.fov, t) });
+export const mixShot = (a: Shot, b: Shot, t: number): Shot => ({ pos: mix(a.pos, b.pos, t), look: mix(a.look, b.look, t), fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll ?? 0, b.roll ?? 0, t) });
 
-/** Long lens behind the shooter, on the side opposite to the run-up, so the keeper is never hidden by the shooter. */
-export function shooterShot(foot: Foot, t: number, ball: Vec3, aspect: number): Shot {
+/** Behind the taker, who stands ready beside the ball. From high enough that the goal, the ball and the taker lie above each other and hide nothing. */
+function readyShot(taker: Vec3, aspect: number): Shot {
+  const tall = clamp((1.3 - aspect) / 0.7, 0, 1), away = lerp(5.6, 6.4, tall), z = taker.z + away, y = lerp(2.35, 3.1, tall), x = taker.x * lerp(0.45, 0.82, tall);
+  // The goal in the middle, and as wide as it takes to have the taker at the side.
+  const goal = Math.atan((GOAL_HALF_W + 0.35) / z), man = Math.abs(Math.atan2(taker.x - x, away) - Math.atan2(-x, z)) + Math.atan(0.42 / away);
+  return { pos: { x, y, z }, look: { x: 0, y: y - Math.tan(lerp(9.5, 12, tall) * RAD) * z, z: 0 }, fov: fit(27, (2 * Math.max(goal, man)) / RAD, aspect) };
+}
+
+/** Long lens behind the shooter, on the side opposite to the run-up, so the keeper is never hidden by the shooter. `wait`: 1 before the first step. */
+export function shooterShot(foot: Foot, t: number, ball: Vec3, aspect: number, wait = 0, taker: Vec3 | null = null): Shot {
+  const run = runShot(foot, t, ball, aspect);
+  return wait > 0 && taker ? mixShot(run, readyShot(taker, aspect), wait) : run;
+}
+function runShot(foot: Foot, t: number, ball: Vec3, aspect: number): Shot {
   const k = foot === 'right' ? 1 : -1, after = smooth(0.05, 0.55, t);
   // Before the strike only the keeper matters; a tall screen moves in on the body and opens up again for the flight.
   const watch = smooth(-1.4, -0.75, t) * (1 - smooth(-0.03, 0.2, t)), fov = fit(15.2, lerp(21.5, 14, watch), aspect);
@@ -21,13 +33,17 @@ export function shooterShot(foot: Foot, t: number, ball: Vec3, aspect: number): 
   };
 }
 
+type Lean = Pick<KeeperCues, 'shoulderLean' | 'hipDrop'>;
+const STILL: Lean = { shoulderLean: 0, hipDrop: 0 };
 /** First person while reading; pulls back behind the goal as soon as the keeper leaves the ground. */
-export function keeperShot(t: number, launch: number | null, shooter: Vec3, keeper: Vec3, ball: Vec3, aspect: number): Shot & { body: number } {
+export function keeperShot(t: number, launch: number | null, shooter: Vec3, keeper: Vec3, ball: Vec3, aspect: number, body: Lean = STILL): Shot & { body: number } {
   const near = smooth(-1.6, -0.3, t);
   const read: Shot = {
-    pos: { x: keeper.x * 0.5, y: 1.66, z: KEEPER_Z + 0.5 },
-    look: { x: lerp(shooter.x * 0.85, 0, near * 0.6), y: lerp(1.02, 0.92, near), z: lerp(shooter.z, SPOT_Z, near) },
-    fov: fit(lerp(17, 15.5, near), 14.5, aspect),
+    // The eyes move with the body, so every fake step and the start of every dive is felt at once.
+    pos: { x: keeper.x * 0.5 + body.shoulderLean * 0.9, y: 1.66 - body.hipDrop * 0.16, z: KEEPER_Z + 0.5 },
+    look: { x: lerp(shooter.x * 0.6, 0, near * 0.6) + body.shoulderLean * 0.5, y: lerp(1.02, 0.92, near), z: lerp(shooter.z, SPOT_Z, near) },
+    fov: fit(lerp(17, 15.5, near), lerp(20, 14.5, near), aspect),
+    roll: body.shoulderLean * -0.42,
   };
   const go = Math.min(launch ?? 9, 0.12), w = smooth(go - 0.02, go + 0.26, t);
   if (w <= 0) return { ...read, body: 0 };

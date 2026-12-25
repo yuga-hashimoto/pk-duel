@@ -3,11 +3,13 @@ import type { Vec2 } from '../core/types';
 
 /** Pure input maths. World x is the shooter's right; the keeper camera is mirrored, so keeper maps negate x. */
 export const SWIPE_START = 0.055;
+/** A swipe this long needs no second look. */
+export const SWIPE_SURE = 0.13;
 /** Swipe (pixels, plus its speed in px/ms) → dive target. Fast short flicks reach as far as long swipes. */
 export function swipeDive(dx: number, dy: number, speed: number, shortSide: number, sensitivity: number): Vec2 {
   const len = Math.hypot(dx, dy);
   if (len < 1) return { x: 0, y: 1 };
-  const force = clamp(((len + speed * 110) / (shortSide * 0.34)) * sensitivity, 0.45, 1), ux = dx / len, uy = -dy / len;
+  const force = clamp(((len + speed * 150) / (shortSide * 0.32)) * sensitivity, 0.62, 1), ux = dx / len, uy = -dy / len;
   // Mostly vertical swipes stay central: up = jump, down = low block.
   const x = Math.abs(ux) < 0.34 ? 0 : -ux * 3.35 * force * (1 + 0.12 * Math.abs(uy));
   return { x: clamp(x, -3.4, 3.4), y: clamp(x === 0 ? (uy > 0 ? 2.25 : 0.35) : 0.8 + uy * 1.95 * Math.max(0.75, force), 0.22, 2.2) };

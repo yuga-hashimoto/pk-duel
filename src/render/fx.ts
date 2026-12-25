@@ -4,7 +4,9 @@ import type { Vec3 } from '../core/types';
 
 interface Style { colors: readonly string[]; /** 0 soft dot, 1 star, 2 leaf or petal, 3 streak, 4 ring */ shape: number; size: number; life: number; spread: number; rise: number; drag: number; rate: number; glow: boolean; spin: number }
 const S = (colors: string[], shape: number, size: number, life: number, spread: number, rise: number, drag: number, rate: number, glow = true, spin = 0): Style => ({ colors, shape, size, life, spread, rise, drag, rate, glow, spin });
-export const STYLES: Readonly<Record<Exclude<Fx, 'none'>, Style>> = {
+/** what the ground throws up */
+type Ground = 'turf' | 'spray';
+export const STYLES: Readonly<Record<Exclude<Fx, 'none'> | Ground, Style>> = {
   fire: S(['#fff1a8', '#ffb52e', '#ff6a1a', '#d3200a'], 0, 0.3, 0.5, 0.7, 2.2, 3, 190),
   lightning: S(['#ffffff', '#fff27a', '#7fd4ff'], 3, 0.42, 0.2, 3.4, 0, 6, 170, true, 9),
   petals: S(['#ffd3e2', '#ff9ec0', '#ffffff'], 2, 0.13, 1.5, 0.9, -0.35, 2.2, 75, false, 5),
@@ -14,6 +16,8 @@ export const STYLES: Readonly<Record<Exclude<Fx, 'none'>, Style>> = {
   gold: S(['#fff3b8', '#ffd447', '#e09a12'], 1, 0.16, 0.8, 1, -0.6, 2.4, 130, true, 4),
   dark: S(['#c77dff', '#7b2cff', '#ff3b6b'], 0, 0.32, 0.6, 0.8, 0.9, 3, 120),
   bubbles: S(['#d6fbff', '#8be9ff', '#ffffff'], 4, 0.16, 1.1, 0.7, 0.9, 2.4, 70),
+  turf: S(['#567f30', '#7ba648', '#33291a', '#9cc266', '#4a3b24'], 2, 0.13, 0.75, 0.5, -4.2, 1.1, 0, false, 9),
+  spray: S(['#f2f7ff', '#c9d8ea'], 0, 0.15, 0.7, 0.55, -4.2, 1.3, 0, false),
   leaves: S(['#a7e05f', '#5fb548', '#e9d14f'], 2, 0.15, 1.4, 1, -0.45, 2.2, 75, false, 6),
 };
 const MAX = 340;
@@ -39,15 +43,16 @@ export class Sparks {
     this.points.frustumCulled = false; this.points.renderOrder = 6; this.points.visible = false;
   }
 
-  private emit(s: Style, x: number, y: number, z: number, push: number, k = 1): void {
+  private emit(s: Style, x: number, y: number, z: number, push: number, k = 1, up = 0): void {
     const i = this.next; this.next = (i + 1) % MAX; const r = () => Math.random() - 0.5;
-    this.pos.set([x + r() * 0.1, y + r() * 0.1, z + r() * 0.1], i * 3); this.vel.set([r() * 2 * s.spread * push, r() * 2 * s.spread * push, r() * 2 * s.spread * push], i * 3);
+    this.pos.set([x + r() * 0.1, y + r() * 0.1, z + r() * 0.1], i * 3); this.vel.set([r() * 2 * s.spread * push, up ? up * (0.25 + Math.random()) : r() * 2 * s.spread * push, r() * 2 * s.spread * push], i * 3);
     this.age[i] = 0; this.life[i] = s.life * (0.6 + Math.random() * 0.7); this.spin[i] = r() * 2 * s.spin; this.grow[i] = s.size * k * (0.6 + Math.random() * 0.8); this.drag[i] = s.drag; this.rise[i] = s.rise;
     this.tmp.set(s.colors[Math.floor(Math.random() * s.colors.length)]!); this.col.set([this.tmp.r, this.tmp.g, this.tmp.b, 1], i * 4); this.dat.set([0, s.shape, Math.random() * 6.28], i * 3); this.busy = true;
   }
   private use(s: Style): void { this.points.material.blending = s.glow ? AdditiveBlending : NormalBlending; }
 
-  burst(kind: Fx, at: Vec3, n = 60, push = 3): void { if (kind === 'none') return; const s = STYLES[kind]; this.use(s); for (let i = 0; i < n; i++) this.emit(s, at.x, at.y, at.z, push, 1.3); }
+  /** `up`: metres per second at which it leaves the ground; 0 = to all sides */
+  burst(kind: Fx | Ground, at: Vec3, n = 60, push = 3, up = 0): void { if (kind === 'none') return; const s = STYLES[kind]; this.use(s); for (let i = 0; i < n; i++) this.emit(s, at.x, at.y, at.z, push, 1.3, up); }
   /** Rises around a standing figure. */
   aura(kind: Fx, at: Vec3, dt: number): void { if (kind === 'none') return; const s = STYLES[kind]; this.use(s); this.owed += dt * s.rate * 0.6; for (; this.owed > 1; this.owed--) { const a = Math.random() * 6.28, r = 0.35 + Math.random() * 0.35; this.emit(s, at.x + Math.cos(a) * r, Math.random() * 1.9, at.z + Math.sin(a) * r, 0.5); } }
   /** Follows the ball; call every frame, with kind 'none' when there is no trail. */

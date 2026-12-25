@@ -9,7 +9,15 @@ const unit = (shortSide: number) => clamp(shortSide, 300, 430);
 const RESTING = 0.45;
 const MIN_LENGTH = 0.11, WINDOW = 20;
 /** units/s: below = a gentle chip when it is also long; above = struck with the laces */
-const GENTLE = 1.15, HARD = 4.6;
+const GENTLE = 1.05, HARD = 4.6;
+/** units/s: slower still is somebody who takes aim, not a chip */
+const AIMED = 0.55;
+/** a gentle line has to be this long to be a chip */
+const CHIP_LENGTH = 0.42;
+/** a stroke may fall by this much of its length and still be a kick to that side */
+const DOWN = 0.35;
+/** metres from the middle: from here on the line has to turn much further for the same step to the side; and the widest aim */
+const CORNER = 3.1, CORNER_MAX = 3.6;
 /** sideways bulge relative to the length. A thumb draws up to 0.08 without meaning it. */
 const BENT = 0.115, WAVY = 0.055;
 
@@ -26,7 +34,9 @@ function lastStroke(path: readonly PathPoint[], u: number): readonly PathPoint[]
   let from = end; while (from > 0 && moving(from)) from--;
   while (from < end - 1 && path[from]!.x === path[from + 1]!.x && path[from]!.y === path[from + 1]!.y) from++;
   let low = from; for (let i = from; i <= end; i++) if (path[i]!.y >= path[low]!.y) low = i;
-  return path.slice(low, end + 1);
+  // Whoever pulls back first starts at the bottom; a flat stroke has no bottom worth the name.
+  const far = (i: number) => Math.hypot(path[end]!.x - path[i]!.x, path[end]!.y - path[i]!.y);
+  return path.slice(far(low) > far(from) * 0.6 ? low : from, end + 1);
 }
 
 /** Largest bulge to the right and to the left of the straight line from start to end, relative to its length. */
@@ -45,21 +55,36 @@ export function readFlick(path: readonly PathPoint[], shortSide: number, sensiti
   const u = unit(shortSide), s = lastStroke(path, u);
   if (s.length < 2) return null;
   const a = s[0]!, b = s[s.length - 1]!, dx = b.x - a.x, dy = b.y - a.y, px = Math.hypot(dx, dy);
-  if (px < MIN_LENGTH * u || -dy < 0.12 * px) return null;
+  if (px < MIN_LENGTH * u || dy > DOWN * px) return null;
   const len = (px / u) * sensitivity, speed = len / (Math.max(24, b.t - a.t) / 1000), { right, left } = bulges(s, dx, dy, px);
   // Quick flicks are longer without meaning to be higher.
   const reach = len / (1 + 0.07 * Math.max(0, speed - 2.5));
-  const y = clamp(0.22 + (reach - 0.13) * 3.6, 0.15, 2.95);
-  // The line drawn from the ball towards the goal, in the perspective of the shooter's camera.
-  const x = clamp((dx / -dy) * (1.85 + y), -4.1, 4.1);
+  const { x, y } = aimed(dx, dy, reach);
   const power = clamp01((speed - 0.5) / (HARD - 1.1)), bend = right - left, inner = foot === 'right' ? 1 : -1;
   const shot = (technique: Technique, aim: Vec2 = { x, y }, p = power, curl = 0): Shot => ({ technique, aim, power: p, curl });
+  if (speed <= AIMED || (speed < GENTLE && len <= CHIP_LENGTH)) return shot('inside', { x, y }, CAREFUL);
   if (Math.min(right, left) > WAVY) return shot('knuckle', { x, y }, lerp(0.35, 1, power));
   if (Math.abs(bend) > BENT) return shot(Math.sign(bend) === inner ? 'curl' : 'outside', { x, y }, power, Math.sign(bend) * clamp01((Math.abs(bend) - BENT) / 0.16) * 0.7);
-  if (speed < GENTLE && len > 0.3) return shot('panenka', { x: x * 0.6, y: clamp(y * 0.7, 0.8, 1.7) }, 0.3);
+  if (speed < GENTLE) return shot('panenka', { x: x * 0.6, y: clamp(y * 0.7, 0.8, 1.7) }, 0.3);
   if (y < 0.5 && speed > 2.4) return shot('low', { x, y: 0.15 }, clamp01((speed - 2) / 3.5));
   if (speed > HARD) return shot('instep', { x, y }, lerp(0.4, 1, clamp01((speed - HARD) / 3.4)));
   return shot('inside');
+}
+
+/** Pace of a kick that was aimed slowly: speed of the finger says nothing then. */
+const CAREFUL = 0.5;
+/** Length of the line = height; its direction = side, as drawn from the ball towards the goal in the perspective of the shooter's camera. */
+function aimed(dx: number, dy: number, reach: number): Vec2 {
+  const y = clamp(0.22 + (reach - 0.13) * 3.6, 0.15, 2.95);
+  // However flat the line, it means the corner: beyond the post is only reached by scatter.
+  const x = (dx / Math.max(-dy, 0.12 * Math.hypot(dx, dy))) * (1.85 + y), wide = Math.abs(x);
+  return { x: Math.sign(x) * (wide < CORNER ? wide : Math.min(CORNER_MAX, CORNER + (wide - CORNER) * 0.4)), y };
+}
+/** Before the run-up there is time to take aim: draw, stop, correct, let go. What counts is the line from the first point to the last. */
+export function readDrag(path: readonly PathPoint[], shortSide: number, sensitivity: number): Shot | null {
+  const a = path[0], b = path[path.length - 1]; if (!a || !b) return null;
+  const u = unit(shortSide), dx = b.x - a.x, dy = b.y - a.y, px = Math.hypot(dx, dy);
+  return px < MIN_LENGTH * u || dy > DOWN * px ? null : { technique: 'inside', aim: aimed(dx, dy, (px / u) * sensitivity), power: CAREFUL, curl: 0 };
 }
 
 /** Keys or stick (x right, y up, -1..1) and how long the button was held, seconds. */

@@ -26,6 +26,15 @@ describe('cameras', () => {
       if (a < 1.2) expect(tall(-0.5)).toBeGreaterThan(tall(-2) * 1.3); // the keeper's body is what you have to read
     }
   });
+  it('before the run-up the taker, the ball and the whole goal are in the picture, for every foot and run-up', () => {
+    for (const a of ASPECTS) for (const taker of [{ x: -1.9, y: 0.9, z: 14.6 }, { x: 1.9, y: 0.9, z: 14.6 }, { x: -1.2, y: 0.9, z: 13.2 }, { x: 2.4, y: 0.9, z: 16 }]) {
+      const c = camera(shooterShot(taker.x < 0 ? 'right' : 'left', -3, spot, a, 1, taker), a);
+      for (const p of [[-3.72, 0, 0], [3.72, 2.5, 0], [0, 0.11, 11], [taker.x, 1.8, taker.z], [taker.x, 0.1, taker.z]] as const) { const v = new Vector3(...p).project(c); expect(Math.abs(v.x), `${a} ${p}`).toBeLessThan(1); expect(Math.abs(v.y), `${a} ${p}`).toBeLessThan(1); }
+    }
+  });
+  it('the waiting keeper sees both the taker and the ball', () => {
+    for (const a of ASPECTS) for (const x of [-1.9, 1.9, 2.4]) { const c = camera(keeperShot(-2.4, null, { x, y: 0.9, z: 14.6 }, { x: 0, y: 0.75, z: 0.2 }, spot, a), a); for (const p of [[x, 1, 14.6], [0, 0.11, 11]] as const) expect(Math.abs(new Vector3(...p).project(c).x), `${a} ${p}`).toBeLessThan(1); }
+  });
   it('the shooter never hides the keeper while it matters', () => {
     for (const foot of ['right', 'left'] as Foot[]) {
       const m = new ShooterMotion({ foot, duration: 2.1, angle: 0.5, stutters: [], bounce: 0.45, tell: 1, tellLead: 0.44, deception: { fakeX: 0, gaze: 0, shoulders: 0 } }), k = new KeeperMotion(), fs = new Fk(), fk = new Fk();

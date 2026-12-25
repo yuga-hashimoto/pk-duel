@@ -1,6 +1,6 @@
 /** All sound is synthesised here: no files, works offline, nothing to license. */
 export interface Volumes { master: number; crowd: number; sfx: number }
-type Name = 'kick' | 'glove' | 'body' | 'post' | 'net' | 'ground' | 'step' | 'land' | 'whistle' | 'cheer' | 'groan' | 'ooh' | 'tick' | 'confirm' | 'heart';
+type Name = 'kick' | 'glove' | 'body' | 'post' | 'net' | 'ground' | 'step' | 'land' | 'whistle' | 'cheer' | 'groan' | 'ooh' | 'tick' | 'confirm' | 'heart' | 'dive';
 
 const SR = 32000;
 /** Deterministic noise so buffers are identical on every start. */
@@ -46,6 +46,7 @@ export const SOUNDS: Readonly<Record<Name, () => Float32Array>> = {
   ooh: () => finish(voices(1.9, (t) => 215 + 55 * Math.sin(Math.min(1, t / 0.7) * Math.PI) - 20 * t, (t) => Math.min(1, t * 8) * Math.exp(-Math.max(0, t - 0.5) * 2), [[380, 1], [760, 0.7]], 0.6, 41), 0.85, 0.3),
   tick: () => finish(make(0.045, (t) => Math.sin(TAU * 1250 * t) * Math.exp(-t * 110)), 0.4, 0.004),
   confirm: () => finish(make(0.16, (t) => (Math.sin(TAU * 620 * t) * Math.exp(-t * 34) + (t > 0.05 ? Math.sin(TAU * 1240 * (t - 0.05)) * Math.exp(-(t - 0.05) * 32) : 0))), 0.45, 0.01),
+  dive: () => { const n = noise(14000, 17), w = band(n, (i) => 500 + 900 * Math.sin(Math.min(1, i / 9000) * Math.PI), 0.9), s = band(n, () => 700, 0.7); return finish(make(0.4, (t, i) => w[i]! * Math.min(1, t * 22) * Math.exp(-t * 8) * 0.8 + s[i]! * Math.exp(-t * 60))); },
   heart: () => finish(make(0.5, (t) => Math.sin(TAU * 52 * t) * Math.exp(-t * 20) + (t > 0.2 ? Math.sin(TAU * 46 * (t - 0.2)) * Math.exp(-(t - 0.2) * 22) * 0.75 : 0)), 0.9),
 };
 /** Seamless loop: chatter-shaped noise whose end is cross-faded into its start. */

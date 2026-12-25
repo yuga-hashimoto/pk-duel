@@ -12,12 +12,33 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  # A newer push replaces the tests of a pull request, but never interrupts a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NODE_VERSION: 26
 
 jobs:
+  # A version on main that has no tag yet is released, and so is a pushed tag. Everything else is only tested.
+  version:
+    name: Version to release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.pick.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pick
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          case "$GITHUB_REF" in
+            refs/tags/*) test "$GITHUB_REF_NAME" = "$tag" || { echo "::error::The tag is $GITHUB_REF_NAME, package.json says $tag"; exit 1; } ;;
+            refs/heads/main) known="$(git ls-remote --tags origin "refs/tags/$tag")"; if [ -n "$known" ]; then echo "$tag is out already"; exit 0; fi ;;
+            *) exit 0 ;;
+          esac
+          echo "Releasing $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   check:
     name: Types, lint, unit tests, web build
     runs-on: ubuntu-24.04
@@ -26,9 +47,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
-      - name: Tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/')
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -55,12 +73,14 @@ jobs:
 
   android:
     name: Android debug APK
+    needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
       # Address of the game server for the app; without it the app plays offline only.
       VITE_SERVER: ${{ vars.SERVER_URL }}
     steps:
@@ -74,30 +94,66 @@ jobs:
       - run: npx cap sync android
       - run: ./gradlew assembleDebug --no-daemon
         working-directory: android
-      - run: mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/pk-duel-${GITHUB_REF_NAME//\//-}-debug.apk"
+      - run: name="${TAG:-$GITHUB_REF_NAME}" && mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/pk-duel-${name//\//-}-debug.apk"
       # Artifacts share one account-wide storage quota; running out of it must not fail the build.
       - uses: actions/upload-artifact@v7
         continue-on-error: true
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !env.TAG }}
         with: { name: apk, path: out, retention-days: 7 }
       # Release files do not count towards that quota, so they go straight to a draft.
       - name: Draft the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: ${{ env.TAG }}
         run: |
           npm run build
-          (cd dist && zip -qr "../out/pk-duel-$GITHUB_REF_NAME-web.zip" .)
+          (cd dist && zip -qr "../out/pk-duel-$TAG-web.zip" .)
           (cd out && sha256sum -- *.apk *.zip > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag --title "PK DUEL $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          # An earlier attempt that did not get through may have left its draft behind. Published releases stay.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then gh release delete "$TAG" --yes; fi
+          gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "PK DUEL $TAG" --notes-file .github/release-notes.md
 
   release:
     name: Publish the release
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: [check, e2e, android]
+    if: needs.version.outputs.tag
+    needs: [version, check, e2e, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+      # Publishing the draft also makes the tag, if it was not pushed by hand.
+      - run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+
+  # The game in the browser and its server. Follows every release; "Run workflow" on main puts main online without one.
+  web:
+    name: Web version and server (Cloudflare)
+    needs: [version, check, e2e, android, release]
+    if: >-
+      !failure() && !cancelled() &&
+      (needs.release.result == 'success' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - id: key
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then echo "there=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::The web version was not updated: the repository secret CLOUDFLARE_API_TOKEN is missing. Add it, then choose Run workflow on main."; fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.there
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.there
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+        if: steps.key.outputs.there
+      - run: npm run build
+        if: steps.key.outputs.there
+      - run: npx wrangler deploy
+        if: steps.key.outputs.there
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Only needed when the token reaches several accounts.
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

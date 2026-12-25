@@ -72,7 +72,7 @@ export function Play() {
       <Score />
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
       {h.intro && !h.tutorial && <div className={h.taker ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
-      {h.hint && <div className="hint">{t(h.hint)}</div>}
+      {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits />
       <Banner />
       {h.replay && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
