@@ -58,3 +58,24 @@ describe('one flick decides the whole kick', () => {
     expect(directionShot(-1, 0, 0.5, 'inside').power).toBeGreaterThan(directionShot(-1, 0, 0.1, 'inside').power);
   });
 });
+
+describe('a line from the ball to the goal', () => {
+  // 40 px = 1 m; the ball at 200/600, the goal line 240 px above it
+  const sight = { ball: { x: 200, y: 600 }, goal: (p: { x: number; y: number }) => ({ x: (p.x - 200) / 40, y: (360 - p.y) / 40 }) };
+  /** straight from the ball (plus dx) to a spot in the goal, in so many ms */
+  const line = (x: number, y: number, ms: number, dx = 0, bow = 0) => { const n = Math.ceil(ms / 8), tx = 200 + x * 40, ty = 360 - y * 40; return Array.from({ length: n + 1 }, (_, i) => ({ x: 200 + dx + (tx - 200 - dx) * (i / n) + bow * Math.sin((Math.PI * i) / n), y: 600 + (ty - 600) * (i / n), t: i * 8 })); };
+  const hit = (...a: Parameters<typeof line>) => readFlick(line(...a), 375, 1, 'right', sight)!;
+  it('means exactly the spot where it ends, however fast, and whatever the sensitivity is', () => {
+    for (const [x, y] of [[3.2, 0.4], [-3.2, 2.1], [0, 1.2], [-1.5, 0.8], [2.8, 2.7]] as const) for (const ms of [90, 160, 300]) { const s = hit(x, y, ms); expect(s.aim.x, `${x} ${y} ${ms}`).toBeCloseTo(x, 1); if (s.technique !== 'low') expect(s.aim.y).toBeCloseTo(y, 1); }
+    expect(readFlick(line(2, 1, 160), 375, 0.6, 'right', sight)!.aim).toEqual(readFlick(line(2, 1, 160), 375, 1.6, 'right', sight)!.aim);
+    expect(readDrag(line(-2, 1.5, 2000), 375, 1, sight)!.aim.x).toBeCloseTo(-2, 1);
+  });
+  it('is still hard, bent, gentle or low as the finger was', () => {
+    expect(hit(2.5, 1.2, 60).technique).toBe('instep'); expect(hit(2.5, 1.2, 60).power).toBeGreaterThan(hit(2.5, 1.2, 200).power); expect(hit(2.5, 1.2, 180).technique).toBe('inside'); expect(hit(2.5, 0.2, 110).technique).toBe('low');
+    expect(hit(0, 1.4, 600).technique).toBe('panenka'); expect(hit(2.8, 1.4, 600).technique).toBe('inside'); expect(hit(-2.5, 1.2, 180, 0, 60).technique).toBe('curl'); expect(hit(-2.5, 1.2, 180, 0, 60).aim.x).toBeCloseTo(-2.5, 1);
+  });
+  it('flung far over the goal goes where it passed through it', () => { const s = hit(4, 8, 120); expect(s.aim.y).toBeGreaterThan(1.7); expect(s.aim.y).toBeLessThan(2); expect(s.aim.x).toBeGreaterThan(1.8); expect(s.aim.x).toBeLessThan(2.5); });
+  it('elsewhere, or lifted long before the goal, it is a flick as before', () => {
+    const far = line(2, 1, 160).map((p) => ({ ...p, y: p.y + 120 })); expect(readFlick(far, 375, 1, 'right', sight)).toEqual(readFlick(far, 375, 1, 'right')); const short = draw({ deg: 30, len: 130, ms: 120 }); expect(readFlick(short, 375, 1, 'right', sight)).toEqual(readFlick(short, 375, 1, 'right'));
+  });
+});

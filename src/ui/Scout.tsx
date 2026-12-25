@@ -8,7 +8,7 @@ import { CardFace, Stars } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { NetGate, Panel, Purse } from './Menus';
 import type { Key } from '../i18n';
-import { CardDetail } from './Team';
+import { CardDetail, CardTabs } from './Team';
 
 /** crypto.randomUUID only exists on https pages. */
 const wish = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -23,7 +23,8 @@ export function Scout() {
   if (cards) return <Opening cards={cards} onDone={() => setCards(null)} />;
   if (look) return <CardDetail card={star} onClose={() => setLook(false)} />;
   return (
-    <Panel wide title={t('scout')} aside={<Purse />}>
+    <Panel wide title={t('cards')} aside={<Purse />}>
+      <CardTabs at="scout" />
       <NetGate>
         <section className={`star r${star.rarity}`}><button onClick={() => setLook(true)} aria-label={t('details')}><CardFace card={star} /></button><div><h3>{t('featured')}</h3><h2>{star.profile.name[lang]}</h2><p>{star.profile.note[lang]}</p><p className="note">{t('featuredD')}</p></div></section>
         <section className="draws">
@@ -39,7 +40,7 @@ export function Scout() {
 }
 
 /** One card after the other, the best last. Rare ones walk out on the pitch before their card is shown. */
-function Opening({ cards, onDone }: { cards: readonly Drawn[]; onDone: () => void }) {
+export function Opening({ cards, onDone }: { cards: readonly Drawn[]; onDone: () => void }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), order = useMemo(() => [...cards].sort((a, b) => cardOf(a.id)!.rarity - cardOf(b.id)!.rarity), [cards]);
   const [i, setI] = useState(0), [stage, setStage] = useState<'back' | 'walk' | 'face'>('back'), all = i >= order.length, d = order[Math.min(i, order.length - 1)]!, c = cardOf(d.id)!, big = c.rarity >= 4; useMenuNav(true);
   useEffect(() => { if (all) { ctl.showcase(null); return; } if (stage === 'walk') { const x = setTimeout(() => setStage('face'), c.rarity === 5 ? 3000 : 1900); return () => clearTimeout(x); } }, [stage, all, c.rarity, ctl]);
@@ -59,4 +60,4 @@ function Opening({ cards, onDone }: { cards: readonly Drawn[]; onDone: () => voi
     </main>
   );
 }
-function Gain({ d }: { d: Drawn }) { const t = useT(); return <em className={d.isNew ? 'gain new' : 'gain'}>{d.isNew ? t('isNew') : d.coins ? t('refund', { n: d.coins }) : `${t('levelUp')} ${t('levelN', { n: d.level })}`}</em>; }
+export function Gain({ d }: { d: Drawn }) { const t = useT(); return <em className={d.isNew ? 'gain new' : 'gain'}>{d.isNew ? t('isNew') : d.coins ? t('refund', { n: d.coins }) : `${t('levelUp')} ${t('levelN', { n: d.level })}`}</em>; }

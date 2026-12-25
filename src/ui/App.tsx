@@ -6,6 +6,7 @@ import { Play } from './Hud';
 import { Practice, Setup, Solo, Title } from './Menus';
 import { DuelResult, Lobby } from './Online';
 import { Ranking } from './Ranking';
+import { Road } from './Road';
 import { Scout } from './Scout';
 import { Team } from './Team';
 import { Result, SettingsScreen, Stats } from './Reports';
@@ -16,7 +17,7 @@ export function App({ controller }: { controller: GameController | null }) {
   if (screen === 'boot' || !controller) return <div className="boot"><h1>PK DUEL</h1><p>{translate(lang, 'loading')}</p><i /></div>;
   return (
     <Ctl.Provider value={controller}>
-      {screen === 'title' && <Title />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen === 'play' && <Play />}
+      {screen === 'title' && <Title />}{screen === 'road' && <Road />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen === 'play' && <Play />}
       {screen === 'solo' && <Solo />}{screen === 'team' && <Team />}{screen === 'scout' && <Scout />}{screen === 'lobby' && <Lobby />}{screen === 'ranking' && <Ranking />}
       {screen === 'result' && (duel ? <DuelResult /> : <Result />)}{screen === 'stats' && <Stats />}{screen === 'settings' && <SettingsScreen />}
     </Ctl.Provider>

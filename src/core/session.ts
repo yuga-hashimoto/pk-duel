@@ -62,6 +62,8 @@ const SHAKY = 0.35, STEADY = 0.05;
 /** hip yaw (rad) that a person can tell from neutral */
 const VISIBLE_YAW = 0.07;
 const plausible = (ms: number | null): number | null => (ms !== null && ms > 120 && ms < 1200 ? Math.round(ms) : null);
+/** m/s of a ball that was only touched: it stops a few metres on */
+const STUB = 4;
 
 /** One penalty from the whistle to the outcome, advanced in fixed 1/120 s steps. */
 export class KickSim {
@@ -171,7 +173,7 @@ export class KickSim {
     else if (this.t >= LAST_RELEASE) { const s = input.pending?.() ?? null; this.lock(s, s ? this.t : null); }
   }
 
-  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed forward. */
+  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed and dies on the grass before the goal: doing nothing must never pay. */
   private lock(shot: Shot | null, at: number | null): void {
     const s: Shot = shot ?? { technique: 'inside', aim: { x: 0, y: 0.5 }, power: 0.05, curl: 0 }, { errorScale } = this.o.cfg;
     const help = clamp(errorScale * 2 - 1, 0, 1) * (1 - this.mine.steady), into = (v: number, safe: number) => Math.sign(v) * (Math.min(Math.abs(v), safe) + Math.max(0, Math.abs(v) - safe) * help);
@@ -223,8 +225,8 @@ export class KickSim {
       this.command = c.command; this.speed = c.speed; this.intended = c.command.aim; ball = c;
     } else {
       if (!this.command) this.lock(null, null);
-      const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp);
-      this.speed = s.speed; this.intended = this.command!.aim; ball = s;
+      const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp), stubbed = this.releaseT === null;
+      this.speed = stubbed ? STUB : s.speed; this.intended = this.command!.aim; ball = stubbed ? { vel: { x: 0, y: 0.5, z: -STUB }, spin: { x: 0, y: 0, z: 0 }, wobble: null, slippery: false } : s;
     }
     this.o.world.kick(ball.vel, ball.spin, ball);
     this.phase = 'flight';

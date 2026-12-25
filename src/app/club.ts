@@ -1,15 +1,18 @@
 import { create } from 'zustand';
-import type { ApiError, DrawReply, Profile, Ranking } from '../core/account';
+import type { ApiError, DrawReply, Profile, Ranking, RoadReply } from '../core/account';
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
 import { START_RATING } from '../core/rating';
 
 /** `idle` before the first try; `old`: this app is too old for the server */
 export type Net = 'idle' | 'connecting' | 'online' | 'offline';
-interface ClubState { net: Net; profile: Profile; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
+interface ClubState { net: Net; profile: Profile; /** when the profile arrived, by the clock of this device */ at: number; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
 
 /** The team everybody has, also without a connection. */
-export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, goals: [], cpuLeft: 0, now: 0, news: {} };
-export const useClub = create<ClubState>()((set) => ({ net: 'idle', profile: NEWCOMER, news: null, set: (p) => set(p) }));
+export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, goals: [], cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {} };
+export const useClub = create<ClubState>()((set) => ({ net: 'idle', profile: NEWCOMER, at: 0, news: null, set: (p) => set(p) }));
+
+/** The server's time, as far as this device can tell. */
+export const serverNow = (): number => { const { profile, at } = useClub.getState(); return at ? profile.now + Date.now() - at : 0; };
 
 export interface Vault { load(key: string): Promise<unknown>; save(key: string, v: unknown): Promise<void> }
 export class ClubError extends Error { constructor(readonly why: ApiError) { super(why); } }
@@ -42,7 +45,7 @@ export class Club {
   private lost(): ClubError { useClub.getState().set({ net: 'offline' }); return new ClubError('offline'); }
   private async keep(p: Profile): Promise<Profile> {
     const { news, ...rest } = p, g = useClub.getState();
-    g.set({ net: 'online', profile: { ...rest, news: {} }, ...(news.visit || news.season ? { news } : {}) }); await this.vault.save('club', { ...rest, news: {} }); return p;
+    g.set({ net: 'online', at: Date.now(), profile: { ...NEWCOMER, ...rest, news: {} }, ...(news.visit || news.season ? { news } : {}) }); await this.vault.save('club', { ...rest, news: {} }); return p;
   }
 
   /** Signs in, or silently makes an account on the first visit. False = no connection. */
@@ -63,6 +66,9 @@ export class Club {
   }
   async rename(name: string): Promise<void> { await this.keep(await this.call<Profile>('name', { name })); }
   async cpuMatch(): Promise<void> { if (this.token) try { await this.keep(await this.call<Profile>('cpu', {})); } catch { /* the coins of one match against the CPU */ } }
+  /** Free coins. False = not yet, or no connection. */
+  async refill(): Promise<boolean> { const was = useClub.getState().profile.coins; try { return (await this.keep(await this.call<Profile>('refill', {}))).coins > was; } catch { return false; } }
+  async road(): Promise<RoadReply> { const r = await this.call<RoadReply>('road', {}); await this.keep(r.profile); return r; }
   ranking(): Promise<Ranking> { return this.call<Ranking>('ranking'); }
   /** Moves an account to this device. */
   async adopt(token: string): Promise<boolean> {

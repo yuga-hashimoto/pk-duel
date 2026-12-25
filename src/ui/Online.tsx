@@ -2,30 +2,30 @@ import { useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import { cardOf, squadStrength } from '../core/cards';
+import { affordable } from '../core/economy';
 import { EMOTES, other, type PlayerInfo } from '../core/duel/protocol';
 import { progress, tierOf, TIERS } from '../core/rating';
 import { table, type Key } from '../i18n';
 import { CardFace } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
-import { NetGate, Panel } from './Menus';
-import { SquadRow } from './Team';
+import { NetGate, Panel, Streak } from './Menus';
+import { Gain } from './Scout';
 
 export function TierBadge({ rating, big }: { rating: number; big?: boolean }) { const t = useT(), tier = tierOf(rating); return <span className={`tier ${tier.id} ${big ? 'large' : ''}`}><i />{t(`tier_${tier.id}`)}<b>{rating}</b></span>; }
 export function TierBar({ rating }: { rating: number }) { const t = useT(), i = TIERS.indexOf(tierOf(rating)), next = TIERS[i + 1]; return <div className="tierbar"><i><u style={{ width: `${progress(rating) * 100}%` }} /></i><small>{next ? t('toNext', { n: next.from - rating }) : t('topTier')}</small></div>; }
 
+/** Waiting for an opponent, and the page for friends. */
 export function Lobby() {
-  const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel), p = useClub((s) => s.profile), [code, setCode] = useState('');
-  const back = () => { ctl.cancelSeek(); useGame.getState().set({ screen: 'title' }); };
+  const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel), venue = useGame((s) => s.settings.venue), coins = useClub((s) => s.profile.coins), [code, setCode] = useState('');
+  const back = () => { ctl.cancelSeek(); useGame.getState().set({ screen: 'title' }); }, stake = affordable(coins, venue)?.stake;
   if (duel?.phase === 'seeking') return (
-    <main className="seek" data-menu><i className="radar" /><h2>{t(duel.code ? 'yourCode' : 'seeking')}</h2>{duel.code ? <p className="code">{duel.code}</p> : duel.mode === 'ranked' && <p>{t('seekingD')}</p>}<button onClick={() => ctl.cancelSeek()} data-primary>{t('cancel')}</button></main>
+    <main className="seek" data-menu><i className="radar" /><h2>{t(duel.code ? 'yourCode' : 'seeking')}</h2>{duel.code ? <p className="code">{duel.code}</p> : duel.mode === 'ranked' && <>{stake && <p className="pot"><span className="coin">{(stake * 2).toLocaleString()}</span></p>}<p>{t('seekingD')}</p></>}<button onClick={() => (duel.mode === 'ranked' ? back() : ctl.cancelSeek())} data-primary>{t('cancel')}</button></main>
   );
   return (
-    <Panel wide title={t('online')} onBack={back} aside={<TierBadge rating={p.rating} />}>
+    <Panel title={t('friends')} onBack={back}>
       <NetGate>
         {duel?.phase === 'failed' && <p className="warn" role="alert">{t(`e_${duel.why ?? 'busy'}` as Key)}</p>}
-        <SquadRow squad={p.squad} owned={p.owned} /><button className="more" onClick={() => useGame.getState().set({ screen: 'team' })}>{t('team')}</button>
-        <section><button className="big" data-primary onClick={() => void ctl.seek('ranked')}><b>{t('ranked')}</b><span>{t('rankedD')}</span></button><TierBar rating={p.rating} /></section>
-        <section className="friends"><h3>{t('friend')}</h3><p className="note">{t('friendD')}</p><div><button className="line" onClick={() => void ctl.seek('friend')}><b>{t('makeCode')}</b></button><form onSubmit={(e) => { e.preventDefault(); if (code.length === 4) void ctl.seek('friend', code); }}><input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="0000" aria-label={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4))} /><button className="line" disabled={code.length !== 4}><b>{t('joinCode')}</b></button></form></div></section>
+        <section className="friends"><p className="note">{t('friendD')}</p><div><button className="big" data-primary onClick={() => void ctl.seek({ mode: 'friend' })}><b>{t('makeCode')}</b></button><form onSubmit={(e) => { e.preventDefault(); if (code.length === 4) void ctl.seek({ mode: 'friend', code }); }}><input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="0000" aria-label={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4))} /><button className="line" disabled={code.length !== 4}><b>{t('joinCode')}</b></button></form></div></section>
       </NetGate>
     </Panel>
   );
@@ -41,7 +41,7 @@ function Side({ p, cpu, side }: { p: PlayerInfo; cpu: boolean; side: 'mine' | 't
 /** Both teams, before the first kick. */
 export function Versus() {
   const t = useT(), d = useGame((s) => s.duel), m = d?.match; if (d?.phase !== 'versus' || !m) return null;
-  return <div className="versus"><Side p={m.players[other(m.seat)]} cpu={m.cpu === other(m.seat)} side="theirs" /><strong>{t('versus')}</strong><Side p={m.players[m.seat]} cpu={false} side="mine" /></div>;
+  return <div className="versus"><Side p={m.players[other(m.seat)]} cpu={m.cpu === other(m.seat)} side="theirs" /><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><Side p={m.players[m.seat]} cpu={false} side="mine" /></div>;
 }
 
 /** The two cards of this kick, shown while everybody takes their place. */
@@ -65,16 +65,22 @@ export function DuelBits() {
   );
 }
 
+/** The result, what it brought, and the next match one tap away: against the same person, or somebody else. */
 export function DuelResult() {
   const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), rating = useClub((s) => s.profile.rating); useMenuNav(true);
-  if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, n = (k: readonly boolean[]) => k.filter(Boolean).length, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now);
+  if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, { seat, cpu } = d.match, n = (k: readonly boolean[]) => k.filter(Boolean).length, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now), absent = reason === 'absent';
+  const { again } = d, open = !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
+  const next = () => (d.mode === 'ranked' ? ctl.play() : ctl.toLobby()), label = t(d.mode === 'ranked' ? 'findNext' : 'newCode');
   return (
-    <main className={`final ${won ? 'good' : 'bad'}`} data-menu>
-      <h2>{t(won ? 'won' : 'lost')}</h2>{reason === 'left' && <p>{t(won ? 'leftWin' : 'leftLose')}</p>}
-      <p className="tally"><b>{n(h.you)}</b><i>–</i><b>{n(h.cpu)}</b></p>
-      {reward && <div className="gains"><TierBadge rating={now} big /><b className={reward.delta >= 0 ? 'up' : 'down'}>{reward.delta >= 0 ? '+' : ''}{reward.delta}</b><TierBar rating={now} />{was !== tier && <strong className="promo">{t(`tier_${tier.id}`)}</strong>}<span className="coin">+{reward.coins}</span></div>}
-      <button className="big" data-primary onClick={() => { if (d.mode === 'ranked') void ctl.seek('ranked'); else ctl.toLobby(); }}><b>{t(d.mode === 'ranked' ? 'findNext' : 'again')}</b></button>
-      <div className="links"><button onClick={() => useGame.getState().set({ screen: 'ranking' })}>{t('ranking')}</button><button onClick={() => useGame.getState().set({ screen: 'scout' })}>{t('scout')}</button><button onClick={() => useGame.getState().set({ screen: 'title', duel: null })}>{t('quit')}</button></div>
+    <main className={`final duel ${won ? 'good' : 'bad'}`} data-menu>
+      <header><h2>{t(absent ? 'absentT' : won ? 'won' : 'lost')}</h2><p className="tally"><b>{n(h.you)}</b><i>–</i><b>{n(h.cpu)}</b></p></header>
+      {reason !== 'score' && <p>{t(absent ? 'absentD' : won ? 'leftWin' : 'leftLose')}</p>}
+      {reward && <div className="gains"><span className={`coin ${reward.coins < 0 ? 'down' : ''}`}>{reward.coins >= 0 ? '+' : '−'}{Math.abs(reward.coins).toLocaleString()}</span>{reward.bonus > 0 && <em>{t('bonusN', { n: reward.bonus.toLocaleString() })}</em>}<span className="rate"><TierBadge rating={now} /><b className={reward.delta >= 0 ? 'up' : 'down'}>{reward.delta >= 0 ? '+' : ''}{reward.delta}</b></span>{was !== tier && <strong className="promo">{t(`tier_${tier.id}`)}</strong>}</div>}
+      {card && <div className="prize"><span><CardFace card={cardOf(card.id)!} level={card.level} /></span><p><b>{t('streakGift', { n: reward.streak })}</b><Gain d={card} /></p></div>}
+      {reward && !card && <Streak n={reward.streak} />}
+      {open ? <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch()}><b>{t(mine ? 'againWait' : 'again')}</b><span>{t(theirs && !mine ? (cpu === null ? 'againAsked' : 'againCpu') : 'againD')}</span></button>
+        : <>{again?.why && reason === 'score' && <p className="note">{t(again.why === 'left' ? 'againLeft' : 'againCoins')}</p>}<button className="big" data-primary onClick={next}><b>{label}</b></button></>}
+      <div className="links">{open && <button onClick={next}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>
     </main>
   );
 }

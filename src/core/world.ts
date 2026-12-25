@@ -131,7 +131,9 @@ export class PkWorld {
     const p = body.translation(), v = body.linvel(), w = body.angvel(), r = body.rotation();
     Object.assign(pos, { x: p.x, y: p.y, z: p.z }); Object.assign(vel, { x: v.x, y: v.y, z: v.z }); Object.assign(spin, { x: w.x, y: w.y, z: w.z });
     const g = ball.quat; g[0] = r.x; g[1] = r.y; g[2] = r.z; g[3] = r.w;
-    this.queue.drainCollisionEvents((a, b, started) => { if (started) this.contact(a === this.collider.handle ? b : a, before, bv); });
+    // The engine names two touches of one step in an order that depends on earlier kicks; phones and server have to agree on the first one.
+    const touched: number[] = []; this.queue.drainCollisionEvents((a, b, started) => { if (started) touched.push(a === this.collider.handle ? b : a); });
+    for (const handle of touched.sort((a, b) => a - b)) this.contact(handle, before, bv);
     this.judge();
   }
 

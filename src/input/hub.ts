@@ -1,6 +1,6 @@
 import type { Foot, Shot, Technique, Vec2 } from '../core/types';
 import { idleInput, type Input } from '../core/session';
-import { directionShot, readDrag, readFlick, type PathPoint } from './flick';
+import { directionShot, readDrag, readFlick, type PathPoint, type Sight } from './flick';
 import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START, SWIPE_SURE } from './mapping';
 
 type Role = 'shooter' | 'keeper' | 'none';
@@ -46,6 +46,8 @@ export class InputHub {
   onKick: ((index: number | null, step: number) => void) | null = null;
   onRunUp: ((step: number) => void) | null = null;
 
+  /** where ball and goal are on the screen, for lines drawn from one to the other */
+  sight: (() => Sight) | null = null;
   /** While true only lifting the finger ends a flick; otherwise resting it does as well. */
   patient = false;
 
@@ -149,7 +151,7 @@ export class InputHub {
   }
 
   private begin(at: number): void { if (!this.started) { this.started = true; this.events.push({ at, type: 'start' }); } }
-  private read(path: readonly PathPoint[]): Shot | null { return readFlick(path, this.short, this.sensitivity, this.foot) ?? (this.patient ? readDrag(path, this.short, this.sensitivity) : null); }
+  private read(path: readonly PathPoint[]): Shot | null { const sight = this.sight?.() ?? null; return readFlick(path, this.short, this.sensitivity, this.foot, sight) ?? (this.patient ? readDrag(path, this.short, this.sensitivity, sight) : null); }
   /** The kick that would come from lifting the finger now. */
   preview(): Shot | null { return this.role === 'shooter' && this.touch && !this.touch.spent && moved(this.touch) > TAP ? this.read(this.touch.path) : null; }
   look(side: -1 | 1, at = performance.now()): void { if (this.enabled && this.role === 'shooter') this.events.push({ at, type: 'look', dir: side }); }

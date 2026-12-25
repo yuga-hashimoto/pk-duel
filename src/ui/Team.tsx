@@ -44,6 +44,12 @@ export function CardDetail({ card, onClose, onUse, using }: { card: Card; onClos
   );
 }
 
+/** Team and scouting are two sides of the same page. */
+export function CardTabs({ at }: { at: 'team' | 'scout' }) {
+  const t = useT(), tickets = useClub((s) => s.profile.tickets);
+  return <div className="tabs pages">{(['team', 'scout'] as const).map((k) => <button key={k} aria-pressed={k === at} data-dot={k === 'scout' && at !== k && tickets > 0 ? '' : undefined} onClick={() => useGame.getState().set({ screen: k })}>{t(k)}</button>)}</div>;
+}
+
 export function Team() {
   const t = useT(), ctl = useCtl(), { squad, owned } = useClub((s) => s.profile), [slot, setSlot] = useState<Slot | null>(null), [kind, setKind] = useState<'taker' | 'keeper'>('taker'), [open, setOpen] = useState<Card | null>(null);
   const list = CARDS.filter((c) => c.kind === kind).sort((a, b) => Number(!!owned[b.id]) - Number(!!owned[a.id]) || b.rarity - a.rarity || strengthOf(b, owned[b.id] ?? 1) - strengthOf(a, owned[a.id] ?? 1)), mine = [squad.keeper, ...squad.takers];
@@ -51,7 +57,8 @@ export function Team() {
   const pick = (c: Card) => { if (slot !== null && owned[c.id] && (c.kind === 'keeper') === slot < 0) assign(c, slot); else setOpen(c); };
   if (open) return <CardDetail card={open} onClose={() => setOpen(null)} using={mine.includes(open.id)} onUse={owned[open.id] ? () => { assign(open, open.kind === 'keeper' ? -1 : weakest(squad, owned)); setOpen(null); } : undefined} />;
   return (
-    <Panel wide title={t('team')} aside={<span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span>}>
+    <Panel wide title={t('cards')} aside={<span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span>}>
+      <CardTabs at="team" />
       <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} /><p className="note">{t('pickSlot')} {t('orderNote')}</p></section>
       <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div>
         <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => pick(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small>{t('inTeam')}</small>}</button>)}</div></section>

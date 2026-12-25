@@ -1,10 +1,11 @@
-import type { ApiError, QueueMsg } from '../core/account';
+import type { ApiError, QueueHello, QueueMsg } from '../core/account';
 import { DuelClient } from '../core/duel/client';
 import { PROTOCOL, type ServerMsg } from '../core/duel/protocol';
 import type { PkWorld } from '../core/world';
 import { socketUrl } from './club';
 
-export type LinkState = { at: 'seeking'; code: string | null } | { at: 'playing' } | { at: 'failed'; why: ApiError };
+export type LinkState = { at: 'seeking'; code: string | null } | { at: 'playing' } | { at: 'failed'; why: ApiError } | /** the match is over and so is the line: no rematch */ { at: 'gone' };
+export type Seek = Pick<QueueHello, 'mode' | 'code' | 'venue'>;
 const RETRY = 1200, GIVE_UP = 14_000, TRIES = 3;
 
 /** The sockets of one match: queue, then room, with a new try whenever the line breaks. */
@@ -17,15 +18,15 @@ export class DuelLink {
   }
   private later(ms: number, f: () => void): void { const t = setTimeout(() => { this.timers.delete(t); if (!this.closed) f(); }, ms); this.timers.add(t); }
 
-  seek(mode: 'ranked' | 'friend', code = ''): void {
-    this.tell({ at: 'seeking', code: null }); this.ask(mode, code, TRIES);
+  seek(what: Seek): void {
+    this.tell({ at: 'seeking', code: null }); this.ask(what, TRIES);
   }
   /** The line may break before the server has said anything, for example when a slow phone was busy for longer than the server waits for a hello: then ask again. */
-  private ask(mode: 'ranked' | 'friend', code: string, left: number): void {
+  private ask(what: Seek, left: number): void {
     let heard = false; const q = (this.queue = new WebSocket(socketUrl('/api/queue')));
-    q.onopen = () => q.send(JSON.stringify({ token: this.token, mode, code, protocol: PROTOCOL }));
+    q.onopen = () => q.send(JSON.stringify({ token: this.token, ...what, protocol: PROTOCOL } satisfies QueueHello));
     q.onmessage = (e) => { let m: QueueMsg; try { m = JSON.parse(String(e.data)) as QueueMsg; } catch { return; } heard = true; if (m.k === 'waiting') this.tell({ at: 'seeking', code: m.code ?? null }); else if (m.k === 'fail') this.fail(m.why); else { this.where = m; this.enter(); } };
-    q.onclose = () => { if (this.where || this.closed) return; if (heard || left <= 0) this.fail('offline'); else this.later(RETRY, () => this.ask(mode, code, left - 1)); };
+    q.onclose = () => { if (this.where || this.closed) return; if (heard || left <= 0) this.fail('offline'); else this.later(RETRY, () => this.ask(what, left - 1)); };
   }
   private fail(why: ApiError): void { if (this.closed) return; this.close(); this.tell({ at: 'failed', why }); }
 
@@ -34,7 +35,7 @@ export class DuelLink {
     s.onopen = () => { this.lostAt = null; s.send(JSON.stringify({ ticket })); for (let i = 0; i < 6; i++) this.later(60 + i * 180, () => this.client.ping()); this.beat(s); this.tell({ at: 'playing' }); };
     s.onmessage = (e) => { let m: ServerMsg; try { m = JSON.parse(String(e.data)) as ServerMsg; } catch { return; } this.client.receive(m); };
     s.onclose = () => {
-      if (this.closed || this.client.end || this.room !== s) return;
+      if (this.closed || this.room !== s) return; if (this.client.end) { this.tell({ at: 'gone' }); return; }
       this.lostAt ??= performance.now(); if (performance.now() - this.lostAt > GIVE_UP) this.fail('offline'); else this.later(RETRY, () => this.enter());
     };
   }

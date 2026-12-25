@@ -1,5 +1,6 @@
 import { createShootout, KICKS_EACH, nextTeam, recordKick, stakes, winnerOf, type Shootout, type Team } from '../match';
 import { cardOf, type TakerCard } from '../cards';
+import { trait } from '../stats';
 import type { RunUp } from '../types';
 import type { PkWorld } from '../world';
 import { DuelKick, ROLE_OF, type Stamped } from './duelKick';
@@ -19,21 +20,23 @@ export interface Tally { goals: number; saves: number; signature: number }
 export interface MatchReport { winner: Seat; reason: EndReason; tally: readonly [Tally, Tally]; score: readonly [number, number]; kicks: number }
 
 /** ms: introduction of the teams, of each kick, patience with a taker, notice before the first step, pause after a verdict */
-export const PACE = { teams: 7000, kick: 1900, patience: 9000, notice: 260, after: 2700, away: 15000 } as const;
+export const PACE = { teams: 7000, /** the same, for two who have just played each other */ known: 3000, kick: 1600, patience: 9000, notice: 260, after: 2400, away: 15000 } as const;
 /** How old a move may be when it arrives, and how long the server waits for the last ones. */
 export const LAG = { move: 0.4, last: 0.2, early: 0.05 } as const;
-const TRACK = 4; // every fourth step: 30 per second
+const SEEN = 20, TRACK = 4; // every fourth step: 30 per second
 const team = (s: Seat): Team => (s === 0 ? 'you' : 'cpu'), seatOf = (t: Team): Seat => (t === 'you' ? 0 : 1);
 
+export interface RoomOptions { cpu: Seat | null; friendly: boolean; /** coins each side has put in */ stake?: number; /** who kicks first; otherwise chance decides */ first?: Seat; /** they have just played each other */ known?: boolean; /** the memory of the CPU, which goes on from match to match */ seen?: number[] }
 /** One match, run by the server: turns, clock, inputs, verdicts. Knows nothing about sockets or accounts. */
 export class DuelRoom {
   private so: Shootout; private spec: KickSpec | null = null; private go: { at: number; runUp: RunUp } | null = null; private kick: DuelKick | null = null; private moves: Stamped[] = [];
   private readonly here: [boolean, boolean]; private readonly awayUntil: [(() => void) | null, (() => void) | null] = [null, null];
   private readonly tally: [Tally, Tally] = [{ goals: 0, saves: 0, signature: 0 }, { goals: 0, saves: 0, signature: 0 }];
+  private readonly seen: number[];
   private timer: (() => void) | null = null; private started = false; over = false; private result: readonly [ServerMsg, ServerMsg] | null = null;
 
-  constructor(private readonly world: PkWorld, private readonly players: readonly [PlayerInfo, PlayerInfo], private readonly io: RoomIo, private readonly o: { cpu: Seat | null; friendly: boolean }) {
-    this.so = createShootout(io.random() < 0.5 ? 'you' : 'cpu'); this.here = [o.cpu === 0, o.cpu === 1];
+  constructor(private readonly world: PkWorld, private readonly players: readonly [PlayerInfo, PlayerInfo], private readonly io: RoomIo, readonly o: RoomOptions) {
+    this.seen = o.seen ?? []; this.so = createShootout(team(o.first ?? (io.random() < 0.5 ? 0 : 1))); this.here = [o.cpu === 0, o.cpu === 1];
     // Somebody who never arrives must not keep the other one waiting.
     for (const s of [0, 1] as const) if (s !== o.cpu) this.awayUntil[s] = io.after(PACE.away, () => this.gone(s));
   }
@@ -42,19 +45,21 @@ export class DuelRoom {
   private later(ms: number, f: () => void): void { this.timer?.(); this.timer = this.io.after(ms, () => { this.timer = null; if (!this.over) f(); }); }
   private get scored() { return this.so.kicks.map((k) => ({ seat: seatOf(k.team), goal: k.scored })); }
 
+  private opening(seat: Seat): ServerMsg { return { k: 'match', seat, players: this.players, cpu: this.o.cpu, friendly: this.o.friendly, stake: this.o.stake ?? 0, now: this.io.now() }; }
+  get first(): Seat { return seatOf(this.so.first); }
   /** A player connected, or came back. */
   join(seat: Seat): void {
     if (seat === this.o.cpu) return;
     if (this.over) { this.late(seat); return; }
     this.here[seat] = true; this.awayUntil[seat]?.(); this.awayUntil[seat] = null;
-    this.io.send(seat, { k: 'match', seat, players: this.players, cpu: this.o.cpu, friendly: this.o.friendly, now: this.io.now() });
+    this.io.send(seat, this.opening(seat));
     if (this.started) { this.io.send(seat, { k: 'state', scored: this.scored, spec: this.spec, go: this.go, moves: this.moves }); this.io.send(other(seat), { k: 'away', seat, until: null }); }
-    if (!this.started && this.here[0] && this.here[1]) { this.started = true; this.later(PACE.teams, () => this.nextKick()); }
+    if (!this.started && this.here[0] && this.here[1]) { this.started = true; this.later(this.o.known ? PACE.known : PACE.teams, () => this.nextKick()); }
   }
   /** Somebody comes after the end: they still learn how it went, now or as soon as the result is booked. */
   private late(seat: Seat): void {
     this.here[seat] = true;
-    this.io.send(seat, { k: 'match', seat, players: this.players, cpu: this.o.cpu, friendly: this.o.friendly, now: this.io.now() }); this.io.send(seat, { k: 'state', scored: this.scored, spec: null, go: null, moves: [] });
+    this.io.send(seat, this.opening(seat)); this.io.send(seat, { k: 'state', scored: this.scored, spec: null, go: null, moves: [] });
     if (this.result) this.io.send(seat, this.result[seat]);
   }
   /** The connection broke. The match goes on without them for a while. */
@@ -63,21 +68,21 @@ export class DuelRoom {
     this.here[seat] = false; this.awayUntil[seat]?.(); this.awayUntil[seat] = this.io.after(PACE.away, () => this.gone(seat));
     this.all({ k: 'away', seat, until: this.io.now() + PACE.away });
   }
-  private gone(seat: Seat): void { if (!this.over && !this.here[seat]) void this.end(other(seat), 'left'); }
+  private gone(seat: Seat): void { if (!this.over && !this.here[seat]) void this.end(other(seat), this.started ? 'left' : 'absent'); }
 
   message(seat: Seat, text: unknown): void {
     const m = parseClient(text); if (!m || this.over) return;
     if (m.k === 'ping') { this.io.send(seat, { k: 'pong', c: m.c, s: this.io.now() }); return; }
     if (m.k === 'leave') { void this.end(other(seat), 'left'); return; }
     if (m.k === 'emote') { this.all({ k: 'emote', seat, i: m.i }); return; }
-    if (!this.spec || m.n !== this.spec.n) return;
+    if (m.k === 'again' || !this.spec || m.n !== this.spec.n) return;
     if (m.k === 'start') { if (seat === this.spec.shooter && !this.go && this.io.now() >= this.spec.opens - 60) this.runUp(m.runUp); return; }
     this.move(seat, m.m);
   }
 
   private nextKick(): void {
     const t = nextTeam(this.so)!, stake = stakes(this.so), now = this.io.now(), opens = now + PACE.kick;
-    this.spec = { n: this.so.kicks.length, shooter: seatOf(t), seed: Math.floor(this.io.random() * 4294967296), pressure: stake === 'must' ? 1 : stake === 'win' ? 0.7 : this.so.kicks.length >= KICKS_EACH * 2 ? 0.8 : 0, opens, closes: opens + PACE.patience };
+    this.spec = { n: this.so.kicks.length, shooter: seatOf(t), seed: Math.floor(this.io.random() * 4294967296), pressure: stake === 'must' ? 1 : stake === 'win' ? 0.7 : this.so.kicks.length >= KICKS_EACH * 2 ? 0.8 : 0, opens, closes: opens + PACE.patience, ...(this.o.cpu !== null && this.seen.length ? { seen: this.seen.slice(-SEEN) } : {}) };
     this.go = null; this.kick = null; this.moves = [];
     this.all({ k: 'kick', spec: this.spec });
     if (this.o.cpu === this.spec.shooter) this.later(PACE.kick + 500 + this.io.random() * 1300, () => this.runUp('normal')); else this.later(PACE.kick + PACE.patience, () => this.runUp('normal'));
@@ -111,6 +116,8 @@ export class DuelRoom {
     const r = kick.sim.result!, goal = r.outcome === 'goal', taker = takerAt(this.players[spec.shooter], this.turn);
     const a = this.tally[spec.shooter], b = this.tally[other(spec.shooter)];
     if (goal) { a.goals++; if ((cardOf(taker) as TakerCard).signature === r.technique) a.signature++; } else if (r.outcome === 'saved') b.saves++;
+    // The CPU learns from what you did, as it does without a connection: the same corner every time must not work for ever.
+    if (this.o.cpu !== null && (spec.shooter === this.o.cpu || this.moves.some((m) => m.move.k === 'shot'))) this.seen.push(trait({ ...r, role: spec.shooter === this.o.cpu ? 'keeper' : 'shooter' }));
     this.so = recordKick(this.so, goal);
     this.all({ k: 'verdict', n: spec.n, outcome: r.outcome, moves: kick.log, track, scored: this.scored });
     // The pictures still have to catch up with the verdict.

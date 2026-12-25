@@ -70,8 +70,9 @@ export class GameView {
 
   resize(w: number, h: number): void {
     this.width = Math.max(1, w); this.height = Math.max(1, h);
-    this.camera.aspect = this.width / this.height; this.applyScale();
+    this.camera.aspect = this.width / this.height; this.resized = true;
   }
+  private resized = false;
   get aspect(): number { return this.width / this.height; }
   private applyScale(): void {
     this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
@@ -117,6 +118,8 @@ export class GameView {
   resetBall(): void { this.trail.reset(); this.net.reset(); this.sparks.clear(); this.grass.clear(); this.kickFx = 'none'; }
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
+    // A new size wipes the canvas, so it may only change right before something is drawn: afterwards the screen would be black for a frame.
+    if (this.adapt.sample(o.real) || this.resized) { this.resized = false; this.applyScale(); }
     this.shooter?.swing(dt); this.keeper?.swing(dt);
     this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;
@@ -133,7 +136,6 @@ export class GameView {
     this.renderer.setRenderTarget(this.post?.target ?? null); this.renderer.render(this.scene, c);
     if (this.keeper?.own && !this.solo) this.keeper.own.draw(this.renderer, this.scene, this.own, c, o.real);
     this.post?.render(this.renderer, o.real);
-    if (this.adapt.sample(o.real)) this.applyScale();
   }
 
   /** Lime arrows on the parts of the body that tell the truth (tutorial and practice). */
@@ -155,6 +157,11 @@ export class GameView {
   /** Screen position of a world point in CSS pixels. */
   /** Where a sound comes from, as the camera hears it: -1 left .. 1 right. */
   side(p: Vec3): number { hit.set(p.x, p.y, p.z).applyMatrix4(this.camera.matrixWorldInverse); return Math.max(-0.8, Math.min(0.8, hit.x / Math.max(2, hit.length()) * 1.3)); }
+  /** The other way round: which spot in the plane of the goal lies behind a point of the screen. */
+  onGoal(p: Vec2): Vec2 {
+    const { camera } = this, from = camera.position; hit.set((p.x / this.width) * 2 - 1, 1 - (p.y / this.height) * 2, 0.5).unproject(camera).sub(from);
+    const k = from.z / Math.max(1e-6, -hit.z); return { x: from.x + hit.x * k, y: from.y + hit.y * k };
+  }
   project(x: number, y: number, z: number, out: Vec2): Vec2 {
     hit.set(x, y, z).project(this.camera); out.x = (hit.x * 0.5 + 0.5) * this.width; out.y = (-hit.y * 0.5 + 0.5) * this.height; return out;
   }

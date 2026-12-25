@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardOf, CARDS, STARTER_CARDS } from './cards';
-import { advanceGoals, dayOf, draw, featuredOf, gain, goalsOf, ODDS, PITY, REFUND, REWARD, seasonEnd, seasonOf, weekOf } from './economy';
+import { advanceGoals, dayOf, draw, featuredOf, gain, goalsOf, ODDS, PITY, REFUND, REWARD, seasonEnd, seasonOf, weekOf, affordable, cardDue, ROAD, stepsAt, STREAK, streakBonus, venueOf, VENUES } from './economy';
 import { Rng } from './rng';
 
 const rng = (s: number) => { const r = new Rng(s); return () => r.next(); };
@@ -45,5 +45,22 @@ describe('daily goals', () => {
   it('pay once, when they are reached', () => {
     const g = [{ kind: 'goals', need: 5, have: 3 }, { kind: 'wins', need: 1, have: 0 }] as const, a = advanceGoals(g, { goals: 4, wins: 0 });
     expect(a.goals[0]!.have).toBe(5); expect(a.coins).toBe(REWARD.goal); expect(advanceGoals(a.goals, { goals: 4 }).coins).toBe(0);
+  });
+});
+
+describe('stakes and streaks', () => {
+  it('offer the dearest place that the purse allows, never dearer than wished', () => {
+    expect(affordable(49, 'final')).toBeNull(); expect(affordable(50, 'final')!.id).toBe('street'); expect(affordable(999, 'final')!.id).toBe('arena'); expect(affordable(5000, 'final')!.id).toBe('final'); expect(affordable(5000, 'street')!.id).toBe('street');
+    expect(venueOf('arena')).toBe(VENUES[1]); for (const x of [undefined, 'moon', 200, null]) expect(venueOf(x)).toBeNull();
+  });
+  it('pay more for the second win in a row than for the first, but not without end', () => {
+    for (const { stake } of VENUES) { const b = Array.from({ length: 12 }, (_, i) => streakBonus(stake, i + 1)); expect(b[0]).toBe(0); expect(b[1]).toBe(stake * STREAK.share); expect([...b].sort((x, y) => x - y)).toEqual(b); expect(Math.max(...b)).toBe(stake); }
+    expect([0, 1, 2, 3, 4, 6].map(cardDue)).toEqual([false, false, false, true, false, true]);
+  });
+});
+
+describe('the road of a season', () => {
+  it('gets further with every step and always has a gift', () => {
+    ROAD.forEach((r, i) => { expect(r.at).toBeGreaterThan(ROAD[i - 1]?.at ?? 0); expect((r.coins ?? 0) + (r.card ?? 0) + (r.tickets ?? 0)).toBeGreaterThan(0); expect(stepsAt(r.at)).toBe(i + 1); expect(stepsAt(r.at - 1)).toBe(i); }); expect(stepsAt(0)).toBe(0); expect(stepsAt(1e9)).toBe(ROAD.length);
   });
 });

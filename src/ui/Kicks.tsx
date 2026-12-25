@@ -31,22 +31,22 @@ export function KickPicker() {
   return on ? keys ? <KeyPicker /> : <Coach /> : null;
 }
 
-/** Fingers and mouse: one sentence on what to do, and the two things worth opening. */
+/** Fingers and mouse: one sentence on what to do, and one button with everything else. */
 function Coach() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), [open, setOpen] = useState<'run' | 'kicks' | null>(null), mouse = ctl.hub.device === 'mouse', left = h.foot === 'left';
-  const close = () => setOpen(null);
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), [open, setOpen] = useState(false), mouse = ctl.hub.device === 'mouse', left = h.foot === 'left', close = () => setOpen(false);
   return (
     <>
       <div className="picker">
-        <p className="coach"><b>{t(mouse ? 'hShootStartMouse' : 'hShootStartTouch')}</b><small>{t(mouse ? 'coachMouseD' : 'coachD')}</small></p>
-        <div className="tools"><button data-swipe aria-haspopup="dialog" onClick={() => setOpen('run')}>{t('runUpT')}<b>{t(runKey(h.runUp))}</b></button><button data-swipe aria-haspopup="dialog" onClick={() => setOpen('kicks')}>{t('kicksT')}<i>?</i></button></div>
+        <p className="coach"><b>{t(mouse ? 'hShootStartMouse' : 'hShootStartTouch')}</b></p>
+        <div className="tools"><button data-swipe aria-haspopup="dialog" onClick={() => setOpen(true)}>{h.runUp === 'normal' ? t('kicksT') : <>{t('runUpT')}<b>{t(runKey(h.runUp))}</b></>}<i>?</i></button></div>
       </div>
       {open && !paused && (
         <div className="sheet" onClick={close}>
-          <section role="dialog" aria-label={t(open === 'run' ? 'runUpPick' : 'kicksT')} onClick={(e) => e.stopPropagation()}>
-            <h3>{t(open === 'run' ? 'runUpPick' : 'kicksHow')}</h3>
-            {open === 'run' ? <div className="runlist">{RUN_UP_ORDER.map((r) => <button key={r} aria-pressed={r === h.runUp} onClick={() => { ctl.choose(h.technique, r); close(); }}><b>{t(runKey(r))}</b><span>{t(`${runKey(r)}D` as Key)}</span></button>)}</div>
-              : <><p>{t('flickRule')}</p><ul>{TECHNIQUE_ORDER.map((k) => <li key={k}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em></b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p></>}
+          <section role="dialog" aria-label={t('kicksT')} onClick={(e) => e.stopPropagation()}>
+            <h3>{t('runUpPick')}</h3>
+            <div className="runlist">{RUN_UP_ORDER.map((r) => <button key={r} aria-pressed={r === h.runUp} onClick={() => { ctl.choose(h.technique, r); close(); }}><b>{t(runKey(r))}</b><span>{t(`${runKey(r)}D` as Key)}</span></button>)}</div>
+            <h3>{t('kicksHow')}</h3>
+            <ul>{TECHNIQUE_ORDER.map((k) => <li key={k}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em></b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p>
             <button className="line" onClick={close}><b>{t('close')}</b></button>
           </section>
         </div>

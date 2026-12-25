@@ -16,14 +16,15 @@ const camera = (s: Shot, aspect: number) => { const c = new PerspectiveCamera(s.
 const spot = { x: 0, y: 0.11, z: 11 };
 
 describe('cameras', () => {
-  it('shooter view keeps the ball on screen, and the whole goal except while a tall screen moves in on the keeper', () => {
+  it('shooter view keeps the ball and the whole goal on screen until the kick is over', () => {
     for (const a of ASPECTS) for (const foot of ['right', 'left'] as const) {
-      const goal = [[-3.72, 0, 0], [3.72, 0, 0], [-3.72, 2.5, 0], [3.72, 2.5, 0]] as const, tall = (t: number) => { const c = camera(shooterShot(foot, t, spot, a), a); return new Vector3(0, 1.9, 0.3).project(c).y - new Vector3(0, 0, 0.3).project(c).y; };
-      for (const t of [-2, -0.5, 0.25]) {
-        const c = camera(shooterShot(foot, t, spot, a), a), watching = t === -0.5 && a < 1.2;
-        for (const p of [...(watching ? [[-1.6, 0, 0], [1.6, 2.2, 0]] as const : goal), ...(t < 0 ? [[0, 0, 11]] as const : [])]) { const v = new Vector3(...p).project(c); expect(Math.abs(v.x), `${a} ${t} ${p}`).toBeLessThan(1); expect(Math.abs(v.y), `${a} ${t} ${p}`).toBeLessThan(1); }
+      const goal = [[-3.72, 0, 0], [3.72, 0, 0], [-3.72, 2.5, 0], [3.72, 2.5, 0]] as const;
+      for (const t of [-2, -1.2, -0.8, -0.5, -0.1, 0, 0.25, 0.6]) for (const x of [-3, 0, 3]) {
+        const c = camera(shooterShot(foot, t, t > 0 ? { x, y: 1, z: 11 - t * 18 } : spot, a), a);
+        for (const p of [...goal, ...(t < 0 ? [[0, 0, 11]] as const : [])]) { const v = new Vector3(...p).project(c); expect(Math.abs(v.x), `${a} ${t} ${p}`).toBeLessThan(1); expect(Math.abs(v.y), `${a} ${t} ${p}`).toBeLessThan(1); }
       }
-      if (a < 1.2) expect(tall(-0.5)).toBeGreaterThan(tall(-2) * 1.3); // the keeper's body is what you have to read
+      // Upright, goal and ball lie far enough apart for a finger, and the taker never covers the goal line from above.
+      if (a < 1) { const c = camera(shooterShot(foot, -0.5, spot, a), a), y = (v: readonly [number, number, number]) => new Vector3(...v).project(c).y / 2; expect(y([0, 1.2, 0]) - y([0, 0.11, 11])).toBeGreaterThan(0.25); expect(y([0, 0.11, 11])).toBeGreaterThan(-0.36); expect(y([0, 1.9, 13])).toBeLessThan(y([0, 0, 0])); }
     }
   });
   it('before the run-up the taker, the ball and the whole goal are in the picture, for every foot and run-up', () => {

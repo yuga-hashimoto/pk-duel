@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import type { ApiError } from '../core/account';
 import type { Match } from '../core/duel/client';
-import type { EndReason, Reward } from '../core/duel/protocol';
+import type { EndReason, Reward, ServerMsg } from '../core/duel/protocol';
 import type { ReasonCode } from '../core/session';
 import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
 import type { Key, Lang } from '../i18n';
 import { DEFAULTS, type Settings } from '../storage/db';
+import type { Course } from './scenarios';
 
-export type Screen = 'boot' | 'title' | 'solo' | 'team' | 'scout' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'error';
+export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'scout' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'error';
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
   /** kicks so far: true = good for that side */
@@ -15,7 +16,7 @@ export interface Hud {
   hint: Key | null; stake: Key | null; intro: boolean;
   outcome: Outcome | null; success: boolean; reason: ReasonCode | null; speed: number | null; reaction: number | null; timing: number | null;
   replay: boolean; notice: Key | null;
-  tutorial: { step: number; done: boolean; watch: boolean } | null;
+  tutorial: { course: Course; step: number; done: boolean; watch: boolean } | null;
   /** the kick can still be chosen */
   choosing: boolean; technique: Technique; runUp: RunUp;
   /** keys or a gamepad are used: kicks are picked from the list instead of being flicked */
@@ -35,7 +36,8 @@ export interface Hud {
 export interface Duel {
   phase: 'seeking' | 'versus' | 'playing' | 'failed' | 'over'; mode: 'ranked' | 'friend'; code: string | null; why: ApiError | null; match: Match | null;
   /** latest stamp of each player, with a number so that the same one can come twice */
-  emotes: readonly [{ i: number; at: number } | null, { i: number; at: number } | null]; away: boolean; broken: boolean; result: { won: boolean; reason: EndReason; reward: Reward | null } | null;
+  emotes: readonly [{ i: number; at: number } | null, { i: number; at: number } | null]; away: boolean; broken: boolean;
+  /** after the match: who wants another one */ again: Pick<Extract<ServerMsg, { k: 'again' }>, 'wants' | 'open' | 'why'> | null; result: { won: boolean; reason: EndReason; reward: Reward | null } | null;
 }
 export interface MatchResult { mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
 

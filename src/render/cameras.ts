@@ -9,27 +9,32 @@ export const fit = (v: number, h: number, aspect: number) => Math.max(v, (2 * Ma
 const mix = (a: Vec3, b: Vec3, t: number): Vec3 => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t) });
 export const mixShot = (a: Shot, b: Shot, t: number): Shot => ({ pos: mix(a.pos, b.pos, t), look: mix(a.look, b.look, t), fov: lerp(a.fov, b.fov, t), roll: lerp(a.roll ?? 0, b.roll ?? 0, t) });
 
+/** 0 = wide screen, 1 = phone held upright. */
+const tallness = (aspect: number) => clamp((1.3 - aspect) / 0.7, 0, 1);
+
 /** Behind the taker, who stands ready beside the ball. From high enough that the goal, the ball and the taker lie above each other and hide nothing. */
 function readyShot(taker: Vec3, aspect: number): Shot {
-  const tall = clamp((1.3 - aspect) / 0.7, 0, 1), away = lerp(5.6, 6.4, tall), z = taker.z + away, y = lerp(2.35, 3.1, tall), x = taker.x * lerp(0.45, 0.82, tall);
+  const tall = tallness(aspect), away = lerp(5.6, 6.4, tall), z = taker.z + away, y = lerp(2.35, 3.9, tall), x = taker.x * lerp(0.45, 0.82, tall);
   // The goal in the middle, and as wide as it takes to have the taker at the side.
   const goal = Math.atan((GOAL_HALF_W + 0.35) / z), man = Math.abs(Math.atan2(taker.x - x, away) - Math.atan2(-x, z)) + Math.atan(0.42 / away);
-  return { pos: { x, y, z }, look: { x: 0, y: y - Math.tan(lerp(9.5, 12, tall) * RAD) * z, z: 0 }, fov: fit(27, (2 * Math.max(goal, man)) / RAD, aspect) };
+  return { pos: { x, y, z }, look: { x: 0, y: y - Math.tan(lerp(9.5, 13, tall) * RAD) * z, z: 0 }, fov: fit(27, (2 * Math.max(goal, man)) / RAD, aspect) };
 }
 
-/** Long lens behind the shooter, on the side opposite to the run-up, so the keeper is never hidden by the shooter. `wait`: 1 before the first step. */
+/** Behind the shooter, on the side opposite to the run-up, so the keeper is never hidden by the shooter. The whole goal and the ball stay in the picture until the kick is over. `wait`: 1 before the first step. */
 export function shooterShot(foot: Foot, t: number, ball: Vec3, aspect: number, wait = 0, taker: Vec3 | null = null): Shot {
-  const run = runShot(foot, t, ball, aspect);
+  const run = runShot(foot, t, ball, aspect, taker);
   return wait > 0 && taker ? mixShot(run, readyShot(taker, aspect), wait) : run;
 }
-function runShot(foot: Foot, t: number, ball: Vec3, aspect: number): Shot {
-  const k = foot === 'right' ? 1 : -1, after = smooth(0.05, 0.55, t);
-  // Before the strike only the keeper matters; a tall screen moves in on the body and opens up again for the flight.
-  const watch = smooth(-1.4, -0.75, t) * (1 - smooth(-0.03, 0.2, t)), fov = fit(15.2, lerp(21.5, 14, watch), aspect);
+function runShot(foot: Foot, t: number, ball: Vec3, aspect: number, taker: Vec3 | null): Shot {
+  const k = foot === 'right' ? 1 : -1, after = smooth(0.05, 0.55, t), tall = tallness(aspect);
+  // A tall screen has room above and below: from higher up, goal and ball lie apart and a finger can draw from one to the other.
+  const y = lerp(2.15, 3.9, tall), z = lerp(22, 20.6, tall) - after * lerp(3.2, 2.2, tall), down = lerp(3.7, 13, tall) - after * lerp(-0.3, 5, tall);
   return {
-    pos: { x: 1.25 * k * (1 - after * 0.4), y: 2.15, z: 22 - after * 3.2 },
-    look: { x: ball.x * 0.35 * after, y: lerp(0.72, 0.95, after), z: 0 },
-    fov: fov * (1 - after * 0.08),
+    // Nobody hides anything from up there, so it may go along with the taker, who would run out of a narrow picture.
+    pos: { x: lerp(1.25 * k, (taker?.x ?? 0) * 0.72, tall) * (1 - after * 0.4), y: y - after * 0.9 * tall, z },
+    look: { x: ball.x * 0.14 * after, y: y - after * 0.9 * tall - Math.tan(down * RAD) * z, z: 0 },
+    // The goal seen from the side of the camera, and a little grass beside the posts.
+    fov: fit(15.2, lerp(21.5, 22.6, tall) + after * lerp(3.8, 3.4, tall), aspect),
   };
 }
 
