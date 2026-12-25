@@ -1,11 +1,12 @@
 export type Tier = 'low' | 'medium' | 'high';
 export interface QualitySpec { dpr: number; shadow: 0 | 1024 | 2048; crowd: number; netCell: number; detail: 'high' | 'low';
   /** layers of real-height grass */ shells: number;
-  /** backdrop size relative to the screen, and samples of its blur */ backdrop: number; taps: number; reflections: boolean }
+  /** backdrop size relative to the screen, and samples of its blur */ backdrop: number; taps: number; reflections: boolean;
+  /** steps of the light that spills from bright spots, 0 = straight to the screen without lens and film */ glow: number }
 export const QUALITY: Readonly<Record<Tier, QualitySpec>> = {
-  low: { dpr: 1.25, shadow: 0, crowd: 3500, netCell: 0.3, detail: 'low', shells: 0, backdrop: 0.34, taps: 12, reflections: false },
-  medium: { dpr: 1.5, shadow: 1024, crowd: 9000, netCell: 0.22, detail: 'high', shells: 5, backdrop: 0.4, taps: 20, reflections: true },
-  high: { dpr: 2, shadow: 2048, crowd: 16500, netCell: 0.16, detail: 'high', shells: 10, backdrop: 0.45, taps: 26, reflections: true },
+  low: { dpr: 1.25, shadow: 0, crowd: 3500, netCell: 0.3, detail: 'low', shells: 0, backdrop: 0.34, taps: 12, reflections: false, glow: 0 },
+  medium: { dpr: 1.5, shadow: 1024, crowd: 9000, netCell: 0.22, detail: 'high', shells: 5, backdrop: 0.4, taps: 20, reflections: true, glow: 4 },
+  high: { dpr: 2, shadow: 2048, crowd: 16500, netCell: 0.16, detail: 'high', shells: 10, backdrop: 0.45, taps: 26, reflections: true, glow: 5 },
 };
 
 export function detectTier(o: { cores: number; memory: number; mobile: boolean; gpu: string }): Tier {

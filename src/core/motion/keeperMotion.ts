@@ -380,7 +380,7 @@ export class KeeperMotion {
       // After the reach moment the hands travel with the body instead of hanging in the air.
       const keep = this.handHeld[s], idle = d.kind === 'stretch' && near === lead;
       if (d.kind === 'stretch' && !idle) { goal.x -= gapX; goal.y = Math.max(0.09, d.goal.y + this.magnet.y); }
-      if (idle) { b.shoulder(s, sh); goal.copy(sh).add(v2.set(d.dir * lerp(0.27, 0.36, grd), near ? lerp(-0.11, 0.06, smooth(0.3, 0.9, tau / landIn)) : 0.11, lerp(0.27, 0.42, smooth(0.3, 1.2, tau / landIn)))); goal.y = Math.max(0.1, goal.y); }
+      if (idle) { b.shoulder(s, sh); goal.copy(sh).add(v2.set(d.dir * lerp(0.27, 0.36, grd), near ? lerp(-0.11, 0.06, smooth(0.3, 0.9, tau / landIn)) : lerp(0.2, 0.3, smooth(0.2, 0.8, tau / landIn)), near ? lerp(0.27, 0.42, smooth(0.3, 1.2, tau / landIn)) : 0.2)); /* the upper arm goes over the head, not across the eyes */ goal.y = Math.max(0.1, goal.y); }
       q2.copy(b.chestRot).invert();
       if (tau <= T) keep.copy(goal).sub(b.hipsPos).applyQuaternion(q2);
       else if (!idle) {

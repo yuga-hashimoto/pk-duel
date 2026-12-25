@@ -5,6 +5,15 @@ import { H, type Make } from './hats';
 
 const swing = (y0: number, y1: number, k: number) => (p: { y: number }) => ramp(y0, y1, p.y) * k;
 
+/** One of the three commas of a tomoe: a round head near the middle, a tail that runs out along the rim. */
+function comma(from: number): [number, number][] {
+  const head = 0.0135, r0 = 0.0185, out: [number, number][] = [], at = (t: number, r: number): [number, number] => [Math.sin(from + t) * r, Math.cos(from + t) * r];
+  const [cx, cy] = at(0, r0); for (let i = 0; i <= 9; i++) { const a = -Math.PI * (i / 9); out.push([cx + Math.sin(from + a) * head, cy + Math.cos(from + a) * head]); }
+  const edge = (u: number, side: number) => at(u * 1.75, r0 + 0.0195 * u + side * head * (1 - u) ** 0.85);
+  for (let i = 1; i < 9; i++) out.push(edge(i / 9, -1)); for (let i = 9; i > 0; i--) out.push(edge(i / 9, 1));
+  return out;
+}
+
 function cape(f: Forge, a: string, b: string): void {
   const W = (v: number) => 0.2 + 0.13 * v, at = (u: number, v: number, off: number): V3 => { const s = (u - 0.5) * 2, fold = Math.sin(u * 22) * 0.014 * v; return [s * W(v), 1.51 - v * 0.98 - Math.abs(s) * 0.012, -0.115 - 0.13 * ramp(0, 1, v) + (1 - s * s) * -0.03 + Math.abs(s) ** 3 * 0.07 * (1 - v * 0.6) + fold - off]; };
   const o = { loose: swing(1.42, 0.55, 2.6), also: ['hips', (p: { y: number }) => ramp(1.35, 1.0, p.y)] as const };
@@ -61,7 +70,7 @@ export const BODYWEAR: Partial<Record<GearKind, Make>> = {
   drums: (f, a, b) => {
     // The ring of drums of a thunder god floats behind the back.
     f.add('chest', f.ring(0.36, 0.01, 48), b, { at: [0, 1.56, -0.24], mat: 'metal' });
-    for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.39, at: V3 = [Math.sin(t) * 0.36, 1.56 + Math.cos(t) * 0.36, -0.24]; f.add('chest', f.tube(0.058, 0.058, 0.05, 22), a, { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.tube(0.051, 0.051, 0.056, 22), '#fbf1d4', { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.ring(0.056, 0.005, 20), b, { at: [at[0], at[1], -0.214], mat: 'metal' }); for (let k = 0; k < 3; k++) f.add('chest', f.horn([[at[0] + Math.sin(k * 2.1) * 0.012, at[1] + Math.cos(k * 2.1) * 0.012, -0.21], [at[0] + Math.sin(k * 2.1 + 0.9) * 0.03, at[1] + Math.cos(k * 2.1 + 0.9) * 0.03, -0.21], [at[0] + Math.sin(k * 2.1 + 2) * 0.034, at[1] + Math.cos(k * 2.1 + 2) * 0.034, -0.21]], [0.009, 0.007, 0.001], 6, 7), '#17130c'); }
+    for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2 + 0.39, at: V3 = [Math.sin(t) * 0.36, 1.56 + Math.cos(t) * 0.36, -0.24]; f.add('chest', f.tube(0.058, 0.058, 0.05, 22), a, { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.tube(0.051, 0.051, 0.056, 22), '#fbf1d4', { at, turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.ring(0.056, 0.005, 20), b, { at: [at[0], at[1], -0.214], mat: 'metal' }); for (let k = 0; k < 3; k++) f.add('chest', f.plate(comma(k * Math.PI * 2 / 3), 0.003, 0), '#17130c', { at: [at[0], at[1], -0.2125] }); }
   },
   wings: (f, a, b, c) => {
     for (const s of [1, -1]) for (let row = 0; row < 3; row++) for (let i = 0; i < 8 - row; i++) {

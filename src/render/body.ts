@@ -2,25 +2,30 @@ import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { BONES } from '../core/rig';
 import type { Look } from '../core/roster';
 import type { BoneName } from '../core/types';
-import { hairMask, beardMask, hash, REGION, SIZE, type Region } from './atlas';
+import { REGION, SIZE, type Region } from './atlas';
+import { SOLID } from './hair';
+import { azimuthOf, beardMask, columnOf, EYE, faceOf, hairLift, HEAD_H, HEAD_Y0, jawWeight, MOUTH, NECK, skull, type Face } from './face';
 
 const INDEX = Object.fromEntries(BONES.map((b, i) => [b.name, i])) as Record<BoneName, number>;
 type W = readonly (readonly [BoneName, number])[];
-interface Vert { p: Vector3; u: number; v: number; w: W; /** 0..1 light that reaches this spot (painted-in ambient shadow) */ ao?: number; /** 0..1 how freely the cloth swings */ loose?: number }
+interface Vert { p: Vector3; u: number; v: number; w: W; /** 0..1 light that reaches this spot (painted-in ambient shadow) */ ao?: number; /** 0..1 how freely the cloth swings */ loose?: number;
+  /** radians this point of an eyelid turns when the eye shuts, and how far it follows the jaw */ lid?: number; jaw?: number;
+  /** colour on top of the texture, may be brighter than 1 */ tint?: readonly [number, number, number] }
 
+const WHITE = [1, 1, 1] as const;
 const sm = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const blend = (a: BoneName, b: BoneName, t: number): W => (t <= 0 ? [[a, 1]] : t >= 1 ? [[b, 1]] : [[a, 1 - t], [b, t]]);
 
 /** Collects lofted parts into one skinned geometry. */
 class Mesher {
-  private pos: number[] = []; private uv: number[] = []; private si: number[] = []; private sw: number[] = []; private idx: number[] = []; private ao: number[] = []; private loose: number[] = [];
+  private pos: number[] = []; private uv: number[] = []; private si: number[] = []; private sw: number[] = []; private idx: number[] = []; private ao: number[] = []; private loose: number[] = []; private face: number[] = [];
   private readonly parts: [number, number][] = [];
 
-  /** Rows of equally long vertex rings; `flip` for parts whose rings run the other way round. */
-  loft(region: Region, rows: Vert[][], flip = false, capEnd = false, capStart = false): void {
+  /** Rows of equally long vertex rings; `flip` for parts whose rings run the other way round; `join`: goes on seamlessly from the part before. */
+  loft(region: Region, rows: Vert[][], flip = false, capEnd = false, capStart = false, join = false): void {
     const base = this.pos.length / 3, n = rows[0]!.length, [rx, ry, rw, rh] = REGION[region];
     const push = (v: Vert) => {
-      this.pos.push(v.p.x, v.p.y, v.p.z); const o = v.ao ?? 1; this.ao.push(o, o * (0.985 + 0.015 * o), o); this.loose.push(v.loose ?? 0);
+      this.pos.push(v.p.x, v.p.y, v.p.z); const o = v.ao ?? 1, [tr, tg, tb] = v.tint ?? WHITE; this.ao.push(o * tr, o * (0.985 + 0.015 * o) * tg, o * tb); this.loose.push(v.loose ?? 0); this.face.push(v.lid ?? 0, v.jaw ?? 0);
       const pad = 2;
       this.uv.push((rx + pad + v.u * (rw - 2 * pad)) / SIZE, 1 - (ry + pad + v.v * (rh - 2 * pad)) / SIZE);
       for (let k = 0; k < 4; k++) { this.si.push(v.w[k] ? INDEX[v.w[k]![0]] : 0); this.sw.push(v.w[k]?.[1] ?? 0); }
@@ -38,7 +43,7 @@ class Mesher {
     };
     if (capEnd) cap(rows[rows.length - 1]!, base + (rows.length - 1) * n, true);
     if (capStart) cap(rows[0]!, base, false);
-    this.parts.push([base, this.pos.length / 3]);
+    if (join) this.parts[this.parts.length - 1]![1] = this.pos.length / 3; else this.parts.push([base, this.pos.length / 3]);
   }
 
   build(): BufferGeometry {
@@ -47,7 +52,7 @@ class Mesher {
     g.setAttribute('uv', new BufferAttribute(new Float32Array(this.uv), 2));
     g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(this.si), 4));
     g.setAttribute('skinWeight', new BufferAttribute(new Float32Array(this.sw), 4));
-    g.setAttribute('color', new BufferAttribute(new Float32Array(this.ao), 3)); g.setAttribute('loose', new BufferAttribute(new Float32Array(this.loose), 1));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(this.ao), 3)); g.setAttribute('loose', new BufferAttribute(new Float32Array(this.loose), 1)); g.setAttribute('face', new BufferAttribute(new Float32Array(this.face), 2));
     g.setIndex(this.idx); g.computeVertexNormals();
     // Texture seams duplicate vertices; share their normals so no line shows.
     const nrm = g.getAttribute('normal') as BufferAttribute;
@@ -84,13 +89,13 @@ function dense(rings: readonly Ring[], step: number): Ring[] {
   return out;
 }
 
-export interface BodySpec { look: Look; keeper: boolean; detail: 'high' | 'low'; headless?: boolean }
+export interface BodySpec { look: Look; keeper: boolean; /** 'far': a handful of triangles for people in the distance */ detail: 'high' | 'low' | 'far'; headless?: boolean; /** something covers the hair */ hat?: boolean }
 
 export function buildBody(spec: BodySpec): BufferGeometry {
-  const m = new Mesher(), hi = spec.detail === 'high', seg = hi ? 28 : 14, st = hi ? 0.022 : 0.05;
+  const m = new Mesher(), hi = spec.detail === 'high', far = spec.detail === 'far', seg = hi ? 28 : far ? 8 : 14, st = hi ? 0.022 : far ? 0.12 : 0.05;
   const bulk = 0.96 + spec.look.build * 0.09;
-  torso(m, seg, st, bulk); legs(m, spec, hi ? 20 : 10, st, bulk); arms(m, spec, hi ? 16 : 8, st, bulk);
-  if (!spec.headless) head(m, spec, hi ? 44 : 22, hi ? 40 : 20);
+  torso(m, seg, st, bulk); legs(m, spec, hi ? 20 : far ? 6 : 10, st, bulk); arms(m, spec, hi ? 16 : far ? 6 : 8, st, bulk);
+  if (!spec.headless) head(m, spec, hi ? 72 : far ? 12 : 26, hi ? 58 : far ? 10 : 24);
   return m.build();
 }
 
@@ -116,14 +121,14 @@ function torso(m: Mesher, seg: number, st: number, k: number): void {
     return c > 0.01 ? [['chest', 1 - c], [x > 0 ? 'clavicleL' : 'clavicleR', c]] : [['chest', 1]];
   };
   const g = (r: Ring): Ring => [r[0], r[1] * k, r[2] * k, r[3] * k, r[4] ?? 0, r[5] ?? 0];
-  const shirt: Ring[] = ([[1.575, 0.068, 0.062, 0.066, 0, -0.012], [1.556, 0.08, 0.068, 0.078, 0, -0.013], [1.53, 0.112, 0.08, 0.092, 0, -0.012], [1.498, 0.155, 0.096, 0.106, 0, -0.009], [1.462, 0.19, 0.112, 0.116, 0, -0.005], [1.41, 0.203, 0.131, 0.127], [1.345, 0.197, 0.143, 0.13], [1.26, 0.187, 0.134, 0.125], [1.17, 0.176, 0.124, 0.115], [1.08, 0.175, 0.126, 0.119], [0.985, 0.194, 0.136, 0.145], [0.91, 0.212, 0.144, 0.161], [0.845, 0.219, 0.149, 0.166], [0.815, 0.217, 0.146, 0.163]] as Ring[]).map(g);
+  const shirt: Ring[] = ([[1.572, 0.075, 0.066, 0.074, 0, -0.014], [1.555, 0.086, 0.071, 0.082, 0, -0.015], [1.532, 0.116, 0.08, 0.094, 0, -0.014], [1.503, 0.158, 0.094, 0.107, 0, -0.011], [1.466, 0.187, 0.112, 0.117, 0, -0.006], [1.41, 0.2, 0.133, 0.128], [1.345, 0.196, 0.143, 0.131], [1.26, 0.184, 0.131, 0.124], [1.17, 0.171, 0.118, 0.112], [1.08, 0.168, 0.117, 0.114], [0.985, 0.18, 0.126, 0.137], [0.91, 0.193, 0.136, 0.154], [0.845, 0.199, 0.141, 0.158], [0.815, 0.199, 0.14, 0.156]] as Ring[]).map(g);
   const under = (y: number, a: number) => { // armpits, the small of the back, and the fold above the hem
     const sideways = Math.abs(Math.sin(a)) ** 3, pit = sideways * Math.exp(-(((y - 1.36) / 0.09) ** 2)), back = Math.max(0, Math.cos(a)) * Math.exp(-(((y - 1.12) / 0.1) ** 2));
     return 1 - 0.5 * pit - 0.16 * back - 0.14 * sm(0.94, 0.82, y) - 0.25 * sm(1.545, 1.575, y);
   };
   column(m, 'shirt', drape(dense(shirt, st)), seg, w, { power: 0.86, wobble: 0.02, ao: under, loose: (y) => sm(1.12, 0.82, y) });
   // Neck, reaching into both shirt and jaw.
-  column(m, 'skin', dense([[1.67, 0.05, 0.036, 0.062, 0, -0.02], [1.63, 0.054, 0.044, 0.063, 0, -0.018], [1.59, 0.057, 0.051, 0.063, 0, -0.014], [1.55, 0.064, 0.057, 0.066, 0, -0.013], [1.51, 0.075, 0.06, 0.066, 0, -0.014]], st), seg, (y) => (y > 1.6 ? blend('neck', 'head', sm(1.6, 1.68, y)) : blend('chest', 'neck', sm(1.52, 1.58, y))), { ao: (y, a) => 1 - 0.55 * sm(1.585, 1.64, y) * (0.55 - 0.45 * Math.cos(a)) - 0.3 * sm(1.575, 1.54, y) });
+  column(m, 'skin', dense(NECK.map(([y, w, f, b, z]): Ring => [y, w, f, b, 0, z]), st), seg, (y) => (y > 1.6 ? blend('neck', 'head', sm(1.6, 1.68, y)) : blend('chest', 'neck', sm(1.52, 1.58, y))), { ao: (y, a) => 1 - 0.55 * sm(1.585, 1.64, y) * (0.55 - 0.45 * Math.cos(a)) - 0.3 * sm(1.575, 1.54, y) });
   // Seat of the shorts.
   column(m, 'shorts', dense(([[1.06, 0.155, 0.108, 0.105], [0.98, 0.168, 0.115, 0.13], [0.9, 0.175, 0.114, 0.138], [0.84, 0.15, 0.09, 0.108], [0.8, 0.1, 0.06, 0.075]] as Ring[]).map(g), st), seg, () => [['hips', 1]], { power: 0.9, v1: 0.6, capEnd: true, ao: () => 0.62 });
 }
@@ -142,7 +147,7 @@ function legs(m: Mesher, spec: BodySpec, seg: number, st: number, k: number): vo
     };
     const off = (y: number) => cx + q * 0.012 * sm(0.5, 0.75, y);
     const at = (r: readonly [number, number, number, number, number?]): Ring => [r[0], r[1] * k, r[2] * k, r[3] * k, off(r[0]), r[4] ?? 0];
-    column(m, 'shorts', dense(([[0.93, 0.076, 0.096, 0.116], [0.86, 0.097, 0.108, 0.126], [0.77, 0.108, 0.111, 0.115], [0.68, 0.113, 0.113, 0.11], [0.6, 0.119, 0.118, 0.112], [0.565, 0.121, 0.12, 0.113]] as const).map(at), st), seg, w, { v0: 0.1, power: 0.95, wobble: 0.045, ao: (y, a) => 1 - 0.42 * sm(0.62, 0.86, y) * Math.max(0, Math.sin(a) * q) - 0.3 * sm(0.78, 0.86, y), loose: (y) => 0.45 * sm(0.78, 0.57, y) });
+    column(m, 'shorts', dense(([[0.93, 0.066, 0.09, 0.11], [0.86, 0.078, 0.1, 0.118], [0.79, 0.092, 0.107, 0.116], [0.68, 0.102, 0.11, 0.108], [0.62, 0.107, 0.114, 0.109], [0.59, 0.109, 0.116, 0.11]] as const).map(at), st), seg, w, { v0: 0.1, power: 0.95, wobble: 0.045, ao: (y, a) => 1 - 0.42 * sm(0.62, 0.86, y) * Math.max(0, Math.sin(a) * q) - 0.3 * sm(0.78, 0.86, y), loose: (y) => 0.45 * sm(0.78, 0.59, y) });
     column(m, 'skin', dense(([[0.72, 0.082, 0.091, 0.082], [0.64, 0.077, 0.087, 0.078, 0.003], [0.58, 0.069, 0.076, 0.069, 0.004], [0.535, 0.06, 0.065, 0.058, 0.004], [0.495, 0.056, 0.064, 0.049, 0.004], [0.455, 0.051, 0.052, 0.052, 0.002], [0.4, 0.056, 0.048, 0.064, -0.004]] as const).map(at), st), seg, w, { power: 0.95, ao: (y) => 1 - 0.6 * sm(0.53, 0.63, y) - 0.12 * Math.exp(-(((y - 0.475) / 0.02) ** 2)) });
     column(m, 'socks', dense(([[0.452, 0.058, 0.055, 0.058], [0.434, 0.061, 0.056, 0.064], [0.375, 0.066, 0.055, 0.08, -0.007], [0.32, 0.061, 0.052, 0.074, -0.007], [0.25, 0.049, 0.047, 0.056, -0.005], [0.18, 0.041, 0.044, 0.045, -0.003], [0.13, 0.037, 0.043, 0.042, -0.002], [0.095, 0.039, 0.046, 0.046]] as const).map(at), st), seg, w);
     boot(m, cx, q, ft, to, seg, spec.detail === 'high');
@@ -180,10 +185,10 @@ function arms(m: Mesher, spec: BodySpec, seg: number, st: number, k: number): vo
     const q = s === 'L' ? 1 : -1, cl = `clavicle${s}` as const, up = `upperArm${s}` as const, fo = `foreArm${s}` as const, ha = `hand${s}` as const;
     const w = (d: number): W => (d < 0.25 ? blend(cl, up, sm(0.12, 0.235, d)) : d < 0.6 ? blend(up, fo, sm(0.42, 0.52, d)) : blend(fo, ha, sm(0.7, 0.745, d)));
     const g = (r: Ring): Ring => [r[0], r[1] * k, r[2] * k, r[3] * k, r[4] ?? 0, r[5] ?? 0];
-    const cap: Ring[] = [[0.085, 0.056, 0.074, 0.079, -0.01, -0.008], [0.14, 0.074, 0.083, 0.085, -0.007, -0.006], [0.19, 0.078, 0.08, 0.079, -0.001, -0.003], [0.24, 0.073, 0.073, 0.071]];
-    const short: Ring[] = [...cap, [0.31, 0.07, 0.069, 0.066], [0.375, 0.074, 0.071, 0.068], [0.395, 0.074, 0.071, 0.068]];
+    const cap: Ring[] = [[0.085, 0.05, 0.07, 0.076, -0.012, -0.008], [0.14, 0.066, 0.078, 0.08, -0.01, -0.006], [0.19, 0.069, 0.074, 0.073, -0.005, -0.003], [0.24, 0.066, 0.068, 0.066, -0.001]];
+    const short: Ring[] = [...cap, [0.31, 0.066, 0.066, 0.063], [0.385, 0.069, 0.068, 0.065], [0.412, 0.07, 0.068, 0.065]];
     const long: Ring[] = [...cap, [0.33, 0.058, 0.058, 0.056], [0.44, 0.05, 0.05, 0.05], [0.53, 0.05, 0.051, 0.049], [0.64, 0.042, 0.043, 0.041], [0.72, 0.038, 0.039, 0.037]];
-    sleeve(m, 'sleeve', q, dense((spec.keeper ? long : short).map(g), st), seg, w, Y, false, (d, up) => 1 - 0.4 * sm(0.24, 0.12, d) * (0.5 - 0.5 * up) - 0.12 * (0.5 - 0.5 * up), (d) => (spec.keeper ? 0 : 0.5 * sm(0.28, 0.39, d)));
+    sleeve(m, 'sleeve', q, dense((spec.keeper ? long : short).map(g), st), seg, w, Y, false, (d, up) => 1 - 0.4 * sm(0.24, 0.12, d) * (0.5 - 0.5 * up) - 0.12 * (0.5 - 0.5 * up), (d) => (spec.keeper ? 0 : 0.5 * sm(0.28, 0.405, d)));
     if (!spec.keeper) sleeve(m, 'skin', q, dense(([[0.28, 0.052, 0.055, 0.052], [0.35, 0.051, 0.055, 0.053, -0.001], [0.41, 0.045, 0.047, 0.047], [0.455, 0.04, 0.041, 0.043], [0.49, 0.042, 0.044, 0.042], [0.535, 0.046, 0.05, 0.043, 0.001], [0.6, 0.041, 0.045, 0.039], [0.68, 0.029, 0.034, 0.032], [0.735, 0.024, 0.031, 0.03]] as Ring[]).map(g), st), seg, w, Y, false, (d, up) => 1 - 0.6 * sm(0.42, 0.33, d) - 0.12 * (0.5 - 0.5 * up));
     hand(m, q, ha, Y, spec, seg);
   }
@@ -208,66 +213,85 @@ function hand(m: Mesher, q: number, bone: BoneName, y: number, spec: BodySpec, s
   finger(x0 + 0.035, 0.036 * f, 0.066 * (G ? 1.12 : 1), G ? 0.017 : 0.0115, 0.85, 0.3);
 }
 
-const HEAD_Y0 = 1.597, HEAD_H = 0.238;
-/** Head surface at azimuth a (0 = face) and height f (0..1); skull plus smooth facial features. */
-function skull(a: number, f: number, look: Look, hair: boolean): Vector3 {
-  const v = f * 2 - 1, ring = Math.sqrt(Math.max(0, 1 - Math.abs(v) ** 2.35)), front = Math.cos(a) > 0;
-  const jaw = 1 - sm(0.46, 0.0, f) * (front ? 0.24 : 0.1) + 0.035 * Math.exp(-(((f - 0.27) / 0.12) ** 2));
-  let x = Math.sin(a) * 0.0785 * ring * jaw, z = Math.cos(a) * (front ? 0.092 : 0.1) * ring;
-  if (front) z += sm(0.42, 0.02, f) * 0.016 * Math.cos(a) - sm(0.72, 1, f) * 0.012;
-  else z += sm(0.38, 0, f) * 0.042 * -Math.cos(a) * ring; // nape instead of a ball
-  const y = HEAD_Y0 + f * HEAD_H;
-  const n = new Vector3(Math.sin(a), v * 0.35, Math.cos(a)).normalize(), A = Math.abs(a);
-  const bump = (ca: number, cf: number, sa: number, sf: number, h: number) => h * Math.exp(-(((A - ca) / sa) ** 2) - ((f - cf) / sf) ** 2);
-  let d = bump(0.36, 0.57, 0.32, 0.035, 0.0048) + bump(0.72, 0.4, 0.26, 0.075, 0.0055) - bump(0.78, 0.25, 0.26, 0.09, 0.0022) - bump(0.42, 0.487, 0.19, 0.045, 0.0098) + bump(0.4, 0.3, 0.2, 0.08, 0.0025);
-  d += bump(0, 0.225, 0.26, 0.022, 0.0045) + bump(0, 0.18, 0.2, 0.018, 0.004) - bump(0, 0.203, 0.3, 0.007, 0.003) + bump(0, 0.055, 0.22, 0.05, 0.007) + bump(1.15, 0.14, 0.25, 0.07, 0.004) - bump(0, 0.125, 0.25, 0.02, 0.002);
-  x += n.x * d; z += n.z * d;
-  // Nose: a wedge that widens and sticks out towards the tip.
-  const along = sm(0.53, 0.325, f) * sm(0.262, 0.31, f), half = 0.055 + 0.13 * sm(0.42, 0.32, f);
-  z += (0.007 * sm(0.55, 0.5, f) * sm(0.26, 0.34, f) + 0.0185 * along) * Math.exp(-((A / half) ** 2) * 0.9);
-  z += 0.006 * Math.exp(-(((A - 0.16) / 0.07) ** 2) - ((f - 0.312) / 0.022) ** 2);
-  if (hair) {
-    const mk = hairMask(look, a, f), clump = Math.sin(a * 13 + f * 31) * Math.sin(f * 47 + a * 5);
-    const t = look.style === 'shaved' ? 0 : look.style === 'curly' ? 0.024 + 0.007 * clump + 0.004 * hash(Math.round(a * 9) + Math.round(f * 21) * 13) : look.style === 'long' ? 0.013 : look.style === 'mohawk' ? 0.026 * sm(0.3, 0.9, mk) + 0.001 : look.style === 'fade' ? 0.011 : 0.009;
-    const e = t * mk * (0.55 + 0.45 * sm(0.6, 0.95, f)) + (look.beard > 0.4 ? beardMask(a, f) * 0.006 * look.beard : 0);
-    const o = new Vector3(Math.sin(a) * ring, (v + 0.1) * (f > 0.6 ? 1 : 0.2), Math.cos(a) * ring).normalize();
-    x += o.x * e; z += o.z * e; return new Vector3(x, y + o.y * e, z + 0.008);
-  }
-  return new Vector3(x, y, z + 0.008);
+/** Heights of the rows: close together where the features are, exactly one at the line of the mouth. */
+function faceRows(n: number): number[] {
+  const weight = (f: number) => 0.6 + 1.5 * sm(0.03, 0.16, f) * (1 - sm(0.56, 0.72, f)) + 1.1 * (1 - sm(0, 0.06, f)) + 0.9 * sm(0.93, 1, f), S = 400, sum = [0];
+  for (let i = 1; i <= S; i++) sum.push(sum[i - 1]! + weight((i - 0.5) / S));
+  const rows: number[] = []; let j = 0;
+  for (let i = 0; i <= n; i++) { const w = (sum[S]! * i) / n; while (j < S && sum[j + 1]! < w) j++; rows.push(Math.min(0.9985, Math.max(0.0012, (j + (w - sum[j]!) / Math.max(1e-6, (sum[j + 1] ?? sum[j]! + 1) - sum[j]!)) / S))); }
+  let near = 0; rows.forEach((f, i) => { if (Math.abs(f - MOUTH) < Math.abs(rows[near]! - MOUTH)) near = i; }); rows[near] = MOUTH;
+  return rows;
 }
 
-function head(m: Mesher, spec: BodySpec, seg: number, rows: number): void {
-  const { look } = spec, w: W = [['head', 1]];
-  const grid: Vert[][] = [];
-  for (let r = 0; r <= rows; r++) {
-    // cosine spacing: small triangles at crown and chin, none collapsed to a spike
-    const f = 0.5 - 0.5 * Math.cos((Math.PI * (r + 0.02)) / (rows + 0.04));
-    grid.push(Array.from({ length: seg + 1 }, (_, i) => {
-      const t = (i / seg) * 2 - 1, a = Math.PI * (0.55 * t + 0.45 * t ** 3); // denser on the face
-      return { p: skull(a, f, look, true), u: a / (2 * Math.PI) + 0.5, v: 1 - f, w };
-    }));
+function head(m: Mesher, spec: BodySpec, seg: number, n: number): void {
+  const { look } = spec, w: W = [['head', 1]], F = faceOf(look), hi = spec.detail === 'high';
+  const point = (a: number, f: number): Vector3 => {
+    const p = skull(a, f, F), lift = hairLift(look, a, f, spec.hat) * (hi && !spec.hat ? SOLID : 1) + (look.beard > 0.4 ? beardMask(a, f) * 0.0045 * look.beard : 0);
+    if (lift > 0) p.add(new Vector3(Math.sin(a), f > 0.55 ? ((f - 0.55) * 2.6) ** 1.6 : 0, Math.cos(a)).normalize().multiplyScalar(lift));
+    return p;
+  };
+  // Shadow in the sockets, beside the nose, under lip and jaw. The rest is left to the lights.
+  const shade = (a: number, f: number) => {
+    const x = Math.abs(Math.sin(a)) * 70, g = (d: number, s: number) => Math.exp(-((d / s) ** 2)); if (Math.cos(a) < 0) return 1;
+    return 1 - 0.3 * g(x - 17, 9) * g(f - 0.52, 0.035) - 0.28 * g(x, 15) * g(f - 0.303, 0.014) - 0.16 * g(x, 20) * g(f - 0.175, 0.016) - 0.45 * (1 - sm(0, 0.07, f)) * (1 - sm(1.1, 1.5, Math.abs(a))) - 0.14 * g(x - 32, 15) * g(f - 0.54, 0.03);
+  };
+  const row = (f: number, low: boolean): Vert[] => Array.from({ length: seg + 1 }, (_, i) => {
+    const u = i / seg, a = azimuthOf(u); return { p: point(a, f), u, v: 1 - f, w, ao: shade(a, f), jaw: low ? jawWeight(a, f) : 0 };
+  });
+  // Two parts that meet at the line of the mouth, so that it can open.
+  const rows = faceRows(n), cut = rows.indexOf(MOUTH);
+  m.loft('head', rows.slice(0, cut + 1).map((f) => row(f, true)), true, false, true);
+  m.loft('head', rows.slice(cut).map((f) => row(f, false)), true, true, false, true);
+  if (spec.detail !== 'far') for (const q of [1, -1]) { eye(m, q, w, F, hi); ear(m, q, w, hi); }
+  if (hi) mouth(m, w);
+  if (look.style === 'long' && !spec.hat) tail(m, w);
+}
+
+/** Ball with the iris in the middle of its texture, and two lids that can shut over it. */
+function eye(m: Mesher, q: number, w: W, F: Face, hi: boolean): void {
+  const E = hi ? 18 : 8, R = EYE.r, c = new Vector3(q * EYE.x * F.eyes, HEAD_Y0 + EYE.f * HEAD_H, EYE.z);
+  const at = (phi: number, el: number, r: number) => new Vector3(c.x + Math.sin(phi) * Math.cos(el) * r * EYE.wide, c.y + Math.sin(el) * r, c.z + Math.cos(phi) * Math.cos(el) * r);
+  m.loft('eye', Array.from({ length: 7 }, (_, r) => Array.from({ length: E + 1 }, (_, i) => {
+    const th = (r / 6) * 1.4 + 0.001, a = (i / E) * 2 * Math.PI, dx = Math.sin(th) * Math.cos(a), dy = Math.sin(th) * Math.sin(a);
+    return { p: new Vector3(c.x + dx * R * EYE.wide, c.y + dy * R, c.z + Math.cos(th) * R), u: 0.5 + dx * 0.46, v: 0.5 - dy * 0.46, w };
+  })));
+  const N = hi ? 14 : 8, SPAN = 1.2, U = columnOf(0);
+  for (const up of [1, -1]) {
+    const rows = [[0, 0.995], [0, 1.075], [0.1, 1.085], [0.3, 1.09], [0.62, 1.085], [1, 1.02]] as const;
+    m.loft('skin', rows.map(([k, r], j) => Array.from({ length: N + 1 }, (_, i) => {
+      const t = (i / N) * 2 - 1, corner = Math.abs(t), edge = (up > 0 ? 0.45 * (1 - corner ** 2.3) : -0.31 * (1 - corner ** 2.6)) + 0.07 * t * q - 0.03, el = edge + (up * 1.38 - edge) * k;
+      // The rim of the upper lid carries the lashes.
+      const ao = j < 2 ? (up > 0 ? 0.16 : 0.5) : j === 2 ? (up > 0 ? 0.62 : 0.8) : j === 3 ? 0.86 : 0.78;
+      return { p: at(t * SPAN, el, R * r), u: U, v: 0.5, w, ao, tint: [1, 0.93, 0.9] as const, lid: up * (1 - k) * (up > 0 ? 0.68 : 0.09) * (1 - corner ** 3) };
+    })), up > 0);
   }
-  m.loft('head', grid, true, true, true);
-  const E = spec.detail === 'high' ? 14 : 8;
-  for (const q of [1, -1]) {
-    // Eyeball, iris in the middle of its texture.
-    const c = new Vector3(q * 0.0332, HEAD_Y0 + 0.49 * HEAD_H, 0.0752), R = 0.0128;
-    m.loft('eye', Array.from({ length: 7 }, (_, r) => Array.from({ length: E + 1 }, (_, i) => {
-      const th = (r / 6) * 1.45 + 0.001, a = (i / E) * 2 * Math.PI;
-      return { p: new Vector3(c.x + Math.sin(th) * Math.cos(a) * R, c.y + Math.sin(th) * Math.sin(a) * R * 0.68, c.z + Math.cos(th) * R), u: 0.5 + Math.cos(a) * (r / 6) * 0.42, v: 0.5 - Math.sin(a) * (r / 6) * 0.42 * 0.62, w };
-    })));
-    // Ear: a tilted shell with a rolled rim.
-    const er = new Vector3(q * 0.0745, HEAD_Y0 + 0.455 * HEAD_H, -0.008);
-    m.loft('skin', [[0.2, 0.004], [0.62, 0.0], [0.86, 0.007], [1, 0.011], [0.98, 0.004], [0.8, -0.006]].map(([k = 0, out = 0]) => Array.from({ length: 13 }, (_, i) => {
-      const a = (i / 12) * 2 * Math.PI, ez = Math.cos(a) * 0.0165 * k - Math.sin(a) * 0.006 * k, ey = Math.sin(a) * 0.031 * k * (Math.sin(a) < 0 ? 0.92 : 1);
-      return { p: new Vector3(er.x + q * (out + 0.004 + Math.max(0, -ez) * 0.45), er.y + ey, er.z + ez), u: 0.5, v: 0.5, w };
-    })), q < 0, false, true);
-  }
-  if (look.style === 'long') tail(m, w);
+}
+
+/** Outer rim, the hollow inside it and the lobe. */
+function ear(m: Mesher, q: number, w: W, hi: boolean): void {
+  const c = new Vector3(q * 0.0735, HEAD_Y0 + 0.452 * HEAD_H, -0.007), S = hi ? 20 : 12;
+  // [size, distance from the head, light]
+  const rings = [[0.1, 0.001, 0.4], [0.45, 0.0005, 0.42], [0.7, 0.004, 0.62], [0.84, 0.006, 0.8], [0.93, 0.0105, 1], [1, 0.0095, 1], [0.99, 0.005, 0.9], [0.8, -0.006, 0.6]] as const;
+  m.loft('skin', rings.map(([k, out, ao]) => Array.from({ length: S + 1 }, (_, i) => {
+    const a = (i / S) * 2 * Math.PI, low = Math.max(0, -Math.sin(a)), ez = (Math.cos(a) * (0.0175 - low * 0.007) - Math.sin(a) * 0.0055) * k, ey = Math.sin(a) * (0.0315 - low * 0.002) * k;
+    return { p: new Vector3(c.x + q * (out + 0.0015 + Math.max(0, -ez) * 0.36), c.y + ey, c.z + ez), u: 0.5, v: 0.5, w, ao, tint: [1.04, 0.92, 0.9] as const };
+  })), q < 0, false, true);
+}
+
+/** What shows when somebody shouts: a dark hollow and two rows of teeth. */
+function mouth(m: Mesher, w: W): void {
+  const y = HEAD_Y0 + MOUTH * HEAD_H, tooth = [1.0, 0.98, 0.9] as const, dark = [0.13, 0.018, 0.02] as const, cell = { u: 0.03, v: 0.03, w };
+  m.loft('eye', [[1.28, 0.0865], [1.15, 0.078], [0.7, 0.064], [0.05, 0.058]].map(([k = 0, z = 0]) => Array.from({ length: 13 }, (_, i) => {
+    const a = (i / 12) * 2 * Math.PI, s = Math.sin(a), x = Math.cos(a) * 0.021 * k;
+    return { ...cell, p: new Vector3(x, y + s * 0.0045 * k, z - x * x * 14), tint: dark, jaw: s < -0.01 ? 1 : 0 };
+  })), true);
+  for (const up of [1, -1]) m.loft('eye', [0.0005, 0.0078].map((h) => Array.from({ length: 11 }, (_, i) => {
+    const x = (i / 5 - 1) * 0.0175; return { ...cell, p: new Vector3(x, y + up * h, 0.0865 - x * x * 15), tint: tooth, ao: 0.82 - Math.abs(x) * 18, jaw: up < 0 ? 1 : 0 };
+  })), up > 0);
 }
 
 /** Tied-back hair: knot and short tail at the back of the crown. */
 function tail(m: Mesher, w: W): void {
-  const c = [[0, 1.775, -0.098, 0.012], [0, 1.778, -0.113, 0.026], [0, 1.77, -0.135, 0.03], [0, 1.748, -0.15, 0.024], [0, 1.71, -0.152, 0.02], [0, 1.665, -0.146, 0.012], [0, 1.64, -0.142, 0.003]];
+  const c = [[0, 1.775, -0.08, 0.014], [0, 1.778, -0.1, 0.024], [0, 1.77, -0.122, 0.028], [0, 1.748, -0.137, 0.024], [0, 1.71, -0.139, 0.02], [0, 1.665, -0.133, 0.013], [0, 1.635, -0.128, 0.004]];
   m.loft('head', c.map(([x = 0, y = 0, z = 0, r = 0], j) => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 6.28318; return { p: new Vector3(x + Math.cos(a) * r, y + Math.sin(a) * r * (j < 4 ? 0.9 : 0.35), z + Math.sin(a) * r * (j < 4 ? 0.3 : 0.9)), u: 0.02 + (i / 10) * 0.1, v: 0.06 + (j / 6) * 0.1, w }; })), false, true, true);
 }

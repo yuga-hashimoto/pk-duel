@@ -2,7 +2,7 @@ import {
   BufferAttribute, BufferGeometry, DataTexture, Group, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshLambertMaterial, MeshStandardMaterial, NoColorSpace,
   PlaneGeometry, RepeatWrapping, RGBAFormat, type Material, type Texture, type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { hash } from './atlas';
+import { hash } from './noise';
 
 /** Edges of the playing area that is drawn sharp; everything behind the boards belongs to the backdrop. */
 const AREA = { x: 37.5, z0: -6, z1: 110 };
@@ -35,12 +35,16 @@ const GROUND = `
     float mouth = exp(-pow(p.x / 1.5, 2.0) - pow((p.y - 0.45) / 0.5, 2.0));
     return clamp((spot * 0.75 + mouth * 0.7) * smoothstep(0.32, 0.72, n + 0.12), 0.0, 1.0); }
   vec3 gColor(vec2 p, float tint) {
-    float stripe = smoothstep(-0.04, 0.04, sin(p.y * 0.5711987)); // 5.5 m bands
-    float cross_ = smoothstep(-0.05, 0.05, sin(p.x * 0.5711987));
-    vec3 c = uGrass * (0.8 + 0.3 * stripe + 0.07 * cross_);
-    float big = gNoise(p * 0.35) * 0.6 + gNoise(p * 1.7) * 0.4;
-    c *= 0.86 + 0.28 * big; c = mix(c, c * vec3(1.22, 1.06, 0.62), smoothstep(0.55, 0.95, gNoise(p * 0.9 + 7.0)) * 0.4);
-    c *= 0.72 + 0.56 * tint;
+    // The mower lays the blades away from it, then back again: seen from the other side, light and dark bands change places.
+    vec2 q = p + (vec2(gNoise(p * 2.3), gNoise(p * 2.3 + 17.0)) - 0.5) * 0.16; vec3 eye = cameraPosition - vec3(p.x, 0.0, p.y);
+    vec2 to = normalize(eye.xz + 1e-4); float low = 1.0 - eye.y / length(eye);
+    float band = smoothstep(-0.09, 0.09, sin(q.y * 0.5711987)) * 2.0 - 1.0; // 5.5 m
+    float cross_ = smoothstep(-0.09, 0.09, sin(q.x * 0.5711987)) * 2.0 - 1.0;
+    vec3 c = uGrass * (0.97 + 0.155 * band * clamp(to.y * 1.6, -1.0, 1.0) * (0.45 + 0.55 * low) + 0.05 * cross_ * (0.5 + abs(to.x)));
+    float big = gNoise(p * 0.35) * 0.5 + gNoise(p * 1.7) * 0.3 + gNoise(p * 0.07 + 3.0) * 0.2;
+    c *= 0.84 + 0.32 * big; c = mix(c, c * vec3(1.22, 1.06, 0.62), smoothstep(0.5, 0.95, gNoise(p * 0.9 + 7.0)) * 0.42);
+    c = mix(c, c * vec3(0.74, 0.9, 0.86), smoothstep(0.55, 0.9, gNoise(p * 0.21 + 31.0)) * 0.35);
+    c *= 0.72 + 0.56 * tint; c *= 1.0 + 0.16 * low * low; // light comes through the blades when the sun is low in the eye
     c = mix(c, vec3(0.19, 0.125, 0.07) * (0.7 + 0.6 * tint), gWear(p) * 0.8);
     c = mix(c, vec3(0.78, 0.8, 0.76) * (0.72 + 0.4 * tint), gLines(p) * 0.9 * (1.0 - gWear(p) * 0.4));
     return c * (1.0 - 0.28 * uWet); }
@@ -81,9 +85,12 @@ export function buildPitch(shells: number): Pitch {
           vec2 sway = vec2(0.012, 0.007) * vLevel * vLevel * (1.0 + 0.5 * sin(uTime * 1.3 + vGround.x * 1.7));
           vec4 blade = texture2D(uBlades, (vGround + sway) / ${TILE});
           // Blades get shorter towards the edge of the detailed patch, so it melts into the flat ground.
-          float rim = min((9.6 - abs(vGround.x)) * 0.5, min((vGround.y + 4.0) * 1.2, (17.0 - vGround.y) * 0.22));
-          if (blade.r * clamp(rim, 0.0, 1.0) < vLevel * (1.0 + 0.9 * gWear(vGround))) discard;
-          diffuseColor.rgb = gColor(vGround, blade.g) * (0.34 + 0.62 * vLevel);`
+          float rim = min((9.6 - abs(vGround.x)) * 0.4, min((vGround.y + 4.0) * 0.8, (17.0 - vGround.y) * 0.2)); rim = clamp(rim - 0.35 * gNoise(vGround * 3.1), 0.0, 1.0);
+          if (blade.r * rim < vLevel * (1.0 + 0.9 * gWear(vGround))) discard;
+          // Towards the edge and far away its shades run together into those of the flat ground.
+          float close = rim * (1.0 - smoothstep(9.0, 24.0, distance(cameraPosition, vec3(vGround.x, 0.0, vGround.y))));
+          vec4 wide = texture2D(uBlades, vGround / ${(TILE * 5.3).toFixed(3)} + 0.37);
+          diffuseColor.rgb = gColor(vGround, mix(blade.g * 0.6 + wide.g * 0.4, blade.g, close)) * mix((0.44 + 0.4 * blade.r + 0.14 * wide.r), 0.3 + 0.76 * vLevel, close * 0.85);`
           : `vec4 blade = texture2D(uBlades, vGround / ${TILE}); vec4 wide = texture2D(uBlades, vGround / ${(TILE * 5.3).toFixed(3)} + 0.37);
           diffuseColor.rgb = gColor(vGround, blade.g * 0.6 + wide.g * 0.4) * (0.44 + 0.4 * blade.r + 0.14 * wide.r);`);
       if (!shell) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.96, 0.42, uWet * (0.55 + 0.45 * gNoise(vGround * 2.3)));')

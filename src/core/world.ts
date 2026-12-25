@@ -29,6 +29,8 @@ const CAPS: readonly Cap[] = [
 ];
 
 const REST = { ground: 0.58, post: 0.72, glove: 0.28, body: 0.38 };
+/** Rolling on cut grass costs about this much speed per second (m/s), and a little more the faster it goes. */
+const GRASS = 0.75;
 /** Only soft shots stick: in real matches about one save in ten is a clean catch. */
 const CATCH_SPEED = 18;
 let ready: Promise<void> | null = null;
@@ -122,7 +124,7 @@ export class PkWorld {
     Object.assign(this.prev, pos);
     const before = Math.hypot(vel.x, vel.y, vel.z), bv = { ...vel };
     const rolling = pos.y < BALL_R + 0.012 && Math.abs(vel.y) < 0.5;
-    if (rolling) { const k = Math.exp(-0.9 * DT); vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT, this.touchedKeeper || this.touchedPost ? null : this.wobble, this.time - DT);
+    if (rolling) { const run = Math.hypot(vel.x, vel.z), k = run > 0 ? Math.max(0, 1 - ((GRASS + run * 0.14) * DT) / run) : 0; vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT, this.touchedKeeper || this.touchedPost ? null : this.wobble, this.time - DT);
     this.net();
     body.setLinvel(vel, true); body.setAngvel(spin, true);
     this.world.step(this.queue);
