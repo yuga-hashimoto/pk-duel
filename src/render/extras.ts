@@ -45,9 +45,27 @@ const REST = (() => { const m = {} as Record<BoneName, Vector3>; for (const b of
 
 interface Person { look: Look; kit: Kit; keeper?: boolean; pose: Pose; cheer?: Pose; x: number; y?: number; z: number; yaw: number; size?: number; team?: number; detail: 'low' | 'far' }
 
+/** Melts together what lies in the same few centimetres and has the same colour: fingers, laces and folds nobody can see from there. */
+function thin(g: BufferGeometry, cell: number): BufferGeometry {
+  const pos = g.getAttribute('position'), uv = g.getAttribute('uv'), first = new Map<string, number>(), to: number[] = [], keep: number[] = [];
+  for (let i = 0; i < pos.count; i++) {
+    const x = uv.getX(i) * SIZE, y = (1 - uv.getY(i)) * SIZE, part = Object.values(REGION).findIndex(([rx, ry, rw, rh]) => x >= rx && x < rx + rw && y >= ry && y < ry + rh);
+    const key = [part, pos.getX(i), pos.getY(i), pos.getZ(i)].map((v, k) => (k ? Math.round(v / cell) : v)).join(); let at = first.get(key); if (at === undefined) { at = keep.length; first.set(key, at); keep.push(i); } to.push(at);
+  }
+  const idx: number[] = [], seen = new Set<string>();
+  for (let t = 0; t < g.index!.count; t += 3) { const [a, b, c] = [0, 1, 2].map((k) => to[g.index!.getX(t + k)]!) as [number, number, number], key = [a, b, c].sort((p, q) => p - q).join(); if (a === b || b === c || a === c || seen.has(key)) continue; seen.add(key); idx.push(a, b, c); }
+  const out = new BufferGeometry(); for (const [name, a] of Object.entries(g.attributes)) { const n = a.itemSize, o = new Float32Array(keep.length * n); keep.forEach((i, j) => { for (let k = 0; k < n; k++) o[j * n + k] = a.getComponent(i, k); }); out.setAttribute(name, new BufferAttribute(o, n)); }
+  out.setIndex(idx); g.dispose(); return out;
+}
+/** From afar everybody has the same build; only near people get a body of their own. */
+const FIGURES = new Map<number, BufferGeometry>();
+function figure(p: Person): BufferGeometry {
+  const body = () => buildBody({ look: p.look, keeper: p.keeper ?? false, detail: p.detail, hat: true }); if (p.detail !== 'far') return body();
+  const cell = p.cheer ? 0.062 : 0.095, known = FIGURES.get(cell) ?? thin(body(), cell); FIGURES.set(cell, known); return known;
+}
 /** One person as plain triangles with painted corners: no skeleton, no texture. Good enough from twenty metres on. */
 function bake(p: Person, seed: number): BufferGeometry {
-  const g = buildBody({ look: p.look, keeper: p.keeper ?? false, detail: p.detail, hat: true }), pos = g.getAttribute('position'), nor = g.getAttribute('normal'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), uv = g.getAttribute('uv'), ao = g.getAttribute('color'), n = pos.count;
+  const g = figure(p), pos = g.getAttribute('position'), nor = g.getAttribute('normal'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), uv = g.getAttribute('uv'), ao = g.getAttribute('color'), n = pos.count;
   const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), p.yaw), size = p.size ?? 1, v = new Vector3(), s = new Vector3(), t = new Vector3();
   const solve = (pose: Pose) => {
     const fk = new Fk().update(pose), at = new Float32Array(n * 3), no = new Float32Array(n * 3);
@@ -62,7 +80,7 @@ function bake(p: Person, seed: number): BufferGeometry {
   for (let i = 0; i < n; i++) {
     paint(p, uv.getX(i) * SIZE, (1 - uv.getY(i)) * SIZE, c); col.set([c.r * ao.getX(i), c.g * ao.getY(i), c.b * ao.getZ(i)], i * 3); info.set([p.team ?? 0, hash(seed * 7.7 + 1)], i * 2);
   }
-  const out = new BufferGeometry(); for (const [name, a, k] of [['position', at, 3], ['normal', no, 3], ['cheer', up, 3], ['color', col, 3], ['info', info, 2]] as const) out.setAttribute(name, new BufferAttribute(a, k)); out.setIndex(g.index); g.dispose(); return out;
+  const out = new BufferGeometry(); for (const [name, a, k] of [['position', at, 3], ['normal', no, 3], ['cheer', up, 3], ['color', col, 3], ['info', info, 2]] as const) out.setAttribute(name, new BufferAttribute(a, k)); out.setIndex(g.index); if (p.detail !== 'far') g.dispose(); return out;
 }
 function paint(p: Person, x: number, y: number, c: Color): void {
   const hit = (Object.entries(REGION) as [Region, readonly [number, number, number, number]][]).find(([, [rx, ry, rw, rh]]) => x >= rx && x < rx + rw && y >= ry && y < ry + rh); if (!hit) { c.set(p.look.skin); return; }

@@ -66,8 +66,21 @@ Design: `docs/superpowers/specs/2026-12-24-online-cards-design.md`.
 - Accounts, draws and results live in `server/accounts.ts` only. Settling a match and drawing are idempotent.
 
 ## 5. Picture
-Special characters are the same rigged body with costume parts welded to its bones (`render/gear`), so they move, dive and collide exactly like everybody else; costumes never change what is judged. `render/fx.ts` draws the trail of a signature kick. Card portraits are photographs of the same models (`dev/portraits.ts`).
-Stands, crowd and sky are a separate scene, rendered small, blurred like a long lens (radius from focal length and focus distance) and laid behind the play (`backdrop.ts`). The pitch is one shader with analytic lines and wear, plus thin shells of real-height blades near the play (`pitch.ts`). Four ambiences set light, sky, reflections and rain (`ambience.ts`). Players have relief and gloss maps painted from code (`surface.ts`), ambient shading per vertex and hems that trail the movement. The low tier drops shells, relief and reflections.
+Special characters are the same rigged body with costume parts welded to its bones (`render/gear`), so they move, dive and collide exactly like everybody else; costumes never change what is judged. `render/fx.ts` draws the trail of a signature kick. Card portraits are photographs of the same models (`dev/portraits.ts`, `npm run portraits`): take them again whenever bodies, faces or costumes change.
+
+- **Faces** (`face.ts`): one parametric skull with real measures (nose, brow, jaw, lips, ears, neck). `faceOf(look)` gives everybody their own, always the same. Lids and jaw turn in the vertex shader (`Character.express`, `Character.shout`): blinking, effort at the strike and in the dive, shouting after a goal. Hair and beard are eleven thin shells of strands (`hair.ts`, high tier only); below that they are painted.
+- **Bodies**: relief and gloss maps painted from code (`surface.ts`), ambient shading per vertex, hems that trail the movement, a dark spot under every boot that touches the grass.
+- **Film** (`post.ts`, medium and high): the scene is drawn into a linear half-float target; bloom, vignette, tone mapping, a grade per ambience and a little grain are applied once at the end. The low tier draws straight to the screen, so nothing may depend on this pass to be readable.
+- **Stands** (`stadium.ts`, `fans.ts`): sixteen painted spectators, calm and cheering, in blocks with aisles; flags, LED boards and roof lamps. They and the sky are a separate scene, rendered small, blurred like a long lens (radius from focal length and focus distance) and laid behind the play (`backdrop.ts`).
+- **Everybody else** (`extras.ts`): both teams arm in arm on the halfway line, referee, assistant, photographers and stewards. Baked once into plain triangles without skeletons. They react to a goal or a save, never before it: nothing outside the two players may hint at what happens. Budget: 70 000 triangles together, tested.
+- **Pitch** (`pitch.ts`): one shader with analytic lines, mowing stripes that depend on the viewing angle, wear, and thin shells of real-height blades near the play.
+- **Ambience** (`ambience.ts`): four skies set light, reflections, rain, grade and the light on the crowd.
+
+## 5b. Sound
+Everything is synthesised at the first tap (`audio.ts`), well under a second of work in small slices. Two crowd loops of different length left and right, a song before the kick, whistles at a taker who is not yours, silence while the taker runs, then cheer and applause or a groan with the other end cheering far away. Contacts, voices and the whistle go through a synthetic echo of the bowl; interface clicks and the heartbeat stay dry. Contacts are placed left or right where the camera sees them.
+
+## 5c. Ball
+`ball.ts` holds the single flight model for prediction, play and server: gravity, Magnus force, and drag that doubles below about 12 m/s (drag crisis). `solveLaunch` compensates, so aim is unaffected; what changes is the time of flight and how a parried ball dies. On the ground the ball loses about 0.75 m/s per second.
 
 ## 6. Layout
 ```

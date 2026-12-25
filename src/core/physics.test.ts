@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { predictCrossing, solveLaunch } from './ball';
+import { dragCoefficient, predictCrossing, solveLaunch } from './ball';
 import { BALL_R, GOAL_H, GOAL_HALF_W, POST_R } from './constants';
 import { BALL_SPOT, kickSigma, strike } from './kick';
 import { KeeperMotion } from './motion/keeperMotion';
@@ -27,6 +27,15 @@ describe('ball flight', () => {
   it('side spin bends the path by a believable amount', () => {
     const v = { x: 0, y: 3, z: -25 }, bend = predictCrossing(BALL_SPOT, v, { x: 0, y: 25, z: 0 }, 0)!.x;
     expect(Math.abs(bend)).toBeGreaterThan(0.35); expect(Math.abs(bend)).toBeLessThan(1.2);
+  });
+  it('a struck ball keeps its pace, a slow one feels the air twice as much', () => {
+    expect(dragCoefficient(25)).toBeLessThan(0.24); expect(dragCoefficient(8)).toBeGreaterThan(dragCoefficient(25) * 1.8);
+    for (let v = 1; v < 35; v++) expect(dragCoefficient(v + 1)).toBeLessThanOrEqual(dragCoefficient(v));
+  });
+  it('a ball rolling over the grass slows down evenly and comes to rest', () => {
+    world.reset(); world.kick({ x: 3, y: 0, z: 0 }, { x: 0, y: 0, z: -3 / BALL_R }); const speed: number[] = [];
+    for (let i = 0; i < 720; i++) { world.step(); if (i % 120 === 119) speed.push(Math.hypot(world.ball.vel.x, world.ball.vel.z)); }
+    expect(speed[0]).toBeGreaterThan(1.2); expect(speed[0]).toBeLessThan(2.7); for (let i = 1; i < speed.length; i++) expect(speed[i]).toBeLessThanOrEqual(speed[i - 1]! + 1e-3); expect(speed[5]).toBeLessThan(0.05); expect(world.ball.pos.x).toBeGreaterThan(2.5);
   });
   it('the physics world follows the same path as the prediction', () => {
     for (const y of [0.7, 2]) {

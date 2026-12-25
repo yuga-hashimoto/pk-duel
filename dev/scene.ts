@@ -25,4 +25,10 @@ if (q.has('marks')) v.mark('shooter', [{ bone: 'hips', mode: 'arrow', on: true }
 for (let i = 0; i < 3; i++) v.frame(shot, world.ball, i ? 0.001 : 1, { netTouch: false, hand: 0, real: 0.016 });
 console.info(JSON.stringify({ calls: v.renderer.info.render.calls, tris: v.renderer.info.render.triangles, t: sim.t, outcome: sim.result?.outcome }));
 if (q.has('shout')) { for (const c of [v.shooter!, v.keeper!]) c.express(0.1, num('shout', 0.8)); v.frame(shot, world.ball, 0, { netTouch: false, hand: 0, real: 0.016 }); }
+/** Milliseconds, draw calls and triangles of one frame, waiting for the picture each time. */
+(window as unknown as { bench: (n: number) => object }).bench = (n) => {
+  const gl = v.renderer.getContext(), px = new Uint8Array(4), { info } = v.renderer, ms: number[] = []; info.autoReset = false;
+  for (let i = 0; i < n; i++) { info.reset(); const from = performance.now(); v.frame(shot, world.ball, 1 / 60, { netTouch: false, hand: 0, real: 0.016 }); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ms.push(performance.now() - from); }
+  return { ms: Math.round(ms.sort((x, y) => x - y)[n >> 1]!), calls: info.render.calls, tris: info.render.triangles, textures: info.memory.textures };
+};
 (window as unknown as { __ready: boolean }).__ready = true;
