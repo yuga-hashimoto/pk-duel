@@ -92,11 +92,9 @@ npm run portraits # カードの絵を作り直す(npm run dev の起動中に)
 
 ### サーバー
 
-Cloudflare Workers と Durable Objects で動き、Web版の配信も兼ねます(`server/`、`wrangler.jsonc`)。公開は、自分のCloudflareアカウントで次を実行します。
+Cloudflare Workers と Durable Objects で動き、Web版の配信も兼ねます(`server/`、`wrangler.jsonc`)。リリースのたびに、GitHub Actionsが公開します。最初に1回だけ、CloudflareのAPIトークン(テンプレート「Edit Cloudflare Workers」)を、GitHubのリポジトリの Settings → Secrets and variables → Actions に `CLOUDFLARE_API_TOKEN` という名前で登録してください。登録がない場合、この公開だけを飛ばします。トークンで複数のアカウントに入れるときは、使うアカウントのIDを変数 `CLOUDFLARE_ACCOUNT_ID` に入れます。
 
-```bash
-npm run build && npx wrangler deploy
-```
+リリースせずに `main` の内容を公開するときは、Actions → CI → Run workflow を `main` で実行します。手元からなら `npm run build && npx wrangler deploy` です。
 
 アプリ版から対戦するには、GitHubのリポジトリ変数 `SERVER_URL` に公開したアドレスを入れてからビルドします。入れない場合、アプリはオフラインの遊びだけになります。動いているサーバーは `LIVE=<アドレス> npx vitest run server/live` で試せます(テスト用のアカウントが作られます)。
 
@@ -104,11 +102,7 @@ npm run build && npx wrangler deploy
 
 `main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。APKは実行結果の「Artifacts」に7日間残ります(GitHubの保存容量に空きがある場合)。
 
-リリースするときは、`package.json` のバージョンを上げてコミットし、同じ番号のタグをpushします。すべての確認に通ると、APKとWeb版がReleasesに並びます。
-
-```bash
-npm version minor && git push --follow-tags
-```
+リリースするときは、`package.json` のバージョンを上げて(`npm version minor --no-git-tag-version`)、`.github/release-notes.md` を書き直し、`main` に取り込みます。その番号のタグがまだなければ、すべての確認に通ったあと、タグを付けてAPKとWeb版をReleasesに並べ、続けてブラウザで遊ぶ版とサーバーを公開します。番号が同じままなら確認だけです。同じ番号のタグを自分でpushしても、同じようにリリースします。
 
 ```
 src/core/     物理、モーション、AI、ルール(画面に依存せず、Nodeで動く)
