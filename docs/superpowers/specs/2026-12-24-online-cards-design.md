@@ -48,3 +48,6 @@ One Cloudflare Worker that also serves the web app: `Hub` (Durable Object, SQLit
 
 ## Builder's choice
 File layout, art technique, exact figures of each card, wording.
+
+## Changed on 2026-12-25
+Stakes, streaks, rematches, free refills and the road of the season were added after looking at rivals (`docs/RIVALS.md`). A person is now looked for for about 6 s instead of 10. Real money is still not part of it.
