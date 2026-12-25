@@ -7,8 +7,8 @@ import { houseTeam } from './house';
 import type { Env } from './index';
 
 interface Waiting { id: string; ws: WebSocket; me: PlayerInfo; code: string | null; stop: ReturnType<typeof setTimeout> }
-/** ms to look for a person, and to wait for a friend */
-const LOOK = 10_000, FRIEND = 300_000, HELLO = 5000;
+/** ms to look for a person, to wait for a friend, and for the first word on a new line; slow phones freeze for some seconds while they draw the first picture */
+const LOOK = 10_000, FRIEND = 300_000, HELLO = 12_000;
 const JOINS = 30, JOIN_WINDOW = 3_600_000;
 const json = (v: unknown, status = 200) => Response.json(v, { status });
 const fail = (why: ApiError, status: number) => json({ error: why }, status);
