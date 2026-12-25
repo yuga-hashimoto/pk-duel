@@ -1,11 +1,11 @@
 // Photographs every card with the game's own characters: node scripts/portraits.mjs [id ...]
-// Needs the dev server (npm run dev). Writes public/cards/<id>.webp, transparent, 360 x 440.
+// Needs the dev server (npm run dev) and Chrome, or another Chromium named in CHROME. Writes public/cards/<id>.webp, transparent, 360 x 440.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const url = process.env.STUDIO ?? 'http://localhost:5173/dev/portraits.html', out = new URL('../public/cards/', import.meta.url);
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] });
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' }), args: ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] });
 const page = await browser.newPage();
 page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
 await page.goto(url); await page.waitForFunction(() => window.studio);
