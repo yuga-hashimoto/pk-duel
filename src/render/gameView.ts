@@ -110,7 +110,7 @@ export class GameView {
   setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.post?.grade(n); this.extras.setAmbience(n); this.wet = n === 'rain'; }
   private wet = false;
   /** Blades and soil, or water in the rain, thrown up by a foot or a body. */
-  turf(at: Vec3, n: number, push: number): void { this.grass.burst(this.wet ? 'spray' : 'turf', { x: at.x, y: 0.03, z: at.z }, Math.round(n), push, 1.1 + push * 0.75); }
+  turf(at: Vec3, n: number, push: number): void { this.grass.burst(this.wet ? 'spray' : 'turf', { x: at.x, y: 0.03, z: at.z }, Math.round(n * (this.wet ? 3 : 1.8)), push, 1.1 + push * 0.75); }
   excite(v: number): void { this.stadium.excite(v); }
   /** The team that has just won the kick jumps on the halfway line. */
   cheer(who: 'taker' | 'keeper' | null): void { this.extras.cheer(who); }

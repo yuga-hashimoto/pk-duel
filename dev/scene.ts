@@ -24,6 +24,7 @@ v.setAmbience((q.get('sky') ?? 'night') as 'night'); v.pose(sim.shooterPose, sim
 if (q.has('marks')) v.mark('shooter', [{ bone: 'hips', mode: 'arrow', on: true }, { bone: s.foot === 'right' ? 'footL' : 'footR', mode: 'ground', on: true }]);
 for (let i = 0; i < 3; i++) v.frame(shot, world.ball, i ? 0.001 : 1, { netTouch: false, hand: 0, real: 0.016 });
 console.info(JSON.stringify({ calls: v.renderer.info.render.calls, tris: v.renderer.info.render.triangles, t: sim.t, outcome: sim.result?.outcome }));
+if (q.has('turf')) { v.turf({ x: 0, y: 0, z: 11 }, 36, 2.4); for (let i = 0; i < num('turf', 8); i++) v.frame(shot, world.ball, 1 / 60, { netTouch: false, hand: 0, real: 1 / 60 }); }
 if (q.has('shout')) { for (const c of [v.shooter!, v.keeper!]) c.express(0.1, num('shout', 0.8)); v.frame(shot, world.ball, 0, { netTouch: false, hand: 0, real: 0.016 }); }
 /** Milliseconds, draw calls and triangles of one frame, waiting for the picture each time. */
 (window as unknown as { bench: (n: number) => object }).bench = (n) => {
