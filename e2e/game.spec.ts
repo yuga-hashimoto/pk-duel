@@ -61,14 +61,14 @@ test('one swipe is enough to shoot, wherever it begins', async ({ page, isMobile
 
 test('every screen fits: nothing past the edge, no button under something else', async ({ page }) => {
   const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = [];
-  for (const size of [page.viewportSize()!, { width: 360, height: 640 }]) {
+  for (const size of [page.viewportSize()!, { width: 360, height: 640 }, { width: 360, height: 820 }]) {
     await page.setViewportSize(size);
     for (const screen of ['title', 'road', 'solo', 'team', 'scout', 'lobby', 'ranking', 'setup', 'practice', 'stats', 'settings']) {
       await page.evaluate((x) => window.__pk.store.getState().set({ screen: x }), screen); await page.waitForTimeout(150);
       bad.push(...(await page.evaluate((at) => [...document.querySelectorAll<HTMLElement>('#root button, #root input, #root code')].flatMap((e) => {
         e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), name = `${at}: ${e.innerText || e.getAttribute('aria-label') || e.tagName}`;
         return !r.width ? [] : [...(r.left < -1 || r.right > innerWidth + 1 ? [`${name} is cut off`] : []), ...(hit && (hit === e || e.contains(hit)) ? [] : [`${name} is covered`])];
-      }), `${size.width} ${screen}`)));
+      }), `${size.width}x${size.height} ${screen}`)));
     }
   }
   expect(bad).toEqual([]); expect(errors).toEqual([]);
