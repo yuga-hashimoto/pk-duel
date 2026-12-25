@@ -7,14 +7,14 @@ const pk = <T>(p: Page, f: (g: Online) => T) => p.evaluate(`(${f.toString()})(wi
 
 async function open(page: Page) {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto('/?quality=low'); await expect(page.locator('.me .tier')).toBeVisible({ timeout: 15_000 }); await pk(page, (g) => g.controller.saveSettings({ tutorialDone: true })); return errors;
+  await page.goto('/?quality=low'); await expect(page.locator('.me .tier')).toBeVisible(); await pk(page, (g) => g.controller.saveSettings({ tutorialDone: true })); return errors;
 }
 const tile = (page: Page, name: RegExp) => page.locator('.modes button').filter({ hasText: name }).click();
 
 test('scouting: ten new players for free, then one goes into the team and stays there', async ({ page }) => {
   const errors = await open(page); await expect(page.locator('.me .coin')).toHaveText('600');
   await tile(page, /スカウト|Scout/); await page.click('.draws .big'); await expect(page.locator('.pack')).toBeVisible();
-  await page.click('.pack'); await expect(page.locator('.reveal .card')).toBeVisible({ timeout: 6000 }); await page.click('.opening > footer button'); await expect(page.locator('.sum .card')).toHaveCount(10);
+  await page.click('.pack'); await expect(page.locator('.reveal .card')).toBeVisible(); await page.click('.opening > footer button'); await expect(page.locator('.sum .card')).toHaveCount(10);
   const stars = await page.locator('.sum .card').evaluateAll((l) => l.map((c) => Number(/r(\d)/.exec(c.className)![1]))); expect(Math.max(...stars)).toBeGreaterThanOrEqual(3);
   await page.click('.sum .big'); await expect(page.locator('.draws .big')).toBeDisabled(); await page.click('.back');
   await tile(page, /チーム|Team/); const first = page.locator('.squad button').nth(1), before = await first.locator('.card').getAttribute('aria-label'); await first.click();
@@ -48,10 +48,10 @@ test('two people play a match by code, and both see the same score', async ({ br
   const [a, b] = await Promise.all([make(), make()]);
   await pk(a.p, (g) => void g.controller.seek('friend')); await expect(a.p.locator('.seek .code')).toHaveText(/^\d{4}$/); const code = await a.p.locator('.seek .code').innerText();
   await b.p.locator('.title .big').click(); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
-  for (const x of [a, b]) { await expect(x.p.locator('.versus')).toBeVisible({ timeout: 10_000 }); await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }
+  await Promise.all([a, b].map(async (x) => { await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }));
   const kicks = (p: Page) => pk(p, (g) => { const h = g.store.getState().hud; return [h.you, h.cpu]; });
   await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(3); await a.p.waitForTimeout(900);
   const [x, y] = [await kicks(a.p), await kicks(b.p)], n = Math.min(x.flat().length, y.flat().length); if (x.flat().length === y.flat().length) { expect(x[0]).toEqual(y[1]); expect(x[1]).toEqual(y[0]); } expect(n).toBeGreaterThanOrEqual(2);
-  await a.p.click('.pause'); await a.p.locator('.veil button').nth(1).click(); await expect(a.p.locator('.title')).toBeVisible(); await expect(b.p.locator('.final.good')).toBeVisible({ timeout: 8000 });
+  await a.p.click('.pause'); await a.p.locator('.veil button').nth(1).click(); await expect(a.p.locator('.title')).toBeVisible(); await expect(b.p.locator('.final.good')).toBeVisible();
   expect(a.errors).toEqual([]); expect(b.errors).toEqual([]); await a.c.close(); await b.c.close();
 });
