@@ -3,13 +3,16 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BallState, BoneName, Pose, Vec2, Vec3 } from '../core/types';
+import { Fk } from '../core/pose';
 import type { AmbienceName } from './ambience';
 import { Backdrop } from './backdrop';
-import { blobShadow, ballMesh, Trail } from './ballMesh';
+import { blobShadow, ballMesh, SHADOW_Y, Trail } from './ballMesh';
 import type { Shot } from './cameras';
 import { Character, type CharacterSpec } from './character';
+import { Extras } from './extras';
 import { Sparks } from './fx';
 import type { Fx } from '../core/cards/art';
+import type { Kit } from '../core/roster';
 import { GoalNet } from './goalNet';
 import { HANDS, type Own } from './ownHands';
 import { Post } from './post';
@@ -28,14 +31,14 @@ export class GameView {
   shooter: Character | null = null;
   keeper: Character | null = null;
   readonly q: QualitySpec;
-  private readonly backdrop: Backdrop; private readonly post: Post | null;
+  private readonly backdrop: Backdrop; private readonly post: Post | null; private readonly extras: Extras;
   private readonly ball: Mesh; private readonly trail = new Trail();
   readonly sparks = new Sparks();
   private readonly grass = new Sparks();
   readonly own: Own = { show: 0, lean: 0, drop: 0, to: null };
   /** trail of the kick in the air */
   kickFx: Fx = 'none';
-  private readonly blobs: Mesh[]; private readonly marks: Mesh[];
+  private readonly blobs: Mesh[]; private readonly marks: Mesh[]; private readonly soles: Mesh[]; private readonly fk = new Fk();
   private readonly adapt = new AdaptiveResolution();
   private width = 1; private height = 1;
   private shakeAmt = 0; private time = 0;
@@ -48,14 +51,18 @@ export class GameView {
     this.stadium = buildStadium(this.scene, this.q, r);
     this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
     this.post = this.q.glow ? new Post(this.q.glow, 4) : null;
+    this.extras = new Extras(this.scene, this.stadium.far, this.q.backdrop, this.q.taps, this.q.glow > 0); this.extras.setAmbience('night');
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
     this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points);
     this.scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(HANDS); });
     this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
+    this.soles = [0, 1, 2, 3].map(() => blobShadow(0.17, 0.5)); this.scene.add(...this.soles);
     this.marks = [0, 1, 2].map(() => { const m = new Mesh(arrow(), new MeshBasicMaterial({ color: TRUE_MARK, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
   }
 
-  setPlayers(s: CharacterSpec, k: CharacterSpec): void {
+  /** `mates`: what the taker's and the keeper's team wear in the field. */
+  setPlayers(s: CharacterSpec, k: CharacterSpec, mates: readonly [Kit, Kit]): void {
+    this.extras.dress(...mates);
     this.shooter?.dispose(); this.keeper?.dispose();
     this.shooter = new Character(s, this.q.detail); this.keeper = new Character(k, this.q.detail);
     this.scene.add(this.shooter.root, this.keeper.root);
@@ -69,7 +76,7 @@ export class GameView {
   private applyScale(): void {
     this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
     this.renderer.setSize(this.width, this.height, false);
-    this.renderer.getDrawingBufferSize(size); this.backdrop.resize(size.x, size.y); this.post?.resize(size.x, size.y);
+    this.renderer.getDrawingBufferSize(size); this.backdrop.resize(size.x, size.y); this.extras.resize(size.x, size.y); this.post?.resize(size.x, size.y);
   }
 
   /** Draws one person only (card viewer and entrances). */
@@ -83,26 +90,30 @@ export class GameView {
   warmUp(): void {
     const r = this.renderer; // a shader belongs to the kind of picture it draws into
     r.setRenderTarget(this.post?.target ?? null); r.compile(this.scene, this.camera);
-    r.setRenderTarget(this.backdrop.target); r.compile(this.stadium.far, this.camera); r.setRenderTarget(null); this.post?.warmUp(r);
+    r.setRenderTarget(this.backdrop.target); r.compile(this.stadium.far, this.camera); if (this.extras.target) { r.setRenderTarget(this.extras.target); r.compile(this.extras.people, this.camera); } r.setRenderTarget(null); this.post?.warmUp(r);
   }
 
   pose(shooter: Pose, keeper: Pose, ball: BallState): void {
     this.shooter?.apply(shooter); this.keeper?.apply(keeper);
     this.ball.position.set(ball.pos.x, ball.pos.y, ball.pos.z); this.ball.quaternion.set(...ball.quat);
-    const put = (m: Mesh, x: number, z: number, h: number) => { m.position.set(x, 0.012, z); const s = 1 + h * 0.5; m.scale.set(s, 1, s); m.visible = h < 3; };
+    const put = (m: Mesh, x: number, z: number, h: number) => { m.position.set(x, SHADOW_Y, z); const s = 1 + h * 0.5; m.scale.set(s, 1, s); m.visible = h < 3; };
     put(this.blobs[0]!, ball.pos.x, ball.pos.z, ball.pos.y - 0.11);
     put(this.blobs[1]!, shooter.root[0], shooter.root[2], Math.max(0, shooter.root[1] - 0.95));
     put(this.blobs[2]!, keeper.root[0], keeper.root[2], Math.max(0, keeper.root[1] - 0.95));
     this.blobs[2]!.visible &&= this.keeper?.mesh.visible ?? false;
+    // Where a boot meets the grass it is dark, whatever the lamps do.
+    [shooter, keeper].forEach((p, i) => { this.fk.update(p); const seen = (i ? this.keeper : this.shooter)?.mesh.visible && this.solo !== (i ? 'shooter' : 'keeper'); (['footL', 'footR'] as const).forEach((f, j) => { const m = this.soles[i * 2 + j]!, at = this.fk.point(f, 0, 0, 0.055, hit), up = Math.max(0, at.y - 0.06); m.visible = !!seen && up < 0.4; m.position.set(at.x, SHADOW_Y, at.z); (m.material as MeshBasicMaterial).opacity = 0.62 * (1 - up / 0.4) ** 2; m.scale.setScalar(1 + up * 1.4); }); });
     if (this.solo) { this.blobs[0]!.visible = false; this.blobs[this.solo === 'shooter' ? 2 : 1]!.visible = false; }
   }
 
   shake(amount: number): void { this.shakeAmt = Math.max(this.shakeAmt, amount); }
-  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.post?.grade(n); this.wet = n === 'rain'; }
+  setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.post?.grade(n); this.extras.setAmbience(n); this.wet = n === 'rain'; }
   private wet = false;
   /** Blades and soil, or water in the rain, thrown up by a foot or a body. */
   turf(at: Vec3, n: number, push: number): void { this.grass.burst(this.wet ? 'spray' : 'turf', { x: at.x, y: 0.03, z: at.z }, Math.round(n), push, 1.1 + push * 0.75); }
   excite(v: number): void { this.stadium.excite(v); }
+  /** The team that has just won the kick jumps on the halfway line. */
+  cheer(who: 'taker' | 'keeper' | null): void { this.extras.cheer(who); }
   resetBall(): void { this.trail.reset(); this.net.reset(); this.sparks.clear(); this.grass.clear(); this.kickFx = 'none'; }
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
@@ -116,8 +127,9 @@ export class GameView {
     // A net right in front of the lens must not hide the play.
     this.net.netMaterial.opacity = (s.pos.z < -2 ? 0.24 : 0.55) * (this.post ? 0.5 : 1);
     this.net.update(dt, o.netTouch ? ball.pos : null);
-    this.trail.update(ball, c, dt); this.sparks.trail(this.kickFx, ball.pos, dt); this.sparks.update(dt, c, this.height * this.renderer.getPixelRatio()); this.grass.update(dt, c, this.height * this.renderer.getPixelRatio()); this.stadium.update(dt);
+    this.trail.update(ball, c, dt); this.sparks.trail(this.kickFx, ball.pos, dt); this.sparks.update(dt, c, this.height * this.renderer.getPixelRatio()); this.grass.update(dt, c, this.height * this.renderer.getPixelRatio()); this.stadium.update(dt); this.extras.update(dt);
     this.backdrop.render(this.renderer, this.stadium.far, c, c.position.distanceTo(look));
+    this.extras.render(this.renderer, c, c.position.distanceTo(look));
     this.renderer.setRenderTarget(this.post?.target ?? null); this.renderer.render(this.scene, c);
     if (this.keeper?.own && !this.solo) this.keeper.own.draw(this.renderer, this.scene, this.own, c, o.real);
     this.post?.render(this.renderer, o.real);
@@ -137,7 +149,7 @@ export class GameView {
       m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
     });
   }
-  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.post?.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Screen position of a world point in CSS pixels. */

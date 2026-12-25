@@ -160,7 +160,7 @@ export class GameController {
   private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}): void {
     const { settings } = useGame.getState();
     const past = counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
-    this.world.reset(); this.view.resetBall(); this.buffer.clear(); this.acc = 0;
+    this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0;
     this.sim = new KickSim({ world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter ? shooter.foot : settings.foot,
       ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal' } : human === 'shooter' ? { runUp: settings.runUp } : {}) });
     this.lead = null; this.merge = 1; this.dressed(shooter, keeper, human);
@@ -170,11 +170,13 @@ export class GameController {
   /** Puts the two people of this kick on the pitch. `mine` keeps its colours when both come from the same club. */
   private dressed(shooter: ShooterProfile, keeper: KeeperProfile, mine: Role | null): void {
     const key = `${shooter.id}|${keeper.id}|${mine}`; if (key === this.specKey) return; this.specKey = key;
-    const clash = shooter.club === keeper.club && !shooter.art && !keeper.art, spec = (p: ShooterProfile | KeeperProfile, isKeeper: boolean): CharacterSpec => {
-      const c = clubOf(clash && mine && (mine === 'keeper') !== isKeeper ? (p.club === 'norte' ? 'kaze' : 'norte') : p.club);
+    const clash = shooter.club === keeper.club && !shooter.art && !keeper.art, club = (p: ShooterProfile | KeeperProfile, isKeeper: boolean) => clubOf(clash && mine && (mine === 'keeper') !== isKeeper ? (p.club === 'norte' ? 'kaze' : 'norte') : p.club);
+    const spec = (p: ShooterProfile | KeeperProfile, isKeeper: boolean): CharacterSpec => {
+      const c = club(p, isKeeper);
       return { look: p.look, kit: p.art?.kit ?? (isKeeper ? c.keeper : c.outfield), number: p.number, name: p.name.en.split(' ').pop()!.toUpperCase(), sponsor: isKeeper ? 'VOLTIDE' : 'ORBEX', keeper: isKeeper, art: p.art };
     };
-    this.view.setPlayers(spec(shooter, false), spec(keeper, true));
+    // Two rows in the same colours would be one team: then the keeper's wear the other shirt.
+    const [a, b] = [club(shooter, false), club(keeper, true)]; this.view.setPlayers(spec(shooter, false), spec(keeper, true), [a.outfield, (a.id === b.id ? clubOf(a.id === 'norte' ? 'kaze' : 'norte') : b).outfield]);
   }
 
   /** Remembers the state before a step for render interpolation. */
@@ -280,7 +282,7 @@ export class GameController {
     if (this.stage === 'menu') { this.stageT = 0; return; }
     const human = this.role, success = human === 'keeper' ? r.outcome === 'saved' : goal;
     this.audio.play(goal ? 'cheer' : r.outcome === 'saved' ? (human === 'keeper' ? 'cheer' : 'groan') : 'ooh', goal || success ? 1 : 0.85);
-    this.view.excite(success || goal ? 1 : 0.35); this.audio.setTension(success ? 0.9 : 0.35);
+    this.view.cheer(goal ? 'taker' : r.outcome === 'saved' ? 'keeper' : null); this.view.excite(success || goal ? 1 : 0.35); this.audio.setTension(success ? 0.9 : 0.35);
     this.stage = 'after'; this.stageT = 0; this.hub.enabled = false; this.heart = 0;
     const g = useGame.getState();
     g.patchHud({ outcome: r.outcome, success, reason: (human ? s.explain(human) : [])[0] ?? null, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
@@ -350,7 +352,7 @@ export class GameController {
     const c = f.link.client, sim = c.sim!, spec = c.spec!, first = this.stage === 'menu', role: Role = c.shooting ? 'shooter' : 'keeper', count = (seat: 0 | 1) => c.scored.filter((k) => k.seat === seat).map((k) => k.goal), you = count(c.seat), them = count(c.seat ? 0 : 1);
     if (first) this.weather();
     this.sim = sim; this.scenario = null; this.scale = 1; this.pace = 1; this.focused = false; this.merge = 1; this.lead = null; f.corrections = c.kick!.corrections; f.judged = -1;
-    this.view.resetBall(); this.view.only(null); this.buffer.clear(); this.dressed(sim.o.shooter, sim.o.keeper, role); this.snap(); this.snap();
+    this.view.resetBall(); this.view.cheer(null); this.view.only(null); this.buffer.clear(); this.dressed(sim.o.shooter, sim.o.keeper, role); this.snap(); this.snap();
     this.hub.reset(role); this.intent.reset(); this.impact = 0; this.asked = null; this.hub.enabled = false; this.hub.foot = sim.o.playerFoot; this.hub.sensitivity = useGame.getState().settings.sensitivity; this.hub.kind = useGame.getState().settings.technique;
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.setTension(spec.pressure > 0.5 ? 0.75 : 0.42); this.view.excite(0.12 + spec.pressure * 0.12); this.patchDuel({ phase: 'playing' });
     const mine = c.shooting, stake: Key | null = spec.pressure === 0.8 ? 'sudden' : spec.pressure === 1 ? (mine ? 'must' : 'saveWin') : spec.pressure === 0.7 ? (mine ? 'win' : 'saveMust') : null;
@@ -419,13 +421,20 @@ export class GameController {
     copyBall(w, this.ball); lerpVec(this.prevBall, w.pos, k, this.ball.pos);
     if (this.merge < 1) { this.merge = Math.min(1, this.merge + real / 0.16); const m = smooth(0, 1, this.merge); lerpPose(this.wasS, this.outS, m, this.outS); lerpPose(this.wasK, this.outK, m, this.outK); }
     if (this.lead) lerpVec(this.ball.pos, this.lead.pos, this.lead.w, this.ball.pos);
-    this.locate();
+    this.locate(); this.voices(s, this.stage === 'after' || this.stage === 'show' || this.stage === 'menu');
     view.pose(this.outS, this.outK, this.ball);
     const settings = useGame.getState().settings, hand = settings.shake ? 1 : 0;
     const shot = this.shot(s); if (!settings.shake) shot.roll = 0; this.marks(s);
     view.frame(shot, this.ball, dt, { netTouch: s.phase === 'flight' || s.phase === 'result', hand, real: real || 1 / 60 });
     if (this.stage === 'live') this.hud.draw(s, this.role, this.hub, view, { left: (LAST_RELEASE - s.t) / (LAST_RELEASE - FOCUS_FROM), aim: this.aim(s), time: this.time, coach: !keysOf(this.hub.device) }); else this.hud.clear();
     if (this.stage === 'menu' && s.phase === 'result' && this.stageT > 4.5) this.demo();
+  }
+
+  /** Mouths: open with effort at the strike and in the dive, wide open for whoever celebrates. */
+  private voices(s: KickSim, over: boolean): void {
+    const { view } = this, d = s.keeper.dive, win = (m: string) => (over && m === 'celebrate' ? 1 : 0);
+    if (view.shooter) view.shooter.shout = Math.max(win(s.shooter.mood), 0.34 * smooth(-0.12, -0.02, s.t) * (1 - smooth(0.2, 0.5, s.t)));
+    if (view.keeper) view.keeper.shout = Math.max(win(s.keeper.mood), d ? 0.42 * smooth(d.launch, d.launch + 0.1, s.t) * (1 - smooth(d.land, d.land + 0.4, s.t)) : 0);
   }
 
   /** Where the kick goes as things stand: under the finger, planned, or decided. */

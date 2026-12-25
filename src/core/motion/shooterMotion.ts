@@ -336,12 +336,13 @@ export class ShooterMotion {
     this.pivot(last, last.yaw, 0.85, b.foot.R, b.footRot.R);
     const s0 = b.foot.R, x0 = s0.x, y0 = s0.y, z0 = s0.z - SPOT_Z;
     const fx = Math.sin(dir), fz = -Math.cos(dir);
+    const tuck = this.plan.hop ? 0 : 1; // the heel comes up behind the thigh; after a hop there is no time for that
     // along = distance in front of the ball along the swing plane; across = to the right of it
     const cut = 0.07 + 0.05 * inn; // ankle offset so the instep / inside meets the ball centre
-    const along = track([[-0.17, -0.98 * pw], [-0.09, -0.7 * pw], [-0.035, -0.4], [0, -(BALL_R + cut)], [0.035, 0.3], [0.1, 0.88 * lerp(1, sw.through, 0.7)], [0.17, 1.12 * sw.through], [0.28, 1.02 * lerp(1, sw.through, 0.7)], [KICK_LAND, 0.78]], t);
+    const along = track([[-0.17, lerp(-0.98, -0.8, tuck) * pw], [-0.09, lerp(-0.7, -0.64, tuck) * pw], [-0.035, -0.4], [0, -(BALL_R + cut)], [0.035, 0.3], [0.1, 0.88 * lerp(1, sw.through, 0.7)], [0.17, 1.12 * sw.through], [0.28, 1.02 * lerp(1, sw.through, 0.7)], [KICK_LAND, 0.78]], t);
     const across = track([[-0.17, 0.16], [0, 0.035], [0.1, sw.wrap * 0.7], [0.17, sw.wrap], [KICK_LAND, 0.02]], t);
     const top = sw.follow * lerp(0.85, 1.1, this.power);
-    const up = track([[-0.17, 0.6 * pw], [-0.09, 0.44], [-0.035, 0.2], [0, lerp(0.125, 0.11, this.lift)], [0.035, 0.17], [0.1, top * 0.66], [0.17, top], [0.28, top * 0.62], [KICK_LAND, ANKLE_H]], t);
+    const up = track([[-0.17, lerp(0.6, 0.64, tuck) * pw], [-0.09, lerp(0.44, 0.5, tuck)], [-0.035, 0.2], [0, lerp(0.125, 0.11, this.lift)], [0.035, 0.17], [0.1, top * 0.66], [0.17, top], [0.28, top * 0.62], [KICK_LAND, ANKLE_H]], t);
     const e = smooth(off, -0.17, t), out = smooth(0.25, KICK_LAND, t);
     const kx = fx * along + Math.cos(dir) * across, kz = fz * along + Math.sin(dir) * across;
     b.foot.R.set(lerp(lerp(x0, kx, e), land.x, out), lerp(y0, up, e) + 0.1 * bump(off, -0.17, t), SPOT_Z + lerp(lerp(z0, kz, e), land.z - SPOT_Z, out));

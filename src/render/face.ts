@@ -89,6 +89,15 @@ const col = (i: 1 | 2 | 3 | 4): Key[] => [...NECK].reverse().map((r) => [r[0], r
 const NW = col(1), NF = col(2), NB = col(3), NZ = col(4);
 const neckAt = (y: number) => ({ w: track(NW, y), f: track(NF, y), b: track(NB, y), z: track(NZ, y) });
 
+/** How far a point of the lower face follows the jaw, 0..1; everything above the line of the mouth stays. */
+export function jawWeight(a: number, f: number): number {
+  const A = Math.abs(a); if (f > MOUTH || Math.cos(a) <= 0) return 0;
+  const lip = 1 - sm(12, 25, Math.sin(A) * 62); return Math.max(0, lip + (1 - sm(0.7, 1.3, A) - lip) * sm(0, 0.07, MOUTH - f));
+}
+/** GLSL: turns `transformed` around the hinge of the jaw by `weight`. The hinge is given as y and z. */
+export const jawTurn = (weight: string, y: number, z: number): string => `if (${weight} > 0.0) { float a = uFace.y * ${weight} * 0.24, s = sin(a), c = cos(a); vec2 o = vec2(${y.toFixed(5)}, ${z.toFixed(5)}), d = transformed.yz - o; transformed.yz = o + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }`;
+export const HINGE = HEAD_Y0 + 0.42 * HEAD_H;
+
 /** 0..1 hair coverage at azimuth a and height f. Shared by paint, geometry and the loose strands. */
 export function hairMask(l: Look, a: number, f: number): number {
   const s = Math.abs(a);

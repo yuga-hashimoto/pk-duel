@@ -26,22 +26,24 @@ export function ballMesh(high: boolean): Mesh {
   return m;
 }
 
+/** Just above the tips of the grass. */
+export const SHADOW_Y = 0.026;
 export function blobShadow(r: number, opacity: number): Mesh {
   const g = new CircleGeometry(r, 24); g.rotateX(-Math.PI / 2);
   const col = new Float32Array(g.getAttribute('position').count * 4); for (let i = 0; i < col.length / 4; i++) col[i * 4 + 3] = i === 0 ? 1 : 0;
   g.setAttribute('color', new BufferAttribute(col, 4));
-  const m = new Mesh(g, new MeshBasicMaterial({ color: '#000000', vertexColors: true, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.position.y = 0.012; m.renderOrder = 1;
+  const m = new Mesh(g, new MeshBasicMaterial({ color: '#000000', vertexColors: true, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.position.y = SHADOW_Y; m.renderOrder = 1;
   return m;
 }
 
-const N = 22;
-/** Camera-facing ribbon behind a fast ball. */
+const N = 9;
+/** The blur a camera sees behind a fast ball: short and faint. */
 export class Trail {
   readonly mesh: Mesh;
   private readonly pts = Array.from({ length: N }, () => new Vector3()); private n = 0; private fade = 0;
   constructor() {
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(N * 6), 3));
-    const c = new Float32Array(N * 6), idx: number[] = []; for (let i = 0; i < N; i++) { const a = (1 - i / (N - 1)) ** 2 * 0.5; c.fill(a, i * 6, i * 6 + 6); if (i < N - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    const c = new Float32Array(N * 6), idx: number[] = []; for (let i = 0; i < N; i++) { const a = (1 - i / (N - 1)) ** 1.6 * 0.2; c.fill(a, i * 6, i * 6 + 6); if (i < N - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     g.setAttribute('color', new BufferAttribute(c, 3)); g.setIndex(idx);
     this.mesh = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, opacity: 0.8 })); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 3;
   }

@@ -4,7 +4,7 @@ import type { Look } from '../core/roster';
 import type { BoneName } from '../core/types';
 import { REGION, SIZE, type Region } from './atlas';
 import { SOLID } from './hair';
-import { azimuthOf, beardMask, columnOf, EYE, faceOf, hairLift, HEAD_H, HEAD_Y0, MOUTH, NECK, skull, type Face } from './face';
+import { azimuthOf, beardMask, columnOf, EYE, faceOf, hairLift, HEAD_H, HEAD_Y0, jawWeight, MOUTH, NECK, skull, type Face } from './face';
 
 const INDEX = Object.fromEntries(BONES.map((b, i) => [b.name, i])) as Record<BoneName, number>;
 type W = readonly (readonly [BoneName, number])[];
@@ -89,13 +89,13 @@ function dense(rings: readonly Ring[], step: number): Ring[] {
   return out;
 }
 
-export interface BodySpec { look: Look; keeper: boolean; detail: 'high' | 'low'; headless?: boolean; /** something covers the hair */ hat?: boolean }
+export interface BodySpec { look: Look; keeper: boolean; /** 'far': a handful of triangles for people in the distance */ detail: 'high' | 'low' | 'far'; headless?: boolean; /** something covers the hair */ hat?: boolean }
 
 export function buildBody(spec: BodySpec): BufferGeometry {
-  const m = new Mesher(), hi = spec.detail === 'high', seg = hi ? 28 : 14, st = hi ? 0.022 : 0.05;
+  const m = new Mesher(), hi = spec.detail === 'high', far = spec.detail === 'far', seg = hi ? 28 : far ? 8 : 14, st = hi ? 0.022 : far ? 0.12 : 0.05;
   const bulk = 0.96 + spec.look.build * 0.09;
-  torso(m, seg, st, bulk); legs(m, spec, hi ? 20 : 10, st, bulk); arms(m, spec, hi ? 16 : 8, st, bulk);
-  if (!spec.headless) head(m, spec, hi ? 72 : 26, hi ? 58 : 24);
+  torso(m, seg, st, bulk); legs(m, spec, hi ? 20 : far ? 6 : 10, st, bulk); arms(m, spec, hi ? 16 : far ? 6 : 8, st, bulk);
+  if (!spec.headless) head(m, spec, hi ? 72 : far ? 12 : 26, hi ? 58 : far ? 10 : 24);
   return m.build();
 }
 
@@ -236,15 +236,13 @@ function head(m: Mesher, spec: BodySpec, seg: number, n: number): void {
     return 1 - 0.3 * g(x - 17, 9) * g(f - 0.52, 0.035) - 0.28 * g(x, 15) * g(f - 0.303, 0.014) - 0.16 * g(x, 20) * g(f - 0.175, 0.016) - 0.45 * (1 - sm(0, 0.07, f)) * (1 - sm(1.1, 1.5, Math.abs(a))) - 0.14 * g(x - 32, 15) * g(f - 0.54, 0.03);
   };
   const row = (f: number, low: boolean): Vert[] => Array.from({ length: seg + 1 }, (_, i) => {
-    const u = i / seg, a = azimuthOf(u), A = Math.abs(a), x = Math.sin(A) * 62, lip = 1 - sm(12, 25, x);
-    const jaw = low && Math.cos(a) > 0 ? lip + (1 - sm(0.7, 1.3, A) - lip) * sm(0, 0.07, MOUTH - f) : 0;
-    return { p: point(a, f), u, v: 1 - f, w, ao: shade(a, f), jaw: Math.max(0, jaw) };
+    const u = i / seg, a = azimuthOf(u); return { p: point(a, f), u, v: 1 - f, w, ao: shade(a, f), jaw: low ? jawWeight(a, f) : 0 };
   });
   // Two parts that meet at the line of the mouth, so that it can open.
   const rows = faceRows(n), cut = rows.indexOf(MOUTH);
   m.loft('head', rows.slice(0, cut + 1).map((f) => row(f, true)), true, false, true);
   m.loft('head', rows.slice(cut).map((f) => row(f, false)), true, true, false, true);
-  for (const q of [1, -1]) { eye(m, q, w, F, hi); ear(m, q, w, hi); }
+  if (spec.detail !== 'far') for (const q of [1, -1]) { eye(m, q, w, F, hi); ear(m, q, w, hi); }
   if (hi) mouth(m, w);
   if (look.style === 'long' && !spec.hat) tail(m, w);
 }

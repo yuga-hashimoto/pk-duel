@@ -1,8 +1,8 @@
-import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3, type Vector2 } from 'three';
 import { smooth as sm } from '../core/mathx';
 import { BONES } from '../core/rig';
 import type { Look } from '../core/roster';
-import { beardMask, faceOf, hairLift, hairMask, skull } from './face';
+import { beardMask, faceOf, hairLift, hairMask, HINGE, jawTurn, jawWeight, skull } from './face';
 
 /** Part of the thickness that is modelled solid; the strands grow out of it. */
 export const SOLID = 0.45;
@@ -14,8 +14,8 @@ const JOINT = (() => { const p = new Vector3(0, 0.95, 0); let b = BONES.find((x)
  * Hair and beard as strands: thin shells over the scalp in which every strand is a dot that gets narrower and ends at its own height.
  * One draw call, only for heads seen from close by. Null for shaved heads and under hats.
  */
-export function buildHair(look: Look): InstancedMesh<BufferGeometry, MeshStandardMaterial> | null {
-  const F = faceOf(look), A = 56, N = 40, pos: number[] = [], grow: number[] = [], cell: number[] = [], thick: number[] = [], nor: number[] = [], idx: number[] = [];
+export function buildHair(look: Look, face: { value: Vector2 }): InstancedMesh<BufferGeometry, MeshStandardMaterial> | null {
+  const F = faceOf(look), A = 56, N = 40, pos: number[] = [], grow: number[] = [], cell: number[] = [], thick: number[] = [], jaw: number[] = [], nor: number[] = [], idx: number[] = [];
   const at = (a: number, f: number) => skull(a, f, F), e = 0.012;
   const patch = (a0: number, a1: number, f0: number, f1: number, cols: number, rows: number, spec: (a: number, f: number) => readonly [solid: number, length: number, cover: number], lie: (a: number, f: number) => Vector3, fine = 1) => {
     const base = pos.length / 3; let any = false;
@@ -27,7 +27,7 @@ export function buildHair(look: Look): InstancedMesh<BufferGeometry, MeshStandar
       p.addScaledVector(n, solid).sub(JOINT); pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z);
       const way = n.clone().add(lie(a, f)).normalize().multiplyScalar(len); grow.push(way.x, way.y, way.z);
       // Strand cells keep their size over the crown, where the columns run together.
-      const R = 86 * Math.sqrt(Math.max(0.05, 1 - Math.max(0, (f - 0.55) / 0.47) ** 2)); cell.push(a * R * fine, f * 238 * fine); thick.push(cover);
+      const R = 86 * Math.sqrt(Math.max(0.05, 1 - Math.max(0, (f - 0.55) / 0.47) ** 2)); cell.push(a * R * fine, f * 238 * fine); thick.push(cover); jaw.push(jawWeight(a, f));
     }
     if (any) for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
       const a = base + r * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
@@ -41,11 +41,12 @@ export function buildHair(look: Look): InstancedMesh<BufferGeometry, MeshStandar
   if (look.beard > 0.1) patch(-1.7, 1.7, 0.012, 0.33, 40, 22, (a, f) => { const m = beardMask(a, f); return [(look.beard > 0.4 ? m * 0.0045 * look.beard : 0) - 0.0002, m * (0.0008 + 0.0032 * look.beard), m ** 1.6 * (0.1 + 0.34 * look.beard)]; }, () => new Vector3(0, -0.9, 0.1), 1.7);
   if (!idx.length) return null;
   const g = new BufferGeometry(), put = (name: string, v: number[], n: number) => g.setAttribute(name, new BufferAttribute(new Float32Array(v), n));
-  put('position', pos, 3); put('normal', nor, 3); put('grow', grow, 3); put('cell', cell, 2); put('cover', thick, 1); g.setIndex(idx);
+  put('position', pos, 3); put('normal', nor, 3); put('grow', grow, 3); put('cell', cell, 2); put('cover', thick, 1); put('jaw', jaw, 1); g.setIndex(idx);
   const m = new MeshStandardMaterial({ color: look.hair, roughness: curly ? 0.75 : 0.52 });
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 grow; attribute vec2 cell; attribute float cover; varying vec2 vCell; varying float vCover; varying float vUp; varying vec3 vLie;')
-      .replace('#include <begin_vertex>', `float up = (float(gl_InstanceID) + 0.4) / ${LAYERS}.0; vec3 transformed = position + grow * up; vCell = cell; vCover = cover; vUp = up; vLie = normalMatrix * normalize(grow + vec3(0.0, -0.0001, 0.0));`);
+    sh.uniforms.uFace = face;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 grow; attribute vec2 cell; attribute float cover; attribute float jaw; uniform vec2 uFace; varying vec2 vCell; varying float vCover; varying float vUp; varying vec3 vLie;')
+      .replace('#include <begin_vertex>', `float up = (float(gl_InstanceID) + 0.4) / ${LAYERS}.0; vec3 transformed = position + grow * up; ${jawTurn('jaw', HINGE - JOINT.y, -JOINT.z)} vCell = cell; vCover = cover; vUp = up; vLie = normalMatrix * normalize(grow + vec3(0.0, -0.0001, 0.0));`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vCell; varying float vCover; varying float vUp; varying vec3 vLie;
       float strandHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`)

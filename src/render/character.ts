@@ -5,7 +5,7 @@ import type { Kit, Look } from '../core/roster';
 import type { BoneName, Pose } from '../core/types';
 import { paintPlayer } from './atlas';
 import { buildBody } from './body';
-import { EYE, HEAD_H, HEAD_Y0 } from './face';
+import { EYE, HEAD_H, HEAD_Y0, HINGE, jawTurn } from './face';
 import { buildGear, type Mat } from './gear';
 import { buildHair } from './hair';
 import { OwnHands } from './ownHands';
@@ -20,7 +20,7 @@ const CLOTH = (w: string) => `#include <skinning_vertex>\ntransformed += uLag * 
 /** Lids turn around the eyeball, the lower jaw around its joint in front of the ear. */
 const FACE = `#include <begin_vertex>
   if (face.x != 0.0) { float a = uFace.x * face.x, s = sin(a), c = cos(a); vec2 o = vec2(${(HEAD_Y0 + EYE.f * HEAD_H).toFixed(5)}, ${EYE.z.toFixed(5)}), d = transformed.yz - o; transformed.yz = o + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }
-  if (face.y > 0.0) { float a = uFace.y * face.y * 0.24, s = sin(a), c = cos(a); vec2 o = vec2(${(HEAD_Y0 + 0.42 * HEAD_H).toFixed(5)}, 0.0), d = transformed.yz - o; transformed.yz = o + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }`;
+${jawTurn('face.y', HINGE, 0)}`;
 /** Bodies that are not made of flesh. `p` is the resting position in metres. */
 const FINISH: Readonly<Record<Exclude<Finish, 'skin' | 'bone'>, string>> = {
   metal: 'vec2 q = fract(vRest.xy * 14.0); float seam = step(0.045, q.x) * step(0.045, q.y); diffuseColor.rgb *= 0.72 + 0.28 * seam;',
@@ -85,7 +85,7 @@ export class Character {
     this.root.add(this.mesh);
     this.own = spec.keeper ? new OwnHands(geometry, material) : null; this.own?.addTo(this.root);
     for (const [mat, g] of buildGear(gear, detail)) this.dress(mat, g, detail);
-    this.hair = detail === 'high' && !hat && !headless ? buildHair(spec.look) : null; if (this.hair) this.bone('head').add(this.hair);
+    this.hair = detail === 'high' && !hat && !headless ? buildHair(spec.look, this.face) : null; if (this.hair) this.bone('head').add(this.hair);
   }
 
   /** Costume parts share the skeleton, so they move with every pose. */

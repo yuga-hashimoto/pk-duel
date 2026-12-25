@@ -12,7 +12,8 @@ const q = new URLSearchParams(location.search), num = (k: string, d: number) => 
 await initPhysics();
 const v = new GameView(document.getElementById('c') as HTMLCanvasElement, (q.get('q') ?? 'high') as Tier); v.resize(innerWidth, innerHeight);
 const s = SHOOTERS[num('s', 1)]!, k = KEEPERS[num('k', 2)]!, world = new PkWorld();
-v.setPlayers({ look: s.look, kit: clubOf(s.club).outfield, number: s.number, name: 'AOI', sponsor: 'ORBEX', keeper: false }, { look: k.look, kit: clubOf(k.club).keeper, number: k.number, name: 'SILVA', sponsor: 'NAMI', keeper: true });
+v.setPlayers({ look: s.look, kit: clubOf(s.club).outfield, number: s.number, name: 'AOI', sponsor: 'ORBEX', keeper: false }, { look: k.look, kit: clubOf(k.club).keeper, number: k.number, name: 'SILVA', sponsor: 'NAMI', keeper: true }, [clubOf(s.club).outfield, clubOf(k.club === s.club ? 'kaze' : k.club).outfield]);
+if (q.has('cheer')) v.cheer(q.get('cheer') as 'taker');
 const sim = new KickSim({ world, cfg: DIFFICULTIES[(q.get('d') ?? 'pro') as 'pro'], seed: num('seed', 3), habits: habits([]), pressure: 0, shooter: s, keeper: k, human: null, playerFoot: 'right' });
 const until = num('t', -0.15); let n = 0;
 while ((sim.phase === 'ready' || sim.t < until) && n++ < 3000) { sim.step(idleInput()); if (sim.phase === 'flight' || sim.phase === 'result') v.net.update(1 / 120, world.ball.pos); }
@@ -23,4 +24,5 @@ v.setAmbience((q.get('sky') ?? 'night') as 'night'); v.pose(sim.shooterPose, sim
 if (q.has('marks')) v.mark('shooter', [{ bone: 'hips', mode: 'arrow', on: true }, { bone: s.foot === 'right' ? 'footL' : 'footR', mode: 'ground', on: true }]);
 for (let i = 0; i < 3; i++) v.frame(shot, world.ball, i ? 0.001 : 1, { netTouch: false, hand: 0, real: 0.016 });
 console.info(JSON.stringify({ calls: v.renderer.info.render.calls, tris: v.renderer.info.render.triangles, t: sim.t, outcome: sim.result?.outcome }));
+if (q.has('shout')) { for (const c of [v.shooter!, v.keeper!]) c.express(0.1, num('shout', 0.8)); v.frame(shot, world.ball, 0, { netTouch: false, hand: 0, real: 0.016 }); }
 (window as unknown as { __ready: boolean }).__ready = true;
