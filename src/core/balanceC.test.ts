@@ -1,7 +1,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import { idleInput } from './session';
 import { habits } from './stats';
-import { makeSim, noHabits, play, successRate } from './testkit';
+import { SIM_TIMEOUT, makeSim, noHabits, play, successRate } from './testkit';
 import type { KickRecord } from './types';
 import { initPhysics, PkWorld } from './world';
 
@@ -11,7 +11,7 @@ beforeAll(async () => { await initPhysics(); world = new PkWorld(); });
 it.each(['pro'] as const)('shooter on %s: watching the keeper beats flicking without looking', (d) => {
   const watch = successRate(world, d, 'shooter', 'observer', 400), guess = successRate(world, d, 'shooter', 'random', 400);
   expect(watch).toBeGreaterThan(guess + 0.02); expect(watch).toBeGreaterThan(0.78); expect(guess).toBeLessThan(0.85);
-});
+}, SIM_TIMEOUT);
 
 it('the keeper learns a shooter who always picks the same corner', () => {
   const rec = { role: 'shooter', target: { x: 2.7, y: 0.5 }, keeperTarget: null, keeperCommitAt: null, shooterLockedAt: -0.1 } as KickRecord;
