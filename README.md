@@ -107,9 +107,11 @@ Cloudflare Workers と Durable Objects で動き、Web版の配信も兼ねま�
 
 ### CIとリリース
 
-`main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。APKは実行結果の「Artifacts」に7日間残ります(GitHubの保存容量に空きがある場合)。
+`main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。リリースするときだけは、固定の鍵で署名したAPKを作ります。APKは実行結果の「Artifacts」に7日間残ります(GitHubの保存容量に空きがある場合)。
 
 リリースするときは、`package.json` のバージョンを上げて(`npm version minor --no-git-tag-version`)、`.github/release-notes.md` を書き直し、`main` に取り込みます。その番号のタグがまだなければ、すべての確認に通ったあと、タグを付けてAPKとWeb版をReleasesに並べ、続けてブラウザで遊ぶ版とサーバーを公開します。番号が同じままなら確認だけです。同じ番号のタグを自分でpushしても、同じようにリリースします。
+
+Androidは、インストール済みのアプリと同じ鍵で署名したAPKしか上書きできません。最初に1回だけ、`gh` でログインした状態で `scripts/android-signing-key.sh` を実行してください。鍵を `~/.android/pk-duel-release.jks`(パスワードは同じ場所の `.pass`)に作り、GitHubのSecretsに登録します。この2つのファイルは必ず控えてください。失うと、利用者は一度アンインストールしないと更新できなくなります。鍵の登録がない場合や、署名が登録した指紋と違う場合、リリースは失敗します。
 
 ```
 src/core/     物理、モーション、AI、ルール(画面に依存せず、Nodeで動く)

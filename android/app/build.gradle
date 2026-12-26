@@ -11,6 +11,10 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 
+// Android only installs an update that is signed with the same key as the installed app.
+// The key stays outside the repository; scripts/android-signing-key.sh gives it to CI.
+def releaseKeystore = System.getenv('ANDROID_KEYSTORE_FILE')
+
 android {
     namespace = "app.pkduel.game"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -26,10 +30,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'pkduel'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseKeystore) signingConfig signingConfigs.release
         }
     }
 }
