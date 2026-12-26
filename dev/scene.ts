@@ -12,7 +12,7 @@ const q = new URLSearchParams(location.search), num = (k: string, d: number) => 
 await initPhysics();
 const v = new GameView(document.getElementById('c') as HTMLCanvasElement, (q.get('q') ?? 'high') as Tier); v.resize(innerWidth, innerHeight);
 const s = SHOOTERS[num('s', 1)]!, k = KEEPERS[num('k', 2)]!, world = new PkWorld();
-v.setPlayers({ look: s.look, kit: clubOf(s.club).outfield, number: s.number, name: 'AOI', sponsor: 'ORBEX', keeper: false }, { look: k.look, kit: clubOf(k.club).keeper, number: k.number, name: 'SILVA', sponsor: 'NAMI', keeper: true }, [clubOf(s.club).outfield, clubOf(k.club === s.club ? 'kaze' : k.club).outfield]);
+v.setPlayers({ look: s.look, kit: clubOf(s.club).outfield, number: s.number, name: 'AOI', sponsor: '', keeper: false }, { look: k.look, kit: clubOf(k.club).keeper, number: k.number, name: 'SILVA', sponsor: '', keeper: true }, [clubOf(s.club).outfield, clubOf(k.club === s.club ? 'kaze' : k.club).outfield]);
 if (q.has('cheer')) v.cheer(q.get('cheer') as 'taker');
 const sim = new KickSim({ world, cfg: DIFFICULTIES[(q.get('d') ?? 'pro') as 'pro'], seed: num('seed', 3), habits: habits([]), pressure: 0, shooter: s, keeper: k, human: null, playerFoot: 'right' });
 const until = num('t', -0.15); let n = 0;
@@ -33,3 +33,4 @@ if (q.has('shout')) { for (const c of [v.shooter!, v.keeper!]) c.express(0.1, nu
   return { ms: Math.round(ms.sort((x, y) => x - y)[n >> 1]!), calls: info.render.calls, tris: info.render.triangles, textures: info.memory.textures };
 };
 (window as unknown as { __ready: boolean }).__ready = true;
+

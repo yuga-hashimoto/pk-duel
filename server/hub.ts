@@ -3,12 +3,14 @@ import type { ApiError, QueueHello, QueueMsg } from '../src/core/account';
 import { PROTOCOL, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
 import type { MatchReport } from '../src/core/duel/room';
 import { Accounts, hex, random } from './accounts';
-import { ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
+import { STARTERS, STARTER_CARDS } from '../src/core/cards';
+import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
+import { closest, distance } from '../src/core/duel/matchmaking';
 import { houseTeam } from './house';
 import { matchId } from './room';
 import type { Env } from './index';
 
-interface Waiting { id: string; ws: WebSocket; me: PlayerInfo; code: string | null; venue: Venue | null; stop: ReturnType<typeof setTimeout> }
+interface Waiting { target?: string; since: number; rookie: boolean; maxStake: number; id: string; ws: WebSocket; me: PlayerInfo; code: string | null; venue: Venue | null; stop: ReturnType<typeof setTimeout> }
 /** ms to look for a person, to wait for a friend, and for the first word on a new line; slow phones freeze for some seconds while they draw the first picture */
 const LOOK = 6000, FRIEND = 300_000, HELLO = 12_000;
 /** Phones of one network often share an address, so this only stops floods. */
@@ -20,6 +22,9 @@ const fail = (why: ApiError, status: number) => json({ error: why }, status);
 export class Hub extends DurableObject<Env> {
   private readonly accounts: Accounts;
   private waiting: Waiting[] = [];
+  private invited = new Map<string,number>();
+  /** Matches whose stakes are booked while their room has not answered yet. */
+  private opening = new Set<string>();
   private joins = new Map<string, { n: number; until: number }>();
   constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.accounts = new Accounts(ctx.storage.sql); }
 
@@ -30,6 +35,7 @@ export class Hub extends DurableObject<Env> {
       const body = req.method === 'POST' ? await this.body(req) : {}; if (!body) return fail('bad', 400);
       if (path === 'join' && req.method === 'POST') return this.mayJoin(req.headers.get('cf-connecting-ip') ?? '') ? json(await this.accounts.join(body.name)) : fail('busy', 429);
       const id = await this.accounts.auth(req.headers.get('authorization')?.replace(/^Bearer /, '')); if (!id) return fail('auth', 401);
+      await this.release(id);
       return this.member(id, `${req.method} ${path}`, body);
     } catch (e) { console.error(path, e); return fail('busy', 500); }
   }
@@ -37,6 +43,16 @@ export class Hub extends DurableObject<Env> {
     const a = this.accounts, me = (ok: boolean) => (ok ? json(a.profile(id)) : fail('bad', 400)), said = (r: object | 'bad' | 'coins') => (r === 'bad' ? fail(r, 400) : r === 'coins' ? fail(r, 409) : json(r));
     switch (what) {
       case 'GET me': return json(a.profile(id));
+      case 'GET friends': { const list = a.friends(id); for(const r of list.rows) { const invite=this.waiting.find(w=>w.id===r.id && w.target===id && w.code && a.approved(id,r.id)); if(invite?.code) r.invite=invite.code; } return json(list); }
+      case 'POST friends': return a.friendAction(id,b.id,b.action) ? json(a.friends(id)) : fail('bad',400);
+      case 'POST declineInvite': {
+        const invite=this.waiting.find(w=>w.id===b.id && w.target===id);
+        if(!invite) return fail('code',404);
+        this.forget(invite.ws); this.tell(invite.ws,{k:'fail',why:'code'}); return json(a.friends(id));
+      }
+      case 'POST presence': return a.visibility(id,b.visible) ? json(a.friends(id)) : fail('bad',400);
+      case 'GET weekly': return json(a.weekly(id));
+      case 'GET receipts': return json(a.receipts(id));
       case 'GET ranking': return json(a.ranking(id));
       case 'POST draw': return b.odds === ODDS_SHOWN ? said(a.draw(id, b.n, b.key)) : fail('old', 409);
       case 'POST squad': return me(a.squad(id, b.squad));
@@ -61,6 +77,10 @@ export class Hub extends DurableObject<Env> {
     return ++j.n <= JOINS;
   }
 
+  private release(id: string): Promise<void> {
+    return this.accounts.release(id, async (game) => this.opening.has(game) || this.env.ROOM.get(this.env.ROOM.idFromString(game.split('#')[0]!)).live());
+  }
+
   // ---- looking for a match
   private queue(req: Request): Response {
     if (req.headers.get('upgrade') !== 'websocket') return fail('bad', 426);
@@ -77,39 +97,76 @@ export class Hub extends DurableObject<Env> {
     let h: Partial<QueueHello> = {}; try { h = JSON.parse(String(data).slice(0, 500)) as Partial<QueueHello>; } catch { /* handled as a failed login */ }
     if (h.protocol !== PROTOCOL) return this.tell(ws, { k: 'fail', why: 'old' });
     const id = await this.accounts.auth(h.token), me = id && this.accounts.info(id); if (!id || !me) return this.tell(ws, { k: 'fail', why: 'auth' });
+    await this.release(id);
     if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+    if (this.accounts.active(id)) return this.tell(ws,{k:'fail',why:'busy'});
     for (const w of this.waiting.filter((x) => x.id === id)) { this.forget(w.ws); w.ws.close(1000, 'again'); }
-    if (h.mode === 'friend') return this.friend(ws, id, me, typeof h.code === 'string' ? h.code : '');
+    if (h.mode === 'weekly') {
+      const weekly = weekOf(Date.now()), loan = {...me,squad:STARTERS,levels:STARTER_CARDS,rating:1000};
+      const cpu = {...houseTeam(1000,()=>0),squad:STARTERS,levels:STARTER_CARDS,rating:1100+(weekly%4)*100};
+      return this.pair([{ws,me:loan,maxStake:0},{ws:null,me:cpu,maxStake:0}],1,null,weekly);
+    }
+    if (h.mode === 'friend') return this.friend(ws, id, me, typeof h.code === 'string' ? h.code : '', typeof h.target === 'string' ? h.target : undefined);
+    if(h.mode!=='ranked') return this.tell(ws,{k:'fail',why:'bad'});
     const rookie = this.accounts.rookie(id), venue = rookie ? VENUES[0] : venueOf(h.venue); if (!venue) return this.tell(ws, { k: 'fail', why: 'bad' }); if (!rookie && (this.accounts.profile(id)?.coins ?? 0) < venue.stake) return this.tell(ws, { k: 'fail', why: 'coins' });
-    const rival = this.waiting.filter((w) => w.venue === venue).sort((a, b) => Math.abs(a.me.rating - me.rating) - Math.abs(b.me.rating - me.rating))[0];
-    if (rival) { this.forget(rival.ws); return this.pair([rival, { ws, me }], null, venue); }
-    this.waiting.push({ id, ws, me, code: null, venue, stop: setTimeout(() => { this.forget(ws); void this.pair([{ ws, me }, { ws: null, me: this.stranger(id, me.rating, venue) }], 1, venue); }, LOOK) });
+    const maxStake = typeof h.maxStake === 'number' && Number.isInteger(h.maxStake) && h.maxStake >= 0 ? h.maxStake : 0;
+    if (entryCost(venue.stake,Number(rookie)) > maxStake) return this.tell(ws, { k: 'fail', why: 'coins' });
+    const candidate = { id, ws, me, code: null, venue, rookie, maxStake, since: Date.now() };
+    const find = () => closest(candidate, this.waiting.filter(w => w.ws !== ws && w.venue === venue && w.ws.readyState === WebSocket.READY_STATE_OPEN), Date.now());
+    const rival = find();
+    if (rival) { this.forget(rival.ws); return this.pair([rival, candidate], null, venue); }
+    this.waiting.push({ ...candidate, stop: setTimeout(() => {
+      this.forget(ws); if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+      const rival = find();
+      if (rival) { this.forget(rival.ws); void this.pair([rival, candidate], null, venue); }
+      else void this.pair([candidate, { ws: null, me: this.stranger(candidate, venue), maxStake: 0 }], 1, venue);
+    }, LOOK) });
     this.tell(ws, { k: 'waiting' });
   }
   /** A team for the CPU to play with: somebody's from the table, or one of the house. The dearer the place, the better it has to be. */
-  private stranger(id: string, rating: number, venue: Venue): PlayerInfo { const near = Math.max(rating, venue.level), p = this.accounts.neighbour(id, near); return p && p.rating >= venue.level ? p : houseTeam(near, random); }
-  private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string): Promise<void> {
-    if (code) { const host = this.waiting.find((w) => w.code === code); if (!host) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me }], null, null); }
+  private stranger(a: { id: string; me: PlayerInfo; rookie: boolean; since: number }, venue: Venue): PlayerInfo {
+    const near = Math.max(a.me.rating, venue.level), p = this.accounts.neighbour(a.id, near);
+    const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK));
+    const house = houseTeam(near, random);
+    return p && safe(p) ? p : safe(house) ? house : { ...a.me, id: 'house:1000', name: 'PK training team', rating: near };
+  }
+  private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {
+    if (code) { const host = this.waiting.find((w) => w.code === code); if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me, maxStake: 0 }], null, null); }
+    if (target) {
+      const reciprocal=this.waiting.find(w=>w.id===target && w.target===id && w.ws.readyState===WebSocket.READY_STATE_OPEN);
+      if(reciprocal && this.accounts.approved(id,target)) {this.forget(reciprocal.ws); return this.pair([reciprocal,{ws,me,maxStake:0}],null,null);}
+      const key=id+':'+target, now=Date.now();
+      if (!this.accounts.friends(id).rows.some(r=>r.id===target && r.state==='friend' && r.available) || (this.invited.get(key)??0)>now-30000) return this.tell(ws,{k:'fail',why:'busy'});
+      this.invited.set(key,now);
+      if(this.invited.size>5000) for(const [k,t] of this.invited) if(t<now-300000) this.invited.delete(k);
+    }
     let fresh = ''; do fresh = String(Math.floor(random() * 10000)).padStart(4, '0'); while (this.waiting.some((w) => w.code === fresh));
-    this.waiting.push({ id, ws, me, code: fresh, venue: null, stop: setTimeout(() => { this.forget(ws); this.tell(ws, { k: 'fail', why: 'code' }); }, FRIEND) });
+    this.waiting.push({ id, ws, me, code: fresh, venue: null, ...(target ? {target} : {}), since: Date.now(), rookie: false, maxStake: 0, stop: setTimeout(() => { this.forget(ws); this.tell(ws, { k: 'fail', why: 'code' }); }, FRIEND) });
     this.tell(ws, { k: 'waiting', code: fresh });
   }
   /** `venue` null = between friends, for nothing. */
-  private async pair(two: readonly [{ ws: WebSocket | null; me: PlayerInfo }, { ws: WebSocket | null; me: PlayerInfo }], cpu: Seat | null, venue: Venue | null): Promise<void> {
+  private async pair(two: readonly [{ ws: WebSocket | null; me: PlayerInfo; maxStake: number }, { ws: WebSocket | null; me: PlayerInfo; maxStake: number }], cpu: Seat | null, venue: Venue | null, weekly?: number): Promise<void> {
+    if (two.some(p=>p.ws && this.accounts.active(p.me.id))) { for(const p of two) if(p.ws) this.tell(p.ws,{k:'fail',why:'busy'}); return; }
+    if (two.some(p=>p.ws && p.ws.readyState!==WebSocket.READY_STATE_OPEN)) { for(const p of two) if(p.ws) this.tell(p.ws,{k:'fail',why:'busy'}); return; }
     const room = this.env.ROOM.newUniqueId(), tickets = [hex(16), hex(16)] as const, stake = venue?.stake ?? 0, first = matchId(room.toString(), 0);
-    const poor = this.accounts.stake(first, two.flatMap((p) => (p.ws ? [p.me.id] : [])), stake); // coins may have been spent on another device while waiting
+    if (two.some(p => p.ws && entryCost(stake,Number(this.accounts.rookie(p.me.id))) > p.maxStake)) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'coins' }); return; }
+    const poor = this.accounts.stake(first, two.flatMap((p) => (p.ws ? [p.me.id] : [])), stake, cpu !== null); // coins may have been spent on another device while waiting
     if (poor.length) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: poor.includes(p.me.id) ? 'coins' : 'busy' }); return; }
+    this.opening.add(first);
     try {
-      await this.env.ROOM.get(room).open({ players: [two[0].me, two[1].me], tickets, cpu, friendly: !venue, stake });
+      await this.env.ROOM.get(room).open({ players: [two[0].me, two[1].me], tickets, cpu, friendly: !venue, stake, ...(weekly !== undefined ? {weekly} : {}) });
       two.forEach((p, i) => p.ws && this.tell(p.ws, { k: 'room', id: room.toString(), ticket: tickets[i]! }));
     } catch (e) { console.error('room', e); this.accounts.refund(first); for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'busy' }); }
+    finally { this.opening.delete(first); }
   }
 
   /** Called by a room when a match is over. */
-  settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number }): [Reward | null, Reward | null] { return this.accounts.settle(match, players, report, o); }
+  settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number }): [Reward | null, Reward | null] { return this.accounts.settle(match, players, report, o); }
   /** Called by a room when both want another match: their stakes, and their teams as they are now. */
-  renew(match: string, players: readonly [PlayerInfo, PlayerInfo], o: { cpu: Seat | null; stake: number }): [PlayerInfo, PlayerInfo] | 'coins' {
-    if (this.accounts.stake(match, players.filter((_, i) => i !== o.cpu).map((p) => p.id), o.stake).length) return 'coins';
+  renew(match: string, players: readonly [PlayerInfo, PlayerInfo], o: { cpu: Seat | null; stake: number; maxStake: readonly [number, number] }): [PlayerInfo, PlayerInfo] | 'coins' {
+    if (players.some((p, i) => i !== o.cpu && (this.accounts.active(p.id) || entryCost(o.stake,Number(this.accounts.rookie(p.id))) > o.maxStake[i]!))) return 'coins';
+    if (this.accounts.stake(match, players.filter((_, i) => i !== o.cpu).map((p) => p.id), o.stake, o.cpu !== null).length) return 'coins';
     return players.map((p, i) => (i === o.cpu ? p : this.accounts.info(p.id) ?? p)) as [PlayerInfo, PlayerInfo];
   }
 }
+

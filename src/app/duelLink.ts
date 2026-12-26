@@ -5,7 +5,7 @@ import type { PkWorld } from '../core/world';
 import { socketUrl } from './club';
 
 export type LinkState = { at: 'seeking'; code: string | null } | { at: 'playing' } | { at: 'failed'; why: ApiError } | /** the match is over and so is the line: no rematch */ { at: 'gone' };
-export type Seek = Pick<QueueHello, 'mode' | 'code' | 'venue'>;
+export type Seek = Pick<QueueHello, 'mode' | 'code' | 'venue' | 'maxStake' | 'target'>;
 const RETRY = 1200, GIVE_UP = 14_000, TRIES = 3;
 
 /** The sockets of one match: queue, then room, with a new try whenever the line breaks. */
@@ -45,3 +45,4 @@ export class DuelLink {
   emote(i: number): void { if (this.room?.readyState === WebSocket.OPEN) this.room.send(JSON.stringify({ k: 'emote', i })); }
   close(): void { this.closed = true; this.timers.forEach(clearTimeout); this.timers.clear(); this.queue?.close(); this.room?.close(); }
 }
+
