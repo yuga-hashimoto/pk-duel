@@ -94,7 +94,7 @@ export function DuelResult() {
     <main className={`final duel ${absent ? 'none' : won ? 'good' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
-          <Headline text={d.mode==='weekly' ? t('weeklyResult') : t(absent ? 'absentT' : won ? 'won' : 'lost')} />
+          <Headline text={d.mode==='weekly' ? t('weeklyResult') : absent ? t('absentT') : won ? 'WIN' : 'LOSE'} />
           {!absent && <Board sides={[side(me, h.you), side(them, h.cpu)]} />}
           {d.mode==='weekly' && d.result.weeklyScore!==undefined && <p>{t('weeklyScore',{n:d.result.weeklyScore})}</p>}
           {reason !== 'score' && <p className="note">{t(absent ? 'absentD' : won ? 'leftWin' : 'leftLose')}</p>}

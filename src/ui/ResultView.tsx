@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 /** Han, kana and Hangul are a whole letter wide; the rest of the alphabets about .62 of it in the condensed face. */
 const widthOf = (s: string) => [...s].reduce((w, c) => w + (/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/.test(c) ? 1 : 0.62), 0);
-/** The outcome across the whole width, on one line in every language. */
+/** The outcome across the whole width, on one line in every language. A win or a defeat is WIN or LOSE in all of them. */
 export const Headline = ({ text }: { text: string }) => <div className="res-title"><h2 style={{ '--w': widthOf(text) } as CSSProperties}>{text}</h2></div>;
 
 /** Every kick of one side, five to a row. */

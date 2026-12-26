@@ -62,7 +62,7 @@ export function Result() {
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
-          <Headline text={r.won === null ? t('finished') : t(r.won ? 'won' : 'lost')} />
+          <Headline text={r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
           {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><KickRow kicks={r.you} /></div>
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
         </div>
