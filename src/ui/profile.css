@@ -17,7 +17,7 @@ button.me { text-align: left; min-height: 44px; }
 .table .who { display: flex; align-items: center; gap: 8px; }
 .table .who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .table .who .avatar { width: 32px; height: 32px; }
-.table .who button { margin-left: auto; flex: none; width: 32px; min-height: 44px; color: var(--dim); font-size: 18px; }
+.table .who button { margin-inline-start: auto; flex: none; width: 32px; min-height: 44px; color: var(--dim); font-size: 18px; }
 .table li > .shun { grid-column: 1 / -1; padding: 6px 8px 12px; white-space: normal; }
 .profile { display: grid; gap: 10px; }
 .profile + .profile { border-top: 1px solid var(--line); padding-top: 18px; }

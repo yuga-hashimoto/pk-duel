@@ -6,12 +6,14 @@ import { useGame } from '../app/store';
 import { NAME_MAX } from '../core/account';
 import { cardOf } from '../core/cards';
 import { PROVIDERS, type AuthConfig, type Provider } from '../core/social';
-import { table, type Key } from '../i18n';
+import { cardText, table, type Key, type Lang } from '../i18n';
 import { Avatar } from './Avatar';
 import { useCtl, useT } from './hooks';
 import { NetGate, Panel } from './Menus';
 
 const BRAND: Record<Provider, string> = { apple: 'Apple', google: 'Google' };
+/** Google knows Chinese by region, not by script. */
+const googleLocale = (l: Lang): string => (l === 'zh-Hans' ? 'zh_CN' : l === 'zh-Hant' ? 'zh_TW' : l);
 const why = (e: unknown, other: Key): Key => { const k = e instanceof ClubError ? `e_${e.why}` : ''; return k in table ? (k as Key) : other; };
 
 function Name() {
@@ -25,7 +27,7 @@ function Name() {
 }
 
 function Picture() {
-  const t = useT(), ctl = useCtl(), p = useClub((s) => s.profile), [busy, setBusy] = useState(false), [said, setSaid] = useState<Key | null>(null), file = useRef<HTMLInputElement>(null);
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), p = useClub((s) => s.profile), [busy, setBusy] = useState(false), [said, setSaid] = useState<Key | null>(null), file = useRef<HTMLInputElement>(null);
   const run = (work: Promise<void>) => { setBusy(true); setSaid(null); work.catch((e) => setSaid(why(e, 'photoBad'))).finally(() => setBusy(false)); };
   return (
     <section className="profile"><h3>{t('picture')}</h3>
@@ -36,7 +38,7 @@ function Picture() {
       </div>
       {said && <p className="warn" role="alert">{t(said)}</p>}
       <p className="note">{t('photoRules')}</p><p className="note">{t('cardFaces')}</p>
-      <div className="facepick">{Object.keys(p.owned).filter((id) => cardOf(id)).map((id) => <button key={id} disabled={busy} aria-pressed={p.avatar === `card:${id}`} aria-label={cardOf(id)!.profile.name[useGame.getState().lang]} onClick={() => run(ctl.club.setAvatar(`card:${id}`))}><Avatar avatar={`card:${id}`} fallback={id} /></button>)}</div>
+      <div className="facepick">{Object.keys(p.owned).filter((id) => cardOf(id)).map((id) => <button key={id} disabled={busy} aria-pressed={p.avatar === `card:${id}`} aria-label={cardText(lang, cardOf(id)!.profile, 'name')} onClick={() => run(ctl.club.setAvatar(`card:${id}`))}><Avatar avatar={`card:${id}`} fallback={id} /></button>)}</div>
     </section>
   );
 }
@@ -57,7 +59,7 @@ function SignIn() {
     ).finally(() => setBusy(false));
   }, [ctl]);
   const failed = useCallback((e: unknown) => { if (!cancelled(e)) { console.warn('sign-in', e); setSaid('signInFail'); setRound((r) => r + 1); } }, []);
-  useEffect(() => { if (here === 'web' && wantGoogle && nonce && google.current) void googleButton(google.current, config!.google, nonce, lang, (c) => attempt(c, false)).catch(failed); }, [here, wantGoogle, nonce, config, lang, attempt, failed]);
+  useEffect(() => { if (here === 'web' && wantGoogle && nonce && google.current) void googleButton(google.current, config!.google, nonce, googleLocale(lang), (c) => attempt(c, false)).catch(failed); }, [here, wantGoogle, nonce, config, lang, attempt, failed]);
   useEffect(() => { if (here === 'web' && wantApple && nonce) void appleWeb(config!.apple, nonce, lang).then((f) => setApple(() => f), failed); }, [here, wantApple, nonce, config, lang, failed]);
 
   const tapApple = () => { const work = here === 'web' ? apple?.() : appleNative(nonce); void work?.then((c) => attempt(c, false), failed); };

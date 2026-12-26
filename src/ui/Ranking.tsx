@@ -4,23 +4,30 @@ import { useClub } from '../app/club';
 import type { Ranking as Table, Receipt } from '../core/account';
 import { tierOf, TIERS } from '../core/rating';
 import { Avatar, Shun } from './Avatar';
+import { table, type Key } from '../i18n';
 import { portrait } from './Card';
 import { useCtl, useT } from './hooks';
 import { NetGate, Panel } from './Menus';
 import { TierBadge, TierBar } from './Online';
 
 function Weekly() {
-  const ctl = useCtl(), ja = useGame(s=>s.lang==='ja'), [data,setData] = useState<Awaited<ReturnType<typeof ctl.club.weekly>>|null>(null);
+  const t = useT(), ctl = useCtl(), lang = useGame(s=>s.lang), [data,setData] = useState<Awaited<ReturnType<typeof ctl.club.weekly>>|null>(null);
   const load = () => void ctl.club.weekly().then(setData,()=>setData(null));
-  return <section className="history"><h3>{ja?'週替わりPKチャレンジ':'Weekly PK challenge'}</h3><p>{ja?'無料・貸出選手。5本ずつ、得点＋セーブで競う。同点は同順位。':'Free loan squad, five kicks and five saves. Goals + saves; equal scores share rank.'}</p><button className="line" onClick={()=>void ctl.seek({mode:'weekly'})}>{ja?'挑戦する':'Start challenge'}</button><button className="line" onClick={load}>{ja?'今週の順位を確認':'Weekly leaderboard'}</button>{data && <><p>{ja?'終了':'Ends'} {new Date(data.ends).toLocaleString()} · {ja?'自己ベスト':'Best'} {data.mine??'–'}/10 · #{data.rank??'–'}</p><ol>{data.rows.map((r,i)=><li key={i}>{1+data.rows.filter(x=>x.score>r.score).length}. {r.name} · {r.score}/10</li>)}</ol></>}</section>;
+  return <section className="history"><h3>{t('weeklyT')}</h3><p>{t('weeklyD')}</p><button className="line" onClick={()=>void ctl.seek({mode:'weekly'})}>{t('weeklyStart')}</button><button className="line" onClick={load}>{t('weeklyBoard')}</button>{data && <><p>{t('weeklyEnds',{t:new Date(data.ends).toLocaleString(lang)})} · {t('weeklyBest',{n:`${data.mine??'–'}/10`})} · #{data.rank??'–'}</p><ol>{data.rows.map((r,i)=><li key={i}>{1+data.rows.filter(x=>x.score>r.score).length}. {r.name} · {r.score}/10</li>)}</ol></>}</section>;
 }
 function History() {
-  const ctl = useCtl(), ja = useGame(s => s.lang === 'ja'), [rows,setRows] = useState<Receipt[] | null>(null), [err,setErr] = useState(false);
+  const t = useT(), ctl = useCtl(), lang = useGame(s => s.lang), [rows,setRows] = useState<Receipt[] | null>(null), [err,setErr] = useState(false);
   useEffect(()=>{const tick=setInterval(()=>{if(rows) void ctl.club.receipts().then(setRows,()=>setErr(true));},15000); return ()=>clearInterval(tick);},[ctl,rows]);
   const refresh = () => { setErr(false); void ctl.club.receipts().then(setRows, () => setErr(true)); };
-  return <section className="history"><button className="line" onClick={refresh}>{ja ? '直近20試合の精算履歴' : 'Recent 20 match receipts'}</button>
-    {err && <p role="alert">{ja ? '取得できませんでした' : 'Could not load receipts'}</p>}
-    {rows && <ol>{rows.map(r=><li key={r.game}><b>{new Date(r.at).toLocaleString()} · {r.cpu ? 'CPU' : 'PvP'} · {r.venue || (ja?'無料':'Free')}</b><small>{r.state === 'pending' ? (ja?'保留・30分で返却':'Pending; returned after 30 min') : r.state === 'returned' ? (ja?'返却':'Returned') : (ja?'精算済':'Settled')} · {r.reason}</small><small>{ja?'預かり':'Held'} {r.held} / {ja?'勝敗':'Result'} {r.base} / {ja?'連勝':'Streak'} {r.bonus} / {ja?'新人':'Rookie'} {r.rookie} / {ja?'目標':'Goals'} {r.goals} / {ja?'その他':'Other'} {r.other}</small><strong>{ja?'純増減':'Net'} {r.state === 'pending' ? '–' : r.net}</strong><small>{r.game}</small></li>)}</ol>}
+  const why = (r: Receipt): string => {
+    const [result, how] = r.reason.split(':');
+    if (how) return result === 'win' ? (how === 'left' ? t('leftWin') : t('won')) : how === 'left' ? t('leftLose') : t('lost');
+    const key = `why_${r.reason}`;
+    return key in table ? t(key as Key) : r.reason;
+  };
+  return <section className="history"><button className="line" onClick={refresh}>{t('receiptsT')}</button>
+    {err && <p role="alert">{t('receiptsFail')}</p>}
+    {rows && <ol>{rows.map(r=><li key={r.game}><b>{new Date(r.at).toLocaleString(lang)} · {r.cpu ? 'CPU' : 'PvP'} · {r.venue || t('free')}</b><small>{t(`st_${r.state}`)}{r.reason && ` · ${why(r)}`}</small><small>{t('r_held',{n:r.held})} / {t('r_base',{n:r.base})} / {t('r_bonus',{n:r.bonus})} / {t('r_rookie',{n:r.rookie})} / {t('r_goals',{n:r.goals})} / {t('r_other',{n:r.other})}</small><strong>{t('r_net',{n:r.state === 'pending' ? '–' : r.net})}</strong><small>{r.game}</small></li>)}</ol>}
   </section>;
 }
 
