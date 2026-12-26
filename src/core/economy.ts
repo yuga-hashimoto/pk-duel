@@ -3,7 +3,9 @@ import { cardOf, CARDS, MAX_LEVEL, ofRarity, type Card, type Owned, type Rarity 
 /** Everything about earning and spending. Coins are earned by playing and cannot be bought or turned into anything outside the game. */
 export const PRICE = { one: 100, ten: 1000 } as const;
 /** chance of each rarity, percent, one to five stars */
-export const ODDS: Readonly<Record<Rarity, number>> = { 1: 40, 2: 33, 3: 19, 4: 6.5, 5: 1.5 };
+export const ODDS: Readonly<Record<Rarity, number>> = { 1: 41, 2: 33.3, 3: 19, 4: 5.5, 5: 1.2 };
+/** Goes along with every wish for a draw: whoever was shown other odds has to update first. */
+export const ODDS_SHOWN = Object.values(ODDS).join(' ');
 /** The five-star card comes with this draw at the latest. */
 export const PITY = 80;
 /** The featured card's share of the five-star odds. */
@@ -38,7 +40,7 @@ export const trainPrice = (c: Card, level: number): number | null => (level >= M
 /** Every ranked match that is played to the end puts coins into the piggy bank, won or lost; a full one is opened for all of them and a card. */
 export const PIGGY = { coins: 20, matches: 15, stars: 3 } as const;
 /** Three cards a day that can be bought without luck, one copy each. */
-export const SHELF: readonly { stars: Rarity; price: number }[] = [{ stars: 3, price: 500 }, { stars: 4, price: 2000 }, { stars: 5, price: 8000 }];
+export const SHELF: readonly { stars: Rarity; price: number }[] = [{ stars: 3, price: 500 }, { stars: 4, price: 2300 }, { stars: 5, price: 9200 }];
 /** Coins for a copy of a card that is already at the highest level. */
 export const REFUND: Readonly<Record<Rarity, number>> = { 1: 10, 2: 20, 3: 60, 4: 250, 5: 1000 };
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ApiError, CardReply, DrawReply, Profile, Ranking, RoadReply } from '../core/account';
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
-import { ROOKIE } from '../core/economy';
+import { ODDS_SHOWN, ROOKIE } from '../core/economy';
 import { START_RATING } from '../core/rating';
 
 /** `idle` before the first try; `old`: this app is too old for the server */
@@ -58,7 +58,7 @@ export class Club {
       const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token; await this.vault.save('token', r.token); await this.keep(r.profile); return true;
     } catch (e) { if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
   }
-  async draw(n: 1 | 10, key: string): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key }); await this.keep(r.profile); return r; }
+  async draw(n: 1 | 10, key: string): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key, odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   /** One level more for a card, for coins. */
   async train(card: string): Promise<void> { await this.keep(await this.call<Profile>('train', { card, level: useClub.getState().profile.owned[card] })); }
   /** One of today's cards. */

@@ -3,7 +3,7 @@ import type { DrawReply, Profile, QueueMsg, Ranking } from '../src/core/account'
 import { DuelClient } from '../src/core/duel/client';
 import { KeeperPerson, TakerPerson } from '../src/core/duel/people';
 import { PROTOCOL, type ServerMsg } from '../src/core/duel/protocol';
-import { dayOf, shelfOf } from '../src/core/economy';
+import { dayOf, ODDS_SHOWN, shelfOf } from '../src/core/economy';
 import { initPhysics, PkWorld } from '../src/core/world';
 
 /** Real sockets and real time against a running server: LIVE=http://localhost:8799 npx vitest run server/live */
@@ -70,5 +70,5 @@ describe.runIf(URL_)('a running server', () => {
     const t = await join('trainer'), me = await call<Profile>(t, 'train', { card: 'sato', level: 1 }); expect(me).toMatchObject({ coins: 550, owned: { sato: 2 } }); expect((await call<Profile>(t, 'train', { card: 'sato', level: 1 })).coins).toBe(550); expect(await call(t, 'train', { card: 'zero', level: 0 })).toEqual({ error: 'bad' });
     const [three, , five] = shelfOf(dayOf(me.now)); expect(await call(t, 'buy', { card: five!.card.id })).toEqual({ error: 'coins' }); expect(await call(t, 'buy', { card: three!.card.id })).toMatchObject({ card: { isNew: true }, profile: { coins: 50, bought: [three!.card.id] } }); expect(await call(t, 'piggy', {})).toEqual({ error: 'bad' });
   });
-  it('draws cards', async () => { const t = await join('luck'), r = await call<DrawReply>(t, 'draw', { n: 10, key: 'live-0000001' }); expect(r.cards).toHaveLength(10); expect(await call(t, 'draw', { n: 10, key: 'live-0000002' })).toEqual({ error: 'coins' }); });
+  it('draws cards, but not for an app that shows other odds', async () => { const t = await join('luck'); expect(await call(t, 'draw', { n: 10, key: 'live-0000000' })).toEqual({ error: 'old' }); const r = await call<DrawReply>(t, 'draw', { n: 10, key: 'live-0000001', odds: ODDS_SHOWN }); expect(r.cards).toHaveLength(10); expect(await call(t, 'draw', { n: 10, key: 'live-0000002', odds: ODDS_SHOWN })).toEqual({ error: 'coins' }); });
 });

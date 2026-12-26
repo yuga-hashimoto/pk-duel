@@ -3,7 +3,7 @@ import type { ApiError, QueueHello, QueueMsg } from '../src/core/account';
 import { PROTOCOL, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
 import type { MatchReport } from '../src/core/duel/room';
 import { Accounts, hex, random } from './accounts';
-import { VENUES, venueOf, type Venue } from '../src/core/economy';
+import { ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { houseTeam } from './house';
 import { matchId } from './room';
 import type { Env } from './index';
@@ -38,7 +38,7 @@ export class Hub extends DurableObject<Env> {
     switch (what) {
       case 'GET me': return json(a.profile(id));
       case 'GET ranking': return json(a.ranking(id));
-      case 'POST draw': return said(a.draw(id, b.n, b.key));
+      case 'POST draw': return b.odds === ODDS_SHOWN ? said(a.draw(id, b.n, b.key)) : fail('old', 409);
       case 'POST squad': return me(a.squad(id, b.squad));
       case 'POST name': return me(a.rename(id, b.name));
       case 'POST cpu': a.cpuMatch(id); return json(a.profile(id));

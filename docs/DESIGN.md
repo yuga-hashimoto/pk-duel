@@ -69,6 +69,7 @@ Design: `docs/superpowers/specs/2026-12-24-online-cards-design.md`.
 - Stakes (`VENUES`) are taken before a match starts and kept in the table `stakes` until it is settled. A match that never began (`absent`) and one without a result for 30 minutes give them back, so nobody loses coins to a broken line on our side. Leaving, or staying away for 15 s, loses.
 - The first ten matches (`ROOKIE`) are played in the cheapest place without a stake: a loss costs nothing, a win brings the usual amount and every goal pays. Whoever plays more has more, until the stakes begin.
 - Coins become strength in two ways: `TRAIN` (a sure level, dearer each time and for rarer cards) and cards (`draw`, or `SHELF`, three of the day). `train` names the level it starts from and `buy` works once a day per card, so a repeated request cannot pay twice. `PIGGY` fills with matches, won or lost, and opens with a card of three stars or better.
+- A draw names the odds the app shows (`ODDS_SHOWN`); if they are not the server's, the answer is `old` and nothing is taken.
 - Limits come from the purse, not from a stamina bar: no coins, no ranked match. `REFILL` and five CPU matches a day are the way back.
 - The road of a season (`ROAD`) belongs to the account and is free. Gifts nobody collected are handed over when the month changes.
 
