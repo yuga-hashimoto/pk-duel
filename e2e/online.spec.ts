@@ -64,6 +64,9 @@ test('two people play a match by code, and both see the same score', async ({ br
   await Promise.all([a, b].map(async (x) => { await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }));
   await expect(b.p.locator('.score .side.cpu b')).toHaveText('ホスト', { timeout: 40_000 }); await expect(b.p.locator('.score .side.cpu .avatar.photo')).toHaveCount(1); await expect(a.p.locator('.score .side.cpu b')).toHaveText('ゲスト', { timeout: 40_000 });
   const kicks = (p: Page) => pk(p, (g) => { const h = g.store.getState().hud; return [h.you, h.cpu]; });
+  await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(1);
+  await a.p.locator('.stamps button[aria-expanded]').click(); await a.p.locator('.stamps button').nth(2).click(); // a reaction reaches both
+  await expect(a.p.locator('.emote.me')).toHaveText('🔥'); await expect(b.p.locator('.emote.them')).toHaveText('🔥');
   await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(3); await a.p.waitForTimeout(900);
   const [x, y] = [await kicks(a.p), await kicks(b.p)], n = Math.min(x.flat().length, y.flat().length); if (x.flat().length === y.flat().length) { expect(x[0]).toEqual(y[1]); expect(x[1]).toEqual(y[0]); } expect(n).toBeGreaterThanOrEqual(2);
   await a.p.click('.pause'); await a.p.locator('.veil button').nth(1).click(); await expect(a.p.locator('.title')).toBeVisible(); await expect(b.p.locator('.final.good')).toBeVisible(); await expect(b.p.locator('.faceoff')).toContainText('ホスト');
