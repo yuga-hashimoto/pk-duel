@@ -20,3 +20,7 @@ export const AMBIENCES: Readonly<Record<AmbienceName, Ambience>> = {
     crowd: '#a9b8cc', crowdPower: 0.7, boards: 1.2, lamps: 18, grass: '#506d40', wet: 1, exposure: 0.96, reflect: 0.95 },
 };
 export const AMBIENCE_ORDER = ['night', 'day', 'dusk', 'rain'] as const satisfies readonly AmbienceName[];
+/** What chance may bring. Rain only falls when somebody asks for it. */
+const FAIR = ['night', 'day', 'dusk'] as const;
+/** `r`: a random number from 0 up to 1. */
+export const pickAmbience = (want: AmbienceName | 'auto', r: number): AmbienceName => (want === 'auto' ? FAIR[Math.floor(r * FAIR.length)]! : want);

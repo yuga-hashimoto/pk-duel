@@ -7,7 +7,7 @@ import { cardText, reasonText } from '../i18n';
 import { Avatar } from './Avatar';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Feints, kickKey, KickPicker } from './Kicks';
-import { DuelBits, Matchup, useTeamName, Versus } from './Online';
+import { DuelBits, Matchup, Stamps, useTeamName, Versus } from './Online';
 
 function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
   const n = Math.max(slots, kicks.length), from = n > 10 ? n - 5 : slots === KICKS_EACH && n > KICKS_EACH ? n - KICKS_EACH : 0;
@@ -66,7 +66,7 @@ export function Play() {
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
       {h.intro && !h.tutorial && <div className={h.taker ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
-      <Matchup /><KickPicker /><Feints /><DuelBits />
+      <Matchup /><KickPicker /><Feints /><DuelBits /><Stamps />
       <Banner />
       {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
