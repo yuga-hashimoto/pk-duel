@@ -64,8 +64,9 @@ describe('matches', () => {
   it('give the stake back when they never began or never came to an end', async () => {
     const [x, y, p] = await two(), c = coins(x); a.stake('m', [x, y], 200); a.refund('m'); expect(coins(x)).toBe(c); a.refund('m'); expect(coins(x)).toBe(c);
     a.stake('n', [x, y], 200); t += 29 * 60_000; expect(coins(x)).toBe(c - 200); t += 2 * 60_000; expect(coins(x)).toBe(c); expect(coins(x)).toBe(c);
-    // It ends after all: now the stake is taken, and only once.
-    const late = a.settle('n', p, dull({ winner: 1 }), { ...ranked, stake: 200 }), day = [late[0]!.coins + 200, late[1]!.coins - 200] as const; for (const d of day) expect([0, 100, 200, 300]).toContain(d); expect([coins(x), coins(y)]).toEqual([c - 200 + day[0], c + 200 + day[1]]);
+    // A refunded match cannot be charged by a delayed result.
+    expect(a.settle('n', p, dull({ winner: 1 }), { ...ranked, stake: 200 })).toEqual([null,null]);
+    expect(coins(x)).toBe(c); expect(a.receipts(x).find(r=>r.game==='n')).toMatchObject({state:'returned',reason:'timeout',net:0});
   });
   it('pay more for every win in a row, and a good card for every third', async () => {
     const [x, , p] = await two(); const count = () => Object.values(a.profile(x)!.owned).reduce((s, n) => s + n, 0), owned = count(), got: (number | null)[] = [];
@@ -148,5 +149,49 @@ describe('ranking', () => {
     const top = a.profile(ids[4]!)!; t = Date.parse('2027-01-02T00:00:00Z'); const next = a.profile(ids[4]!)!;
     expect(next.news.season).toMatchObject({ id: '2026-12' }); expect(next.rating).toBe(Math.round(1000 + (top.rating - 1000) / 2)); expect(next.coins).toBe(top.coins + next.news.season!.prize + next.news.season!.left.coins + REWARD.visit); expect(a.profile(ids[4]!)!.news.season).toBeUndefined();
     expect(a.ranking(ids[4]!).rows).toHaveLength(0);
+  });
+});
+
+
+describe('receipts and social challenges',()=>{
+  it('keeps a private auditable receipt and refunds all players on expiry',async()=>{
+    const x=(await a.join('x')).profile.id,y=(await a.join('y')).profile.id;
+    db.exec('UPDATE players SET duels=10');
+    const c=a.profile(x)!.coins,d=a.profile(y)!.coins;
+    a.stake('receipt',[x,y],50);
+    expect(a.receipts(x)[0]).toMatchObject({held:50,state:'pending'});
+    const p=[a.info(x)!,a.info(y)!] as const;
+    const r=a.settle('receipt',p,report(),{cpu:null,friendly:false,stake:50});
+    expect(a.receipts(x)[0]).toMatchObject({state:'settled',net:r[0]!.coins});
+    expect(a.profile(x)!.coins).toBe(c+r[0]!.coins);
+    expect(a.profile(y)!.coins).toBe(d+r[1]!.coins);
+    a.stake('timeout',[x,y],50);
+    t+=31*60_000;
+    expect(a.receipts(x)[0]).toMatchObject({state:'returned',reason:'timeout'});
+    expect(a.receipts(y)[0]).toMatchObject({state:'returned'});
+    expect(a.settle('timeout',p,report(),{cpu:null,friendly:false,stake:50})).toEqual([null,null]);
+    expect(a.profile(y)!.coins).toBe(d+r[1]!.coins);
+    expect(a.receipts((await a.join('z')).profile.id)).toEqual([]);
+  });
+  it('requires a completed friend game and mutual consent; blocked users cannot request',async()=>{
+    const x=(await a.join('x')).profile.id,y=(await a.join('y')).profile.id;
+    expect(a.friendAction(x,y,'request')).toBe(false);
+    a.settle('friendly',[a.info(x)!,a.info(y)!],report(),{cpu:null,friendly:true,stake:0});
+    expect(a.friendAction(x,y,'request')).toBe(true);expect(a.approved(x,y)).toBe(false);
+    expect(a.friendAction(y,x,'accept')).toBe(true);expect(a.approved(x,y)).toBe(true);
+    expect(a.friends(x).rows[0]?.available).toBe(false);
+    a.visibility(y,true);expect(a.friends(x).rows[0]?.available).toBe(true);
+    a.friendAction(y,x,'block');expect(a.approved(x,y)).toBe(false);expect(a.friendAction(x,y,'request')).toBe(false);
+  });
+  it('only records completed current-week challenges, with no economy effects',async()=>{
+    const x=(await a.join('weekly')).profile.id,p=[a.info(x)!,houseTeam(1000,()=>0)] as const,c=a.profile(x)!.coins;
+    const week=a.weekly(x).week;
+    a.settle('wrong',p,report({kicks:10}),{cpu:1,friendly:true,stake:0,weekly:week-1});
+    expect(a.weekly(x).mine).toBeNull();
+    a.settle('short',p,report({kicks:9}),{cpu:1,friendly:true,stake:0,weekly:week});
+    expect(a.weekly(x).mine).toBeNull();
+    a.settle('valid',p,report({kicks:10}),{cpu:1,friendly:true,stake:0,weekly:week});
+    expect(a.weekly(x)).toMatchObject({mine:6,rank:1});expect(a.profile(x)!.coins).toBe(c);
+    t=a.weekly(x).ends; expect(a.weekly(x).mine).toBeNull();
   });
 });

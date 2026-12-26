@@ -6,7 +6,7 @@ import { initPhysics, PkWorld } from '../src/core/world';
 import { random } from './accounts';
 import type { Env } from './index';
 
-export interface Opening { players: readonly [PlayerInfo, PlayerInfo]; tickets: readonly [string, string]; cpu: Seat | null; friendly: boolean; stake: number }
+export interface Opening { weekly?: number; players: readonly [PlayerInfo, PlayerInfo]; tickets: readonly [string, string]; cpu: Seat | null; friendly: boolean; stake: number }
 /** The matches at one table have names of their own, so that each is booked once. */
 export const matchId = (room: string, n: number): string => (n ? `${room}#${n}` : room);
 
@@ -20,14 +20,14 @@ export class Room extends DurableObject<Env> {
   async open(o: Opening): Promise<void> {
     if (this.opening) return;
     this.opening = o; await initPhysics(); const world = new PkWorld(), id = this.ctx.id.toString();
-    const { cpu, friendly, stake } = o, hub = () => this.env.HUB.get(this.env.HUB.idFromName('hub'));
+    const { cpu, friendly, stake, weekly } = o, hub = () => this.env.HUB.get(this.env.HUB.idFromName('hub'));
     this.table = new DuelTable(world, o.players, {
       now: () => Date.now(), random, after: (ms, f) => { const t = setTimeout(f, ms); return () => clearTimeout(t); },
       send: (s, m) => this.send(s, m),
-      finished: async (n, players, r) => { const [a, b] = await hub().settle(matchId(id, n), players, r, { cpu, friendly, stake }); return [a, b] as [Reward | null, Reward | null]; },
-      renew: async (n, players) => { const next = await hub().renew(matchId(id, n), players, { cpu, stake }); return next === 'coins' ? next : [next[0], next[1]] as [PlayerInfo, PlayerInfo]; },
+      finished: async (n, players, r) => { const [a, b] = await hub().settle(matchId(id, n), players, r, { cpu, friendly, stake, weekly }); return [a, b] as [Reward | null, Reward | null]; },
+      renew: async (n, players, maxStake) => { const next = await hub().renew(matchId(id, n), players, { cpu, stake, maxStake }); return next === 'coins' ? next : [next[0], next[1]] as [PlayerInfo, PlayerInfo]; },
       closed: () => { setTimeout(() => { for (const s of this.sockets) s?.close(1000, 'over'); this.table = null; world.dispose(); }, KEEP); },
-    }, { cpu, friendly, stake });
+    }, { cpu, friendly, stake, ...(weekly !== undefined ? { weekly, first:0 } : {}) });
   }
   private send(s: Seat, m: ServerMsg): void { try { this.sockets[s]?.send(JSON.stringify(m)); } catch { /* the close event follows */ } }
 
@@ -47,3 +47,4 @@ export class Room extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 }
+

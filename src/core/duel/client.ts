@@ -49,7 +49,7 @@ export class DuelClient {
   /** Another match against the same person: nothing of the last one counts any more. */
   private renew(): void { this.end = this.verdict = this.spec = this.go = this.kick = this.again = this.awayUntil = null; this.scored = []; }
   /** Asks for another match. */
-  want(): void { this.send({ k: 'again' }); }
+  want(maxStake?: number): void { this.send({ k: 'again', ...(maxStake===undefined ? {} : {maxStake}) }); }
 
   /** Moves after the last useful moment are not judged, but whoever dived too late still sees themselves dive. */
   private late(k: DuelKick): Stamped[] { const last = k.line.stepOf(LAST_INPUT); return k.log.filter((m) => m.step > last); }
@@ -84,3 +84,4 @@ export class DuelClient {
     return { x: v(0), y: v(1), z: v(2) };
   }
 }
+
