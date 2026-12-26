@@ -196,7 +196,7 @@ export class Hub extends DurableObject<Env> {
     const near = Math.max(a.me.rating, venue.level), p = this.accounts.neighbour(a.id, near);
     const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK));
     const house = houseTeam(near, random);
-    const team = p && safe(p) ? p : safe(house) ? house : { ...a.me, id: 'house:1000', name: 'PK training team', avatar: '', rating: near };
+    const team = p && safe(p) ? p : safe(house) ? house : { ...a.me, id: house.id, name: house.name, avatar: '', rating: near }; // too strong for the house: your own strength, its name
     return { ...team, ...withoutMine(team, a.me.squad, random) };
   }
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {

@@ -1,4 +1,4 @@
-import { cardOf, GOALIES, membersOf, TAKERS, type Card, type Owned, type Rarity, type Squad } from './cards';
+import { cardOf, GOALIES, MAX_LEVEL, membersOf, strengthOf, TAKERS, type Card, type Owned, type Rarity, type Squad } from './cards';
 import type { Difficulty } from './types';
 
 /* Who the CPU sends out. The one rule: never somebody who plays for you, so you do not meet yourself. */
@@ -22,13 +22,27 @@ export function standIn(id: string, taken: ReadonlySet<string>, random: () => nu
   return near[Math.floor(random() * near.length)]?.id ?? id;
 }
 
-/** A team for the CPU with nobody of yours in it. Whoever comes in with more stars comes in at a lower level. */
+/** The level at which a card comes closest to `strength`. */
+const levelFor = (card: Card, strength: number): number => Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
+  .reduce((best, l) => (Math.abs(strengthOf(card, l) - strength) < Math.abs(strengthOf(card, best) - strength) ? l : best));
+/** Figures: how far a newcomer to the team may be from the one whose place is taken. */
+const CLOSE = 3;
+
+/**
+ * A team for the CPU with nobody of yours in it. In the place of each comes somebody about as strong, whatever the stars:
+ * the dearest cards are few, and a swap among those alone would bring the same faces again and again.
+ */
 export function withoutMine(team: { squad: Squad; levels: Owned }, mine: Squad, random: () => number): { squad: Squad; levels: Owned } {
   const yours = new Set(membersOf(mine)), taken = new Set([...yours, ...membersOf(team.squad)]), levels: Record<string, number> = {};
   const swap = (id: string): string => {
-    const next = yours.has(id) ? standIn(id, taken, random) : id, more = Math.max(0, cardOf(next)!.rarity - cardOf(id)!.rarity);
-    taken.add(next); levels[next] = Math.max(1, (team.levels[id] ?? 1) - 3 * more);
-    return next;
+    const level = team.levels[id] ?? 1;
+    if (!yours.has(id)) { levels[id] = level; return id; }
+    const card = cardOf(id)!, strength = strengthOf(card, level);
+    const free = deck(card.kind).filter((c) => !taken.has(c.id)).map((c) => { const l = levelFor(c, strength); return { id: c.id, level: l, off: Math.abs(strengthOf(c, l) - strength) }; });
+    const limit = Math.max(CLOSE, Math.min(...free.map((c) => c.off))), near = free.filter((c) => c.off <= limit);
+    const next = near[Math.floor(random() * near.length)]!;
+    taken.add(next.id); levels[next.id] = next.level;
+    return next.id;
   };
   return { squad: { keeper: swap(team.squad.keeper), takers: team.squad.takers.map(swap) }, levels };
 }
