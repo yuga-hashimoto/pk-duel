@@ -66,6 +66,14 @@ test('one swipe is enough to shoot, wherever it begins', async ({ page, isMobile
   await expect(page.locator('.banner')).toBeVisible({ timeout: 15_000 }); expect(await page.evaluate(() => window.__pk.controller.sim.result!.target.x)).toBeGreaterThan(1.5); expect(errors).toEqual([]);
 });
 
+test('the ball is on its spot in a match begun straight from the home screen', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'only a phone held upright shows a player behind the home screen'); const errors = await open(page);
+  const ball = () => page.evaluate(() => (window.__pk.controller as unknown as { view: { ball: { visible: boolean } } }).view.ball.visible);
+  await page.evaluate(() => window.__pk.controller.saveSettings({ tutorialDone: true })); await expect.poll(ball).toBe(false);
+  await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shootout', difficulty: 'beginner', opponent: null })); await live(page);
+  expect(await ball()).toBe(true); expect(errors).toEqual([]);
+});
+
 test('every screen fits: nothing past the edge, no button under something else', async ({ page }) => {
   const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = []; await page.evaluate(() => window.__pk.controller.saveSettings({ tutorialDone: true })); // from then on the five places are at the bottom
   for (const size of [page.viewportSize()!, { width: 360, height: 640 }, { width: 360, height: 820 }]) {
