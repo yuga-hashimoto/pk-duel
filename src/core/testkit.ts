@@ -7,6 +7,12 @@ import type { Difficulty, Role } from './types';
 import type { PkWorld } from './world';
 
 /** Helpers shared by the simulation tests. */
+
+/**
+ * For tests that play hundreds of kicks. In CI one takes anything from 6 to 30 s, depending on what runs beside it, so the
+ * usual limit of 30 s is too near. This one is there to catch a hang, not to time them.
+ */
+export const SIM_TIMEOUT = 120_000;
 export const noHabits = habits([]);
 export const makeSim = (world: PkWorld, d: Difficulty, i: number, human: Role | null, h = noHabits) => new KickSim({
   world, cfg: DIFFICULTIES[d], seed: i * 7919 + 13, habits: h, pressure: 0, shooter: SHOOTERS[i % SHOOTERS.length]!, keeper: KEEPERS[(i * 5 + 1) % KEEPERS.length]!, human, playerFoot: 'right',
