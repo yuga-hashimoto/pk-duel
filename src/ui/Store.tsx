@@ -79,7 +79,9 @@ function AgeGate({ onPick, onCancel }: { onPick: (a: Age) => void; onCancel: () 
   );
 }
 
-const page = (name: string): string => (SERVER ? `${SERVER.replace(/\/$/, '')}/` : './') + `legal/${name}.html`;
+const site = (path: string): string => (SERVER ? `${SERVER.replace(/\/$/, '')}/` : './') + path;
+/** The privacy policy is one page for the whole game; the other two are about what is sold. */
+const page = (name: 'terms' | 'privacy' | 'commerce'): string => site(name === 'privacy' ? 'privacy.html' : `legal/${name}.html`);
 export function LegalLinks() {
   const t = useT();
   return <p className="legal">{(['terms', 'privacy', 'commerce'] as const).map((n) => <a key={n} href={page(n)} target="_blank" rel="noreferrer">{t(`legal_${n}`)}</a>)}</p>;

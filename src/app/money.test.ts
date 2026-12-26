@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Profile } from '../core/account';
-import { Club, NEWCOMER, useClub, type Vault } from './club';
+import { Club, NEWCOMER, type Vault } from './club';
 import { keysOf } from './money';
 
 describe('keys', () => {
@@ -18,7 +18,7 @@ describe('keys', () => {
 function server(...states: Partial<Profile>[]) {
   const asked: string[] = [], kept = new Map<string, unknown>(), vault: Vault = { load: async (k) => kept.get(k), save: async (k, v) => void kept.set(k, v) };
   let at = 0;
-  const fetcher = (async (url: string) => { const path = url.split('/api/')[1]!; asked.push(path); const p = { ...NEWCOMER, id: 'me', ...states[Math.min(at++, states.length - 1)] }; return Response.json(path === 'join' ? { token: 't', profile: p } : path === 'delete' ? { ok: true } : p); }) as typeof fetch;
+  const fetcher = (async (url: string) => { const path = url.split('/api/')[1]!; asked.push(path); const p = { ...NEWCOMER, id: 'me', ...states[Math.min(at++, states.length - 1)] }; return Response.json(path === 'join' ? { token: 't', profile: p } : path === 'login' ? { profile: p } : p); }) as typeof fetch;
   return { asked, kept, club: new Club(vault, fetcher) };
 }
 
@@ -32,7 +32,7 @@ describe('the club and money', () => {
     const come = server(left(5), left(5), left(4)); await come.club.connect(); expect(await come.club.awaitAd('coins', 5, 5, 0)).toBe(true); expect(come.asked).toEqual(['join', 'me', 'me']);
     const never = server(left(5)); await never.club.connect(); expect(await never.club.awaitAd('coins', 5, 3, 0)).toBe(false); expect(never.asked).toEqual(['join', 'me', 'me', 'me']);
   });
-  it('forgets everything when the account is removed', async () => {
-    const s = server({ name: 'x', gems: 5 }); await s.club.connect(); expect(await s.club.remove()).toBe(true); expect(s.club.token).toBeNull(); expect(s.kept.get('token')).toBeNull(); expect(useClub.getState().profile.gems).toBe(0);
+  it('books what was bought before a sign-in can leave the account behind', async () => {
+    const s = server({ name: 'x', gems: 5 }); await s.club.connect(); s.asked.length = 0; s.club.sells = true; await s.club.signIn({ provider: 'google', idToken: 'x', nonce: 'n' }, false); expect(s.asked).toEqual(['sync', 'login']);
   });
 });

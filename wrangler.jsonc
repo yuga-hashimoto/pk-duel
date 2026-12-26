@@ -8,6 +8,10 @@
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }, { "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub", "Room"] }],
   "observability": { "enabled": true },
-  // our rewarded ad units (the numbers after the slash): a callback from anybody else's pays nothing
-  "vars": { "ADMOB_UNITS": "7660921916,6298216271" }
+  // Looks at uploaded photos.
+  "ai": { "binding": "AI" },
+  // Client ids are public. Empty = that sign-in button is not shown.
+  "vars": { "GOOGLE_WEB_CLIENT_ID": "", "GOOGLE_IOS_CLIENT_ID": "", "APPLE_SERVICE_ID": "", "APPLE_BUNDLE_ID": "app.pkduel.game",
+    // our rewarded ad units (the numbers after the slash): a callback from anybody else's pays nothing
+    "ADMOB_UNITS": "7660921916,6298216271" }
 }

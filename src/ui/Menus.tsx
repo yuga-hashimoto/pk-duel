@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
@@ -90,7 +91,7 @@ export function Title() {
     <main className={done ? 'title home' : 'title'} data-menu>
       <header><h1>PK <br />DUEL</h1><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
       <News />
-      <div className="me">{net === 'online' ? <><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></> : <span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span>}</div>
+      {net === 'online' ? <button className="me" onClick={() => go('profile')} title={t('profileT')}><Avatar avatar={p.avatar} fallback={p.squad.takers[0]!} /><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></button> : <div className="me"><span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span></div>}
       <nav>
         {net === 'online' && done && <Fillers onCard={setCard} />}
         <Stage />

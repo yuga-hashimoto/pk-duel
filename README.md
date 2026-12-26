@@ -52,6 +52,14 @@ Escまたはスタートボタンでポーズします。対戦中は止まり�
 - **スカウト:** コインだけで引けます。コインは対戦、毎日の目標、来場、シーズンでもらえ、販売はしていません。アプリ版では、ジェムでも引けます。提供割合は画面に表示し、80人目までに必ず★5が出ます。
 - **ランキング:** 1000から始まるレートで、毎月1日(日本時間)に新しいシーズンが始まります。
 
+### プロフィールとログイン
+
+ホームの自分の名前を押すと、名前(12文字まで)と画像を変えられます。画像は写真か、持っているカードの顔です。対戦前の画面、試合中のスコア、結果、順位表に、名前と一緒に出ます。
+
+GoogleやAppleでログインすると、カードとコインがそのアカウントに結び付き、別の端末でも続きから遊べます。ログインしなくても遊べます。サーバーに残すのは各社の利用者番号だけで、メールアドレスや本名は残しません。
+
+写真は知らない相手にも表示されるので、サーバーで画像判定にかけてから公開します。対戦結果と順位表から通報とブロックができ、対戦した相手3人から通報された写真と名前は、自動で隠します(開発者が元に戻せます)。アカウントはプロフィールから削除できます。
+
 ## 広告と課金(アプリ版のみ)
 
 Web版とPWAには、広告も販売もありません。
@@ -121,6 +129,28 @@ Cloudflare Workers と Durable Objects で動き、Web版の配信も兼ねま�
 リリースせずに `main` の内容を公開するときは、Actions → CI → Run workflow を `main` で実行します。手元からなら `npm run build && npx wrangler deploy` です。
 
 アプリ版から対戦するには、GitHubのリポジトリ変数 `SERVER_URL` に公開したアドレスを入れてからビルドします。入れない場合、アプリはオフラインの遊びだけになります。動いているサーバーは `LIVE=<アドレス> npx vitest run server/live` で試せます(テスト用のアカウントが作られます)。
+
+### ログインと通報の設定
+
+クライアントIDは公開情報で、`wrangler.jsonc` の `vars` に入れます。空の間は、そのログインのボタンが出ません。
+
+| 変数 | 値 |
+|---|---|
+| `GOOGLE_WEB_CLIENT_ID` | Google Cloudの「ウェブ アプリケーション」のクライアントID。承認済みのJavaScript生成元に公開アドレスを登録する |
+| `GOOGLE_IOS_CLIENT_ID` | 「iOS」のクライアントID(バンドルID `app.pkduel.game`)。`ios/App/App/Info.plist` の `GIDClientID` とURLスキームにも入れる |
+| `APPLE_SERVICE_ID` | Apple Developerの Services ID(ドメインと戻り先に公開アドレスを登録)。iOSのAppleログインは、App IDの「Sign in with Apple」も有効にする |
+
+Androidは、同じGoogle Cloudのプロジェクトに「Android」のクライアントID(パッケージ `app.pkduel.game` と署名鍵のSHA-1)も作ります。アプリには入れません。
+
+秘密の値は `npx wrangler secret put <名前>` で登録します。
+
+- `ADMIN_KEY`(16文字以上): 通報の確認と取り下げに使います。
+- `APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY`(.p8の中身): アカウント削除のときに、Appleの連携も解除します。
+
+```bash
+curl -H "x-admin-key: $ADMIN_KEY" <アドレス>/api/admin/reports
+curl -H "x-admin-key: $ADMIN_KEY" -d '{"id":"<利用者ID>"}' <アドレス>/api/admin/takedown   # 戻すときは restore
+```
 
 ### CIとリリース
 

@@ -1,0 +1,41 @@
+.avatar { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 8%; background: #16213a; border: 2px solid rgba(255, 255, 255, .28); }
+.avatar.photo { object-position: 50% 50%; }
+button.me { text-align: left; min-height: 44px; }
+.side .avatar { width: 26px; height: 26px; border-width: 1px; }
+.side.cpu .avatar { margin-left: -2px; }
+.versus section > header .avatar { width: clamp(40px, 8vh, 64px); height: clamp(40px, 8vh, 64px); }
+.faceoff { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.faceoff span { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
+.faceoff span:last-child { flex-direction: row-reverse; text-align: right; }
+.faceoff b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.faceoff i { font: italic 800 18px var(--cond); color: var(--dim); }
+.faceoff .avatar { width: 48px; height: 48px; }
+.shun { display: grid; justify-items: start; gap: 8px; }
+.shun > button, .shun.open > div > button:not(.line) { font-size: 13px; color: var(--dim); min-height: 36px; text-decoration: underline; }
+.shun.open > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.shun.open .line { width: auto; }
+.table .who { display: flex; align-items: center; gap: 8px; }
+.table .who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.table .who .avatar { width: 32px; height: 32px; }
+.table .who button { margin-inline-start: auto; flex: none; width: 32px; min-height: 44px; color: var(--dim); font-size: 18px; }
+.table li > .shun { grid-column: 1 / -1; padding: 6px 8px 12px; white-space: normal; }
+.profile { display: grid; gap: 10px; }
+.profile + .profile { border-top: 1px solid var(--line); padding-top: 18px; }
+.profile h3 { margin: 0; }
+.profile .note { margin: 0; }
+.profile form { display: flex; gap: 6px; }
+.profile form .line { width: auto; flex: none; }
+.profile form input { flex: 1 1 0; width: 0; max-width: none; min-height: 50px; padding: 0 14px; background: #0b1222; border: 1px solid var(--line); color: var(--text); font: 600 16px var(--body); user-select: text; -webkit-user-select: text; }
+.profile .line { width: auto; justify-self: start; }
+.myface { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.myface .avatar { width: 88px; height: 88px; }
+.myface input { display: none; }
+.facepick { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; max-height: 190px; overflow-y: auto; }
+.facepick button { display: grid; justify-items: center; padding: 3px; border-radius: 10px; }
+.facepick button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--lime); }
+.facepick .avatar { width: 46px; height: 46px; }
+.signins { display: grid; gap: 10px; justify-items: start; }
+.gbutton { min-height: 40px; color-scheme: light; }
+.apple { display: flex; align-items: center; justify-content: center; gap: 8px; width: 280px; max-width: 100%; height: 40px; border-radius: 20px; background: #fff; color: #000; font: 600 15px -apple-system, var(--body); }
+.apple svg { width: 16px; height: 16px; fill: currentColor; }
+.legal { font-size: 13px; } .legal a { color: var(--dim); }

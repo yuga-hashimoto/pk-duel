@@ -85,15 +85,20 @@ describe('videos', () => {
 });
 
 describe('the account', () => {
+  it('takes what money paid for along when a guest signs in to an older one', async () => {
+    const old = await join(); await a.signIn('google', 'sub-1', old, false); const guest = await join(); a.grant(guest, [gems('t1'), { tx: 'p1', product: 'pkduel.pass' }]);
+    const r = await a.signIn('google', 'sub-1', guest, false); expect(r).toMatchObject({ id: old }); expect(me(old).gems).toBe(3000); expect(me(old).pass).toBe(true); expect(me(guest).gems).toBe(0); expect(me(guest).pass).toBe(false);
+    a.refundPurchase('t1'); expect(me(old).gems).toBe(0);
+  });
   it('leaves nothing behind that names it', async () => {
     const a1 = await join(), b = await join();
     for (const q of [`INSERT INTO encounters VALUES ('${a1}','${b}')`, `INSERT INTO friends VALUES ('${b}','${a1}','friend')`, `INSERT INTO presence VALUES ('${a1}',1,0)`, `INSERT INTO weekly_best VALUES (1,'${a1}',5)`]) db.exec(q);
-    a.remove(a1);
+    a.erase(a1);
     for (const q of [`SELECT * FROM encounters`, `SELECT * FROM friends`, `SELECT * FROM presence`, `SELECT * FROM weekly_best`]) expect(db.exec(q).toArray()).toEqual([]);
   });
   it('can be removed, and takes its age once', async () => {
     const { token, profile } = await a.join('x'); expect(profile.age).toBe(''); expect(a.setAge(profile.id, 'u16')).toBe(true); expect(a.setAge(profile.id, 'adult')).toBe(false); expect(a.setAge(profile.id, 'baby')).toBe(false); expect(me(profile.id).age).toBe('u16');
-    a.remove(profile.id); expect(await a.auth(token)).toBeNull(); expect(a.profile(profile.id)).toBeNull();
+    a.erase(profile.id); expect(await a.auth(token)).toBeNull(); expect(a.profile(profile.id)).toBeNull();
   });
 });
 

@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useClub } from '../app/club';
 import { useGame } from '../app/store';
-import { NAME_MAX } from '../core/account';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
@@ -71,35 +69,6 @@ export function Result() {
   );
 }
 
-/** Name, and the key that moves the account to another device. */
-function Account() {
-  const t = useT(), ctl = useCtl(), online = useClub((s) => s.net === 'online'), current = useClub((s) => s.profile.name), [name, setName] = useState<string | null>(null), [shown, setShown] = useState(false), [key, setKey] = useState(''), [said, setSaid] = useState<Key | null>(null);
-  if (!online) return null;
-  return (
-    <section className="account"><h3>{t('nameT')}</h3>
-      <form onSubmit={(e) => { e.preventDefault(); if (name?.trim()) void ctl.club.rename(name).then(() => setName(null), () => setSaid('e_offline')); }}><input maxLength={NAME_MAX} aria-label={t('nameT')} value={name ?? current} onChange={(e) => setName(e.target.value)} /><button className="line" disabled={!name?.trim() || name === current}><b>{t('save')}</b></button></form>
-      <h3>{t('moveT')}</h3><p className="note">{t('moveD')}</p>
-      {shown ? <div className="key"><code>{ctl.club.token}</code><button className="line" onClick={() => void navigator.clipboard.writeText(ctl.club.token ?? '').then(() => setSaid('copied'), () => undefined)}><b>{t('copy')}</b></button></div> : <button className="line" onClick={() => setShown(true)}><b>{t('showKey')}</b></button>}
-      <form onSubmit={(e) => { e.preventDefault(); void ctl.club.adopt(key).then((ok) => { setSaid(ok ? 'adopted' : 'adoptFail'); if (ok) { setKey(''); setShown(false); } }); }}><input autoComplete="off" spellCheck={false} aria-label={t('enterKey')} placeholder={t('enterKey')} value={key} onChange={(e) => setKey(e.target.value)} /><button className="line" disabled={key.trim().length < 60}><b>{t('adopt')}</b></button></form>
-      {key && <p className="warn">{t('adoptWarn')}</p>}{said && <p role="status">{t(said)}</p>}
-      <Removal />
-    </section>
-  );
-}
-
-/** The account and everything in it, gone for good: asked twice. */
-function Removal() {
-  const t = useT(), ctl = useCtl(), [sure, setSure] = useState(false), [failed, setFailed] = useState(false);
-  const remove = async () => { if (await ctl.club.remove()) location.reload(); else setFailed(true); };
-  return (
-    <>
-      <h3>{t('removeT')}</h3>
-      {sure ? <><p className="warn">{t('removeSure')}</p><button className="line danger" onClick={() => void remove()}><b>{t('removeYes')}</b></button><button className="more" onClick={() => setSure(false)}>{t('cancel')}</button></> : <button className="line" onClick={() => setSure(true)}><b>{t('removeAsk')}</b></button>}
-      {failed && <p className="warn" role="alert">{t('e_offline')}</p>}
-    </>
-  );
-}
-
 /** Where the law asks for it, the answer about ads can be changed here. */
 function AdChoices() {
   const t = useT(), money = useMoney((s) => s.money), [needed, setNeeded] = useState(false);
@@ -134,7 +103,7 @@ export function SettingsScreen() {
       <Choice label={t('aid')} value={s.aid} options={[['auto', t('auto')], ...onOff]} onPick={(aid) => save({ aid })} />
       <Choice label={t('replays')} value={s.replay} options={[['all', t('all')], ['highlights', t('highlights')], ['off', t('off')]]} onPick={(replay) => save({ replay })} />
       {flag('haptics')}{flag('shake')}
-      <Account />
+      <button className="line" onClick={() => useGame.getState().set({ screen: 'profile' })}><b>{t('profileT')}</b></button>
       <AdChoices />
       <LegalLinks />
     </Panel>
