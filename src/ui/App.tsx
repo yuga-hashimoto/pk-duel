@@ -4,6 +4,7 @@ import { translate } from '../i18n';
 import { Dock } from './Dock';
 import { Ctl } from './hooks';
 import { Play } from './Hud';
+import { ProfileScreen } from './Profile';
 import { Practice, Setup, Solo, Title } from './Menus';
 import { DuelResult, Lobby } from './Online';
 import { Ranking } from './Ranking';
@@ -20,7 +21,7 @@ export function App({ controller }: { controller: GameController | null }) {
     <Ctl.Provider value={controller}>
       {screen === 'title' && <Title />}{screen === 'road' && <Road />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen === 'play' && <Play />}
       {screen === 'solo' && <Solo />}{screen === 'team' && <Team />}{screen === 'shop' && <Shop />}{screen === 'lobby' && <Lobby />}{screen === 'ranking' && <Ranking />}
-      {screen === 'result' && (duel ? <DuelResult /> : <Result />)}{screen === 'stats' && <Stats />}{screen === 'settings' && <SettingsScreen />}
+      {screen === 'result' && (duel ? <DuelResult /> : <Result />)}{screen === 'stats' && <Stats />}{screen === 'settings' && <SettingsScreen />}{screen === 'profile' && <ProfileScreen />}
       <Dock />
     </Ctl.Provider>
   );
