@@ -4,7 +4,7 @@ import { useGame } from '../app/store';
 import type { ApiError } from '../core/account';
 import type { Card } from '../core/cards';
 import { dayEnd, dayOf, featuredOf, ODDS, PIGGY, PITY, PRICE, REFILL, shelfOf, weekOf, type Drawn } from '../core/economy';
-import type { Key } from '../i18n';
+import { cardText, type Key } from '../i18n';
 import { CardFace, Stars } from './Card';
 import { GemShop, PayPick, useGemsToo, Videos } from './Store';
 import type { Pay } from '../core/shop';
@@ -45,7 +45,7 @@ export function Shop() {
     <section className={`draws star r${star.rarity}`} key="scout">
       <h3>{t('scout')}</h3>
       <button className="face" onClick={() => setLook(star)} aria-label={t('details')}><CardFace card={star} /></button>
-      <div><h4>{t('featured')}</h4><h2>{star.profile.name[lang]}</h2><p className="note">{t('featuredD')}</p></div>
+      <div><h4>{t('featured')}</h4><h2>{cardText(lang, star.profile, 'name')}</h2><p className="note">{t('featuredD')}</p></div>
       {gemsToo && <PayPick value={pay} onPick={setPay} />}
       <button className="big" data-primary disabled={busy || (!p.tickets && purse < PRICE.ten)} onClick={() => void draw(10)}><b>{busy ? t('opening') : t(p.tickets ? 'drawFree' : 'draw10')}</b><span>{p.tickets ? t('free') : `${PRICE.ten} ${unit}`}</span></button>
       <button className="line" disabled={busy || (!p.singles && purse < PRICE.one)} onClick={() => void draw(1)}><b>{t(p.singles ? 'draw1Free' : 'draw1')}</b><span>{p.singles ? t('freeN', { n: p.singles }) : `${PRICE.one} ${unit}`}</span></button>

@@ -7,7 +7,8 @@ import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
 import { bestStreak, counted, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
 import type { Role } from '../core/types';
-import type { Key } from '../i18n';
+import { LANGS, LANGUAGES, type Key } from '../i18n';
+import type { Settings } from '../storage/db';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { useMoney } from '../app/money';
 import { LegalLinks } from './Store';
@@ -53,7 +54,7 @@ export function Stats() {
 }
 
 export function Result() {
-  const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), ja = useGame(s=>s.lang==='ja'); useMenuNav(true);
+  const t = useT(), ctl = useCtl(), r = useGame((s) => s.result); useMenuNav(true);
   if (!r) return null;
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? n(r.you) >= 5;
   return (
@@ -64,7 +65,7 @@ export function Result() {
         {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.success).length} />}
         <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
       </dl>
-      <button className="big" data-primary onClick={() => ctl.restart()}><b>{r.cup && r.won ? (ja?'大会を続ける':'Continue cup') : t('again')}</b></button>
+      <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(r.cup && r.won ? 'cupNext' : 'again')}</b></button>
       <div className="links"><button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
     </main>
   );
@@ -106,13 +107,25 @@ function AdChoices() {
   return needed ? <button className="line" onClick={() => void money.privacy()}><b>{t('adChoices')}</b></button> : null;
 }
 
+/** Every language under its own name, folded away until it is wanted. */
+function Languages({ value, onPick }: { value: Settings['language']; onPick: (v: Settings['language']) => void }) {
+  const t = useT(), [open, setOpen] = useState(false);
+  const name = (v: Settings['language']) => (v === 'auto' ? t('auto') : LANGUAGES[v]);
+  return (
+    <div className="choice grid langs" role="group" aria-label={t('language')}><span>{t('language')}</span>
+      <button className="current" aria-expanded={open} onClick={() => setOpen(!open)}>{name(value)} {open ? '▴' : '▾'}</button>
+      {open && <div>{(['auto', ...LANGS] as const).map((v) => <button key={v} lang={v === 'auto' ? undefined : v} aria-pressed={v === value} onClick={() => { setOpen(false); onPick(v); }}>{name(v)}</button>)}</div>}
+    </div>
+  );
+}
+
 export function SettingsScreen() {
   const t = useT(), ctl = useCtl(), s = useGame((x) => x.settings), save = ctl.saveSettings.bind(ctl);
   const onOff = [['on', t('on')], ['off', t('off')]] as const, flag = (k: 'haptics' | 'shake') => <Choice label={t(k)} value={s[k] ? 'on' : 'off'} options={onOff} onPick={(v) => save({ [k]: v === 'on' })} />;
   const slide = (k: 'master' | 'crowd' | 'sfx' | 'sensitivity', lo: number, hi: number) => <label className="slide"><span>{t(k)}</span><input type="range" min={lo} max={hi} step={0.05} value={s[k]} onChange={(e) => save({ [k]: Number(e.target.value) })} /><b>{Math.round(s[k] * 100)}</b></label>;
   return (
     <Panel title={t('settings')}>
-      <Choice label={t('language')} value={s.language} options={[['auto', t('auto')], ['ja', '日本語'], ['en', 'English']]} onPick={(language) => save({ language })} />
+      <Languages value={s.language} onPick={(language) => save({ language })} />
       {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
       <Choice label={t('quality')} value={s.quality} options={[['auto', t('auto')], ['low', t('low')], ['medium', t('medium')], ['high', t('high')]]} onPick={(quality) => save({ quality })} />
       <Choice label={t('ambience')} value={s.ambience} options={[['auto', t('auto')], ['day', t('day')], ['dusk', t('dusk')], ['night', t('night')], ['rain', t('rain')]]} onPick={(ambience) => save({ ambience })} />
