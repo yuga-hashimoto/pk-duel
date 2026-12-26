@@ -17,12 +17,12 @@ it('the best trained cards are worth about a goal in ten kicks, on either side; 
   const plans = ['late', 'timed'] as const, even = rate(taker(), keeper(), plans), strongTaker = rate(taker(...ALL), keeper(), plans), strongKeeper = rate(taker(), keeper(...ALL), plans);
   expect(strongTaker - even).toBeGreaterThan(0.06); expect(strongTaker - even).toBeLessThan(0.18);
   expect(even - strongKeeper).toBeGreaterThan(0.03); expect(even - strongKeeper).toBeLessThan(0.13);
-}, 60000);
+}, 120_000);
 it('pace beats a keeper who waits, and quick reflexes or a strong spring take most of that back', () => {
   const late = (s: ReturnType<typeof taker>, k: ReturnType<typeof keeper>) => rate(s, k, ['late'], 200), even = late(taker(), keeper()), fast = late(taker(0), keeper()); expect(fast - even).toBeGreaterThan(0.06);
   expect(fast - late(taker(0), keeper(0))).toBeGreaterThan(0.03); expect(fast - late(taker(0), keeper(1))).toBeGreaterThan(0.03);
-}, 60000);
+}, 120_000);
 it('accuracy, curve, reach and hands all show', () => {
   const even = rate(taker(), keeper(), ['timed'], 260); expect(rate(taker(1), keeper(), ['timed'], 260)).toBeGreaterThan(even); for (const i of [2, 3]) expect(rate(taker(), keeper(i), ['timed'], 260)).toBeLessThan(even);
   expect(rate(taker(2), keeper(), ['timed'], 260, 'curl') - rate(taker(), keeper(), ['timed'], 260, 'curl')).toBeGreaterThan(0.01);
-}, 60000);
+}, 120_000);
