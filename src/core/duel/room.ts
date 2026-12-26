@@ -26,7 +26,7 @@ export const LAG = { move: 0.4, last: 0.2, early: 0.05 } as const;
 const SEEN = 20, TRACK = 4; // every fourth step: 30 per second
 const team = (s: Seat): Team => (s === 0 ? 'you' : 'cpu'), seatOf = (t: Team): Seat => (t === 'you' ? 0 : 1);
 
-export interface RoomOptions { cpu: Seat | null; friendly: boolean; /** coins each side has put in */ stake?: number; /** who kicks first; otherwise chance decides */ first?: Seat; /** they have just played each other */ known?: boolean; /** the memory of the CPU, which goes on from match to match */ seen?: number[] }
+export interface RoomOptions { weekly?: number; cpu: Seat | null; friendly: boolean; /** coins each side has put in */ stake?: number; /** who kicks first; otherwise chance decides */ first?: Seat; /** they have just played each other */ known?: boolean; /** the memory of the CPU, which goes on from match to match */ seen?: number[] }
 /** One match, run by the server: turns, clock, inputs, verdicts. Knows nothing about sockets or accounts. */
 export class DuelRoom {
   private so: Shootout; private spec: KickSpec | null = null; private go: { at: number; runUp: RunUp } | null = null; private kick: DuelKick | null = null; private moves: Stamped[] = [];
@@ -81,8 +81,8 @@ export class DuelRoom {
   }
 
   private nextKick(): void {
-    const t = nextTeam(this.so)!, stake = stakes(this.so), now = this.io.now(), opens = now + PACE.kick;
-    this.spec = { n: this.so.kicks.length, shooter: seatOf(t), seed: Math.floor(this.io.random() * 4294967296), pressure: stake === 'must' ? 1 : stake === 'win' ? 0.7 : this.so.kicks.length >= KICKS_EACH * 2 ? 0.8 : 0, opens, closes: opens + PACE.patience, ...(this.o.cpu !== null && this.seen.length ? { seen: this.seen.slice(-SEEN) } : {}) };
+    const fixed = this.o.weekly !== undefined, t = fixed ? (this.so.kicks.length % 2 ? 'cpu' : 'you') : nextTeam(this.so)!, stake = fixed ? null : stakes(this.so), now = this.io.now(), opens = now + PACE.kick;
+    this.spec = { n: this.so.kicks.length, shooter: seatOf(t), seed: fixed ? (Math.imul(this.o.weekly!, 16777619) ^ Math.imul(this.so.kicks.length + 1, 2654435761)) >>> 0 : Math.floor(this.io.random() * 4294967296), pressure: stake === 'must' ? 1 : stake === 'win' ? 0.7 : this.so.kicks.length >= KICKS_EACH * 2 ? 0.8 : 0, opens, closes: opens + PACE.patience, ...(this.o.cpu !== null && this.seen.length ? { seen: this.seen.slice(-SEEN) } : {}) };
     this.go = null; this.kick = null; this.moves = [];
     this.all({ k: 'kick', spec: this.spec });
     if (this.o.cpu === this.spec.shooter) this.later(PACE.kick + 500 + this.io.random() * 1300, () => this.runUp('normal')); else this.later(PACE.kick + PACE.patience, () => this.runUp('normal'));
@@ -117,11 +117,11 @@ export class DuelRoom {
     const a = this.tally[spec.shooter], b = this.tally[other(spec.shooter)];
     if (goal) { a.goals++; if ((cardOf(taker) as TakerCard).signature === r.technique) a.signature++; } else if (r.outcome === 'saved') b.saves++;
     // The CPU learns from what you did, as it does without a connection: the same corner every time must not work for ever.
-    if (this.o.cpu !== null && (spec.shooter === this.o.cpu || this.moves.some((m) => m.move.k === 'shot'))) this.seen.push(trait({ ...r, role: spec.shooter === this.o.cpu ? 'keeper' : 'shooter' }));
-    this.so = recordKick(this.so, goal);
+    if (this.o.weekly === undefined && this.o.cpu !== null && (spec.shooter === this.o.cpu || this.moves.some((m) => m.move.k === 'shot'))) this.seen.push(trait({ ...r, role: spec.shooter === this.o.cpu ? 'keeper' : 'shooter' }));
+    this.so = this.o.weekly === undefined ? recordKick(this.so, goal) : {...this.so,kicks:[...this.so.kicks,{team:team(spec.shooter),scored:goal}]};
     this.all({ k: 'verdict', n: spec.n, outcome: r.outcome, moves: kick.log, track, scored: this.scored });
     // The pictures still have to catch up with the verdict.
-    const shown = this.go!.at + kick.line.realAt(kick.step) * 1000 - this.io.now(), w = winnerOf(this.so);
+    const shown = this.go!.at + kick.line.realAt(kick.step) * 1000 - this.io.now(), w = this.o.weekly === undefined ? winnerOf(this.so) : this.so.kicks.length === 10 ? (this.tally[0].goals + this.tally[0].saves >= this.tally[1].goals + this.tally[1].saves ? 'you' : 'cpu') : null;
     this.kick = null;
     this.later(Math.max(0, shown) + PACE.after, () => { if (w) void this.end(seatOf(w), 'score'); else this.nextKick(); });
   }
@@ -132,7 +132,8 @@ export class DuelRoom {
     const goals = (s: Seat) => this.scored.filter((k) => k.seat === s && k.goal).length;
     let reward: readonly [Reward | null, Reward | null] = [null, null];
     try { reward = await this.io.finished({ winner, reason, tally: this.tally, score: [goals(0), goals(1)], kicks: this.so.kicks.length }); } catch (e) { console.error('match result was not stored', e); }
-    const result = [{ k: 'end', winner, reason, reward: reward[0] }, { k: 'end', winner, reason, reward: reward[1] }] as const; this.result = result;
+    const result = [{ k: 'end', winner, reason, reward: reward[0], ...(this.o.weekly !== undefined && reason==='score' ? {weeklyScore:this.tally[0].goals+this.tally[0].saves} : {}) }, { k: 'end', winner, reason, reward: reward[1] }] as const; this.result = result;
     for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, result[s]);
   }
 }
+

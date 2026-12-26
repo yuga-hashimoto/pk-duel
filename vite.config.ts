@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => ({
               globPatterns: ['**/*.{js,css,html,png,svg,webp,wasm,woff2,mp3}'],
               maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
               cleanupOutdatedCaches: true,
+              ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
             },
           }),
         ]),
@@ -53,3 +54,4 @@ export default defineConfig(({ mode }) => ({
     coverage: { provider: 'v8', include: ['src/core/**', 'src/storage/**', 'src/i18n/**'] },
   },
 }));
+

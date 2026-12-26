@@ -2,22 +2,23 @@ import { copyPose, createPose } from '../core/pose';
 import type { KickSim, SimEvent } from '../core/session';
 import type { BallState, Pose, Vec3 } from '../core/types';
 
-export interface Frame { t: number; shooter: Pose; keeper: Pose; ball: BallState; sound: SimEvent['type'] | 'post' | 'glove' | null }
+export interface Frame { t: number; shooter: Pose; keeper: Pose; ball: BallState; hip: number; plant: number; shift: number; load: boolean; sound: SimEvent['type'] | 'post' | 'glove' | null }
 const CAP = 330;
 const ballState = (): BallState => ({ pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, quat: [0, 0, 0, 1] });
 export function copyBall(a: BallState, b: BallState): void { Object.assign(b.pos, a.pos); Object.assign(b.vel, a.vel); for (let i = 0; i < 4; i++) b.quat[i] = a.quat[i]!; }
 
 /** The last seconds of a kick, stored without allocating during play. */
 export class ReplayBuffer {
-  private readonly frames: Frame[] = Array.from({ length: CAP }, () => ({ t: 0, shooter: createPose(), keeper: createPose(), ball: ballState(), sound: null }));
+  private readonly frames: Frame[] = Array.from({ length: CAP }, () => ({ t: 0, shooter: createPose(), keeper: createPose(), ball: ballState(), hip:0,plant:0,shift:0,load:false,sound: null }));
   private n = 0; private head = 0;
   clear(): void { this.n = this.head = 0; }
   record(s: KickSim): void {
-    const f = this.frames[this.head]!; f.t = s.t; copyPose(s.shooterPose, f.shooter); copyPose(s.keeperPose, f.keeper); copyBall(s.o.world.ball, f.ball); f.sound = null;
+    const f = this.frames[this.head]!; f.t = s.t; copyPose(s.shooterPose, f.shooter); copyPose(s.keeperPose, f.keeper); copyBall(s.o.world.ball, f.ball); f.sound = null; f.hip=s.shooter.cues.hipYaw; f.plant=s.shooter.cues.plantFootYaw; f.shift=s.keeper.cues.weightShift; f.load=s.keeper.cues.pushLegLoad>.15 && s.keeper.phase==='load';
     for (const e of s.events) { if (e.type === 'kick') f.sound = 'kick'; if (e.type === 'hit' && (e.hit.kind === 'post' || e.hit.kind === 'glove')) f.sound = e.hit.kind; }
     this.head = (this.head + 1) % CAP; this.n = Math.min(CAP, this.n + 1);
   }
   private get(i: number): Frame { return this.frames[(this.head - this.n + i + CAP) % CAP]!; }
+  get plantTime():number { for(let i=0;i<this.n;i++) {const f=this.get(i); if(f.t>-.25 && f.t<0) return f.t;} return Math.max(this.start,-.2); }
   get start(): number { return this.n ? this.get(0).t : 0; }
   get end(): number { return this.n ? this.get(this.n - 1).t : 0; }
   /** Frames around time t with the blend factor between them. */
@@ -31,3 +32,4 @@ export class ReplayBuffer {
   soundBetween(from: number, to: number): Frame['sound'] { for (let i = 0; i < this.n; i++) { const f = this.get(i); if (f.sound && f.t > from && f.t <= to) return f.sound; } return null; }
 }
 export const lerpVec = (a: Vec3, b: Vec3, k: number, o: Vec3): Vec3 => { o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k; o.z = a.z + (b.z - a.z) * k; return o; };
+

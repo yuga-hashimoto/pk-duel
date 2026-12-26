@@ -57,7 +57,7 @@ function TutorialCard() {
 }
 
 export function Play() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), ja = useGame(s=>s.lang==='ja'), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
   if (versus) return <div className="hud"><Versus />{paused && <Pause />}</div>;
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
@@ -67,7 +67,8 @@ export function Play() {
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits />
       <Banner />
-      {h.replay && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{ja?'時間':'Time'} {h.reviewInfo.time} · {ja?'操作':'Input'} {h.reviewInfo.input} · {ja?'自分の横方向':'Your x'} {h.reviewInfo.mine} m · {ja?'相手の横方向':'Opponent x'} {h.reviewInfo.opponent} m</p>}<button onClick={()=>ctl.practiceToggle()}>{h.reviewPaused?(ja?'再生':'Play'):(ja?'停止':'Pause')}</button><button onClick={()=>ctl.practicePlant()}>{ja?'軸足付近':'Plant phase'}</button><button onClick={()=>ctl.practiceSeek(0)}>{ja?'キック':'Strike'}</button><button onClick={()=>ctl.practiceAngle()}>{ja?'視点':'Angle'}</button></> : <button onClick={()=>ctl.practiceReview()}>{ja?'見返す':'Review'}</button>}<button onClick={()=>ctl.practiceRetry()}>{ja?'同じ条件で再挑戦':'Retry same setup'}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
+      {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
       {paused && <Pause />}
     </div>
@@ -79,3 +80,4 @@ function Pause() {
   if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
   return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button><button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
+
