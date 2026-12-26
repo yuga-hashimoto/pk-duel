@@ -9,7 +9,7 @@ import { useCtl, useMenuNav, useT } from './hooks';
 import { kickKey, runKey } from './Kicks';
 import { trainable } from './Dock';
 import { Panel, Purse } from './Menus';
-import type { Key } from '../i18n';
+import { cardText, type Key } from '../i18n';
 import type { RunUp } from '../core/types';
 
 /** A place in the team: -1 is the goal, 0 to 4 the order of the kicks. */
@@ -44,7 +44,7 @@ export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card;
     <main className={`detail r${card.rarity}`} data-menu>
       <button className="back" onClick={onClose}>{t('back')}</button><span className="purse"><Purse /></span>
       <section>
-        <h2>{p.name[lang]}</h2><p className="tag"><Stars n={card.rarity} /> {p.tag[lang]}</p><p>{p.note[lang]}</p>
+        <h2>{cardText(lang, p, 'name')}</h2><p className="tag"><Stars n={card.rarity} /> {cardText(lang, p, 'tag')}</p><p>{cardText(lang, p, 'note')}</p>
         {level ? <p className="lvl" key={level}><b>{t('levelN', { n: level })}</b>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}<strong>{strengthOf(card, level)}</strong></p> : <p className="lvl">{t('notOwned')}</p>}
         {offer && <div className="training"><button className="big" data-primary disabled={offer.busy || coins < offer.price} onClick={offer.onBuy}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{offer.why ? <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p> : coins < offer.price && <p className="note">{t('shortN', { n: (offer.price - coins).toLocaleString() })}</p>}</div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
@@ -64,7 +64,7 @@ export function Team() {
   if (open) return <CardDetail card={open} onClose={() => setOpen(null)} using={mine.includes(open.id)} onUse={owned[open.id] ? () => { assign(open, open.kind === 'keeper' ? -1 : weakest(squad, owned)); setOpen(null); } : undefined} />;
   return (
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
-      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: chosen.profile.name[lang] })}</b><span>{t('orSwap')}</span></button> : <p className="note">{t('pickSlot')} {t('orderNote')}</p>}</section>
+      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b><span>{t('orSwap')}</span></button> : <p className="note">{t('pickSlot')} {t('orderNote')}</p>}</section>
       <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div>
         <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => pick(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small>{t('inTeam')}</small>}</button>)}</div></section>
     </Panel>

@@ -7,7 +7,7 @@ import { affordable, POINTS, REFILL, REWARD, ROAD, ROOKIE, stepsAt, STREAK, stre
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
 import type { Difficulty, Technique } from '../core/types';
-import type { Key } from '../i18n';
+import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
 import { kickKey } from './Kicks';
@@ -124,10 +124,10 @@ function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'
     <section><h3>{t('opponent')}</h3>
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{o.name[lang]}<small>{o.tag[lang]}</small></span></button>; })}
+        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>; })}
       </div>
       {random && !cur && <p className="note">{t('changeNote')}</p>}
-      {cur && <div className="scout"><p>{cur.note[lang]}</p><p><em>{t('scouting')}</em>{cur.hint[lang]}</p></div>}
+      {cur && <div className="scout"><p>{cardText(lang, cur, 'note')}</p><p><em>{t('scouting')}</em>{cardText(lang, cur, 'hint')}</p></div>}
     </section>
   );
 }

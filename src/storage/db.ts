@@ -2,9 +2,10 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { VENUES, type VenueId } from '../core/economy';
 import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
+import { LANGS, type Lang } from '../i18n';
 
 export interface Settings {
-  language: 'auto' | 'ja' | 'en'; master: number; crowd: number; sfx: number;
+  language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: boolean;
   aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean;
   /** last chosen kick, offered again next time */
@@ -22,7 +23,7 @@ const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 export function sanitize(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = DEFAULTS;
   return {
-    language: oneOf(r.language, ['auto', 'ja', 'en'], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
+    language: oneOf(r.language, ['auto', ...LANGS], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
     quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: bool(r.shake, d.shake),
     aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
     difficulty: oneOf(r.difficulty, ['beginner', 'amateur', 'pro', 'world', 'legend'], d.difficulty), tutorialDone: bool(r.tutorialDone, d.tutorialDone),

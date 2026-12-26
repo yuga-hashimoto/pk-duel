@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../app/store';
+import { cardText } from '../i18n';
 import { cardOf } from '../core/cards';
 import type { Drawn } from '../core/economy';
 import { CardFace, Stars } from './Card';
@@ -20,7 +21,7 @@ export function Opening({ cards, onDone }: { cards: readonly Drawn[]; onDone: ()
     <main className={`opening r${c.rarity} ${stage}`} data-menu onClick={next}>
       <p className="count">{i + 1} / {order.length}</p>
       {stage === 'back' && <button className={`pack r${c.rarity}`} key={i} data-primary aria-label={t('tapOpen')}><i /><span>PK DUEL</span></button>}
-      {stage === 'walk' && <div className="walk"><Stars n={c.rarity} /><strong>{c.profile.tag[lang]}</strong></div>}
+      {stage === 'walk' && <div className="walk"><Stars n={c.rarity} /><strong>{cardText(lang, c.profile, 'tag')}</strong></div>}
       {stage === 'face' && <div className="reveal" key={`f${i}`}><CardFace card={c} level={d.level} /><Gain d={d} /></div>}
       <footer><span>{t(stage === 'back' ? 'tapOpen' : 'next')}</span>{order.length > 1 && <button onClick={(e) => { e.stopPropagation(); ctl.showcase(null); setI(order.length); }}>{t('skipAll')}</button>}</footer>
     </main>
