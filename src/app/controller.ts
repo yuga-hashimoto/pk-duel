@@ -157,6 +157,8 @@ export class GameController {
 
   private nextKick(): void {
     const f = this.flow, g = useGame.getState(); if (!f || f.kind === 'duel') return;
+    // The home screen may still be showing one card alone, with the ball put away; its own clean-up comes too late to undo that.
+    this.view.only(null); this.showing = null;
     const s = f.kind === 'match' ? this.matchKick(f) : this.stagedKick(f.kind === 'tutorial' ? COURSES[f.course][f.step]! : f.s, f.kind === 'tutorial' ? f : null);
     this.hub.reset(s.human ?? 'none'); this.intent.reset(); this.impact = 0; this.hub.enabled = false; this.hub.sensitivity = g.settings.sensitivity; this.hub.foot = this.sim!.o.playerFoot; this.hub.kind = g.settings.technique;
     this.pace = 1; this.focused = false;
