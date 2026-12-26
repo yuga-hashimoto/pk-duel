@@ -25,7 +25,7 @@ export interface DrawReply { cards: readonly Drawn[]; profile: Profile }
 export interface RankRow { rank: number; name: string; rating: number; keeper: string; ace: string; wins: number; me: boolean }
 export interface Ranking { season: string; ends: number; rows: readonly RankRow[]; /** null = has not played this season */ mine: number | null; players: number }
 export type QueueMsg = { k: 'waiting'; code?: string } | { k: 'room'; id: string; ticket: string } | { k: 'fail'; why: ApiError };
-export interface QueueHello { token: string; mode: 'ranked' | 'friend'; /** empty = make a new one */ code?: string; /** ranked: where, and so for how much */ venue?: VenueId; protocol: number }
+export interface QueueHello { token: string; mode: 'ranked' | 'friend' | 'weekly'; /** empty = make a new one */ code?: string; /** ranked: where, and so for how much */ venue?: VenueId; protocol: number; maxStake?: number; target?: string }
 export type ApiError = 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline';
 export interface RoomHello { ticket: string }
 export type { Seat };
@@ -37,3 +37,12 @@ export function cleanName(v: unknown): string | null {
   const s = [...v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim();
   return s.length ? s : null;
 }
+
+
+export interface Receipt {
+  game: string; at: number; venue: number; cpu: boolean; held: number;
+  state: 'pending' | 'returned' | 'settled'; reason: string; net: number;
+  base: number; bonus: number; rookie: number; goals: number; other: number;
+}
+export interface FriendRow { id:string; name:string; state:'incoming'|'outgoing'|'friend'|'blocked'; available:boolean; invite?:string }
+export interface FriendList { rows: FriendRow[]; visible:boolean }

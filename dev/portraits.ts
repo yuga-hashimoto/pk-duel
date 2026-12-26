@@ -31,7 +31,7 @@ function pose(c: Card, t: number): Pose {
 
 async function shoot(id: string, w: number, h: number, view: 'bust' | 'full' | 'back' = 'bust'): Promise<string> {
   const c = cardOf(id)!, p = c.profile;
-  const ch = new Character({ look: p.look, kit: kitOf(c), number: p.number, name: p.name.en.split(' ').pop()!.toUpperCase(), sponsor: c.kind === 'keeper' ? 'VOLTIDE' : 'ORBEX', keeper: c.kind === 'keeper', art: p.art }, 'high');
+  const ch = new Character({ look: p.look, kit: kitOf(c), number: p.number, name: p.name.en.split(' ').pop()!.toUpperCase(), sponsor: '', keeper: c.kind === 'keeper', art: p.art }, 'high');
   const q = pose(c, 0); ch.apply(q); ch.express(0, c.kind === 'taker' ? 0.3 + (id.length % 3) * 0.12 : 0); scene.add(ch.root); ch.root.updateMatrixWorld(true);
   const [x, , z] = q.root, head = ch.bone('head').getWorldPosition(cam.position.clone()), face = c.kind === 'keeper' ? 1 : -1;
   void x; const a = (view === 'back' ? Math.PI : 0) + (c.kind === 'keeper' ? 0.32 : -0.32) + (face > 0 ? 0 : 0), front = ch.bone('chest').getWorldDirection(cam.position.clone()), yaw = Math.atan2(front.x, front.z) + a;
@@ -44,3 +44,4 @@ async function shoot(id: string, w: number, h: number, view: 'bust' | 'full' | '
   return url;
 }
 (window as unknown as { studio: object }).studio = { shoot, ids: CARDS.map((c) => c.id) };
+

@@ -21,6 +21,7 @@ export const venueOf = (id: unknown): Venue | null => VENUES.find((v) => v.id ==
 /** The first ranked matches: only in the street, a defeat costs nothing, and every goal pays (one at least), so that whoever plays has more afterwards. */
 export const ROOKIE = { matches: 10, goal: 10 } as const;
 export const rookieLeft = (duels: number): number => Math.max(0, ROOKIE.matches - duels);
+export const entryCost = (stake: number, rookie: number): number => rookie > 0 ? 0 : stake;
 export const rookieCoins = (goals: number): number => ROOKIE.goal * Math.max(1, goals);
 /** The dearest place up to the wished one that the purse allows; null = not even the cheapest. `rookie`: matches left in which nothing has to be put in. */
 export const affordable = (coins: number, wish: VenueId, rookie = 0): Venue | null => rookie > 0 ? VENUES[0] : VENUES.slice(0, VENUES.findIndex((v) => v.id === wish) + 1).filter((v) => v.stake <= coins).pop() ?? null;
@@ -114,3 +115,4 @@ const GIFTS: readonly Omit<RoadStep, 'at'>[] = [{ coins: 100 }, { card: 3 }, { c
 export const ROAD: readonly RoadStep[] = GIFTS.map((g, i) => ({ ...g, at: (i + 1) * 60 }));
 /** How many steps are behind somebody with so many points. */
 export const stepsAt = (points: number): number => ROAD.filter((r) => r.at <= points).length;
+

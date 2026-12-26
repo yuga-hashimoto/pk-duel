@@ -17,7 +17,7 @@ beforeAll(async () => { await initPhysics(); worlds = [new PkWorld(), new PkWorl
 class Net {
   t = 1_000_000; private q: { at: number; f: () => void; off: boolean }[] = []; readonly rng: Rng;
   readonly table: DuelTable; get room() { return this.table; } poor = false; closed = false; booked: number[] = []; clients: (DuelClient | null)[] = [null, null]; report: MatchReport | null = null; line = [true, true]; readonly heard: ServerMsg[][] = [[], []];
-  constructor(readonly o: { delay?: number; jitter?: number; seed?: number; cpu?: Seat | null; skew?: number; stake?: number } = {}) {
+  constructor(readonly o: { delay?: number; jitter?: number; seed?: number; cpu?: Seat | null; skew?: number; stake?: number; weekly?: number } = {}) {
     this.rng = new Rng(o.seed ?? 1);
     this.table = new DuelTable(worlds[2]!, [player('a'), player('b', 1200)], {
       now: () => this.t, after: (ms, f) => this.after(ms, f), random: () => this.rng.next(),
@@ -25,7 +25,7 @@ class Net {
       finished: async (n, _, r) => { this.report = r; this.booked.push(n); const rest = { rating: 1000, streak: 0, bonus: 0, card: null, rookie: null, piggy: 1 }; return [{ coins: 1, delta: 1, ...rest }, { coins: 2, delta: -1, ...rest }]; },
       renew: async (_, players) => (this.poor ? 'coins' : [{ ...players[0], rating: players[0].rating + 7 }, players[1]]),
       closed: () => { this.closed = true; },
-    }, { cpu: o.cpu ?? null, friendly: false, stake: o.stake ?? 0 });
+    }, { cpu: o.cpu ?? null, friendly: false, stake: o.stake ?? 0, weekly:o.weekly });
   }
   private lag() { return (this.o.delay ?? 0) + this.rng.next() * (this.o.jitter ?? 0); }
   after(ms: number, f: () => void) { const e = { at: this.t + ms, f, off: false }; this.q.push(e); return () => { e.off = true; }; }
@@ -157,3 +157,13 @@ describe('another match', () => {
     const poor = end(); poor.poor = true; await on(poor, 900); poor.clients[0]!.want(); await on(poor, 200); expect(poor.clients[0]!.again).toMatchObject({ open: false, why: 'coins' });
   }, 60_000);
 });
+
+
+it('weekly challenge always judges exactly five kicks for each side', async()=>{
+  const n=new Net({cpu:1,weekly:3000});
+  const c=n.connect(0); n.run(400000,people(n,0)); await tick(); n.flush();
+  expect(n.report?.kicks).toBe(10);
+  expect(c.scored.filter(k=>k.seat===0)).toHaveLength(5);
+  expect(c.scored.filter(k=>k.seat===1)).toHaveLength(5);
+  expect(n.report?.reason).toBe('score');
+},120000);

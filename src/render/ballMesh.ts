@@ -1,24 +1,25 @@
-import { AdditiveBlending, BufferAttribute, CircleGeometry, DoubleSide, BufferGeometry, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Camera } from 'three';
+import { AdditiveBlending, BufferAttribute, CircleGeometry, DoubleSide, BufferGeometry, IcosahedronGeometry, Color, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Camera } from 'three';
 import { BALL_R } from '../core/constants';
 import type { BallState } from '../core/types';
 
-/** Match ball: twelve printed stars, welded seams and a fine grain, computed per pixel so they stay crisp in close-ups. */
+/** Match ball: twelve rounded panels, welded seams and a fine grain, computed per pixel so they stay crisp in close-ups. */
 export function ballMesh(high: boolean): Mesh {
   const g = new IcosahedronGeometry(BALL_R, high ? 24 : 9), v = new Vector3();
   const ico = new IcosahedronGeometry(1, 0).getAttribute('position'), centres: Vector3[] = [];
   for (let i = 0; i < ico.count; i++) { v.fromBufferAttribute(ico, i).normalize(); if (!centres.some((o) => o.distanceTo(v) < 0.1)) centres.push(v.clone()); }
   const mat = new MeshStandardMaterial({ roughness: 0.36, envMapIntensity: 0.9 });
+  const accent = { value: new Color(0x0d52bf) }; mat.userData.accent = accent;
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uC = { value: centres };
+    sh.uniforms.uAccent = accent; sh.uniforms.uC = { value: centres };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBall;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBall = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBall; uniform vec3 uC[12]; ').replace('#include <map_fragment>', `
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBall; uniform vec3 uC[12]; uniform vec3 uAccent; ').replace('#include <map_fragment>', `
       vec3 n0 = normalize(vBall); float near = 9.0, next = 9.0; int id = 0;
       for (int i = 0; i < 12; i++) { float d = distance(n0, uC[i]); if (d < near) { next = near; near = d; id = i; } else if (d < next) next = d; }
       vec3 ax = normalize(cross(uC[id], abs(uC[id].y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), ay = cross(uC[id], ax);
-      float ang = atan(dot(n0, ay), dot(n0, ax)), star = 0.3 + 0.085 * cos(ang * 5.0), px = fwidth(near) * 0.8 + 0.002;
+      float ang = atan(dot(n0, ay), dot(n0, ax)), star = 0.29 + 0.045 * cos(ang * 3.0), px = fwidth(near) * 0.8 + 0.002;
       float inkA = 1.0 - smoothstep(star - px, star + px, near), ring = smoothstep(star - 0.075 - px, star - 0.075 + px, near);
       vec3 ink = id == 0 || id == 4 || id == 8 ? vec3(0.86, 0.09, 0.03) : vec3(0.012, 0.03, 0.09);
-      vec3 base = mix(vec3(0.86, 0.87, 0.88), mix(ink, vec3(0.05, 0.32, 0.75), ring * 0.5), inkA);
+      vec3 base = mix(vec3(0.86, 0.87, 0.88), mix(ink, uAccent, ring * 0.5), inkA);
       float seam = 1.0 - smoothstep(0.004, 0.022, next - near);
       diffuseColor.rgb = base * (1.0 - 0.5 * seam);`);
   };
@@ -63,3 +64,4 @@ export class Trail {
   }
 }
 const side = new Vector3(), view = new Vector3();
+

@@ -53,7 +53,7 @@ export function Stats() {
 }
 
 export function Result() {
-  const t = useT(), ctl = useCtl(), r = useGame((s) => s.result); useMenuNav(true);
+  const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), ja = useGame(s=>s.lang==='ja'); useMenuNav(true);
   if (!r) return null;
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? n(r.you) >= 5;
   return (
@@ -64,7 +64,7 @@ export function Result() {
         {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.success).length} />}
         <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
       </dl>
-      <button className="big" data-primary onClick={() => ctl.restart()}><b>{t('again')}</b></button>
+      <button className="big" data-primary onClick={() => ctl.restart()}><b>{r.cup && r.won ? (ja?'大会を続ける':'Continue cup') : t('again')}</b></button>
       <div className="links"><button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
     </main>
   );
@@ -127,3 +127,4 @@ export function SettingsScreen() {
     </Panel>
   );
 }
+
