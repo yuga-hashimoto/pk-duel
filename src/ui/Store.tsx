@@ -107,7 +107,7 @@ export function PassOffer() {
   if (!shop) return null;
   return (
     <section className="passoffer">
-      <button className="big gold" disabled={busy} onClick={() => void buy(PASS_PRODUCT)}><b>{t('passT')}</b><span>{price(PASS_PRODUCT)}</span></button>
+      <button className="big gold" disabled={busy} onClick={() => void buy(PASS_PRODUCT)}><b>{t('passUnlock')}</b><span>{price(PASS_PRODUCT)}</span></button>
       <p className="note">{t('passD')}</p>
       {asking && <AgeGate onPick={(a) => void answer(a)} onCancel={cancel} />}
       {said && <p className="note" role="status">{t(said)}</p>}
