@@ -1,37 +1,37 @@
 /** Texts of teams, cards, online matches and ranking: [Japanese, English]. */
 export const CLUB = {
-  online: ['対戦', 'Play online'], soloD: ['CPU戦、反復練習、記録。', 'CPU matches, drills, records.'],
+  online: ['対戦', 'Play online'],
   scout: ['スカウト', 'Scout'], ranking: ['ランキング', 'Ranking'],
   coins: ['コイン', 'Coins'], offlineShort: ['オフライン', 'Offline'], connecting: ['接続中', 'Connecting'], retry: ['もう一度つなぐ', 'Try again'], needNet: ['この画面はサーバーにつながると使えます。CPU戦とチーム編成は、つながっていなくても遊べます。', 'This needs a connection. CPU matches and your team work without one.'],
-  free: ['無料', 'Free'], 
+  free: ['無料', 'Free'],
   // home
   play: ['対戦する', 'Play'], winN: ['勝てば +{n} コイン', 'Win +{n} coins'], stakeT: ['賭けるコイン', 'Stake'], v_street: ['ストリート', 'Street'], v_arena: ['アリーナ', 'Arena'], v_final: ['ファイナル', 'Final'], begin: ['はじめる', 'Start'], beginD: ['蹴る、止める。1分で覚えて、そのまま対戦へ。', 'Kick, save, and off to your first match.'], toMatch: ['対戦へ', 'To the match'],
-  playCpu: ['CPUと対戦', 'Play the CPU'], offlineD: ['つながっていません。オフラインでも遊べます。', 'No connection. This works offline.'], cpuEarn: ['+{n} コイン（今日はあと{k}回）', '+{n} coins ({k} left today)'], refillGet: ['無料コイン +{n}', '{n} free coins'], refillD: ['3時間ごとに受け取れます。', 'Yours every three hours.'], refillT: ['無料コイン', 'Free coins'], take: ['受け取る', 'Collect'], inTime: ['あと {t}', 'in {t}'],
-  rookieT: ['新人期間 あと{n}戦', 'Rookie: {n} matches left'], rookieD: ['負けてもコインは減らず、1ゴールごとに +{c}。', 'A defeat costs nothing, and every goal is worth {c} coins.'], rookieN: ['新人ボーナス +{n} を含む', 'rookie bonus +{n} included'], rookieOver: ['新人期間はここまで。次の対戦からは、負けると賭けたコインを失います。', 'That was your last rookie match. From now on a defeat costs your stake.'],
+  playCpu: ['CPUと対戦', 'Play the CPU'], cpuEarn: ['+{n} コイン（今日はあと{k}回）', '+{n} coins ({k} left today)'], refillGet: ['無料コイン +{n}', '{n} free coins'], refillT: ['無料コイン', 'Free coins'], take: ['受け取る', 'Collect'], inTime: ['あと {t}', 'in {t}'],
+  rookieT: ['新人期間 あと{n}戦', 'Rookie: {n} matches left'], rookieOver: ['新人期間はここまで。次の対戦からは、負けると賭けたコインを失います。', 'That was your last rookie match. From now on a defeat costs your stake.'],
   // shop
-  shop: ['ショップ', 'Shop'], piggyT: ['貯金箱', 'Piggy bank'], piggyOpen: ['開ける（★{s}以上つき）', 'Open (with a ★{s}+ card)'], piggyFull: ['いっぱいです。ホームで開けられます', 'Full: open it on the home screen'], piggyD: ['貯金箱には、勝っても負けても1試合で {c} コイン貯まります。{n} コインでいっぱいになり、★{s}以上のカードと一緒に受け取れます。', 'Every ranked match puts {c} coins into the piggy bank, won or lost. At {n} it is full and opens with a ★{s}+ card.'],
+  shop: ['ショップ', 'Shop'], piggyT: ['貯金箱', 'Piggy bank'], piggyOpen: ['開ける（★{s}以上つき）', 'Open (with a ★{s}+ card)'],
   shelfT: ['今日の選手', 'Today’s players'], shelfNew: ['入れ替えまで {t}', 'new ones in {t}'], sold: ['獲得済み', 'Signed'], buy: ['この選手を獲得', 'Sign this player'], buyLevel: ['獲得してレベルアップ', 'Sign for a level'], refillIn: ['次の無料コインまで {t}', 'Free coins in {t}'],
   friends: ['フレンド', 'Friends'], cards: ['カード', 'Cards'], drill: ['反復練習', 'Drills'],
-  streakCard: ['あと{n}勝で ★{s}以上のカード', '{n} more for a ★{s}+ card'], streakGift: ['{n}連勝のごほうび', '{n} wins in a row'], bonusN: ['連勝ボーナス +{n} を含む', 'streak bonus +{n} included'],
+  streakCard: ['あと{n}勝で ★{s}以上のカード', '{n} more for a ★{s}+ card'], streakGift: ['{n}連勝のごほうび', '{n} wins in a row'],
   // season
-  giftsN: ['受け取る {n}', '{n} to collect'], takeN: ['{n}個まとめて受け取る', 'Collect {n}'], roadNext: ['次のごほうびまで {n} pt', '{n} pt to the next gift'], roadEnd: ['今月はすべて達成', 'All done this month'], roadD: ['対戦で +10、勝つとさらに +10、今日の目標で +20。毎月1日に最初から始まり、受け取り忘れは自動で届きます。', '+10 per match, +10 more for a win, +20 per daily goal. Starts again every month; gifts you forget are added by themselves.'], tenFree: ['10人', 'Sign 10'], goalsD: ['1つ {c}コインと {p}pt', '{c} coins and {p} pt each'], leftCards: ['受け取り忘れのカード {n}枚を追加しました', '{n} cards you had not picked up were added'],
+  giftsN: ['受け取る {n}', '{n} to collect'], takeN: ['{n}個まとめて受け取る', 'Collect {n}'], roadNext: ['次のごほうびまで {n} pt', '{n} pt to the next gift'], roadEnd: ['今月はすべて達成', 'All done this month'], tenFree: ['10人', 'Sign 10'], leftCards: ['受け取り忘れのカード {n}枚を追加しました', '{n} cards you had not picked up were added'],
   // after a match
-  againD: ['同じ相手と再戦', 'Same opponent'], againAsked: ['相手が再戦を待っています', 'Your opponent wants another one'], againCpu: ['相手の準備はできています', 'Your opponent is ready'], againWait: ['返事を待っています', 'Waiting for an answer'], againLeft: ['相手は退出しました', 'Your opponent has left'], againCoins: ['コインが足りず、再戦できません', 'Not enough coins for another match'], newCode: ['友だちの画面へ', 'Back to friends'], home: ['ホーム', 'Home'], absentT: ['試合なし', 'No match'], absentD: ['相手が来なかったので、賭けたコインは戻りました。', 'Your opponent never came. Your stake is back.'],
+  againAsked: ['相手が再戦を待っています', 'Your opponent wants another one'], againWait: ['返事を待っています', 'Waiting for an answer'], againLeft: ['相手は退出しました', 'Your opponent has left'], againCoins: ['コインが足りず、再戦できません', 'Not enough coins for another match'], newCode: ['友だちの画面へ', 'Back to friends'], home: ['ホーム', 'Home'], absentT: ['試合なし', 'No match'], absentD: ['相手が来なかったので、賭けたコインは戻りました。', 'Your opponent never came. Your stake is back.'],
   // figures
   f_pace: ['球速', 'PAC'], f_accuracy: ['精度', 'ACC'], f_curve: ['曲げ', 'CRV'], f_tricks: ['幻惑', 'TRK'], f_timing: ['間合', 'TIM'], f_nerve: ['度胸', 'NRV'], f_reflexes: ['反応', 'REF'], f_spring: ['跳躍', 'SPR'], f_reach: ['長さ', 'REA'], f_hands: ['手腕', 'HND'],
   fx_pace: ['蹴った球が速くなる', 'The ball flies faster'], fx_accuracy: ['狙いの散りが減り、わずかな外れは枠に収まる', 'Less scatter; near misses find the frame'], fx_curve: ['巻く球とアウトの曲がりが大きい', 'Curls and outside kicks bend more'], fx_tricks: ['視線や足踏みの誘いが本物らしく見える', 'Fakes look more convincing'], fx_timing: ['遅いフリックでも崩れにくい', 'Late flicks stay clean'], fx_nerve: ['勝負の一本で力を出せる', 'Keeps calm when it matters'],
   fx_reflexes: ['飛び出しまでが短い', 'Pushes off sooner'], fx_spring: ['横へ速く遠く飛ぶ', 'Flies faster sideways'], fx_reach: ['指先が隅まで届く', 'Fingertips reach further'], fx_hands: ['球に合わせて手を伸ばせる', 'Hands follow the ball further'],
-  posTaker: ['蹴', 'KICK'], posKeeper: ['守', 'GK'], signatureT: ['得意キック', 'Signature'], signatureD: ['この蹴り方は正確で速く、専用の軌跡が出る', 'Truer and faster, with its own trail'], levelN: ['Lv.{n}', 'Lv.{n}'], notOwned: ['まだ獲得していません', 'Not signed yet'], unknown: ['？？？', '???'],
+  levelN: ['Lv.{n}', 'Lv.{n}'], notOwned: ['まだ獲得していません', 'Not signed yet'], unknown: ['？？？', '???'],
   // team
-  trainTo: ['Lv.{n} に強化', 'Train to Lv.{n}'], trainD: ['全能力 +{n}', 'All figures +{n}'], trainWho: ['{name} を強化', 'Train {name}'], orSwap: ['入れ替えるなら、下から選手を選ぶ', 'or pick a card below to swap'], shortN: ['あと {n} コイン必要です。', '{n} more coins needed.'],
-  strength: ['総合力', 'Strength'], pickSlot: ['選手をタップすると、強化と入れ替えができます。', 'Tap a player to train or swap them.'], orderNote: ['左から順に蹴ります。', 'They kick from left to right.'], takers: ['蹴る選手', 'Takers'], keepers: ['キーパー', 'Keepers'], collected: ['{n} / {m} 人', '{n} of {m}'], putIn: ['チームに入れる', 'Add to the team'], inTeam: ['出場中', 'In the team'], details: ['くわしく', 'Details'], kicksNth: ['{n}本目', 'Kick {n}'],
+  trainTo: ['Lv.{n} に強化', 'Train to Lv.{n}'], trainD: ['全能力 +{n}', 'All figures +{n}'], trainWho: ['{name} を強化', 'Train {name}'],
+  strength: ['総合力', 'Strength'], takers: ['蹴る選手', 'Takers'], keepers: ['キーパー', 'Keepers'], collected: ['{n} / {m} 人', '{n} of {m}'], putIn: ['チームに入れる', 'Add to the team'], inTeam: ['出場中', 'In the team'], details: ['くわしく', 'Details'],
   // scout
-  draw1: ['1人スカウト', 'Sign 1'], draw10: ['10人スカウト', 'Sign 10'], drawFree: ['無料で10人スカウト', 'Sign 10 for free'], ten3: ['10人なら、★3以上が必ず1人。', 'Ten always include three stars or better.'], pityN: ['あと{n}人以内に★5が確定', 'A five-star within {n} more'], featured: ['今週の注目選手', 'Player of the week'], featuredD: ['★5が出たとき、半分はこの選手。', 'Half of all five-star signings this week.'],
+  draw1: ['1人スカウト', 'Sign 1'], draw10: ['10人スカウト', 'Sign 10'], drawFree: ['無料で10人スカウト', 'Sign 10 for free'], ten3: ['10人なら、★3以上が必ず1人。', 'Ten always include three stars or better.'], pityN: ['あと{n}人以内に★5が確定', 'A five-star within {n} more'], featured: ['今週の注目選手', 'Player of the week'],
   oddsT: ['提供割合', 'Odds'], oddsNote: ['★5の{p}%のうち半分が今週の注目選手、残りをほかの★5が等しく分けます。★1から★4は、同じ★の中では全員同じ割合です。80人目までに必ず★5が出ます。同じ選手はレベルが1上がり、最大のLv.10ならコインに変わります。コインは販売していません。ジェムは買えますが、対戦には賭けられません。シーズンパスのカードは、この割合の★3以上(または★4以上、★5)の中から出ます。', 'Of the {p}% for five stars, half goes to the player of the week and the rest is shared equally. Within one to four stars everybody is equally likely. A five-star comes by the 80th signing at the latest. Doubles raise the level by one, or become coins at the highest, Lv.10. Coins are not for sale. Gems can be bought but are never staked. Cards of the season pass are drawn from these odds, at the stars the step names or better.'],
-  poor: ['コインが足りません。対戦や目標で集めましょう。', 'Not enough coins. Earn them in matches and goals.'], opening: ['交渉中', 'Negotiating'], tapOpen: ['タップでめくる', 'Tap to reveal'], isNew: ['新加入', 'New'], levelUp: ['強化', 'Level up'], refund: ['コイン +{n}', 'Coins +{n}'], done: ['完了', 'Done'], skipAll: ['まとめて見る', 'Show all'],
+  opening: ['交渉中', 'Negotiating'], tapOpen: ['タップでめくる', 'Tap to reveal'], isNew: ['新加入', 'New'], levelUp: ['強化', 'Level up'], refund: ['コイン +{n}', 'Coins +{n}'], done: ['完了', 'Done'], skipAll: ['まとめて見る', 'Show all'],
   // lobby and match
-  friendD: ['番号を伝えて対戦。コインも順位も動きません。', 'Share a code and play. No coins, no rating.'], makeCode: ['番号をつくる', 'Make a code'], enterCode: ['番号を入力', 'Enter a code'], joinCode: ['参加', 'Join'],
-  seeking: ['相手を探しています', 'Looking for an opponent'], seekingD: ['すぐに見つからないときは、ほかの人のチームをCPUが動かして相手になります。', 'If nobody turns up, you play another player’s team, driven by the CPU.'], yourCode: ['この番号を友だちに伝えてください', 'Give this code to your friend'], cancel: ['やめる', 'Cancel'],
+  makeCode: ['番号をつくって対戦', 'Make a code'], enterCode: ['番号を入力', 'Enter a code'], joinCode: ['参加', 'Join'],
+  seeking: ['相手を探しています', 'Looking for an opponent'], yourCode: ['この番号を友だちに伝えてください', 'Give this code to your friend'], cancel: ['やめる', 'Cancel'],
   e_auth: ['ログインできませんでした。アプリを開き直してください。', 'Could not sign in. Please reopen the app.'], e_offline: ['サーバーにつながりません。通信環境を確かめてください。', 'No connection to the server.'], e_code: ['その番号の相手が見つかりません。', 'Nobody is waiting with that code.'], e_old: ['アプリを新しくしてください。', 'Please update the app.'], e_busy: ['混み合っています。少し待ってからもう一度。', 'The server is busy. Try again in a moment.'], e_bad: ['うまくいきませんでした。もう一度お試しください。', 'That did not work. Please try again.'], e_coins: ['コインが足りません。', 'Not enough coins.'],
   cpuDriven: ['CPUが操作', 'Driven by CPU'], versus: ['VS', 'VS'], awayT: ['相手の接続を待っています', 'Waiting for your opponent'], brokenT: ['つなぎ直しています', 'Reconnecting'], giveUp: ['降参する', 'Give up'], giveUpD: ['負けになり、賭けたコインは戻りません。', 'You lose the match and your stake.'], leftWin: ['相手がいなくなりました', 'Your opponent left'], leftLose: ['途中で抜けたため負けです', 'You left the match'], findNext: ['別の相手', 'New opponent'], stamps: ['リアクション', 'Reactions'], stamp0: ['手を振る', 'Wave'], stamp1: ['かかってこい', 'Come on'], stamp2: ['ガッツポーズ', 'Fist pump'], stamp3: ['頭を抱える', 'Hands on head'], stamp4: ['拍手', 'Applaud'], stamp5: ['考え込む', 'Hmm'],
   hLookKeys: ['Z / C: 視線で騙す', 'Z / C: fake a look'], sigUsed: ['得意キック炸裂', 'Signature kick'],
@@ -40,7 +40,7 @@ export const CLUB = {
   tier_bronze: ['ブロンズ', 'Bronze'], tier_silver: ['シルバー', 'Silver'], tier_gold: ['ゴールド', 'Gold'], tier_platinum: ['プラチナ', 'Platinum'], tier_diamond: ['ダイヤ', 'Diamond'], tier_legend: ['レジェンド', 'Legend'],
   seasonT: ['{m}月シーズン', 'Season {m}'], endsIn: ['残り{d}日', '{d} days left'], rankN: ['{n}位', 'No. {n}'], unranked: ['対戦すると順位がつきます', 'Play a match to enter the table'], ofPlayers: ['{n}人中', 'of {n}'], toNext: ['次の階級まで {n}', '{n} to the next tier'], topTier: ['最高位', 'Top tier'], winsN: ['{n}勝', '{n} wins'], emptyTable: ['今月はまだ誰も対戦していません。最初の1人になりましょう。', 'Nobody has played this month. Be the first.'], recordN: ['{w}勝 {l}敗', '{w} won, {l} lost'], streakN: ['{n}連勝中', '{n} in a row'],
   // daily
-  goalsT: ['今日の目標', 'Today’s goals'], g_duels: ['対戦を{n}回する', 'Play {n} matches'], g_wins: ['対戦で{n}回勝つ', 'Win {n} match'], g_goals: ['対戦で{n}本決める', 'Score {n} in matches'], g_saves: ['対戦で{n}本止める', 'Save {n} in matches'], g_signature: ['得意キックで{n}本決める', 'Score {n} signature kicks'], g_draws: ['スカウトを{n}回する', 'Scout {n} time'], cpuLeftN: ['勝敗に関係なく +{c}コイン（今日はあと{n}回）', '+{c} coins either way ({n} left today)'],
+  goalsT: ['今日の目標', 'Today’s goals'], g_duels: ['対戦を{n}回する', 'Play {n} matches'], g_wins: ['対戦で{n}回勝つ', 'Win {n} match'], g_goals: ['対戦で{n}本決める', 'Score {n} in matches'], g_saves: ['対戦で{n}本止める', 'Save {n} in matches'], g_signature: ['得意キックで{n}本決める', 'Score {n} signature kicks'], g_draws: ['スカウトを{n}回する', 'Scout {n} time'],
   visitT: ['今日の来場ボーナス', 'Today’s visit'], seasonOver: ['{m}月シーズン終了: {tier}', 'Season {m} over: {tier}'],
   // videos, gems and the pass
   gems: ['ジェム', 'Gems'], payWith: ['支払う方法', 'Pay with'], refundGems: ['ジェム +{n}', 'Gems +{n}'], poorGems: ['ジェムが足りません。', 'Not enough gems.'], draw1Free: ['無料で1人スカウト', 'Sign 1 for free'], freeN: ['無料 あと{n}回', '{n} free'], trainGems: ['ジェムで強化', 'Train with gems'], buyGems: ['ジェムで獲得', 'Sign with gems'],
@@ -52,19 +52,11 @@ export const CLUB = {
   // account
   nameT: ['名前', 'Name'], save: ['保存', 'Save'], moveT: ['引き継ぎ', 'Move to another device'], moveD: ['この番号を入れると、別の端末やアプリの入れ直し後でも、カードとコインを使えます。ほかの人には見せないでください。', 'Enter this key on another device, or after reinstalling, to keep your cards and coins. Do not show it to anybody.'], showKey: ['番号を表示', 'Show key'], copy: ['コピー', 'Copy'], copied: ['コピーしました', 'Copied'], enterKey: ['引き継ぎ番号を入力', 'Enter a key'], adopt: ['引き継ぐ', 'Move'], adoptWarn: ['この端末の今のカードとコインは使えなくなります。', 'The cards and coins on this device will be replaced.'], adoptFail: ['番号が違うか、サーバーにつながりません。', 'Wrong key, or no connection.'], adopted: ['引き継ぎました', 'Done'],
   // cup, appearance, friends, weekly challenge, receipts, review
-  entryCost: ['自己負担 {n}', 'Entry cost {n}'],
   noFunds: ['残高不足', 'Insufficient coins'],
   cupT: ['オフラインPKカップ', 'Offline PK Cup'],
-  cupBest: ['最高 {n}/3', 'Best {n}/3'],
-  cup0: ['相手の助走と腰の向きに注目。', 'Watch the run-up and hips.'],
-  cup1: ['GKの踏み込みを待って逆を狙う。', 'Wait for the keeper to commit.'],
-  cup2: ['両方の読みを使って決勝を突破。', 'Read both players to win the final.'],
   cupNext: ['大会を続ける', 'Continue cup'],
-  lookLocked: ['PKカップ初戦勝利で外観を解放', 'Win the first cup match to unlock cosmetics'],
-  lookT: ['外観（能力に影響なし）', 'Appearance (visual only)'],
   lookBall: ['ボール', 'Ball'],
   lookKit: ['チームカラー', 'Kit'],
-  lookReset: ['初期状態へ', 'Reset appearance'],
   ball_classic: ['クラシック', 'Classic'],
   ball_ocean: ['オーシャン', 'Ocean'],
   ball_sunset: ['サンセット', 'Sunset'],
@@ -89,7 +81,6 @@ export const CLUB = {
   friendAsk: ['フレンド申請', 'Friend request'],
   friendAsked: ['申請済み', 'Requested'],
   weeklyT: ['週替わりPKチャレンジ', 'Weekly PK challenge'],
-  weeklyD: ['無料・貸出選手。5本ずつ、得点＋セーブで競う。同点は同順位。', 'Free loan squad, five kicks and five saves. Goals + saves; equal scores share rank.'],
   weeklyStart: ['挑戦する', 'Start challenge'],
   weeklyBoard: ['今週の順位を確認', 'Weekly leaderboard'],
   weeklyEnds: ['終了 {t}', 'Ends {t}'],

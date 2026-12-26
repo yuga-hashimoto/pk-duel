@@ -35,7 +35,7 @@ export function Shop() {
   const star = featuredOf(weekOf(p.now || 0)), key = useRef<string | null>(null), shelf = shelfOf(dayOf(now));
   const attempt = async (f: () => Promise<readonly Drawn[]>): Promise<ApiError | null> => { setBusy(true); setWhy(null); try { setCards(await f()); setLook(null); return null; } catch (e) { const w = e instanceof ClubError ? e.why : 'busy'; setWhy(w); return w; } finally { setBusy(false); } };
   const draw = async (n: 1 | 10) => { if (busy) return; key.current ??= wish(); /* a repeated try after a lost answer is the same wish */ if ((await attempt(async () => (await ctl.club.draw(n, key.current!, pay)).cards)) !== 'offline') key.current = null; };
-  const purse = p[pay], unit = t(pay);
+  const purse = p[pay];
   if (cards) return <Opening cards={cards} onDone={() => setCards(null)} />;
   if (look) {
     const item = shelf.find((x) => x.card === look), offer = item && !p.bought.includes(look.id) ? { price: item.price, busy, why, onBuy: (with_: Pay) => void attempt(async () => [(await ctl.club.buy(look.id, with_)).card]) } : undefined;
@@ -45,13 +45,13 @@ export function Shop() {
     <section className={`draws star r${star.rarity}`} key="scout">
       <h3>{t('scout')}</h3>
       <button className="face" onClick={() => setLook(star)} aria-label={t('details')}><CardFace card={star} /></button>
-      <div><h4>{t('featured')}</h4><h2>{cardText(lang, star.profile, 'name')}</h2><p className="note">{t('featuredD')}</p></div>
+      <div><h4>{t('featured')}</h4><h2>{cardText(lang, star.profile, 'name')}</h2></div>
       {gemsToo && <PayPick value={pay} onPick={setPay} />}
-      <button className="big" data-primary disabled={busy || (!p.tickets && purse < PRICE.ten)} onClick={() => void draw(10)}><b>{busy ? t('opening') : t(p.tickets ? 'drawFree' : 'draw10')}</b><span>{p.tickets ? t('free') : `${PRICE.ten} ${unit}`}</span></button>
-      <button className="line" disabled={busy || (!p.singles && purse < PRICE.one)} onClick={() => void draw(1)}><b>{t(p.singles ? 'draw1Free' : 'draw1')}</b><span>{p.singles ? t('freeN', { n: p.singles }) : `${PRICE.one} ${unit}`}</span></button>
-      <p className="note">{t('ten3')} {t('pityN', { n: PITY - p.pity })}</p>
-      {why ? <p className="warn" role="alert">{t(why === 'coins' && pay === 'gems' ? 'poorGems' : (`e_${why}` as Key))}</p> : !p.tickets && !p.singles && purse < PRICE.one && <p className="note">{t(pay === 'gems' ? 'poorGems' : 'poor')}</p>}
-      <div className="wide"><button className="more" aria-expanded={odds} onClick={() => setOdds(!odds)}>{t('oddsT')}</button>{odds && <><ul className="bars odds">{([5, 4, 3, 2, 1] as const).map((r) => <li key={r}><span><Stars n={r} /></span><i><u style={{ width: `${ODDS[r] * 2}%` }} /></i><b>{ODDS[r]}%</b></li>)}</ul><p className="note">{t('oddsNote', { p: ODDS[5] })}</p></>}</div>
+      <button className="big" data-primary disabled={busy || (!p.tickets && purse < PRICE.ten)} onClick={() => void draw(10)}><b>{busy ? t('opening') : t(p.tickets ? 'drawFree' : 'draw10')}</b>{!p.tickets && <span className={pay === 'gems' ? 'gem' : 'coin'}>{PRICE.ten.toLocaleString()}</span>}</button>
+      <button className="line" disabled={busy || (!p.singles && purse < PRICE.one)} onClick={() => void draw(1)}><b>{t(p.singles ? 'draw1Free' : 'draw1')}</b>{p.singles ? <span>{t('freeN', { n: p.singles })}</span> : <span className={pay === 'gems' ? 'gem' : 'coin'}>{PRICE.one.toLocaleString()}</span>}</button>
+      <p className="note">{t('pityN', { n: PITY - p.pity })}</p>
+      {why && <p className="warn" role="alert">{t(why === 'coins' && pay === 'gems' ? 'poorGems' : (`e_${why}` as Key))}</p>}
+      <div className="wide"><button className="more" aria-expanded={odds} onClick={() => setOdds(!odds)}>{t('oddsT')}</button>{odds && <><ul className="bars odds">{([5, 4, 3, 2, 1] as const).map((r) => <li key={r}><span><Stars n={r} /></span><i><u style={{ width: `${ODDS[r] * 2}%` }} /></i><b>{ODDS[r]}%</b></li>)}</ul><p className="note">{t('ten3')} {t('oddsNote', { p: ODDS[5] })}</p></>}</div>
     </section>
   );
   const today = (
@@ -62,7 +62,7 @@ export function Shop() {
   return (
     <Panel wide docked title={t('shop')} aside={<Purse />}>
       <NetGate>
-        <div><Fillers onCard={(d) => setCards([d])} /><p className="note">{t('piggyD', { c: PIGGY.coins, n: PIGGY.matches * PIGGY.coins, s: PIGGY.stars })}</p></div>
+        <Fillers onCard={(d) => setCards([d])} />
         {/* The draw that a video wins is the free one: it is used at once. */}
         <Videos onDraw={() => void draw(1)} />
         {p.tickets > 0 || p.singles > 0 ? [scout, today] : [today, scout]}

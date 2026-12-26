@@ -29,7 +29,6 @@ export function Road() {
           <p className="ends">{next ? t('roadNext', { n: next.at - points }) : t('roadEnd')}<small>{t('endsIn', { d: Math.max(1, Math.ceil((seasonEnd(now) - now) / 86_400_000)) })}</small></p>
           {ready > 0 && <button className="big" data-primary disabled={busy} onClick={() => void take()}><b>{t('takeN', { n: ready })}</b></button>}
           <ol>{ROAD.map((s, i) => <li key={s.at} data-state={i < taken ? 'taken' : i < at ? 'ready' : ''}><small>{s.at}</small><Gift step={s} />{second && <span className="paid" data-state={!p.pass ? 'locked' : i < p.passTaken ? 'taken' : i < at ? 'ready' : ''}><Gift step={{ at: s.at, card: PASS[i]! }} /></span>}</li>)}</ol>
-          <p className="note">{t('roadD')}</p>
           <PassOffer />
         </section>
         <Goals />

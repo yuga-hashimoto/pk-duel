@@ -84,13 +84,13 @@ describe('the flick', () => {
   const shot = { technique: 'inside', aim: { x: 2.6, y: 0.6 }, power: 0.6, curl: 0 } as const;
   const kick = (from: number, to = 9) => { const s = sim(3, 'shooter'); play(s, (x) => ({ ...idleInput(), start: true, shot: x.t >= from && x.t < to ? shot : null })); return s; };
   it('is ignored far from the ball, works during the approach and shows on the body only afterwards', () => {
-    expect(kick(-2, -1.1).reasons.includes('noRelease') || kick(-2, -1.1).result!.speed < 17).toBe(true);
+    expect(kick(-2, -1.1).reasons).toContain('noRelease');
     const s = sim(3, 'shooter'); s.step({ ...idleInput(), start: true });
     while (s.t < -0.3) { s.step(idleInput()); expect(Math.abs(s.shooter.cues.hipYaw)).toBeLessThan(1e-6); }
     s.step({ ...idleInput(), shot }); expect(s.locked).toBe(true); while (s.t < -0.02) s.step(idleInput()); expect(s.shooter.cues.hipYaw).toBeGreaterThan(0.15);
   });
-  it('doing nothing never scores: the ball is only stubbed and dies on the grass', () => {
-    for (const d of ['beginner', 'legend'] as const) for (let i = 0; i < 20; i++) { const s = makeSim(world, d, i, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true })); expect(r.outcome).not.toBe('goal'); expect(s.reasons).toContain('noRelease'); expect(world.ball.pos.z).toBeGreaterThan(2); }
+  it('doing nothing never scores: the ball goes over the bar', () => {
+    for (const d of ['beginner', 'legend'] as const) for (let i = 0; i < 20; i++) { const s = makeSim(world, d, i, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true })); expect(r.outcome).not.toBe('goal'); expect(s.reasons).toContain('noRelease'); expect(s.result!.crossing!.y).toBeGreaterThan(2.7); }
   });
   it('an unfinished flick still counts when the foot meets the ball', () => {
     const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true, pending: () => shot })); expect(r.target.x).toBeCloseTo(2.6); expect(r.timingErrorMs).toBeGreaterThan(70);

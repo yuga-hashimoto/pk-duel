@@ -1,8 +1,8 @@
 import type { KickSim } from '../session';
 import type { RunUp } from '../types';
 import type { PkWorld } from '../world';
-import { DuelKick, type Move, type Stamped } from './duelKick';
-import { LAST_INPUT } from './timeline';
+import { DuelKick, ROLE_OF, type Move, type Stamped } from './duelKick';
+import { LAST_INPUT, lastShot } from './timeline';
 import { other, setupOf, type ClientMsg, type KickSpec, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
 
 export type Match = Extract<ServerMsg, { k: 'match' }>;
@@ -37,7 +37,13 @@ export class DuelClient {
       case 'kick': this.verdict = null; this.go = null; this.spec = m.spec; this.stand('normal'); break;
       case 'go': if (m.n === this.spec?.n) this.begin(m.at, m.runUp); break;
       case 'move': if (m.n === this.spec?.n) this.kick?.add(m.m); break;
-      case 'state': this.scored = m.scored; this.spec = m.spec; if (m.spec) { if (m.go) { this.begin(m.go.at, m.go.runUp); m.moves.forEach((x) => this.kick!.add(x)); } else this.stand('normal'); } break;
+      case 'state': {
+        // What was done while the line was down is not lost: the server hears it now.
+        const mine = this.go && this.kick && m.spec && m.spec.n === this.spec?.n ? this.kick.log.filter((x) => (ROLE_OF[x.move.k] === 'shooter') === this.shooting && !m.moves.some((y) => y.move.k === x.move.k)) : [];
+        this.scored = m.scored; this.spec = m.spec;
+        if (m.spec) { if (m.go) { this.begin(m.go.at, m.go.runUp); m.moves.forEach((x) => this.kick!.add(x)); for (const x of mine) { this.kick!.add(x); this.send({ k: 'move', n: m.spec.n, m: x }); } } else this.stand('normal'); }
+        break;
+      }
       case 'verdict': if (m.n === this.spec?.n) { if (this.go && this.kick) this.kick.settle([...m.moves, ...this.late(this.kick)]); this.verdict = m; this.scored = m.scored; } break;
       case 'away': if (m.seat !== this.match?.seat) this.awayUntil = m.until; break;
       case 'end': this.end = m; break;
@@ -66,7 +72,9 @@ export class DuelClient {
   /** Applied here at once, on the other side as soon as it gets there. `ago`: seconds since it happened */
   act(move: Move, ago = 0): void {
     if (!this.go || !this.kick) return;
-    const step = Math.min(this.kick.step, Math.max(0, this.kick.line.stepAt(this.elapsed - ago))), m = { step, move };
+    const { line } = this.kick, due = Math.min(this.kick.step, Math.max(0, line.stepAt(this.elapsed - ago)));
+    // A swipe that a slow frame delivers just after the last moment still is the kick.
+    const step = move.k === 'shot' ? Math.min(due, lastShot(line)) : due, m = { step, move };
     this.kick.add(m); this.send({ k: 'move', n: this.spec!.n, m });
   }
   /** Brings the picture to the present. */

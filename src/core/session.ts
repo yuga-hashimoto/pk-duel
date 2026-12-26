@@ -1,13 +1,14 @@
-import { ARMED_FROM, DT, GOAL_H, IDEAL_RELEASE, LAST_RELEASE } from './constants';
+import { predictCrossing } from './ball';
+import { ARMED_FROM, BALL_R, DT, GOAL_H, GOAL_HALF_W, IDEAL_RELEASE, LAST_RELEASE } from './constants';
 import { KeeperAI } from './ai/keeperAI';
 import { LOAD, PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill } from './cards/skills';
 import { readKeeper } from './ai/perception';
 import { ShooterAI, SHOOTER_LOCK } from './ai/shooterAI';
 import type { DifficultyConfig } from './difficulty';
-import { RUN_UPS, strike, TECHNIQUES, type KickTuning, type Launch } from './kick';
+import { launch, RUN_UPS, strike, TECHNIQUES, type KickTuning, type Launch } from './kick';
 import { clamp, smooth } from './mathx';
 import { copyPose, createPose, lerpPose } from './pose';
-import { KeeperMotion, STANCES } from './motion/keeperMotion';
+import { HANDS_Z, KeeperMotion, STANCES } from './motion/keeperMotion';
 import { ShooterMotion, type ShooterPlan } from './motion/shooterMotion';
 import { Rng } from './rng';
 import type { KeeperProfile, ShooterProfile } from './roster';
@@ -64,8 +65,8 @@ const SHAKY = 0.35, STEADY = 0.05;
 /** hip yaw (rad) that a person can tell from neutral */
 const VISIBLE_YAW = 0.07;
 const plausible = (ms: number | null): number | null => (ms !== null && ms > 120 && ms < 1200 ? Math.round(ms) : null);
-/** m/s of a ball that was only touched: it stops a few metres on */
-const STUB = 4;
+/** A kick nobody chose is skied: m/s, metres above the grass at the goal, metres to the side at most. Every ball that is struck gets as far as the goal, but doing nothing must never pay. */
+const SKIED = { speed: 22, y: 3.7, x: 1.8 } as const;
 
 /** One penalty from the whistle to the outcome, advanced in fixed 1/120 s steps. */
 export class KickSim {
@@ -137,7 +138,7 @@ export class KickSim {
   get shooterPose(): Pose { return this.blend < 1 ? this.shown : this.shooter.pose; }
   get keeperPose(): Pose { return this.keeper.pose; }
   /** A flick made now counts. */
-  /** the taker chose this kick, it was not a stub for want of a choice */
+  /** the taker chose this kick, it was not skied for want of a choice */
   get chosen(): boolean { return this.releaseT !== null; }
   get armed(): boolean { return this.phase === 'runup' && !this.locked && this.t >= ARMED_FROM; }
 
@@ -175,7 +176,7 @@ export class KickSim {
     else if (this.t >= LAST_RELEASE) { const s = input.pending?.() ?? null; this.lock(s, s ? this.t : null); }
   }
 
-  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed and dies on the grass before the goal: doing nothing must never pay. */
+  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball goes over the bar (`SKIED`). */
   private lock(shot: Shot | null, at: number | null): void {
     const s: Shot = shot ?? { technique: 'inside', aim: { x: 0, y: 0.5 }, power: 0.05, curl: 0 }, { errorScale } = this.o.cfg;
     const help = clamp(errorScale * 2 - 1, 0, 1) * (1 - this.mine.steady), into = (v: number, safe: number) => Math.sign(v) * (Math.min(Math.abs(v), safe) + Math.max(0, Math.abs(v) - safe) * help);
@@ -227,12 +228,21 @@ export class KickSim {
       this.command = c.command; this.speed = c.speed; this.intended = c.command.aim; ball = c;
     } else {
       if (!this.command) this.lock(null, null);
-      const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp), stubbed = this.releaseT === null;
-      this.speed = stubbed ? STUB : s.speed; this.intended = this.command!.aim; ball = stubbed ? { vel: { x: 0, y: 0.5, z: -STUB }, spin: { x: 0, y: 0, z: 0 }, wobble: null, slippery: false } : s;
+      if (this.releaseT === null) {
+        const to = { x: this.rng.range(-SKIED.x, SKIED.x), y: SKIED.y };
+        this.speed = SKIED.speed; this.intended = to; ball = launch('instep', to, SKIED.speed, this.o.playerFoot, 1, 0, this.rng);
+      } else { const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp); this.speed = s.speed; this.intended = this.command!.aim; ball = s; }
     }
     this.o.world.kick(ball.vel, ball.spin, ball);
+    this.face(ball);
     this.phase = 'flight';
     this.emit('kick', this.speed / 28);
+  }
+
+  /** Nobody has to do anything to stop a ball that comes straight at a keeper who kept his feet. The same for people and the CPU. */
+  private face(ball: Launch): void {
+    const at = (z: number) => predictCrossing(this.o.world.ball.pos, ball.vel, ball.spin, z, true, ball.wobble), line = at(0), hands = at(HANDS_Z);
+    if (line && hands && Math.abs(line.x) < GOAL_HALF_W && line.y < GOAL_H + BALL_R) this.keeper.meet(hands, this.t + hands.t);
   }
 
   /** Bookkeeping of what was visible when, for reaction times and feedback. */
@@ -288,6 +298,8 @@ export class KickSim {
     if (outcome === 'miss' || outcome === 'post') return ['theyMissed'];
     if (outcome === 'saved' && this.shooterAI?.baited && d) return ['baited'];
     if (outcome === 'saved' && r.touch && /^(foot|toe|shin|thigh)/.test(r.touch)) return ['legSave'];
+    // Straight at a keeper who stayed on his feet: nothing to explain.
+    if (outcome === 'saved' && r.keeperCommitAt === null) return [];
     if (outcome === 'saved' && d?.kind === 'stretch' && (Math.abs(end) > 2.85 || (r.crossing?.y ?? r.target.y) > 1.7)) return ['fingertips'];
     if (outcome === 'saved') return [(r.keeperCommitAt ?? 0) > tell + 0.1 ? 'goodRead' : 'greatReflex'];
     if (!d) return ['stayed'];

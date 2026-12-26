@@ -1,4 +1,4 @@
-import { DT } from '../constants';
+import { DT, LAST_RELEASE } from '../constants';
 import type { DifficultyConfig } from '../difficulty';
 import { lerp, smooth } from '../mathx';
 
@@ -42,3 +42,5 @@ export class Timeline {
   timeOf(step: number): number { return this.start + step * DT; }
   stepOf(t: number): number { return Math.ceil((t - this.start) / DT - 1e-6); }
 }
+/** The last step whose flick still decides the kick. */
+export const lastShot = (line: Timeline): number => line.stepOf(LAST_RELEASE) - 1;

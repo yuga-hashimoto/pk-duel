@@ -5,7 +5,7 @@ import type { RunUp } from '../types';
 import type { PkWorld } from '../world';
 import { DuelKick, ROLE_OF, type Stamped } from './duelKick';
 import { other, parseClient, setupOf, takerAt, type EndReason, type KickSpec, type PlayerInfo, type Reward, type Seat, type ServerMsg } from './protocol';
-import { LAST_INPUT } from './timeline';
+import { LAST_INPUT, lastShot } from './timeline';
 
 export interface RoomIo {
   now(): number;
@@ -103,7 +103,8 @@ export class DuelRoom {
     if (role !== mine || this.moves.filter((x) => x.move.k === m.move.k).length >= (m.move.k === 'feint' ? 3 : 1)) return;
     const real = (this.io.now() - go.at) / 1000, newest = kick.line.stepAt(real + LAG.early), oldest = kick.line.stepAt(real - LAG.move);
     if (m.step > newest || m.step < 0 || m.step > kick.line.stepOf(LAST_INPUT)) return; // from the future, or too late to matter
-    const s: Stamped = { step: Math.max(m.step, oldest), move: m.move };
+    // However late it gets here: a taker who chose has chosen, and the kick must not turn into one that nobody chose.
+    const s: Stamped = { step: m.move.k === 'shot' ? Math.min(Math.max(m.step, oldest), lastShot(kick.line)) : Math.max(m.step, oldest), move: m.move };
     this.moves.push(s);
     const to = other(seat); if (to !== this.o.cpu && this.here[to]) this.io.send(to, { k: 'move', n: this.spec!.n, m: s });
   }

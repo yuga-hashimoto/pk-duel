@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { STARTER_CARDS, STARTERS } from '../cards';
+import { LAST_RELEASE } from '../constants';
 import { Rng } from '../rng';
 import { initPhysics, PkWorld } from '../world';
 import { DuelClient } from './client';
@@ -104,6 +105,25 @@ describe('a match over the network', () => {
 });
 
 describe('trouble', () => {
+  /** One kick whose taker swipes at `at`; `each` is told both sides. */
+  const oneKick = (n: Net, at: number, each?: (taker: DuelClient, seat: Seat) => void) => {
+    const shot = { technique: 'instep', aim: { x: 2.4, y: 0.7 }, power: 0.7, curl: 0 } as const; let swiped = false, verdict: DuelClient['verdict'] = null; n.connect(0); n.connect(1);
+    n.run(PACE.teams + PACE.kick + 9000, () => {
+      const seat = n.clients.findIndex((c) => c?.spec && c.shooting) as Seat, c = n.clients[seat]; if (!c || verdict) return;
+      if (c.canStart()) c.start();
+      if (c.go) { each?.(c, seat); if (!swiped && c.sim!.t > at) { swiped = true; c.act({ k: 'shot', shot }); } }
+      if (n.clients.every((x) => x!.verdict && x!.sim!.result)) { verdict = c.verdict; expect(n.clients[0]!.sim!.result).toEqual(n.clients[1]!.sim!.result); expect(c.sim!.chosen).toBe(true); expect(c.sim!.result!.technique).toBe('instep'); }
+    });
+    expect(swiped).toBe(true); expect(verdict).toMatchObject({ n: 0 }); expect(verdict!.moves.filter((m) => m.move.k === 'shot')).toHaveLength(1);
+  };
+  it('a swipe that a slow frame delivers just after the last moment is still the kick', () => { for (const seed of [1, 2, 3]) oneKick(new Net({ delay: 40, seed }), LAST_RELEASE + 0.03); }, 20_000);
+  it('a swipe made while the line was down is not lost', () => {
+    const n = new Net({ delay: 30, seed: 3 }); let state = 0;
+    oneKick(n, -0.35, (c, seat) => {
+      if (!state && c.sim!.t > -0.45) { state = 1; n.line[seat] = false; n.room.drop(seat); n.after(260, () => { n.line[seat] = true; n.room.join(seat); }); }
+    });
+    expect(state).toBe(1);
+  }, 20_000);
   it('a short loss of the connection is forgiven, in the middle of a kick', () => {
     const n = new Net({ delay: 40, seed: 8 }); n.connect(0); n.connect(1); const play = people(n);
     n.run(PACE.teams + PACE.kick + 1800, play); expect(n.clients[0]!.go).not.toBeNull();
