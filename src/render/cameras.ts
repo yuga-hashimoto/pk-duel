@@ -66,7 +66,7 @@ const WIDEST = 58;
 export function followShot(base: Shot, ball: Vec3, aspect: number, behind: boolean, w: number): Shot {
   if (w <= 0) return base;
   const pos = behind
-    ? { x: base.pos.x * 0.5, y: Math.max(base.pos.y, 3.6), z: clamp(ball.z - 7, -8.8, -6.2) }
+    ? { x: base.pos.x * 0.5, y: Math.max(base.pos.y, 3), z: clamp(ball.z - 7, -8.8, -6.2) }
     : { x: base.pos.x, y: Math.max(base.pos.y, 4.4), z: clamp(ball.z + 9, Math.max(base.pos.z, 17), 34) };
   const ahead = behind ? 1 : -1;
   const angles = (p: Vec3) => { const x = p.x - pos.x, z = (p.z - pos.z) * ahead; return { yaw: Math.atan2(x, z), pitch: Math.atan2(p.y - pos.y, Math.hypot(x, z)) }; };
