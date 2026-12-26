@@ -5,6 +5,8 @@ import type { MatchReport } from '../src/core/duel/room';
 import { Accounts, hex, random } from './accounts';
 import { ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { houseTeam } from './house';
+import { adCallback, KEYS_URL } from './admob';
+import { syncPurchases, webhook } from './revenuecat';
 import { matchId } from './room';
 import type { Env } from './index';
 
@@ -21,15 +23,20 @@ export class Hub extends DurableObject<Env> {
   private readonly accounts: Accounts;
   private waiting: Waiting[] = [];
   private joins = new Map<string, { n: number; until: number }>();
+  private keys: { at: number; all: Record<string, string> } | null = null;
   constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.accounts = new Accounts(ctx.storage.sql); }
 
   async fetch(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname.slice(5);
     try {
       if (path === 'queue') return this.queue(req);
+      if (path === 'admob' && req.method === 'GET') return (await adCallback(this.accounts, new URL(req.url).search.slice(1), await this.googleKeys(), this.env.ADMOB_UNITS ?? '')) ? json({ ok: true }) : fail('bad', 400);
+      if (path === 'revenuecat' && req.method === 'POST') return this.refunds(req);
       const body = req.method === 'POST' ? await this.body(req) : {}; if (!body) return fail('bad', 400);
       if (path === 'join' && req.method === 'POST') return this.mayJoin(req.headers.get('cf-connecting-ip') ?? '') ? json(await this.accounts.join(body.name)) : fail('busy', 429);
       const id = await this.accounts.auth(req.headers.get('authorization')?.replace(/^Bearer /, '')); if (!id) return fail('auth', 401);
+      // Waits for RevenueCat; booking what it says is safe to run twice.
+      if (path === 'sync' && req.method === 'POST') return json(await syncPurchases(this.accounts, id, this.env.REVENUECAT_KEY, this.env.TEST_STORE === '1'));
       return this.member(id, `${req.method} ${path}`, body);
     } catch (e) { console.error(path, e); return fail('busy', 500); }
   }
@@ -38,17 +45,31 @@ export class Hub extends DurableObject<Env> {
     switch (what) {
       case 'GET me': return json(a.profile(id));
       case 'GET ranking': return json(a.ranking(id));
-      case 'POST draw': return b.odds === ODDS_SHOWN ? said(a.draw(id, b.n, b.key)) : fail('old', 409);
+      case 'POST draw': return b.odds === ODDS_SHOWN ? said(a.draw(id, b.n, b.key, b.pay)) : fail('old', 409);
       case 'POST squad': return me(a.squad(id, b.squad));
       case 'POST name': return me(a.rename(id, b.name));
       case 'POST cpu': a.cpuMatch(id); return json(a.profile(id));
       case 'POST refill': a.refill(id); return json(a.profile(id));
-      case 'POST train': return said(a.train(id, b.card, b.level));
-      case 'POST buy': return said(a.buy(id, b.card));
+      case 'POST train': return said(a.train(id, b.card, b.level, b.pay));
+      case 'POST buy': return said(a.buy(id, b.card, b.pay));
       case 'POST piggy': return said(a.piggy(id));
       case 'POST road': return json(a.road(id));
+      case 'POST age': return me(a.setAge(id, b.band));
+      case 'POST delete': a.remove(id); return json({ ok: true });
       default: return fail('bad', 404);
     }
+  }
+  private async googleKeys(): Promise<Record<string, string>> {
+    if (this.keys && Date.now() - this.keys.at < 3_600_000) return this.keys.all;
+    const res = await fetch(KEYS_URL); if (!res.ok) throw new Error(`keys ${res.status}`);
+    const v = (await res.json()) as { keys: { keyId: number; base64: string }[] }; this.keys = { at: Date.now(), all: Object.fromEntries(v.keys.map((k) => [String(k.keyId), k.base64])) };
+    return this.keys.all;
+  }
+  private async refunds(req: Request): Promise<Response> {
+    if (!this.env.REVENUECAT_HOOK || req.headers.get('authorization') !== this.env.REVENUECAT_HOOK) return fail('auth', 401);
+    const text = await req.text(); if (text.length > 100_000) return fail('bad', 400);
+    try { webhook(this.accounts, JSON.parse(text)); } catch { return fail('bad', 400); }
+    return json({ ok: true });
   }
   private async body(req: Request): Promise<Record<string, unknown> | null> {
     const text = await req.text(); if (text.length > 2000) return null;

@@ -87,3 +87,30 @@ test('when a match is over, one tap brings another one against the same team', a
   await expect(page.locator('.final .big')).toContainText(/もう一度|Play again/); await page.click('.final .big'); await expect(page.locator('.versus')).toBeVisible(); expect(await seen()).toEqual({ screen: 'play', phase: 'versus', rival, over: false });
   await expect(page.locator('.score')).toBeVisible(); await expect.poll(() => pk(page, (g) => { const h = g.store.getState().hud; return h.you.length + h.cpu.length; }), { timeout: 40_000 }).toBeGreaterThanOrEqual(1); expect(errors).toEqual([]);
 });
+
+test('the web sells nothing and shows no videos', async ({ page }) => {
+  const errors = await open(page);
+  await go(page, /ショップ|Shop/); await expect(page.locator('.draws')).toBeVisible(); await expect(page.locator('.videos, .gemshop, .pay')).toHaveCount(0);
+  await go(page, /ホーム|Home/); await page.click('.season'); await expect(page.locator('.road li')).toHaveCount(20); await expect(page.locator('.road .paid, .passoffer')).toHaveCount(0); expect(errors).toEqual([]);
+});
+
+/** Stands in for the stores and AdMob, which only the apps have. */
+const asApp = (page: Page) => page.evaluate(() => {
+  const g = window as unknown as { __pk: { money: { setState(v: object): void } }; __bought: string[] }; g.__bought = [];
+  g.__pk.money.setState({ money: { shop: true, ads: true, prices: async () => ({}), buy: async (id: string) => { g.__bought.push(id); return 'cancelled'; }, watch: async () => false, privacyNeeded: async () => false, privacy: async () => undefined } });
+});
+
+test('in the app: two videos, gem packs behind the age question, and the pass on the road', async ({ page }) => {
+  const errors = await open(page); await asApp(page);
+  await go(page, /ショップ|Shop/); await expect(page.locator('.videos button')).toHaveCount(2); await page.locator('.videos button').first().click(); await expect(page.locator('.videos .note')).toBeVisible();
+  await expect(page.locator('.gemshop > div:not(.age) button')).toHaveCount(4); await page.locator('.gemshop > div:not(.age) button').first().click(); await expect(page.locator('.age')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __bought: string[] }).__bought)).toEqual([]);
+  await page.locator('.age .line').nth(2).click(); await expect(page.locator('.age')).toHaveCount(0); await expect.poll(() => page.evaluate(() => (window as unknown as { __bought: string[] }).__bought)).toEqual(['pkduel.gems120']);
+  await go(page, /ホーム|Home/); await page.click('.season'); await expect(page.locator('.road .paid')).toHaveCount(20); await expect(page.locator('.passoffer .big')).toContainText('800'); expect(errors).toEqual([]);
+});
+
+test('an account can be deleted, and the next one starts afresh', async ({ page }) => {
+  const errors = await open(page); const free = page.locator('.fillers button').first(); await free.click(); await expect(page.locator('.me .coin')).toHaveText('700');
+  await page.click('.title header .back'); await page.locator('.account button').filter({ hasText: /アカウントを削除|Delete account/ }).click(); await page.locator('.account button.danger').click();
+  await expect(page.locator('.me .tier')).toBeVisible(); await expect(page.locator('.me .coin')).toHaveText('600'); expect(errors).toEqual([]);
+});

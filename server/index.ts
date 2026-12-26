@@ -2,7 +2,12 @@ import { Hub } from './hub';
 import { Room } from './room';
 
 export { Hub, Room };
-export interface Env { HUB: DurableObjectNamespace<Hub>; ROOM: DurableObjectNamespace<Room>; ASSETS: Fetcher }
+export interface Env {
+  HUB: DurableObjectNamespace<Hub>; ROOM: DurableObjectNamespace<Room>; ASSETS: Fetcher;
+  /** RevenueCat: a key that may read subscribers, and the word its webhook says. Without them nothing is sold or refunded. */
+  REVENUECAT_KEY?: string; REVENUECAT_HOOK?: string; /** "1": purchases of RevenueCat's Test Store count, which cost nothing */ TEST_STORE?: string;
+  /** our rewarded ad units, the numbers after the slash, comma separated */ ADMOB_UNITS?: string;
+}
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400' };
 

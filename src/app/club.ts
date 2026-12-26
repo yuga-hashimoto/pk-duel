@@ -3,13 +3,14 @@ import type { ApiError, CardReply, DrawReply, Profile, Ranking, RoadReply } from
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
 import { ODDS_SHOWN, ROOKIE } from '../core/economy';
 import { START_RATING } from '../core/rating';
+import type { AdKind, Age, Pay } from '../core/shop';
 
 /** `idle` before the first try; `old`: this app is too old for the server */
 export type Net = 'idle' | 'connecting' | 'online' | 'offline';
 interface ClubState { net: Net; profile: Profile; /** when the profile arrived, by the clock of this device */ at: number; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
 
 /** The team everybody has, also without a connection. */
-export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, rookie: ROOKIE.matches, piggy: 0, bought: [], goals: [], cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {} };
+export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, rookie: ROOKIE.matches, piggy: 0, bought: [], goals: [], cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {}, gems: 0, pass: false, passTaken: 0, singles: 0, adsLeft: { coins: 0, draw: 0 }, age: '', spent: 0 };
 export const useClub = create<ClubState>()((set) => ({ net: 'idle', profile: NEWCOMER, at: 0, news: null, set: (p) => set(p) }));
 
 /** The server's time, as far as this device can tell. */
@@ -27,6 +28,8 @@ const TIMEOUT = 9000;
 export class Club {
   token: string | null = null;
   private dirty = false; private joining: Promise<boolean> | null = null;
+  /** something is sold on this device: purchases are read at every sign-in, so none gets lost */
+  sells = false;
   constructor(private readonly vault: Vault, private readonly fetcher: typeof fetch = (...a) => fetch(...a)) {}
 
   async open(): Promise<void> {
@@ -50,7 +53,7 @@ export class Club {
   }
 
   /** Signs in, or silently makes an account on the first visit. False = no connection. */
-  connect(): Promise<boolean> { return (this.joining ??= this.enter().finally(() => { this.joining = null; })); }
+  connect(): Promise<boolean> { return (this.joining ??= this.enter().then(async (ok) => { if (ok && this.sells) await this.sync(); return ok; }).finally(() => { this.joining = null; })); }
   private async enter(): Promise<boolean> {
     const g = useClub.getState(); if (g.net !== 'online') g.set({ net: 'connecting' });
     try {
@@ -58,11 +61,27 @@ export class Club {
       const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token; await this.vault.save('token', r.token); await this.keep(r.profile); return true;
     } catch (e) { if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
   }
-  async draw(n: 1 | 10, key: string): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key, odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
-  /** One level more for a card, for coins. */
-  async train(card: string): Promise<void> { await this.keep(await this.call<Profile>('train', { card, level: useClub.getState().profile.owned[card] })); }
+  async draw(n: 1 | 10, key: string, pay: Pay = 'coins'): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key, pay, odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
+  /** One level more for a card, for coins or gems. */
+  async train(card: string, pay: Pay = 'coins'): Promise<void> { await this.keep(await this.call<Profile>('train', { card, pay, level: useClub.getState().profile.owned[card] })); }
   /** One of today's cards. */
-  async buy(card: string): Promise<CardReply> { const r = await this.call<CardReply>('buy', { card }); await this.keep(r.profile); return r; }
+  async buy(card: string, pay: Pay = 'coins'): Promise<CardReply> { const r = await this.call<CardReply>('buy', { card, pay }); await this.keep(r.profile); return r; }
+  /** Has the server read what was bought. False = it could not be asked; the next sign-in tries again. */
+  async sync(): Promise<boolean> { if (!this.token) return false; try { await this.keep(await this.call<Profile>('sync', {})); return true; } catch { return false; } }
+  /** The server books a video when AdMob tells it, which can take a moment. */
+  async awaitAd(kind: AdKind, before: number, tries = 10, wait = 1500): Promise<boolean> {
+    for (let i = 0; i < tries; i++) {
+      await new Promise((r) => setTimeout(r, wait));
+      try { if ((await this.keep(await this.call<Profile>('me'))).adsLeft[kind] < before) return true; } catch { /* asked again */ }
+    }
+    return false;
+  }
+  async setAge(band: Age): Promise<boolean> { try { await this.keep(await this.call<Profile>('age', { band })); return true; } catch { return false; } }
+  /** The account and everything in it, gone for good. */
+  async remove(): Promise<boolean> {
+    try { await this.call('delete', {}); } catch { return false; }
+    this.token = null; this.dirty = false; useClub.getState().set({ profile: NEWCOMER, news: null, net: 'idle' }); await Promise.all([this.vault.save('token', null), this.vault.save('club', null)]); return true;
+  }
   async piggy(): Promise<CardReply> { const r = await this.call<CardReply>('piggy', {}); await this.keep(r.profile); return r; }
   /** Shown at once; sent now or with the next connection. */
   async squad(s: Squad): Promise<void> {

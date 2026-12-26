@@ -58,7 +58,7 @@
 ### Task 6: Native projects, pages, documents
 
 - [ ] Android: AdMob app id meta-data, `launchMode="singleTop"`. iOS: `GADApplicationIdentifier`, `SKAdNetworkItems`, `NSUserTrackingUsageDescription`. `npx cap sync`, both debug builds pass.
-- [ ] `public/legal/{privacy,terms,commerce}.html`, `public/app-ads.txt`; CI passes the build keys from repository variables; README, DESIGN, RIVALS and release notes say what is sold.
+- [ ] `public/legal/{privacy,terms,commerce}.html`, `public/app-ads.txt`; the public build keys are in `.env.store` (`npm run sync:store`; CI builds sell nothing); README, DESIGN, RIVALS and release notes say what is sold.
 
 ### Task 7: Consoles (browser)
 

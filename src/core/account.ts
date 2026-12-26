@@ -1,5 +1,6 @@
 import type { Owned, Squad } from './cards';
 import type { DailyGoal, Drawn, VenueId } from './economy';
+import type { AdKind, Age } from './shop';
 import type { Seat } from './duel/protocol';
 import type { TierId } from './rating';
 
@@ -11,10 +12,14 @@ export interface Profile {
   /** matches in the piggy bank */ piggy: number; /** cards of today's shelf that were bought */ bought: readonly string[];
   goals: readonly DailyGoal[]; /** matches against the CPU that still pay today */ cpuLeft: number; /** server time, ms */ now: number; /** when the next free coins are there; the past = now */ refillAt: number;
   /** points on this season's road, and how many of its gifts were taken */ road: { points: number; taken: number };
+  /** bought currency: draws, training and today's cards, never a stake */ gems: number;
+  /** this month's pass is held, and how many of its gifts were taken */ pass: boolean; passTaken: number;
+  /** free single draws won by watching */ singles: number; /** videos that still pay today */ adsLeft: Record<AdKind, number>;
+  age: Age; /** yen spent this month */ spent: number;
   /** shown once: coins for today's visit, and how the last season ended */
   news: { visit?: number; season?: { id: string; tier: TierId; prize: number; /** gifts of the old road that nobody had picked up */ left: { coins: number; cards: number } } };
 }
-export interface RoadReply { coins: number; tickets: number; cards: readonly Drawn[]; profile: Profile }
+export interface RoadReply { coins: number; tickets: number; gems: number; cards: readonly Drawn[]; profile: Profile }
 export interface CardReply { card: Drawn; coins: number; profile: Profile }
 export interface DrawReply { cards: readonly Drawn[]; profile: Profile }
 export interface RankRow { rank: number; name: string; rating: number; keeper: string; ace: string; wins: number; me: boolean }

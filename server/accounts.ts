@@ -1,18 +1,24 @@
 import { cleanName, type CardReply, type DrawReply, type Profile, type Ranking, type RoadReply } from '../src/core/account';
-import { cardOf, membersOf, STARTER_CARDS, STARTERS, validSquad, type Owned, type Squad } from '../src/core/cards';
+import { cardOf, membersOf, STARTER_CARDS, STARTERS, validSquad, type Owned, type Rarity, type Squad } from '../src/core/cards';
 import type { MatchReport } from '../src/core/duel/room';
 import { other, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
 import { advanceGoals, cardDue, dayOf, draw, gain, goalsOf, PIGGY, POINTS, PRICE, REFILL, REWARD, ROAD, rookieCoins, rookieLeft, seasonEnd, shelfOf, seasonOf, START, stepsAt, STREAK, streakBonus, trainPrice, weekOf, type DailyGoal, type Drawn, type GoalKind } from '../src/core/economy';
 import { change, newSeason, START_RATING, tierOf } from '../src/core/rating';
+import { AD, adKind, nextSeason, PASS, PASS_PRODUCT, prevSeason, productOf, type Age, type Pay } from '../src/core/shop';
 
 interface Row extends Record<string, SqlStorageValue> {
   id: string; secret: string; name: string; coins: number; tickets: number; pity: number; owned: string; squad: string; rating: number; peak: number; season: string; season_duels: number;
   wins: number; losses: number; streak: number; duels: number; day: number; goals: string; cpu: number; key: string; reply: string; refill: number; points: number; taken: number; piggy: number; bought: string;
+  gems: number; /** the last season a pass covers */ pass: string; pass_taken: number; singles: number; ads: number; ad_draws: number; age: string; spent: number; spent_month: string;
 }
 /** ms after which a stake whose match never came to an end goes back */
 const LOST = 30 * 60_000;
 /** Columns that came later, for tables that already exist. */
-const LATER = { refill: 'INTEGER NOT NULL DEFAULT 0', points: 'INTEGER NOT NULL DEFAULT 0', taken: 'INTEGER NOT NULL DEFAULT 0', piggy: 'INTEGER NOT NULL DEFAULT 0', bought: "TEXT NOT NULL DEFAULT ''" } as const;
+const LATER = { refill: 'INTEGER NOT NULL DEFAULT 0', points: 'INTEGER NOT NULL DEFAULT 0', taken: 'INTEGER NOT NULL DEFAULT 0', piggy: 'INTEGER NOT NULL DEFAULT 0', bought: "TEXT NOT NULL DEFAULT ''", gems: 'INTEGER NOT NULL DEFAULT 0', pass: "TEXT NOT NULL DEFAULT ''", pass_taken: 'INTEGER NOT NULL DEFAULT 0', singles: 'INTEGER NOT NULL DEFAULT 0', ads: 'INTEGER NOT NULL DEFAULT 0', ad_draws: 'INTEGER NOT NULL DEFAULT 0', age: "TEXT NOT NULL DEFAULT ''", spent: 'INTEGER NOT NULL DEFAULT 0', spent_month: "TEXT NOT NULL DEFAULT ''" } as const;
+/** A level more, a card or a draw can be paid with coins or with gems. */
+const payOf = (v: unknown): Pay | null => (v === undefined || v === 'coins' ? 'coins' : v === 'gems' ? 'gems' : null);
+/** Whatever a full card gives back goes to the purse that paid. */
+const back = (cards: readonly Drawn[], pay: Pay): Drawn[] => cards.map((c) => (pay === 'gems' && c.coins ? { ...c, inGems: true } : c));
 export const random = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296;
 export const hex = (bytes: number): string => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const hash = async (s: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -23,7 +29,9 @@ export class Accounts {
     sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, secret TEXT NOT NULL, name TEXT NOT NULL, coins INTEGER NOT NULL, tickets INTEGER NOT NULL, pity INTEGER NOT NULL, owned TEXT NOT NULL, squad TEXT NOT NULL,
       rating INTEGER NOT NULL, peak INTEGER NOT NULL, season TEXT NOT NULL, season_duels INTEGER NOT NULL, wins INTEGER NOT NULL, losses INTEGER NOT NULL, streak INTEGER NOT NULL, duels INTEGER NOT NULL, day INTEGER NOT NULL, goals TEXT NOT NULL, cpu INTEGER NOT NULL, key TEXT NOT NULL, reply TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS by_season ON players (season, rating); CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, at INTEGER NOT NULL, result TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS stakes (game TEXT NOT NULL, player TEXT NOT NULL, coins INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (game, player));`);
+      CREATE TABLE IF NOT EXISTS stakes (game TEXT NOT NULL, player TEXT NOT NULL, coins INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (game, player));
+      CREATE TABLE IF NOT EXISTS purchases (tx TEXT PRIMARY KEY, player TEXT NOT NULL, product TEXT NOT NULL, at INTEGER NOT NULL, refunded INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS adviews (tx TEXT PRIMARY KEY, player TEXT NOT NULL, at INTEGER NOT NULL);`);
     const has = new Set(sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'players').toArray().map((c) => c.name)); for (const [k, type] of Object.entries(LATER)) if (!has.has(k)) sql.exec(`ALTER TABLE players ADD COLUMN ${k} ${type}`);
   }
 
@@ -49,41 +57,43 @@ export class Accounts {
       // Nobody loses a gift by not picking it up in time.
       const g = this.gifts(row); Object.assign(up, g.up ?? {});
       if (row.season_duels > 0) { const tier = tierOf(row.rating); news.season = { id: row.season, tier: tier.id, prize: tier.prize, left: { coins: g.coins, cards: g.cards.length + g.tickets * 10 } }; up.coins = (up.coins ?? row.coins) + tier.prize; }
-      up.rating = newSeason(row.rating); up.peak = up.rating; up.season = season; up.season_duels = 0; up.points = 0; up.taken = 0;
+      up.rating = newSeason(row.rating); up.peak = up.rating; up.season = season; up.season_duels = 0; up.points = 0; up.taken = 0; up.pass_taken = 0;
     }
-    if (row.day !== day) { news.visit = REWARD.visit; up.coins = (up.coins ?? row.coins) + REWARD.visit; up.day = day; up.goals = JSON.stringify(goalsOf(day)); up.cpu = 0; up.bought = ''; }
-    const back = this.sql.exec<{ game: string; coins: number }>('SELECT game, coins FROM stakes WHERE player = ? AND at < ?', id, t - LOST).toArray(); for (const s of back) { this.sql.exec('DELETE FROM stakes WHERE game = ? AND player = ?', s.game, id); up.coins = (up.coins ?? row.coins) + s.coins; }
+    if (row.day !== day) { news.visit = REWARD.visit; up.coins = (up.coins ?? row.coins) + REWARD.visit; up.day = day; up.goals = JSON.stringify(goalsOf(day)); up.cpu = 0; up.bought = ''; up.ads = 0; up.ad_draws = 0; }
+    const lost = this.sql.exec<{ game: string; coins: number }>('SELECT game, coins FROM stakes WHERE player = ? AND at < ?', id, t - LOST).toArray(); for (const s of lost) { this.sql.exec('DELETE FROM stakes WHERE game = ? AND player = ?', s.game, id); up.coins = (up.coins ?? row.coins) + s.coins; }
     if (Object.keys(up).length) this.set(id, up);
     return { row: { ...row, ...up } as Row, news };
   }
   profile(id: string): Profile | null {
     const f = this.fresh(id); if (!f) return null; const { row: r, news } = f;
-    return { id: r.id, name: r.name, coins: r.coins, tickets: r.tickets, pity: r.pity, owned: JSON.parse(r.owned) as Owned, squad: JSON.parse(r.squad) as Squad, rating: r.rating, peak: r.peak, wins: r.wins, losses: r.losses, streak: r.streak, seasonDuels: r.season_duels, rookie: rookieLeft(r.duels), piggy: r.piggy, bought: r.bought.split(' ').filter(Boolean), goals: JSON.parse(r.goals) as DailyGoal[], cpuLeft: Math.max(0, REWARD.cpuMatches - r.cpu), now: this.now(), refillAt: r.refill, road: { points: r.points, taken: r.taken }, news };
+    return { id: r.id, name: r.name, coins: r.coins, tickets: r.tickets, pity: r.pity, owned: JSON.parse(r.owned) as Owned, squad: JSON.parse(r.squad) as Squad, rating: r.rating, peak: r.peak, wins: r.wins, losses: r.losses, streak: r.streak, seasonDuels: r.season_duels, rookie: rookieLeft(r.duels), piggy: r.piggy, bought: r.bought.split(' ').filter(Boolean), goals: JSON.parse(r.goals) as DailyGoal[], cpuLeft: Math.max(0, REWARD.cpuMatches - r.cpu), now: this.now(), refillAt: r.refill, road: { points: r.points, taken: r.taken }, news,
+      gems: r.gems, pass: r.pass >= r.season, passTaken: r.pass_taken, singles: r.singles, adsLeft: { coins: Math.max(0, AD.coins.perDay - r.ads), draw: Math.max(0, AD.draw.perDay - r.ad_draws) }, age: r.age as Age, spent: r.spent_month === r.season ? r.spent : 0 };
   }
 
-  /** `key` names the wish: asking again with the same key repeats the answer and costs nothing. */
-  draw(id: string, n: unknown, key: unknown): DrawReply | 'coins' | 'bad' {
-    if ((n !== 1 && n !== 10) || typeof key !== 'string' || key.length < 8 || key.length > 64) return 'bad';
+  /** `key` names the wish: asking again with the same key repeats the answer and costs nothing. A free draw is used before anything is paid. */
+  draw(id: string, n: unknown, key: unknown, pay?: unknown): DrawReply | 'coins' | 'bad' {
+    const purse = payOf(pay);
+    if ((n !== 1 && n !== 10) || typeof key !== 'string' || key.length < 8 || key.length > 64 || !purse) return 'bad';
     const { row } = this.fresh(id)!;
     if (row.key === key) return { cards: JSON.parse(row.reply) as DrawReply['cards'], profile: this.profile(id)! };
-    const free = n === 10 && row.tickets > 0, price = free ? 0 : n === 10 ? PRICE.ten : PRICE.one; if (row.coins < price) return 'coins';
-    const r = draw({ pity: row.pity, owned: JSON.parse(row.owned) as Owned }, n, weekOf(this.now()), random), g = advanceGoals(JSON.parse(row.goals) as DailyGoal[], { draws: 1 });
-    this.set(id, { coins: row.coins - price + r.coins + g.coins, tickets: row.tickets - (free ? 1 : 0), pity: r.pity, owned: JSON.stringify(r.owned), goals: JSON.stringify(g.goals), points: row.points + (g.coins / REWARD.goal) * POINTS.goal, key, reply: JSON.stringify(r.cards) });
-    return { cards: r.cards, profile: this.profile(id)! };
+    const ten = n === 10 && row.tickets > 0, one = n === 1 && row.singles > 0, free = ten || one, price = free ? 0 : n === 10 ? PRICE.ten : PRICE.one; if (row[purse] < price) return 'coins';
+    const r = draw({ pity: row.pity, owned: JSON.parse(row.owned) as Owned }, n, weekOf(this.now()), random), g = advanceGoals(JSON.parse(row.goals) as DailyGoal[], { draws: 1 }), from: Pay = free ? 'coins' : purse, cards = back(r.cards, from);
+    this.set(id, { coins: row.coins + g.coins + (from === 'coins' ? r.coins - price : 0), gems: row.gems + (from === 'gems' ? r.coins - price : 0), tickets: row.tickets - (ten ? 1 : 0), singles: row.singles - (one ? 1 : 0), pity: r.pity, owned: JSON.stringify(r.owned), goals: JSON.stringify(g.goals), points: row.points + (g.coins / REWARD.goal) * POINTS.goal, key, reply: JSON.stringify(cards) });
+    return { cards, profile: this.profile(id)! };
   }
   /** One level more for a card. `level` is the one it had when the wish was made: asking again after a lost answer costs nothing. */
-  train(id: string, card: unknown, level: unknown): Profile | 'coins' | 'bad' {
-    const { row } = this.fresh(id)!, owned = JSON.parse(row.owned) as Owned, c = typeof card === 'string' && Object.hasOwn(owned, card) ? cardOf(card) : undefined; if (!c) return 'bad';
+  train(id: string, card: unknown, level: unknown, pay?: unknown): Profile | 'coins' | 'bad' {
+    const purse = payOf(pay), { row } = this.fresh(id)!, owned = JSON.parse(row.owned) as Owned, c = typeof card === 'string' && Object.hasOwn(owned, card) ? cardOf(card) : undefined; if (!c || !purse) return 'bad';
     const has = owned[c.id]!; if (has !== level) return has - 1 === level ? this.profile(id)! : 'bad';
-    const price = trainPrice(c, has); if (price === null) return 'bad'; if (row.coins < price) return 'coins';
-    this.set(id, { coins: row.coins - price, owned: JSON.stringify({ ...owned, [c.id]: has + 1 }) }); return this.profile(id)!;
+    const price = trainPrice(c, has); if (price === null) return 'bad'; if (row[purse] < price) return 'coins';
+    this.set(id, { [purse]: row[purse] - price, owned: JSON.stringify({ ...owned, [c.id]: has + 1 }) }); return this.profile(id)!;
   }
   /** One of today's cards. It can be bought once, so a second wish for it is the first one again. */
-  buy(id: string, card: unknown): CardReply | 'coins' | 'bad' {
-    const { row } = this.fresh(id)!, item = shelfOf(dayOf(this.now())).find((x) => x.card.id === card), had = row.bought.split(' ').filter(Boolean), owned = JSON.parse(row.owned) as Owned; if (!item) return 'bad'; const { id: c } = item.card;
+  buy(id: string, card: unknown, pay?: unknown): CardReply | 'coins' | 'bad' {
+    const purse = payOf(pay), { row } = this.fresh(id)!, item = shelfOf(dayOf(this.now())).find((x) => x.card.id === card), had = row.bought.split(' ').filter(Boolean), owned = JSON.parse(row.owned) as Owned; if (!item || !purse) return 'bad'; const { id: c } = item.card;
     if (had.includes(c)) return { card: { id: c, isNew: false, level: owned[c] ?? 1, coins: 0 }, coins: 0, profile: this.profile(id)! };
-    if (row.coins < item.price) return 'coins'; const g = gain(owned, c);
-    this.set(id, { coins: row.coins - item.price + g.drawn.coins, owned: JSON.stringify(g.owned), bought: [...had, c].join(' ') }); return { card: g.drawn, coins: 0, profile: this.profile(id)! };
+    if (row[purse] < item.price) return 'coins'; const g = gain(owned, c);
+    this.set(id, { [purse]: row[purse] - item.price + g.drawn.coins, owned: JSON.stringify(g.owned), bought: [...had, c].join(' ') }); return { card: back([g.drawn], purse)[0]!, coins: 0, profile: this.profile(id)! };
   }
   /** Opens the piggy bank once it is full. */
   piggy(id: string): CardReply | 'bad' {
@@ -93,13 +103,48 @@ export class Accounts {
   }
   /** Free coins, every few hours. False = not yet. */
   refill(id: string): boolean { const { row } = this.fresh(id)!, t = this.now(); if (row.refill > t) return false; this.set(id, { coins: row.coins + REFILL.coins, refill: t + REFILL.every }); return true; }
-  /** Everything on the season's road that was reached and not taken yet. */
-  road(id: string): RoadReply { const { up, coins, tickets, cards } = this.gifts(this.fresh(id)!.row); if (up) this.set(id, up); return { coins, tickets, cards, profile: this.profile(id)! }; }
-  private gifts(row: Row): { up: Partial<Row> | null; coins: number; tickets: number; cards: Drawn[] } {
-    const to = stepsAt(row.points), cards: Drawn[] = []; let coins = 0, tickets = 0, state = { pity: row.pity, owned: JSON.parse(row.owned) as Owned };
-    for (const step of ROAD.slice(row.taken, to)) { coins += step.coins ?? 0; tickets += step.tickets ?? 0; if (step.card) { const r = draw(state, 1, weekOf(this.now()), random, step.card); state = { pity: r.pity, owned: r.owned }; cards.push(...r.cards); coins += r.coins; } }
-    return { up: to > row.taken ? { coins: row.coins + coins, tickets: row.tickets + tickets, pity: state.pity, owned: JSON.stringify(state.owned), taken: to } : null, coins, tickets, cards };
+  /** Everything on the season's road that was reached and not taken yet, on the free track and on the pass's. */
+  road(id: string): RoadReply { const { up, coins, tickets, gems, cards } = this.gifts(this.fresh(id)!.row); if (up) this.set(id, up); return { coins, tickets, gems, cards, profile: this.profile(id)! }; }
+  private gifts(row: Row): { up: Partial<Row> | null; coins: number; tickets: number; gems: number; cards: Drawn[] } {
+    const to = stepsAt(row.points), passTo = row.pass >= row.season ? to : 0, cards: Drawn[] = []; let coins = 0, tickets = 0, gems = 0, state = { pity: row.pity, owned: JSON.parse(row.owned) as Owned };
+    const card = (stars: Rarity, pay: Pay) => { const r = draw(state, 1, weekOf(this.now()), random, stars); state = { pity: r.pity, owned: r.owned }; cards.push(...back(r.cards, pay)); if (pay === 'gems') gems += r.coins; else coins += r.coins; };
+    for (const step of ROAD.slice(row.taken, to)) { coins += step.coins ?? 0; tickets += step.tickets ?? 0; if (step.card) card(step.card, 'coins'); }
+    for (const stars of PASS.slice(row.pass_taken, passTo)) card(stars, 'gems');
+    const moved = to > row.taken || passTo > row.pass_taken;
+    return { up: moved ? { coins: row.coins + coins, gems: row.gems + gems, tickets: row.tickets + tickets, pity: state.pity, owned: JSON.stringify(state.owned), taken: Math.max(row.taken, to), pass_taken: Math.max(row.pass_taken, passTo) } : null, coins, tickets, gems, cards };
   }
+
+  // ---- what money and videos bring
+  /** Books purchases that the stores confirmed, each transaction once. Null = no such account. */
+  grant(id: string, list: readonly { tx: string; product: string }[]): Profile | null {
+    for (const { tx, product } of list) {
+      const p = productOf(product), f = p && this.fresh(id); if (!p || !f) continue;
+      if (this.sql.exec('SELECT tx FROM purchases WHERE tx = ?', tx).toArray().length) continue;
+      const { row } = f, covers = p.id !== PASS_PRODUCT ? row.pass : row.pass >= row.season ? nextSeason(row.pass) : row.season;
+      this.sql.exec('INSERT INTO purchases VALUES (?,?,?,?,0)', tx, id, p.id, this.now());
+      this.set(id, { gems: row.gems + p.gems, pass: covers, spent: (row.spent_month === row.season ? row.spent : 0) + p.yen, spent_month: row.season });
+    }
+    return this.profile(id);
+  }
+  /** Money went back, so what it brought goes too. Heard before the purchase itself, it keeps that one from counting. */
+  refundPurchase(tx: string): void {
+    const known = this.sql.exec<{ player: string; product: string; refunded: number }>('SELECT player, product, refunded FROM purchases WHERE tx = ?', tx).toArray()[0];
+    if (!known) { this.sql.exec('INSERT INTO purchases VALUES (?,?,?,?,1)', tx, '', '', this.now()); return; }
+    if (known.refunded) return; this.sql.exec('UPDATE purchases SET refunded = 1 WHERE tx = ?', tx);
+    const p = productOf(known.product), row = this.row(known.player); if (!p || !row) return;
+    this.set(row.id, { gems: row.gems - p.gems, ...(p.id === PASS_PRODUCT && row.pass ? { pass: prevSeason(row.pass) } : {}) });
+  }
+  /** A video that AdMob says was watched to the end. */
+  adReward(id: string, kind: unknown, tx: string): boolean {
+    const k = adKind(kind), f = k && this.fresh(id); if (!k || !f || this.sql.exec('SELECT tx FROM adviews WHERE tx = ?', tx).toArray().length) return false;
+    this.sql.exec('INSERT INTO adviews VALUES (?,?,?)', tx, id, this.now()); this.sql.exec('DELETE FROM adviews WHERE at < ?', this.now() - 7 * 86_400_000);
+    const { row } = f; if ((k === 'coins' ? row.ads : row.ad_draws) >= AD[k].perDay) return false;
+    this.set(id, k === 'coins' ? { coins: row.coins + AD.coins.value, ads: row.ads + 1 } : { singles: row.singles + AD.draw.value, ad_draws: row.ad_draws + 1 }); return true;
+  }
+  /** Once: whoever could change it at will would not have a limit. */
+  setAge(id: string, band: unknown): boolean { const row = this.row(id); if (!row || row.age || (band !== 'u16' && band !== 'u18' && band !== 'adult')) return false; this.set(id, { age: band }); return true; }
+  /** The account and everything in it, for good. Purchases stay on record so that they cannot count twice. */
+  remove(id: string): void { this.sql.exec('DELETE FROM stakes WHERE player = ?', id); this.sql.exec('DELETE FROM adviews WHERE player = ?', id); this.sql.exec('DELETE FROM players WHERE id = ?', id); }
 
   /** Puts the stakes of a match aside: all of them, or none. Returns whoever cannot pay. Rookies put nothing in; the house pays whoever beats them. */
   stake(match: string, all: readonly string[], coins: number): string[] {

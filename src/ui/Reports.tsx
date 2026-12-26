@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import { NAME_MAX } from '../core/account';
@@ -9,6 +9,8 @@ import { bestStreak, counted, strengths, summarize, techniqueStats, zoneStats, t
 import type { Role } from '../core/types';
 import type { Key } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
+import { useMoney } from '../app/money';
+import { LegalLinks } from './Store';
 import { KickIcon, kickKey } from './Kicks';
 import { Choice, Panel } from './Menus';
 
@@ -79,8 +81,29 @@ function Account() {
       {shown ? <div className="key"><code>{ctl.club.token}</code><button className="line" onClick={() => void navigator.clipboard.writeText(ctl.club.token ?? '').then(() => setSaid('copied'), () => undefined)}><b>{t('copy')}</b></button></div> : <button className="line" onClick={() => setShown(true)}><b>{t('showKey')}</b></button>}
       <form onSubmit={(e) => { e.preventDefault(); void ctl.club.adopt(key).then((ok) => { setSaid(ok ? 'adopted' : 'adoptFail'); if (ok) { setKey(''); setShown(false); } }); }}><input autoComplete="off" spellCheck={false} aria-label={t('enterKey')} placeholder={t('enterKey')} value={key} onChange={(e) => setKey(e.target.value)} /><button className="line" disabled={key.trim().length < 60}><b>{t('adopt')}</b></button></form>
       {key && <p className="warn">{t('adoptWarn')}</p>}{said && <p role="status">{t(said)}</p>}
+      <Removal />
     </section>
   );
+}
+
+/** The account and everything in it, gone for good: asked twice. */
+function Removal() {
+  const t = useT(), ctl = useCtl(), [sure, setSure] = useState(false), [failed, setFailed] = useState(false);
+  const remove = async () => { if (await ctl.club.remove()) location.reload(); else setFailed(true); };
+  return (
+    <>
+      <h3>{t('removeT')}</h3>
+      {sure ? <><p className="warn">{t('removeSure')}</p><button className="line danger" onClick={() => void remove()}><b>{t('removeYes')}</b></button><button className="more" onClick={() => setSure(false)}>{t('cancel')}</button></> : <button className="line" onClick={() => setSure(true)}><b>{t('removeAsk')}</b></button>}
+      {failed && <p className="warn" role="alert">{t('e_offline')}</p>}
+    </>
+  );
+}
+
+/** Where the law asks for it, the answer about ads can be changed here. */
+function AdChoices() {
+  const t = useT(), money = useMoney((s) => s.money), [needed, setNeeded] = useState(false);
+  useEffect(() => { let on = true; if (money.ads) void money.privacyNeeded().then((x) => { if (on) setNeeded(x); }); return () => { on = false; }; }, [money]);
+  return needed ? <button className="line" onClick={() => void money.privacy()}><b>{t('adChoices')}</b></button> : null;
 }
 
 export function SettingsScreen() {
@@ -99,6 +122,8 @@ export function SettingsScreen() {
       <Choice label={t('replays')} value={s.replay} options={[['all', t('all')], ['highlights', t('highlights')], ['off', t('off')]]} onPick={(replay) => save({ replay })} />
       {flag('haptics')}{flag('shake')}
       <Account />
+      <AdChoices />
+      <LegalLinks />
     </Panel>
   );
 }

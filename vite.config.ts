@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // The native shells ship their own files; a service worker there would only add stale caches.
-    ...(mode === 'native'
+    ...(mode === 'native' || mode === 'store'
       ? []
       : [
           VitePWA({

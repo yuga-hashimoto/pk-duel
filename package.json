@@ -13,6 +13,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "build:native": "tsc -b && vite build --mode native",
+    "build:store": "tsc -b && vite build --mode store",
+    "sync:store": "npm run build:store && cap sync",
     "server": "wrangler dev --local --port 8787",
     "server:check": "tsc -p server",
     "portraits": "node scripts/portraits.mjs",
