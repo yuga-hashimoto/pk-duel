@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { Club, useClub } from './app/club';
 import { GameController, setHaptics } from './app/controller';
 import { HudCanvas } from './app/hudCanvas';
+import { keysOf, useMoney } from './app/money';
 import { useGame } from './app/store';
 import { GameAudio } from './audio/audio';
 import { initPhysics, PkWorld } from './core/world';
@@ -58,18 +59,24 @@ async function boot(): Promise<void> {
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel) c.pause(); audio.suspend(); } else audio.resume(); });
   g.set({ screen: 'title' }); draw(c); c.run();
-  void nativeShell(); if (!q.has('offline')) void club.connect();
-  (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, view };
+  void nativeShell(club); if (!q.has('offline')) void club.connect();
+  (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, money: useMoney, view };
 }
 
-/** Native extras (vibration, full screen); on the web the standard API is used. */
-async function nativeShell(): Promise<void> {
+/** Native extras (vibration, full screen, stores and videos); on the web the standard API is used. */
+async function nativeShell(club: Club): Promise<void> {
   setHaptics((ms) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } });
   const { Capacitor } = await import('@capacitor/core');
   if (!Capacitor.isNativePlatform()) return;
   const [{ Haptics, ImpactStyle }, { StatusBar }] = await Promise.all([import('@capacitor/haptics'), import('@capacitor/status-bar')]);
   setHaptics((ms) => void Haptics.impact({ style: ms > 30 ? ImpactStyle.Heavy : ImpactStyle.Medium }).catch(() => undefined));
   await StatusBar.hide().catch(() => undefined);
+  const keys = keysOf(Capacitor.getPlatform(), import.meta.env);
+  if (!keys.rc && !keys.ad) return;
+  const { nativeMoney } = await import('./app/money.native'), money = nativeMoney(keys);
+  useMoney.setState({ money });
+  // A sign-in that came first has not read the purchases yet.
+  club.sells = money.shop; if (money.shop && useClub.getState().net === 'online') void club.sync();
 }
 
 boot().catch((e: unknown) => { console.error(e); useGame.getState().set({ screen: 'error' }); draw(null); });

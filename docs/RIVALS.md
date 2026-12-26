@@ -72,7 +72,7 @@ PK DUEL にいちばん近い。1対1のPKで、能力の違うヒーローを�
 
 ## 課金を入れるとしたら
 
-まだ何も売っていない。入れる前に決めることがある。
+2026年12月26日に、任意の動画広告、ジェム(賭けに使えない有償の通貨)、シーズンパスを入れた。全画面広告は入れない。設計は [docs/superpowers/specs/2026-12-26-monetization-design.md](superpowers/specs/2026-12-26-monetization-design.md)。以下は入れる前の検討。
 
 1. **売る場所。** Google Play で配るアプリの中でデジタルの品を売るときは、Google Play の決済を使う決まり（[Payments](https://support.google.com/googleplay/android-developer/answer/9858738)）。いまの GitHub の APK では使えないので、先にストアへの公開がいる。
 2. **確率の表示。** お金で引けるくじは、確率を出す決まり（同じページ）。確率はすでに画面に出している。

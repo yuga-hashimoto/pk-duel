@@ -1,6 +1,6 @@
 import { cardOf, CARDS, MAX_LEVEL, ofRarity, type Card, type Owned, type Rarity } from './cards';
 
-/** Everything about earning and spending. Coins are earned by playing and cannot be bought or turned into anything outside the game. */
+/** Everything about earning and spending. Coins are earned by playing (or watching a video); they cannot be bought or turned into anything outside the game. What money buys is in shop.ts. */
 export const PRICE = { one: 100, ten: 1000 } as const;
 /** chance of each rarity, percent, one to five stars */
 export const ODDS: Readonly<Record<Rarity, number>> = { 1: 42.5, 2: 34.5, 3: 19, 4: 3, 5: 1 };
@@ -60,7 +60,7 @@ export const featuredOf = (week: number): Card => { const five = ofRarity(5); re
 /** Today's cards, the same for everybody. Everybody of a rarity has their turn before one comes back. */
 export const shelfOf = (day: number): { card: Card; price: number }[] => SHELF.map(({ stars, price }) => { const all = ofRarity(stars), step = all.length % 7 ? 7 : 1; return { card: all[(((day * step) % all.length) + all.length) % all.length]!, price }; });
 
-export interface Drawn { id: string; isNew: boolean; level: number; /** coins back because the level is full */ coins: number }
+export interface Drawn { id: string; isNew: boolean; level: number; /** coins back because the level is full */ coins: number; /** what came back are gems, because gems or money paid */ inGems?: boolean }
 export interface DrawState { pity: number; owned: Owned }
 export interface DrawResult extends DrawState { cards: readonly Drawn[]; coins: number }
 

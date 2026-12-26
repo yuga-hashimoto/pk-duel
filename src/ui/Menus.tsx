@@ -13,7 +13,10 @@ import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
 import { kickKey } from './Kicks';
 import { TierBadge } from './Online';
-import { Gift, monthOf } from './Road';
+import { Gift, monthOf, waiting } from './Road';
+import { useMoney } from '../app/money';
+import { AD } from '../core/shop';
+import { useVideo } from './Store';
 import { Opening } from './Scout';
 import { clock, Fillers } from './Shop';
 
@@ -21,7 +24,10 @@ const go = (screen: Screen) => useGame.getState().set({ screen });
 const toSolo = () => go('solo');
 const useBack = () => useCallback(() => go('title'), []);
 
-export function Purse() { const n = useClub((s) => s.profile.coins), t = useT(); return <span className="coin" aria-label={t('coins')}>{n.toLocaleString()}</span>; }
+export function Purse() {
+  const n = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), shop = useMoney((s) => s.money.shop), t = useT(), coins = <span className="coin" aria-label={t('coins')}>{n.toLocaleString()}</span>;
+  return shop || gems ? <span className="purses"><span className="gem" aria-label={t('gems')}>{gems.toLocaleString()}</span>{coins}</span> : coins;
+}
 /** Screens that need the server say so instead of showing old numbers. */
 export function NetGate({ children }: { children: ReactNode }) {
   const t = useT(), ctl = useCtl(), net = useClub((s) => s.net);
@@ -47,14 +53,14 @@ export function Streak({ n }: { n: number }) {
 }
 /** The way to the next gift of the season; opens the whole road. */
 function SeasonBar() {
-  const t = useT(), { points, taken } = useClub((s) => s.profile.road), now = useServerNow(), at = stepsAt(points), next = ROAD[at], from = ROAD[at - 1]?.at ?? 0;
-  return <button className="season" onClick={() => go('road')} data-dot={at > taken ? '' : undefined}><b>{t('seasonT', { m: monthOf(now) })}</b><i><u style={{ width: `${next ? ((points - from) / (next.at - from)) * 100 : 100}%` }} /></i><span>{at > taken ? t('giftsN', { n: at - taken }) : next ? <Gift step={next} /> : t('roadEnd')}</span></button>;
+  const t = useT(), p = useClub((s) => s.profile), { points } = p.road, now = useServerNow(), at = stepsAt(points), next = ROAD[at], from = ROAD[at - 1]?.at ?? 0, ready = waiting(p);
+  return <button className="season" onClick={() => go('road')} data-dot={ready ? '' : undefined}><b>{t('seasonT', { m: monthOf(now) })}</b><i><u style={{ width: `${next ? ((points - from) / (next.at - from)) * 100 : 100}%` }} /></i><span>{ready ? t('giftsN', { n: ready }) : next ? <Gift step={next} /> : t('roadEnd')}</span></button>;
 }
 
 /** The stake, and the one button that matters. Without coins it becomes the quickest way to get some. */
 function Stage() {
   const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), venue = useGame((s) => s.settings.venue), why = useGame((s) => (s.duel?.phase === 'failed' ? s.duel.why : null)), net = useClub((s) => s.net), p = useClub((s) => s.profile), now = useServerNow();
-  const best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
+  const ads = useMoney((s) => s.money.ads), video = useVideo(), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b><span>{sub}</span></button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
   if (net === 'offline') return <>{big(t('playCpu'), t('offlineD'), solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
@@ -65,6 +71,7 @@ function Stage() {
       {p.rookie > 0 ? <p className="rookie"><b>{t('rookieT', { n: p.rookie })}</b><span>{t('rookieD', { c: ROOKIE.goal })}</span></p> : <div className="venues" role="group" aria-label={t('stakeT')}>{VENUES.map((v) => <button key={v.id} aria-pressed={v === best} disabled={p.coins < v.stake} onClick={() => ctl.saveSettings({ venue: v.id })}><small>{t(`v_${v.id}`)}</small><span className="coin">{v.stake.toLocaleString()}</span></button>)}</div>}
       {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) + ' · ' + t('entryCost', { n: (p.rookie ? 0 : best.stake).toLocaleString() }), () => ctl.play(p.rookie ? 0 : best.stake))
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), t('refillD'), () => void ctl.club.refill())
+          : ads && p.adsLeft.coins ? big(t('videoCoins', { n: AD.coins.value }), t(video.said ?? 'videoLeft', { n: p.adsLeft.coins }), () => void video.watch('coins'))
           : big(t('playCpu'), p.cpuLeft ? t('cpuEarn', { n: REWARD.cpuMatch, k: p.cpuLeft }) : t('refillIn', { t: clock(p.refillAt - now) }), solo)}
       <Streak n={p.streak} />
     </section>

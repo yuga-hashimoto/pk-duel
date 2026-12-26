@@ -5,6 +5,9 @@ import { Room } from './room';
 export { Hub, Room };
 export interface Env {
   HUB: DurableObjectNamespace<Hub>; ROOM: DurableObjectNamespace<Room>; ASSETS: Fetcher;
+  /** RevenueCat: a key that may read subscribers, and the word its webhook says. Without them nothing is sold or refunded. */
+  REVENUECAT_KEY?: string; REVENUECAT_HOOK?: string; /** "1": purchases of RevenueCat's Test Store count, which cost nothing */ TEST_STORE?: string;
+  /** our rewarded ad units, the numbers after the slash, comma separated */ ADMOB_UNITS?: string;
   /** looks at uploaded photos */ AI?: Judge; /** 'off' only for tests on one's own machine */ MODERATION?: string;
   GOOGLE_WEB_CLIENT_ID?: string; GOOGLE_IOS_CLIENT_ID?: string; APPLE_SERVICE_ID?: string; APPLE_BUNDLE_ID?: string;
   /** secrets */ APPLE_TEAM_ID?: string; APPLE_KEY_ID?: string; APPLE_PRIVATE_KEY?: string; ADMIN_KEY?: string;

@@ -8,6 +8,8 @@ import { CardFace, figureKeys, Stars } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { kickKey, runKey } from './Kicks';
 import { trainable } from './Dock';
+import { useGemsToo } from './Store';
+import type { Pay } from '../core/shop';
 import { Choice, Panel, Purse } from './Menus';
 import { cardText, type Key } from '../i18n';
 import type { RunUp } from '../core/types';
@@ -29,15 +31,15 @@ export function SquadRow({ squad, owned, slot, onPick }: { squad: Squad; owned: 
 
 /** A sure level for coins. The figures behind it grow at once. */
 function Training({ card, level, main }: { card: Card; level: number; main: boolean }) {
-  const t = useT(), ctl = useCtl(), coins = useClub((s) => s.profile.coins), online = useClub((s) => s.net === 'online'), [busy, setBusy] = useState(false), [why, setWhy] = useState<ApiError | null>(null), price = trainPrice(card, level); if (price === null || !online) return null;
-  const train = async () => { if (busy) return; setBusy(true); setWhy(null); try { await ctl.club.train(card.id); ctl.sound(level + 1 >= MAX_LEVEL ? 'cheer' : 'confirm'); } catch (e) { setWhy(e instanceof ClubError ? e.why : 'busy'); } finally { setBusy(false); } };
-  return <div className="training"><button className={main ? 'big' : 'line'} data-primary={main ? '' : undefined} disabled={busy || coins < price} onClick={() => void train()}><b>{t('trainTo', { n: level + 1 })}</b><span><em className="coin">{price.toLocaleString()}</em> {t('trainD', { n: PER_LEVEL })}</span></button>{why ? <p className="warn" role="alert">{t(`e_${why}` as Key)}</p> : coins < price && <p className="note">{t('shortN', { n: (price - coins).toLocaleString() })}</p>}</div>;
+  const t = useT(), ctl = useCtl(), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), online = useClub((s) => s.net === 'online'), [busy, setBusy] = useState(false), [why, setWhy] = useState<ApiError | null>(null), price = trainPrice(card, level); if (price === null || !online) return null;
+  const train = async (pay: Pay = 'coins') => { if (busy) return; setBusy(true); setWhy(null); try { await ctl.club.train(card.id, pay); ctl.sound(level + 1 >= MAX_LEVEL ? 'cheer' : 'confirm'); } catch (e) { setWhy(e instanceof ClubError ? e.why : 'busy'); } finally { setBusy(false); } };
+  return <div className="training"><button className={main ? 'big' : 'line'} data-primary={main ? '' : undefined} disabled={busy || coins < price} onClick={() => void train()}><b>{t('trainTo', { n: level + 1 })}</b><span><em className="coin">{price.toLocaleString()}</em> {t('trainD', { n: PER_LEVEL })}</span></button>{gemsToo && <button className="line" disabled={busy || gems < price} onClick={() => void train('gems')}><b>{t('trainGems')}</b><em className="gem">{price.toLocaleString()}</em></button>}{why ? <p className="warn" role="alert">{t(`e_${why}` as Key)}</p> : coins < price && <p className="note">{t('shortN', { n: (price - coins).toLocaleString() })}</p>}</div>;
 }
 
-export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: () => void }
+export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: (pay: Pay) => void }
 /** One card large, its story, and what each figure does. The character stands on the pitch behind it. `offer`: it is for sale right now. */
 export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined }) {
-  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), p = card.profile, f = figuresOf(card, level ?? 1); useMenuNav(true, onClose);
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1); useMenuNav(true, onClose);
   useEffect(() => { ctl.showcase(card.id); return () => ctl.showcase(null); }, [ctl, card.id]);
   const run = card.kind === 'taker' ? (Object.entries(card.profile.runUps) as [RunUp, number][]).sort((a, b) => b[1] - a[1])[0]![0] : null;
   return (
@@ -46,7 +48,7 @@ export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card;
       <section>
         <h2>{cardText(lang, p, 'name')}</h2><p className="tag"><Stars n={card.rarity} /> {cardText(lang, p, 'tag')}</p><p>{cardText(lang, p, 'note')}</p>
         {level ? <p className="lvl" key={level}><b>{t('levelN', { n: level })}</b>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}<strong>{strengthOf(card, level)}</strong></p> : <p className="lvl">{t('notOwned')}</p>}
-        {offer && <div className="training"><button className="big" data-primary disabled={offer.busy || coins < offer.price} onClick={offer.onBuy}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{offer.why ? <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p> : coins < offer.price && <p className="note">{t('shortN', { n: (offer.price - coins).toLocaleString() })}</p>}</div>}
+        {offer && <div className="training"><button className="big" data-primary disabled={offer.busy || coins < offer.price} onClick={() => offer.onBuy('coins')}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{gemsToo && <button className="line" disabled={offer.busy || gems < offer.price} onClick={() => offer.onBuy('gems')}><b>{t('buyGems')}</b><em className="gem">{offer.price.toLocaleString()}</em></button>}{offer.why ? <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p> : coins < offer.price && <p className="note">{t('shortN', { n: (offer.price - coins).toLocaleString() })}</p>}</div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         <ul className="figures">{figureKeys(card).map((k, i) => <li key={k}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong><small>{t(k.replace('f_', 'fx_') as Key)}</small></li>)}</ul>
