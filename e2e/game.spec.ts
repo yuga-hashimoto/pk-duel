@@ -27,15 +27,19 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
   if (isMobile) {
     await page.evaluate(() => {
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
-      const ev = (t: string, d: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true }));
-      ev('pointerdown', 0); ev('pointerup', 0);
-      // A finger moves at its own speed, however slowly the picture is drawn: the steps of the flick go by the clock.
-      const flick = (i: number) => {
-        ev(i ? 'pointermove' : 'pointerdown', path[i]!);
-        if (i + 1 < path.length) setTimeout(flick, 16, i + 1); else ev('pointerup', path[i]!);
+      const ev = (t: string, d: number, at = performance.now()) => {
+        const e = new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'timeStamp', { value: at }); el.dispatchEvent(e);
       };
-      const tick = () => { if (sim.phase === 'runup' && sim.t > -0.5) flick(0); else requestAnimationFrame(tick); }; // once the ball is near
-      tick();
+      ev('pointerdown', 0); ev('pointerup', 0);
+      // Once the ball is near: the whole flick, 16 ms from point to point as on a 60 Hz touch screen. The finger keeps its
+      // own time: at one point per drawn frame, a slow machine would make it so slow that the game takes it for resting.
+      const flick = () => {
+        if (!(sim.phase === 'runup' && sim.t > -0.5)) { requestAnimationFrame(flick); return; }
+        const end = performance.now(), last = path.length - 1;
+        path.forEach((d, i) => ev(i ? 'pointermove' : 'pointerdown', d, end - (last - i) * 16)); ev('pointerup', path[last]!, end);
+      };
+      flick();
     });
   } else {
     await page.keyboard.press('Space'); await page.keyboard.down('ArrowRight'); await after(page, -0.7); await page.keyboard.press('Space', { delay: 120 }); await page.keyboard.up('ArrowRight');
