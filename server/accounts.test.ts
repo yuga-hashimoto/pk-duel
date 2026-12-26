@@ -82,6 +82,9 @@ describe('matches', () => {
     a.stake('real', [x], 50); expect(coins(x)).toBe(purse.at(-1)! - 50); const real = a.settle('real', p, dull({ winner: 1 }), { cpu: 1, friendly: false, stake: 50 })[0]!; expect(real).toMatchObject({ coins: -50, rookie: null });
     // Whoever beats a rookie still wins the whole stake, and a rookie needs no coins to play and none for leaving at once.
     db.exec('UPDATE players SET coins = 0 WHERE id = ?', y); expect(a.stake('poor', [y], 50)).toEqual([]); expect(a.settle('poor', [p[1], p[0]], dull(), { cpu: 1, friendly: false, stake: 50 })[0]!.coins % REWARD.goal).toBe(50 + ROOKIE.goal); expect(a.settle('off', [p[1], p[0]], dull({ reason: 'left', kicks: 0, winner: 1 }), { cpu: 1, friendly: false, stake: 50 })[0]!.coins).toBe(0);
+    // Walking out pays nothing, whatever was scored before; whoever is walked out on gets everything.
+    const left = dull({ reason: 'left', kicks: 5, winner: 1, tally: [{ ...quiet, goals: 3 }, { ...quiet, goals: 2 }] }), c = coins(y), gone = a.settle('left', [p[1], p[0]], left, { cpu: 1, friendly: false, stake: 50 })[0]!; expect(gone.rookie).toEqual({ coins: 0, left: 7 }); expect(gone.coins % REWARD.goal).toBe(0); expect(coins(y)).toBe(c + gone.coins); // a goal of the day may be reached
+    expect(a.settle('stayed', [p[1], p[0]], { ...left, winner: 0 }, { cpu: 1, friendly: false, stake: 50 })[0]!.rookie).toEqual({ coins: 3 * ROOKIE.goal, left: 6 });
   });
   it('fill the piggy bank, won or lost, but not by walking out; full, it is opened once', async () => {
     const [x, , p] = await two(), cpu = { cpu: 1, friendly: false, stake: 0 } as const; expect(a.piggy(x)).toBe('bad'); a.settle('out', p, dull({ reason: 'left', winner: 1 }), cpu); expect(a.profile(x)!.piggy).toBe(0);
