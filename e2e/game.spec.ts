@@ -95,3 +95,14 @@ test('works offline after the first visit', async ({ page, context }) => {
   await open(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await page.reload(); await page.waitForSelector('.title');
   await context.setOffline(true); await page.reload(); await expect(page.locator('.title')).toBeVisible({ timeout: 20_000 }); await context.setOffline(false);
 });
+
+test('a reaction in a match against the CPU: the player acts it out and the CPU answers', async ({ page }) => {
+  const errors = await open(page);
+  // Taking the kick: nothing moves until the taker starts, so the body is free however slowly the machine draws.
+  await page.evaluate(() => { window.__pk.controller.saveSettings({ tutorialDone: true }); window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'amateur', opponent: null }); Math.random = () => 0.5; /* the CPU answers */ });
+  await page.locator('.stamps button[aria-expanded]').click(); await page.locator('.stamps button').nth(4).click(); await expect(page.locator('.stamps button')).toHaveCount(1);
+  await expect(page.locator('.emote.me')).toHaveText('👏'); await expect(page.locator('.emote.them')).toBeAttached();
+  // Somebody's body takes it up as soon as nothing can be read from it.
+  await page.waitForFunction(() => (window.__pk.controller as unknown as { gestures: ({ w: number } | null)[] }).gestures.some((g) => g && g.w > 0.9), null, { polling: 'raf', timeout: 30_000 });
+  expect(errors).toEqual([]);
+});

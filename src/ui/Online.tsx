@@ -52,15 +52,20 @@ export function Matchup() {
   return <div className="matchup">{[h.taker, h.goalie].map((id, i) => <span key={i} className={id === mine ? 'mine' : ''}><CardFace card={cardOf(id)!} level={level(id)} /></span>)}</div>;
 }
 
-/** Stamps, and what happens to the connection. */
+/** What happens to the connection. */
 export function DuelBits() {
-  const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), [open, setOpen] = useState(false); if (!d?.match) return null;
-  const them = d.emotes[other(d.match.seat)], me = d.emotes[d.match.seat];
+  const t = useT(), d = useGame((s) => s.duel); if (!d?.match || !(d.away || d.broken)) return null;
+  return <p className="line-lost" role="status">{t(d.broken ? 'brokenT' : 'awayT')}</p>;
+}
+
+/** Reactions, in any match: the button, and what the two of you have just sent. */
+export function Stamps() {
+  const t = useT(), ctl = useCtl(), [me, them] = useGame((s) => s.emotes), [open, setOpen] = useState(false), mode = useGame((s) => s.hud.mode);
+  if (mode === 'tutorial' || mode === 'practice') return null;
   return (
     <>
-      {(d.away || d.broken) && <p className="line-lost" role="status">{t(d.broken ? 'brokenT' : 'awayT')}</p>}
       {them && <span className="emote them" key={`t${them.at}`}>{EMOTES[them.i]}</span>}{me && <span className="emote me" key={`m${me.at}`}>{EMOTES[me.i]}</span>}
-      <div className="stamps">{open && EMOTES.map((e, i) => <button key={e} onPointerDown={(x) => x.stopPropagation()} onClick={() => { ctl.emote(i); setOpen(false); }}>{e}</button>)}<button aria-label={t('stamps')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '×' : '💬'}</button></div>
+      <div className="stamps">{open && EMOTES.map((e, i) => <button key={e} aria-label={t(`stamp${i}` as Key)} title={t(`stamp${i}` as Key)} onPointerDown={(x) => x.stopPropagation()} onClick={() => { ctl.emote(i); setOpen(false); }}>{e}</button>)}<button aria-label={t('stamps')} aria-expanded={open} onPointerDown={(x) => x.stopPropagation()} onClick={() => setOpen(!open)}>{open ? '×' : '💬'}</button></div>
     </>
   );
 }

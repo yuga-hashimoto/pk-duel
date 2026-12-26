@@ -35,20 +35,23 @@ export interface Hud {
 /** What the screens of an online match show. */
 export interface Duel {
   phase: 'seeking' | 'versus' | 'playing' | 'failed' | 'over'; mode: 'ranked' | 'friend'; code: string | null; why: ApiError | null; match: Match | null;
-  /** latest stamp of each player, with a number so that the same one can come twice */
-  emotes: readonly [{ i: number; at: number } | null, { i: number; at: number } | null]; away: boolean; broken: boolean;
+  away: boolean; broken: boolean;
   /** after the match: who wants another one */ again: Pick<Extract<ServerMsg, { k: 'again' }>, 'wants' | 'open' | 'why'> | null; result: { won: boolean; reason: EndReason; reward: Reward | null } | null;
 }
+/** A stamp on the screen; `at` sets the same one apart when it comes twice. */
+export interface Stamp { i: number; at: number }
 export interface MatchResult { mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 
 interface State {
   screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
+  /** latest stamp in the match being played: your own, then the opponent's */
+  emotes: readonly [Stamp | null, Stamp | null];
   set: (p: Partial<Omit<State, 'set' | 'patchHud'>>) => void;
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null,
+  screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
