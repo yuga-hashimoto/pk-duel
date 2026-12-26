@@ -18,7 +18,13 @@ const base = { shooter: 'aoi', keeper: 'mizuno', difficulty: 'beginner', gaze: f
 const rightSide = (s: KickSim) => { const d = s.keeper.dive, end = s.result?.crossing?.x ?? s.result?.target.x ?? 0; return !!d && (Math.abs(end) < 0.9 ? d.dir === 0 : d.dir === Math.sign(end)); };
 const goal = (s: KickSim) => s.result?.outcome === 'goal';
 
-export const TUTORIAL: readonly TutorialStep[] = [
+/** The first visit: kick once, save once, and off to a match. */
+const FIRST: readonly TutorialStep[] = [
+  { ...base, title: 'first1', body: 'first1b', human: 'shooter', view: 'shooter', patch: { feintRate: 0 }, scale: 0.7, passed: (s) => s.result?.timingErrorMs != null && !s.reasons.includes('noRelease') },
+  { ...base, title: 't3', body: 'first2b', human: 'keeper', view: 'keeper', patch: { feintRate: 0 }, scale: 0.55, marks: 'shooter', passed: rightSide },
+];
+/** Everything there is to know, for whoever wants it. */
+const FULL: readonly TutorialStep[] = [
   { ...base, title: 't1', body: 't1b', human: null, view: 'keeper', patch: { feintRate: 0 }, scale: 0.42, marks: 'shooter', passed: null },
   { ...base, title: 't2', body: 't2b', human: null, view: 'keeper', shooter: 'okoro', patch: { feintRate: 5, feintStrength: 1 }, scale: 0.42, marks: 'shooter', gaze: true, passed: null },
   { ...base, title: 't3', body: 't3b', human: 'keeper', view: 'keeper', patch: { feintRate: 0 }, scale: 0.55, marks: 'shooter', passed: rightSide },
@@ -30,3 +36,5 @@ export const TUTORIAL: readonly TutorialStep[] = [
   { ...base, title: 't10', body: 't10b', human: 'keeper', view: 'keeper', shooter: 'nyberg', difficulty: 'pro', patch: { feintRate: 0, bait: 5, punish: 0 }, scale: 0.7, passed: (s) => s.reasons[0] === 'baited' || s.result?.decisions.some((d) => d.strategy === 'baited') === true },
   { ...base, title: 't8', body: 't8b', choose: true, human: 'shooter', view: 'shooter', difficulty: 'amateur', patch: {}, scale: 1, passed: goal },
 ];
+export type Course = 'first' | 'full';
+export const COURSES: Readonly<Record<Course, readonly TutorialStep[]>> = { first: FIRST, full: FULL };

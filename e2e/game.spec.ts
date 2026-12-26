@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /* Real browser, real events. Input is fired inside the page so that automation latency does not decide the kick. */
 interface Sim { t: number; phase: string; runUp: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
-interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void }; store: { getState(): { records: unknown[]; hud: { runUp: string }; set(p: object): void } } }
+interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void; saveSettings(s: object): void }; store: { getState(): { records: unknown[]; hud: { runUp: string }; set(p: object): void } } }
 declare global { interface Window { __pk: Pk } }
 
 async function open(page: Page) {
@@ -13,16 +13,17 @@ async function open(page: Page) {
 const live = (page: Page) => page.waitForFunction(() => window.__pk.controller.hub.enabled);
 const after = (page: Page, t: number) => page.waitForFunction((v) => window.__pk.controller.sim.phase !== 'ready' && window.__pk.controller.sim.t > v, t, { polling: 'raf' });
 
-test('first visit offers the tutorial, which runs and can be skipped', async ({ page }) => {
+test('the first visit teaches one kick and one save; the long course is under practice', async ({ page }) => {
   const errors = await open(page);
-  await page.click('.title .big'); await expect(page.locator('.tut')).toBeVisible();
+  await page.click('.title .big'); await expect(page.locator('.tut small')).toHaveText('1 / 2'); await page.click('.tut .ghost'); await expect(page.locator('.title')).toBeVisible();
+  await page.click('.solo-line'); await page.locator('.modes button').filter({ hasText: /チュートリアル|Tutorial/ }).click(); await expect(page.locator('.tut small')).toHaveText('1 / 10');
   await page.click('.tut button[data-primary]'); await expect(page.locator('.tut small')).toHaveText('2 / 10');
   await page.click('.tut .ghost'); await expect(page.locator('.title')).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test('shooter: start and flick (or keys); the kick is recorded and survives a reload', async ({ page, isMobile }) => {
   const errors = await open(page);
-  await page.locator('.modes button').filter({ hasText: /ひとりで|Play alone/ }).click(); await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
+  await page.click('.solo-line'); await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
   if (isMobile) {
     await page.evaluate(() => {
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
@@ -46,8 +47,8 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
 test('the run-up and the kinds of kick can be chosen, and nothing starts by accident', async ({ page, isMobile }) => {
   const errors = await open(page); await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: 'mizuno' })); await live(page);
   const runUp = () => page.evaluate(() => [window.__pk.controller.sim.phase, window.__pk.controller.sim.runUp, window.__pk.store.getState().hud.runUp]);
-  await page.locator('.tools button').first().click(); await page.locator('.runlist button').nth(2).click(); await expect(page.locator('.sheet')).toHaveCount(0); expect(await runUp()).toEqual(['ready', 'hop', 'hop']);
-  await page.locator('.tools button').last().click(); await expect(page.locator('.sheet li')).toHaveCount(7); await page.locator('.sheet').click({ position: { x: 8, y: 8 } }); await expect(page.locator('.sheet')).toHaveCount(0); expect((await runUp())[0]).toBe('ready');
+  await page.click('.tools button'); await page.locator('.runlist button').nth(2).click(); await expect(page.locator('.sheet')).toHaveCount(0); expect(await runUp()).toEqual(['ready', 'hop', 'hop']);
+  await page.click('.tools button'); await expect(page.locator('.sheet li')).toHaveCount(7); await page.locator('.sheet').click({ position: { x: 8, y: 8 } }); await expect(page.locator('.sheet')).toHaveCount(0); expect((await runUp())[0]).toBe('ready');
   if (!isMobile) { await page.keyboard.press('Digit3'); await expect(page.locator('.kicks [aria-pressed=true] kbd')).toHaveText('3'); }
   expect(errors).toEqual([]);
 });
@@ -59,15 +60,15 @@ test('one swipe is enough to shoot, wherever it begins', async ({ page, isMobile
 });
 
 test('every screen fits: nothing past the edge, no button under something else', async ({ page }) => {
-  const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = [];
-  for (const size of [page.viewportSize()!, { width: 360, height: 640 }]) {
+  const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = []; await page.evaluate(() => window.__pk.controller.saveSettings({ tutorialDone: true })); // from then on the five places are at the bottom
+  for (const size of [page.viewportSize()!, { width: 360, height: 640 }, { width: 360, height: 820 }]) {
     await page.setViewportSize(size);
-    for (const screen of ['title', 'solo', 'team', 'scout', 'lobby', 'ranking', 'setup', 'practice', 'stats', 'settings']) {
+    for (const screen of ['title', 'road', 'solo', 'team', 'shop', 'lobby', 'ranking', 'setup', 'practice', 'stats', 'settings']) {
       await page.evaluate((x) => window.__pk.store.getState().set({ screen: x }), screen); await page.waitForTimeout(150);
       bad.push(...(await page.evaluate((at) => [...document.querySelectorAll<HTMLElement>('#root button, #root input, #root code')].flatMap((e) => {
         e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), name = `${at}: ${e.innerText || e.getAttribute('aria-label') || e.tagName}`;
         return !r.width ? [] : [...(r.left < -1 || r.right > innerWidth + 1 ? [`${name} is cut off`] : []), ...(hit && (hit === e || e.contains(hit)) ? [] : [`${name} is covered`])];
-      }), `${size.width} ${screen}`)));
+      }), `${size.width}x${size.height} ${screen}`)));
     }
   }
   expect(bad).toEqual([]); expect(errors).toEqual([]);
@@ -81,6 +82,13 @@ test('keeper: a dive on the visible cue is accepted and judged', async ({ page, 
     ['pointerdown', 'pointermove', 'pointermove', 'pointermove'].forEach((t, i) => el.dispatchEvent(new PointerEvent(t, { pointerId: 4, pointerType: 'touch', clientX: 200 + d * i * 25, clientY: 500, bubbles: true, cancelable: true })));
   }); else await page.keyboard.press((await page.evaluate(() => window.__pk.controller.sim.shooter.cues.hipYaw)) > 0 ? 'KeyA' : 'KeyD');
   await expect(page.locator('.banner')).toBeVisible({ timeout: 10_000 }); expect(errors).toEqual([]);
+});
+
+test('a change of the resolution never leaves the screen empty for a frame', async ({ page }) => {
+  const errors = await open(page); await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: null })); await live(page);
+  const weight = async () => (await page.screenshot({ type: 'jpeg', quality: 40 })).length, full = await weight();
+  await page.evaluate(() => { const a = (window.__pk.controller as unknown as { view: { adapt: { scale: number; sample(): boolean } } }).view.adapt; let k = 0; a.sample = () => { a.scale = ++k % 2 ? 0.5 : 0.6; return true; }; });
+  for (let i = 0; i < 6; i++) { await page.waitForTimeout(100); expect(await weight()).toBeGreaterThan(full * 0.6); } expect(errors).toEqual([]);
 });
 
 test('works offline after the first visit', async ({ page, context }) => {

@@ -1,6 +1,6 @@
 import { ARMED_FROM, DT, GOAL_H, IDEAL_RELEASE, LAST_RELEASE } from './constants';
 import { KeeperAI } from './ai/keeperAI';
-import { PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill } from './cards/skills';
+import { LOAD, PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill } from './cards/skills';
 import { readKeeper } from './ai/perception';
 import { ShooterAI, SHOOTER_LOCK } from './ai/shooterAI';
 import type { DifficultyConfig } from './difficulty';
@@ -22,6 +22,8 @@ export interface KickOptions {
   human: Role | 'both' | null;
   /** the cards that people play with */
   skill?: { shooter?: ShooterSkill; keeper?: KeeperSkill };
+  /** seconds that a person's push-off takes longer than in the older modes; whoever is quicker than others may use the rest to wait */
+  heavy?: number;
   playerFoot: Foot;
   /** the kick a CPU shooter must use (practice) */
   technique?: Technique | null; runUp?: RunUp;
@@ -62,6 +64,8 @@ const SHAKY = 0.35, STEADY = 0.05;
 /** hip yaw (rad) that a person can tell from neutral */
 const VISIBLE_YAW = 0.07;
 const plausible = (ms: number | null): number | null => (ms !== null && ms > 120 && ms < 1200 ? Math.round(ms) : null);
+/** m/s of a ball that was only touched: it stops a few metres on */
+const STUB = 4;
 
 /** One penalty from the whistle to the outcome, advanced in fixed 1/120 s steps. */
 export class KickSim {
@@ -104,7 +108,7 @@ export class KickSim {
     if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else this.runUp = o.runUp ?? 'normal';
     this.shooter = this.makeShooter();
     const k = o.keeper;
-    this.keeper = new KeeperMotion(keeps ? { stance: STANCES[this.gloves.stance], scale: this.gloves.height, spring: this.gloves.spring, reach: this.gloves.reach, readsBend: 1 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), keeps ? this.gloves.celebration : k.celebration);
+    this.keeper = new KeeperMotion(keeps ? { stance: STANCES[this.gloves.stance], scale: this.gloves.height, spring: 1.1, quick: this.gloves.spring, readsBend: 1, fooled: shoots ? this.mine.swerve : 0 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), keeps ? this.gloves.celebration : k.celebration);
     this.t = this.shooter.start;
     this.wait = shoots ? 12 : this.rng.range(1.1, 2.4);
     this.keeper.step(DT, this.t, null);
@@ -147,7 +151,7 @@ export class KickSim {
     if (this.shooterAI) this.shooterAI.act(this.t, this.keeper.cues); else this.playerShoots(input);
     this.moveShooter();
     this.keeper.show = this.phase === 'ready' ? 1 : 1 - smooth(-1, -0.55, this.t);
-    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load, 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, this.gloves.tricks);
+    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load + (this.o.heavy ?? 0), 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, this.gloves.tricks);
     this.moveKeeper();
     if (this.phase === 'runup' && this.t >= -1e-6) this.strikeBall();
     this.o.world.step();
@@ -171,7 +175,7 @@ export class KickSim {
     else if (this.t >= LAST_RELEASE) { const s = input.pending?.() ?? null; this.lock(s, s ? this.t : null); }
   }
 
-  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed forward. */
+  /** The flick is the decision: kind, side, height and pace are fixed from here on. Without one the ball is only stubbed and dies on the grass before the goal: doing nothing must never pay. */
   private lock(shot: Shot | null, at: number | null): void {
     const s: Shot = shot ?? { technique: 'inside', aim: { x: 0, y: 0.5 }, power: 0.05, curl: 0 }, { errorScale } = this.o.cfg;
     const help = clamp(errorScale * 2 - 1, 0, 1) * (1 - this.mine.steady), into = (v: number, safe: number) => Math.sign(v) * (Math.min(Math.abs(v), safe) + Math.max(0, Math.abs(v) - safe) * help);
@@ -203,7 +207,7 @@ export class KickSim {
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
     this.keeperCommitT = this.t; this.keeperTarget = { ...target };
-    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
+    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : this.o.heavy ? { maxLoad: LOAD.slow + this.o.heavy } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.gloves.reach * smooth(1.2, 2.4, Math.abs(target.x)) + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
     this.emit('dive', 1);
   }
 
@@ -223,8 +227,8 @@ export class KickSim {
       this.command = c.command; this.speed = c.speed; this.intended = c.command.aim; ball = c;
     } else {
       if (!this.command) this.lock(null, null);
-      const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp);
-      this.speed = s.speed; this.intended = this.command!.aim; ball = s;
+      const s = strike(this.command!, this.tuning(), this.rng, this.o.playerFoot, this.runUp), stubbed = this.releaseT === null;
+      this.speed = stubbed ? STUB : s.speed; this.intended = this.command!.aim; ball = stubbed ? { vel: { x: 0, y: 0.5, z: -STUB }, spin: { x: 0, y: 0, z: 0 }, wobble: null, slippery: false } : s;
     }
     this.o.world.kick(ball.vel, ball.spin, ball);
     this.phase = 'flight';

@@ -18,6 +18,16 @@ const CHIP_LENGTH = 0.42;
 const DOWN = 0.35;
 /** metres from the middle: from here on the line has to turn much further for the same step to the side; and the widest aim */
 const CORNER = 3.1, CORNER_MAX = 3.6;
+/** What the shooter sees, CSS pixels: a line drawn from the ball to a spot in the goal means exactly that spot. */
+export interface Sight { ball: Vec2; /** metres in the plane of the goal */ goal(p: Vec2): Vec2 }
+/** thumb units around the ball in which such a line begins; and how much longer it is than a flick somewhere else, which says how hard */
+const AT_BALL = 0.2, LONGER = 1.5;
+/** metres: a line that ends this high is a fling through the goal, and means the height at which most people aim */
+const FLUNG = 3.3, THROUGH = 1.9;
+/** metres below the goal line in the picture: a line that ends lower was not drawn to the goal */
+const SHORT = -0.5;
+/** a gentle line is a chip only towards the middle */
+const CHIP_X = 1.2;
 /** sideways bulge relative to the length. A thumb draws up to 0.08 without meaning it. */
 const BENT = 0.115, WAVY = 0.055;
 
@@ -50,27 +60,38 @@ function bulges(s: readonly PathPoint[], dx: number, dy: number, len: number): {
  * Turns a flick into a kick. Direction = side, length = height, speed = pace, shape = the path of the ball:
  * bent = curl or outside of the boot, S-shaped = knuckleball, short and quick = along the grass, long and gentle = chip.
  */
-export function readFlick(path: readonly PathPoint[], shortSide: number, sensitivity: number, foot: Foot): Shot | null {
+export function readFlick(path: readonly PathPoint[], shortSide: number, sensitivity: number, foot: Foot, sight: Sight | null = null): Shot | null {
   if (path.length < 2) return null;
   const u = unit(shortSide), s = lastStroke(path, u);
   if (s.length < 2) return null;
   const a = s[0]!, b = s[s.length - 1]!, dx = b.x - a.x, dy = b.y - a.y, px = Math.hypot(dx, dy);
   if (px < MIN_LENGTH * u || dy > DOWN * px) return null;
-  const len = (px / u) * sensitivity, speed = len / (Math.max(24, b.t - a.t) / 1000), { right, left } = bulges(s, dx, dy, px);
+  const spot = spotted(a, b, u, sight), len = spot ? px / u / LONGER : (px / u) * sensitivity, speed = len / (Math.max(24, b.t - a.t) / 1000), { right, left } = bulges(s, dx, dy, px);
   // Quick flicks are longer without meaning to be higher.
   const reach = len / (1 + 0.07 * Math.max(0, speed - 2.5));
-  const { x, y } = aimed(dx, dy, reach);
+  const { x, y } = spot ?? aimed(dx, dy, reach);
   const power = clamp01((speed - 0.5) / (HARD - 1.1)), bend = right - left, inner = foot === 'right' ? 1 : -1;
   const shot = (technique: Technique, aim: Vec2 = { x, y }, p = power, curl = 0): Shot => ({ technique, aim, power: p, curl });
-  if (speed <= AIMED || (speed < GENTLE && len <= CHIP_LENGTH)) return shot('inside', { x, y }, CAREFUL);
+  if (speed <= AIMED || (speed < GENTLE && (spot ? Math.abs(x) > CHIP_X : len <= CHIP_LENGTH))) return shot('inside', { x, y }, CAREFUL);
   if (Math.min(right, left) > WAVY) return shot('knuckle', { x, y }, lerp(0.35, 1, power));
   if (Math.abs(bend) > BENT) return shot(Math.sign(bend) === inner ? 'curl' : 'outside', { x, y }, power, Math.sign(bend) * clamp01((Math.abs(bend) - BENT) / 0.16) * 0.7);
-  if (speed < GENTLE) return shot('panenka', { x: x * 0.6, y: clamp(y * 0.7, 0.8, 1.7) }, 0.3);
+  if (speed < GENTLE) return shot('panenka', { x: spot ? x : x * 0.6, y: clamp(y * 0.7, 0.8, 1.7) }, 0.3);
   if (y < 0.5 && speed > 2.4) return shot('low', { x, y: 0.15 }, clamp01((speed - 2) / 3.5));
   if (speed > HARD) return shot('instep', { x, y }, lerp(0.4, 1, clamp01((speed - HARD) / 3.4)));
   return shot('inside');
 }
 
+/** The spot in the goal that a line from the ball points at; null when it does not begin at the ball. */
+function spotted(a: Vec2, b: Vec2, u: number, sight: Sight | null): Vec2 | null {
+  if (!sight || Math.hypot(a.x - sight.ball.x, a.y - sight.ball.y) > AT_BALL * u) return null;
+  let p = sight.goal(b);
+  if (p.y > FLUNG) { // the same line, followed only as far as the goal
+    let near = 0, far = 1; for (let i = 0; i < 12; i++) { const k = (near + far) / 2; if (sight.goal({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) }).y > THROUGH) far = k; else near = k; }
+    p = sight.goal({ x: lerp(a.x, b.x, near), y: lerp(a.y, b.y, near) });
+  }
+  // Lifted long before the goal, it is a flick like any other.
+  return p.y < SHORT ? null : { x: clamp(p.x, -CORNER_MAX, CORNER_MAX), y: clamp(p.y, 0.15, 2.95) };
+}
 /** Pace of a kick that was aimed slowly: speed of the finger says nothing then. */
 const CAREFUL = 0.5;
 /** Length of the line = height; its direction = side, as drawn from the ball towards the goal in the perspective of the shooter's camera. */
@@ -81,10 +102,10 @@ function aimed(dx: number, dy: number, reach: number): Vec2 {
   return { x: Math.sign(x) * (wide < CORNER ? wide : Math.min(CORNER_MAX, CORNER + (wide - CORNER) * 0.4)), y };
 }
 /** Before the run-up there is time to take aim: draw, stop, correct, let go. What counts is the line from the first point to the last. */
-export function readDrag(path: readonly PathPoint[], shortSide: number, sensitivity: number): Shot | null {
+export function readDrag(path: readonly PathPoint[], shortSide: number, sensitivity: number, sight: Sight | null = null): Shot | null {
   const a = path[0], b = path[path.length - 1]; if (!a || !b) return null;
   const u = unit(shortSide), dx = b.x - a.x, dy = b.y - a.y, px = Math.hypot(dx, dy);
-  return px < MIN_LENGTH * u || dy > DOWN * px ? null : { technique: 'inside', aim: aimed(dx, dy, (px / u) * sensitivity), power: CAREFUL, curl: 0 };
+  return px < MIN_LENGTH * u || dy > DOWN * px ? null : { technique: 'inside', aim: spotted(a, b, u, sight) ?? aimed(dx, dy, (px / u) * sensitivity), power: CAREFUL, curl: 0 };
 }
 
 /** Keys or stick (x right, y up, -1..1) and how long the button was held, seconds. */

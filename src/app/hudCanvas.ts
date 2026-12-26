@@ -70,7 +70,7 @@ export class HudCanvas {
   private demo(view: GameView, time: number): void {
     const { c, p } = this, at = CALM.matches ? 1.1 : time, u = (at % ROUND) / ROUND, side = Math.floor(at / ROUND) % 2 ? -1 : 1, k = Math.min(1, u * ROUND / SHOW), ease = 1 - (1 - k) ** 2, fade = u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.2);
     if (fade <= 0) return;
-    view.project(0, 0.11, SPOT_Z, p); const x0 = p.x, y0 = Math.min(p.y + this.h * 0.03, this.h * 0.86); view.project(side * 2.7, 0.9, 0, p); const x1 = x0 + (p.x - x0) * 0.72 * ease, y1 = y0 + (p.y - y0) * 0.72 * ease;
+    view.project(0, 0.11, SPOT_Z, p); const x0 = p.x, y0 = Math.min(p.y, this.h * 0.86); view.project(side * 2.7, 0.9, 0, p); const x1 = x0 + (p.x - x0) * ease, y1 = y0 + (p.y - y0) * ease;
     c.save(); c.globalAlpha = fade * 0.9; c.lineCap = 'round'; const g = c.createLinearGradient(x0, y0, x1 + 0.01, y1); g.addColorStop(0, 'rgba(200,255,46,0)'); g.addColorStop(1, LIME); c.strokeStyle = g; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
     c.beginPath(); c.arc(x1, y1, 15, 0, 7); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); this.arc(x1, y1, 15, 0, 7, 2.5, '#fff');
     if (k >= 1) { const e = Math.min(1, (u * ROUND - SHOW) / 0.35); view.project(side * 2.7, 0.9, 0, p); c.globalAlpha = fade * e; this.arc(p.x, p.y, 10 + (1 - e) * 14, 0, 7, 2.5, LIME); }

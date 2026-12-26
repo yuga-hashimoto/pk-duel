@@ -53,7 +53,7 @@ describe('InputHub', () => {
   it('a whole swipe between two frames is a dive to that side, not a block in the middle', () => {
     hub.reset('keeper'); fire('pointerdown', 180, 400, 10); fire('pointermove', 215, 396, 14); fire('pointermove', 250, 392, 18); fire('pointerup', 250, 392, 20);
     const i = hub.sample(30); expect(i.dive!.x).toBeLessThan(-2.5); expect(i.stay).toBe(false); expect(hub.sample(40).dive).toBeNull();
-    hub.reset('keeper'); fire('pointerdown', 180, 400, 110); fire('pointerup', 214, 400, 112); expect(hub.sample(120).dive).toBeNull();
+    hub.reset('keeper'); fire('pointerdown', 180, 400, 110); fire('pointerup', 214, 400, 112); expect(hub.sample(120).dive!.x).toBeLessThan(-1.5); // no move event at all: where the finger left counts
     hub.reset('keeper'); fire('pointerdown', 180, 400, 210); fire('pointermove', 206, 400, 214); fire('pointerup', 206, 400, 216); expect(hub.sample(220).dive!.x).toBeLessThan(-1.5);
   });
   it('a tap of the keeper only asks to stay', () => { hub.reset('keeper'); fire('pointerdown', 180, 400, 10); fire('pointerup', 181, 400, 60); expect(hub.sample(70)).toMatchObject({ dive: null, stay: true }); });

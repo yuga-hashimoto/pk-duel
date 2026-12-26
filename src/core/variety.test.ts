@@ -89,6 +89,9 @@ describe('the flick', () => {
     while (s.t < -0.3) { s.step(idleInput()); expect(Math.abs(s.shooter.cues.hipYaw)).toBeLessThan(1e-6); }
     s.step({ ...idleInput(), shot }); expect(s.locked).toBe(true); while (s.t < -0.02) s.step(idleInput()); expect(s.shooter.cues.hipYaw).toBeGreaterThan(0.15);
   });
+  it('doing nothing never scores: the ball is only stubbed and dies on the grass', () => {
+    for (const d of ['beginner', 'legend'] as const) for (let i = 0; i < 20; i++) { const s = makeSim(world, d, i, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true })); expect(r.outcome).not.toBe('goal'); expect(s.reasons).toContain('noRelease'); expect(world.ball.pos.z).toBeGreaterThan(2); }
+  });
   it('an unfinished flick still counts when the foot meets the ball', () => {
     const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true, pending: () => shot })); expect(r.target.x).toBeCloseTo(2.6); expect(r.timingErrorMs).toBeGreaterThan(70);
   });

@@ -12,6 +12,7 @@ type Verdict = Extract<ServerMsg, { k: 'verdict' }>;
 export class DuelClient {
   match: Match | null = null; spec: KickSpec | null = null; go: { at: number; runUp: RunUp } | null = null; verdict: Verdict | null = null; end: Extract<ServerMsg, { k: 'end' }> | null = null;
   scored: Extract<ServerMsg, { k: 'state' }>['scored'] = []; kick: DuelKick | null = null; awayUntil: number | null = null;
+  /** after the end: who wants another match */ again: Extract<ServerMsg, { k: 'again' }> | null = null;
   /** round trip, ms */ rtt = 0;
   onChange: ((m: ServerMsg) => void) | null = null;
   private offset = 0; private best = Infinity; private runUp: RunUp = 'normal';
@@ -32,7 +33,7 @@ export class DuelClient {
   receive(m: ServerMsg): void {
     switch (m.k) {
       case 'pong': { const rtt = this.clock() - m.c; if (rtt <= this.best * 1.15) { this.best = Math.min(this.best, rtt); this.offset = m.s + rtt / 2 - this.clock(); } this.rtt = rtt; break; }
-      case 'match': this.match = m; if (this.best === Infinity) this.offset = m.now - this.clock(); break;
+      case 'match': if (this.end) this.renew(); this.match = m; if (this.best === Infinity) this.offset = m.now - this.clock(); break;
       case 'kick': this.verdict = null; this.go = null; this.spec = m.spec; this.stand('normal'); break;
       case 'go': if (m.n === this.spec?.n) this.begin(m.at, m.runUp); break;
       case 'move': if (m.n === this.spec?.n) this.kick?.add(m.m); break;
@@ -40,9 +41,15 @@ export class DuelClient {
       case 'verdict': if (m.n === this.spec?.n) { if (this.go && this.kick) this.kick.settle([...m.moves, ...this.late(this.kick)]); this.verdict = m; this.scored = m.scored; } break;
       case 'away': if (m.seat !== this.match?.seat) this.awayUntil = m.until; break;
       case 'end': this.end = m; break;
+      case 'again': this.again = m; break;
     }
     this.onChange?.(m);
   }
+
+  /** Another match against the same person: nothing of the last one counts any more. */
+  private renew(): void { this.end = this.verdict = this.spec = this.go = this.kick = this.again = this.awayUntil = null; this.scored = []; }
+  /** Asks for another match. */
+  want(): void { this.send({ k: 'again' }); }
 
   /** Moves after the last useful moment are not judged, but whoever dived too late still sees themselves dive. */
   private late(k: DuelKick): Stamped[] { const last = k.line.stepOf(LAST_INPUT); return k.log.filter((m) => m.step > last); }

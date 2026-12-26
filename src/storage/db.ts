@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
+import { VENUES, type VenueId } from '../core/economy';
 import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
 
 export interface Settings {
@@ -9,8 +10,10 @@ export interface Settings {
   /** last chosen kick, offered again next time */
   technique: Technique; runUp: RunUp;
   ambience: 'auto' | 'day' | 'dusk' | 'night' | 'rain';
+  /** where ranked matches are played, and so for how much */
+  venue: VenueId;
 }
-export const DEFAULTS: Settings = { language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, technique: 'inside', runUp: 'normal', ambience: 'auto' };
+export const DEFAULTS: Settings = { language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street' };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -23,7 +26,7 @@ export function sanitize(raw: unknown): Settings {
     quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: bool(r.shake, d.shake),
     aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
     difficulty: oneOf(r.difficulty, ['beginner', 'amateur', 'pro', 'world', 'legend'], d.difficulty), tutorialDone: bool(r.tutorialDone, d.tutorialDone),
-    technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), runUp: oneOf(r.runUp, RUN_UP_ORDER, d.runUp), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience),
+    technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), runUp: oneOf(r.runUp, RUN_UP_ORDER, d.runUp), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience), venue: oneOf(r.venue, VENUES.map((v) => v.id), d.venue),
   };
 }
 const point = (v: unknown): boolean => !!v && typeof v === 'object' && Number.isFinite((v as { x: number }).x) && Number.isFinite((v as { y: number }).y);

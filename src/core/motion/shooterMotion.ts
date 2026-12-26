@@ -84,9 +84,10 @@ function planSteps(p: ShooterPlan): Step[] {
   const strides = [1.5, 1.28, 1.12, 0.98, 0.82, 0.66, 0.5, 0.42];
   const times = [0.31, 0.27, 0.27, 0.29, 0.32, 0.36, 0.4, 0.42];
   const hold = p.holdBack ?? 0.16;
-  const count = clamp(Math.round((p.duration - 0.2) / 0.31), 3, 7);
+  // Time spent standing or in the air is no time for steps: too many of them would each have to be hurried.
+  const running = p.duration - 0.2 - p.stutters.length * hold - (p.hop ? HOP_TIME : 0), count = clamp(Math.round(running / 0.31), 3, 7);
   const base = times.slice(0, count).reduce((a, b) => a + b, 0);
-  const scale = clamp((p.duration - 0.2 - p.stutters.length * hold - (p.hop ? HOP_TIME : 0)) / base, 0.88, 1.25);
+  const scale = clamp(running / base, 0.88, 1.25);
   const steps: Step[] = [{ side: 'L', t: PLANT_T, x: PLANT.x, z: SPOT_Z + PLANT.z, yaw: 0 }];
   let t = PLANT_T, cx = PLANT.x + 0.09, cz = SPOT_Z + PLANT.z;
   for (let i = 0; i < count; i++) {

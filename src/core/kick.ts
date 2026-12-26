@@ -36,11 +36,11 @@ export const TECHNIQUE_ORDER = ['inside', 'instep', 'curl', 'outside', 'knuckle'
 
 export interface RunUpSpec { duration: number; stutters: readonly number[]; hop: boolean; speed: number; sigma: number; /** seconds the body tell starts later than usual */ hide: number }
 export const RUN_UPS: Readonly<Record<RunUp, RunUpSpec>> = {
-  normal: { duration: 2.1, stutters: [], hop: false, speed: 1, sigma: 1, hide: 0 },
-  stop: { duration: 2.75, stutters: [2], hop: false, speed: 0.94, sigma: 1.08, hide: 0 },
-  hop: { duration: 2.35, stutters: [], hop: true, speed: 0.95, sigma: 1.1, hide: 0 },
-  short: { duration: 1.25, stutters: [], hop: false, speed: 0.92, sigma: 0.95, hide: 0.07 },
-  long: { duration: 2.85, stutters: [], hop: false, speed: 1.07, sigma: 1.12, hide: -0.04 },
+  normal: { duration: 1.5, stutters: [], hop: false, speed: 1, sigma: 1, hide: 0 },
+  stop: { duration: 2, stutters: [2], hop: false, speed: 0.94, sigma: 1.08, hide: 0 },
+  hop: { duration: 1.9, stutters: [], hop: true, speed: 0.95, sigma: 1.1, hide: 0 },
+  short: { duration: 1.05, stutters: [], hop: false, speed: 0.92, sigma: 0.95, hide: 0.07 },
+  long: { duration: 2.2, stutters: [], hop: false, speed: 1.07, sigma: 1.12, hide: -0.04 },
 };
 export const RUN_UP_ORDER = ['normal', 'stop', 'hop', 'short', 'long'] as const satisfies readonly RunUp[];
 
@@ -57,7 +57,7 @@ export function kickSigma(c: KickCommand, k: KickTuning, runUp: RunUp = 'normal'
 /** Turns "this kind of kick, to there, at this pace" into a ball in the air. Shared by both sides. */
 export function launch(technique: Technique, target: Vec2, speed: number, foot: Foot, power: number, flick: number, rng: Rng, bend = 1): Launch {
   const k = foot === 'right' ? 1 : -1, spec = TECHNIQUES[technique];
-  const side = technique === 'panenka' || technique === 'knuckle' ? 0 : spec.bend * k * bend + clamp(flick, -1, 1) * 24;
+  const side = technique === 'panenka' || technique === 'knuckle' ? 0 : (spec.bend * k + clamp(flick, -1, 1) * 24) * bend;
   const slippery = technique === 'knuckle' || speed > 25;
   if (technique === 'low') {
     const spin = { x: -20, y: side, z: 0 };

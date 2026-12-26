@@ -5,7 +5,7 @@ import { idleInput, KickSim, type Input } from '../session';
 import type { Habits } from '../stats';
 import type { Foot, Role, RunUp, Shot, Vec2 } from '../types';
 import type { PkWorld } from '../world';
-import { BODY, cpuConfig, DUEL, paceAt, Timeline } from './timeline';
+import { cpuConfig, DUEL, HEAVY, paceAt, Timeline } from './timeline';
 
 /** Everything a player can do during a kick, as it travels over the network. */
 export type Move = { k: 'shot'; shot: Shot } | { k: 'dive'; x: number; y: number } | { k: 'feint'; dir: -1 | 1 } | { k: 'look'; dir: -1 | 1 };
@@ -43,7 +43,7 @@ export class DuelKick {
   private make(): KickSim {
     const { seed, pressure, foot, runUp, skill, habits, cpu, level = 0.5, shooter = SHOOTERS[0]!, keeper = KEEPERS[0]! } = this.setup;
     const sim = new KickSim({ world: this.world, cfg: cpu === null ? DUEL : cpuConfig(level), seed, habits, pressure, shooter, keeper, human: cpu === null ? 'both' : cpu === 'keeper' ? 'shooter' : 'keeper', playerFoot: foot, runUp, hold: true,
-      skill: { shooter: skill.shooter, keeper: { ...skill.keeper, load: skill.keeper.load + BODY.load, spring: skill.keeper.spring * BODY.spring } } });
+      skill, heavy: HEAVY });
     if (!this.idle) sim.begin();
     return sim;
   }

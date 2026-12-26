@@ -1,11 +1,15 @@
-import { createContext, useCallback, useContext, useEffect } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { GameController } from '../app/controller';
+import { serverNow, useClub } from '../app/club';
 import { useGame } from '../app/store';
 import { translate, type Key } from '../i18n';
 
 export const Ctl = createContext<GameController | null>(null);
 export const useCtl = (): GameController => { const c = useContext(Ctl); if (!c) throw new Error('controller missing'); return c; };
 export function useT() { const lang = useGame((s) => s.lang); return useCallback((k: Key, p?: Record<string, string | number>) => translate(lang, k, p), [lang]); }
+
+/** The server's time, looked at again now and then. */
+export function useServerNow(): number { useClub((s) => s.at); const [, tick] = useState(0); useEffect(() => { const x = setInterval(() => tick((n) => n + 1), 10_000); return () => clearInterval(x); }, []); return serverNow(); }
 
 /** Arrow keys and the gamepad walk through buttons, so every menu works without a pointer. */
 export function useMenuNav(active: boolean, onBack?: () => void): void {

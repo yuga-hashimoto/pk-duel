@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { TUTORIAL } from '../app/scenarios';
+import { COURSES } from '../app/scenarios';
 import { useGame } from '../app/store';
 import { KICKS_EACH } from '../core/match';
 import { cardOf } from '../core/cards';
@@ -22,7 +21,7 @@ function Score() {
     <div className="score">
       <div className="side you"><b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : 10} /><strong>{count(h.you)}</strong></div>
       {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b></div> : null}
-      <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? null : <span>{t(h.difficulty)}</span>}<span className="who">{opp?.name[lang]}</span></div>
+      <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp?.name[lang]}</span></div>
     </div>
   );
 }
@@ -48,20 +47,13 @@ function Banner() {
 function TutorialCard() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), tu = h.tutorial;
   if (!tu) return null;
-  const s = TUTORIAL[tu.step]!, over = h.outcome !== null;
+  const course = COURSES[tu.course], s = course[tu.step]!, last = tu.step === course.length - 1, over = h.outcome !== null;
   return (
     <aside className="tut" data-menu>
-      <small>{tu.step + 1} / {TUTORIAL.length}</small><h3>{t(s.title)}</h3><p>{t(s.body)}</p>
-      <div>{(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{tu.step === TUTORIAL.length - 1 ? t('tutDone') : t('next')}</button>}{over && !tu.watch && !tu.done && <span>{t('tryAgain')}</span>}<button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button></div>
+      <small>{tu.step + 1} / {course.length}</small><h3>{t(s.title)}</h3><p>{t(s.body)}</p>
+      <div>{(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}{over && !tu.watch && !tu.done && <span>{t('tryAgain')}</span>}<button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button></div>
     </aside>
   );
-}
-
-function RotateHint() {
-  const t = useT(), [gone, setGone] = useState(false), [tall, setTall] = useState(false);
-  useEffect(() => { const m = matchMedia('(orientation: portrait) and (max-width: 600px)'), f = () => setTall(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
-  if (!tall || gone) return null;
-  return <button className="rotate" onClick={() => setGone(true)}>{t('rotate')} <u>{t('close')}</u></button>;
 }
 
 export function Play() {
@@ -76,7 +68,7 @@ export function Play() {
       <Matchup /><KickPicker /><Feints /><DuelBits />
       <Banner />
       {h.replay && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
-      <TutorialCard />{h.intro && !h.tutorial && h.kick === 1 && h.mode !== 'duel' && <RotateHint />}
+      <TutorialCard />
       {paused && <Pause />}
     </div>
   );
