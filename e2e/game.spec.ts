@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /* Real browser, real events. Input is fired inside the page so that automation latency does not decide the kick. */
 interface Sim { t: number; phase: string; runUp: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
-interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void }; store: { getState(): { records: unknown[]; hud: { runUp: string }; set(p: object): void } } }
+interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void; saveSettings(s: object): void }; store: { getState(): { records: unknown[]; hud: { runUp: string }; set(p: object): void } } }
 declare global { interface Window { __pk: Pk } }
 
 async function open(page: Page) {
@@ -16,14 +16,14 @@ const after = (page: Page, t: number) => page.waitForFunction((v) => window.__pk
 test('the first visit teaches one kick and one save; the long course is under practice', async ({ page }) => {
   const errors = await open(page);
   await page.click('.title .big'); await expect(page.locator('.tut small')).toHaveText('1 / 2'); await page.click('.tut .ghost'); await expect(page.locator('.title')).toBeVisible();
-  await page.locator('.modes button').filter({ hasText: /練習|Practice/ }).click(); await page.locator('.modes button').filter({ hasText: /チュートリアル|Tutorial/ }).click(); await expect(page.locator('.tut small')).toHaveText('1 / 10');
+  await page.click('.solo-line'); await page.locator('.modes button').filter({ hasText: /チュートリアル|Tutorial/ }).click(); await expect(page.locator('.tut small')).toHaveText('1 / 10');
   await page.click('.tut button[data-primary]'); await expect(page.locator('.tut small')).toHaveText('2 / 10');
   await page.click('.tut .ghost'); await expect(page.locator('.title')).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test('shooter: start and flick (or keys); the kick is recorded and survives a reload', async ({ page, isMobile }) => {
   const errors = await open(page);
-  await page.locator('.modes button').filter({ hasText: /練習|Practice/ }).click(); await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
+  await page.click('.solo-line'); await page.locator('.modes button').filter({ hasText: /シューター|Shooter/ }).click(); await page.click('.panel footer .big'); await live(page);
   if (isMobile) {
     await page.evaluate(() => {
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
@@ -60,10 +60,10 @@ test('one swipe is enough to shoot, wherever it begins', async ({ page, isMobile
 });
 
 test('every screen fits: nothing past the edge, no button under something else', async ({ page }) => {
-  const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = [];
+  const errors = await open(page); await page.waitForTimeout(300); const bad: string[] = []; await page.evaluate(() => window.__pk.controller.saveSettings({ tutorialDone: true })); // from then on the five places are at the bottom
   for (const size of [page.viewportSize()!, { width: 360, height: 640 }, { width: 360, height: 820 }]) {
     await page.setViewportSize(size);
-    for (const screen of ['title', 'road', 'solo', 'team', 'scout', 'lobby', 'ranking', 'setup', 'practice', 'stats', 'settings']) {
+    for (const screen of ['title', 'road', 'solo', 'team', 'shop', 'lobby', 'ranking', 'setup', 'practice', 'stats', 'settings']) {
       await page.evaluate((x) => window.__pk.store.getState().set({ screen: x }), screen); await page.waitForTimeout(150);
       bad.push(...(await page.evaluate((at) => [...document.querySelectorAll<HTMLElement>('#root button, #root input, #root code')].flatMap((e) => {
         e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), name = `${at}: ${e.innerText || e.getAttribute('aria-label') || e.tagName}`;

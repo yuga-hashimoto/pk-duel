@@ -57,7 +57,7 @@ export function kickSigma(c: KickCommand, k: KickTuning, runUp: RunUp = 'normal'
 /** Turns "this kind of kick, to there, at this pace" into a ball in the air. Shared by both sides. */
 export function launch(technique: Technique, target: Vec2, speed: number, foot: Foot, power: number, flick: number, rng: Rng, bend = 1): Launch {
   const k = foot === 'right' ? 1 : -1, spec = TECHNIQUES[technique];
-  const side = technique === 'panenka' || technique === 'knuckle' ? 0 : spec.bend * k * bend + clamp(flick, -1, 1) * 24;
+  const side = technique === 'panenka' || technique === 'knuckle' ? 0 : (spec.bend * k + clamp(flick, -1, 1) * 24) * bend;
   const slippery = technique === 'knuckle' || speed > 25;
   if (technique === 'low') {
     const spin = { x: -20, y: side, z: 0 };

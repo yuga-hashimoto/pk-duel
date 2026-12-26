@@ -2,7 +2,7 @@ import { clamp } from '../mathx';
 import { CueBuffer, looksFaked, readKeeper } from '../ai/perception';
 import { Rng } from '../rng';
 import type { KickSim } from '../session';
-import type { KeeperCues, ShooterCues } from '../types';
+import type { KeeperCues, ShooterCues, Technique } from '../types';
 import type { Move } from './duelKick';
 
 /**
@@ -17,7 +17,7 @@ const SEE = 0.26, ACT = 0.13;
 
 export class TakerPerson {
   private readonly eyes: CueBuffer<KeeperCues>; private readonly rng: Rng; private side: number; private readonly high: boolean; private readonly at: number; private looked = false; private faked = false; private decide: number | null = null; private done = false;
-  constructor(private readonly plan: TakerPlan, seed: number, lag = 0.06) {
+  constructor(private readonly plan: TakerPlan, seed: number, lag = 0.06, private readonly technique: Technique = 'inside') {
     const r = this.rng = new Rng(seed); this.eyes = new CueBuffer(SEE + lag); this.side = r.chance(0.5) ? 1 : -1; this.high = r.chance(0.35);
     this.at = plan === 'early' ? r.range(-0.75, -0.5) : plan === 'commit' || plan === 'look' ? r.range(-0.3, -0.16) : -0.075 + r.gauss() * 0.02;
   }
@@ -34,7 +34,7 @@ export class TakerPerson {
     if (s.t < (this.decide === null ? this.at : -9) || (this.decide !== null && real < this.decide)) return null;
     if (s.t < -0.98) return null;
     this.done = true; const r = this.rng;
-    return { k: 'shot', shot: { technique: 'inside', aim: { x: this.side * 2.75 + r.gauss() * 0.42, y: this.high ? Math.max(0.2, 1.55 + r.gauss() * 0.28) : Math.max(0.15, 0.55 + r.gauss() * 0.18) }, power: clamp(0.62 + r.gauss() * 0.14, 0.2, 1), curl: 0 } };
+    return { k: 'shot', shot: { technique: this.technique, aim: { x: this.side * 2.75 + r.gauss() * 0.42, y: this.high ? Math.max(0.2, 1.55 + r.gauss() * 0.28) : Math.max(0.15, 0.55 + r.gauss() * 0.18) }, power: clamp(0.62 + r.gauss() * 0.14, 0.2, 1), curl: 0 } };
   }
 }
 export class KeeperPerson {

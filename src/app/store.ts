@@ -8,7 +8,7 @@ import type { Key, Lang } from '../i18n';
 import { DEFAULTS, type Settings } from '../storage/db';
 import type { Course } from './scenarios';
 
-export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'scout' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'error';
+export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'error';
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
   /** kicks so far: true = good for that side */

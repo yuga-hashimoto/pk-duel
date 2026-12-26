@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardOf, CARDS, STARTER_CARDS } from './cards';
-import { advanceGoals, dayOf, draw, featuredOf, gain, goalsOf, ODDS, PITY, REFUND, REWARD, seasonEnd, seasonOf, weekOf, affordable, cardDue, ROAD, stepsAt, STREAK, streakBonus, venueOf, VENUES } from './economy';
+import { cardOf, CARDS, MAX_LEVEL, ofRarity, STARTER_CARDS } from './cards';
+import { advanceGoals, dayOf, draw, featuredOf, gain, goalsOf, ODDS, PITY, REFUND, REWARD, seasonEnd, seasonOf, weekOf, affordable, cardDue, dayEnd, ROAD, SHELF, shelfOf, trainPrice, stepsAt, STREAK, streakBonus, venueOf, VENUES } from './economy';
 import { Rng } from './rng';
 
 const rng = (s: number) => { const r = new Rng(s); return () => r.next(); };
@@ -26,8 +26,8 @@ describe('draws', () => {
   it('of ten always hold three stars or better', () => { const random = rng(4); for (let i = 0; i < 500; i++) expect(Math.max(...draw({ pity: 0, owned: {} }, 10, 2, random).cards.map((c) => stars(c.id)))).toBeGreaterThanOrEqual(3); });
   it('raise the level of doubles and pay coins once it is full', () => {
     let o = STARTER_CARDS as Record<string, number>; expect(gain(o, 'zero').drawn).toEqual({ id: 'zero', isNew: true, level: 1, coins: 0 });
-    for (const level of [2, 3, 4, 5]) { const g = gain(o, 'sato'); o = g.owned; expect(g.drawn).toEqual({ id: 'sato', isNew: false, level, coins: 0 }); }
-    expect(gain(o, 'sato').drawn).toEqual({ id: 'sato', isNew: false, level: 5, coins: REFUND[1] }); expect(STARTER_CARDS.sato).toBe(1);
+    for (let level = 2; level <= MAX_LEVEL; level++) { const g = gain(o, 'sato'); o = g.owned; expect(g.drawn).toEqual({ id: 'sato', isNew: false, level, coins: 0 }); }
+    expect(gain(o, 'sato').drawn).toEqual({ id: 'sato', isNew: false, level: MAX_LEVEL, coins: REFUND[1] }); expect(STARTER_CARDS.sato).toBe(1);
   });
   it('can bring every card there is', () => { const seen = new Set<string>(), random = rng(7); let s = { pity: 0, owned: {} as Record<string, number> }; for (let i = 0; i < 900; i++) { const r = draw(s, 10, i, random); s = r; r.cards.forEach((c) => seen.add(c.id)); } expect(seen.size).toBe(CARDS.length); });
 });
@@ -48,9 +48,21 @@ describe('daily goals', () => {
   });
 });
 
+describe('training and the shelf', () => {
+  it('asks more for every level and for rarer cards, and nothing is left at the top', () => {
+    for (const c of CARDS) { const p = Array.from({ length: MAX_LEVEL - 1 }, (_, i) => trainPrice(c, i + 1)!); expect([...p].sort((a, b) => a - b)).toEqual(p); expect(trainPrice(c, MAX_LEVEL)).toBeNull(); }
+    const first = ([1, 2, 3, 4, 5] as const).map((r) => trainPrice(ofRarity(r)[0]!, 1)!); expect(new Set(first).size).toBe(5); expect([...first].sort((a, b) => a - b)).toEqual(first);
+  });
+  it('shows every card of its three rarities in turn, new ones at midnight in Japan', () => {
+    SHELF.forEach(({ stars: s, price }, i) => { const all = ofRarity(s), seen = Array.from({ length: all.length }, (_, d) => shelfOf(20_000 + d)[i]!); expect(new Set(seen.map((x) => x.card.id)).size).toBe(all.length); expect(seen.every((x) => x.price === price && x.card.rarity === s)).toBe(true); });
+    const now = Date.parse('2026-12-31T14:00:00Z'); expect(dayEnd(now) - now).toBe(3_600_000); expect(dayOf(dayEnd(now))).toBe(dayOf(now) + 1);
+  });
+});
+
 describe('stakes and streaks', () => {
   it('offer the dearest place that the purse allows, never dearer than wished', () => {
     expect(affordable(49, 'final')).toBeNull(); expect(affordable(50, 'final')!.id).toBe('street'); expect(affordable(999, 'final')!.id).toBe('arena'); expect(affordable(5000, 'final')!.id).toBe('final'); expect(affordable(5000, 'street')!.id).toBe('street');
+    for (const wish of ['street', 'final'] as const) expect(affordable(0, wish, 3)!.id).toBe('street'); // rookies need nothing, and stay in the street
     expect(venueOf('arena')).toBe(VENUES[1]); for (const x of [undefined, 'moon', 200, null]) expect(venueOf(x)).toBeNull();
   });
   it('pay more for the second win in a row than for the first, but not without end', () => {

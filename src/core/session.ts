@@ -1,6 +1,6 @@
 import { ARMED_FROM, DT, GOAL_H, IDEAL_RELEASE, LAST_RELEASE } from './constants';
 import { KeeperAI } from './ai/keeperAI';
-import { PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill } from './cards/skills';
+import { LOAD, PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill } from './cards/skills';
 import { readKeeper } from './ai/perception';
 import { ShooterAI, SHOOTER_LOCK } from './ai/shooterAI';
 import type { DifficultyConfig } from './difficulty';
@@ -22,6 +22,8 @@ export interface KickOptions {
   human: Role | 'both' | null;
   /** the cards that people play with */
   skill?: { shooter?: ShooterSkill; keeper?: KeeperSkill };
+  /** seconds that a person's push-off takes longer than in the older modes; whoever is quicker than others may use the rest to wait */
+  heavy?: number;
   playerFoot: Foot;
   /** the kick a CPU shooter must use (practice) */
   technique?: Technique | null; runUp?: RunUp;
@@ -106,7 +108,7 @@ export class KickSim {
     if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else this.runUp = o.runUp ?? 'normal';
     this.shooter = this.makeShooter();
     const k = o.keeper;
-    this.keeper = new KeeperMotion(keeps ? { stance: STANCES[this.gloves.stance], scale: this.gloves.height, spring: this.gloves.spring, reach: this.gloves.reach, readsBend: 1 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), keeps ? this.gloves.celebration : k.celebration);
+    this.keeper = new KeeperMotion(keeps ? { stance: STANCES[this.gloves.stance], scale: this.gloves.height, spring: 1.1, quick: this.gloves.spring, readsBend: 1, fooled: shoots ? this.mine.swerve : 0 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), keeps ? this.gloves.celebration : k.celebration);
     this.t = this.shooter.start;
     this.wait = shoots ? 12 : this.rng.range(1.1, 2.4);
     this.keeper.step(DT, this.t, null);
@@ -149,7 +151,7 @@ export class KickSim {
     if (this.shooterAI) this.shooterAI.act(this.t, this.keeper.cues); else this.playerShoots(input);
     this.moveShooter();
     this.keeper.show = this.phase === 'ready' ? 1 : 1 - smooth(-1, -0.55, this.t);
-    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load, 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, this.gloves.tricks);
+    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load + (this.o.heavy ?? 0), 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, this.gloves.tricks);
     this.moveKeeper();
     if (this.phase === 'runup' && this.t >= -1e-6) this.strikeBall();
     this.o.world.step();
@@ -205,7 +207,7 @@ export class KickSim {
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
     this.keeperCommitT = this.t; this.keeperTarget = { ...target };
-    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
+    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : this.o.heavy ? { maxLoad: LOAD.slow + this.o.heavy } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.gloves.reach * smooth(1.2, 2.4, Math.abs(target.x)) + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
     this.emit('dive', 1);
   }
 

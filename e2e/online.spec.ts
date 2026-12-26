@@ -9,25 +9,24 @@ async function open(page: Page) {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/?quality=low'); await expect(page.locator('.me .tier')).toBeVisible(); await pk(page, (g) => g.controller.saveSettings({ tutorialDone: true })); return errors;
 }
-const tile = (page: Page, name: RegExp) => page.locator('.modes button').filter({ hasText: name }).click();
-/** Team and scouting are the two halves of the page with the cards. */
-const cards = async (page: Page, name: RegExp) => { await tile(page, /カード|Cards/); await page.locator('.pages button').filter({ hasText: name }).click(); };
+/** One of the five places at the bottom of the screen. */
+const go = (page: Page, name: RegExp) => page.locator('.dock button').filter({ hasText: name }).click();
 
 test('scouting: ten new players for free, then one goes into the team and stays there', async ({ page }) => {
   const errors = await open(page); await expect(page.locator('.me .coin')).toHaveText('600');
-  await cards(page, /スカウト|Scout/); await page.click('.draws .big'); await expect(page.locator('.pack')).toBeVisible();
+  await go(page, /ショップ|Shop/); await page.click('.draws .big'); await expect(page.locator('.pack')).toBeVisible();
   await page.click('.pack'); await expect(page.locator('.reveal .card')).toBeVisible(); await page.click('.opening > footer button'); await expect(page.locator('.sum .card')).toHaveCount(10);
   const stars = await page.locator('.sum .card').evaluateAll((l) => l.map((c) => Number(/r(\d)/.exec(c.className)![1]))); expect(Math.max(...stars)).toBeGreaterThanOrEqual(3);
-  await page.click('.sum .big'); await expect(page.locator('.draws .big')).toBeDisabled(); await page.click('.back');
-  await cards(page, /チーム|Team/); const first = page.locator('.squad button').nth(1), before = await first.locator('.card').getAttribute('aria-label'); await first.click();
+  await page.click('.sum .big'); await expect(page.locator('.draws .big')).toBeDisabled();
+  await go(page, /カード|Cards/); const first = page.locator('.squad button').nth(1), before = await first.locator('.card').getAttribute('aria-label'); await first.click();
   const fresh = page.locator('.album button:not(.used) .card:not(.dark)'); if ((await fresh.count()) > 0) { await fresh.first().click(); await expect(first.locator('.card')).not.toHaveAttribute('aria-label', before!); }
-  const now = await first.locator('.card').getAttribute('aria-label'); await page.waitForTimeout(400); await page.reload(); await expect(page.locator('.me .tier')).toBeVisible(); await cards(page, /チーム|Team/); await expect(first.locator('.card')).toHaveAttribute('aria-label', now!);
+  const now = await first.locator('.card').getAttribute('aria-label'); await page.waitForTimeout(400); await page.reload(); await expect(page.locator('.me .tier')).toBeVisible(); await go(page, /カード|Cards/); await expect(first.locator('.card')).toHaveAttribute('aria-label', now!);
   expect(errors).toEqual([]);
 });
 
 test('without a connection the team is there and the online screens say so', async ({ page, context }) => {
   await open(page); await context.setOffline(true); await page.route('**/api/**', (r) => r.abort()); await page.reload().catch(() => undefined); await context.setOffline(false); await page.reload();
-  await expect(page.locator('.me')).toContainText(/オフライン|Offline/); await cards(page, /チーム|Team/); await expect(page.locator('.squad .card')).toHaveCount(6); await page.click('.back'); await cards(page, /スカウト|Scout/); await expect(page.locator('.gate button')).toBeVisible();
+  await expect(page.locator('.me')).toContainText(/オフライン|Offline/); await go(page, /カード|Cards/); await expect(page.locator('.squad .card')).toHaveCount(6); await go(page, /ショップ|Shop/); await expect(page.locator('.gate button')).toBeVisible();
 });
 
 /** Kicks and dives through real events, whoever's turn it is. `shoots` false: starts the run-up but never swipes and never dives, so that the match is lost quickly. */
@@ -49,7 +48,7 @@ test('two people play a match by code, and both see the same score', async ({ br
   const use = info.project.use, make = async () => { const c = await browser.newContext({ ...(use.viewport ? { viewport: use.viewport } : {}), hasTouch: true }), p = await c.newPage(); return { c, p, errors: await open(p) }; };
   const [a, b] = await Promise.all([make(), make()]);
   await pk(a.p, (g) => void g.controller.seek({ mode: 'friend' })); await expect(a.p.locator('.seek .code')).toHaveText(/^\d{4}$/); const code = await a.p.locator('.seek .code').innerText();
-  await tile(b.p, /友だち|Friends/); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
+  await go(b.p, /フレンド|Friends/); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
   await Promise.all([a, b].map(async (x) => { await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }));
   const kicks = (p: Page) => pk(p, (g) => { const h = g.store.getState().hud; return [h.you, h.cpu]; });
   await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(3); await a.p.waitForTimeout(900);
@@ -59,13 +58,25 @@ test('two people play a match by code, and both see the same score', async ({ br
   expect(a.errors).toEqual([]); expect(b.errors).toEqual([]); await a.c.close(); await b.c.close();
 });
 
-test('one tap from home to a match for coins; the free coins and the road of the season are there', async ({ page }) => {
-  const errors = await open(page); await expect(page.locator('.venues button')).toHaveCount(3); await expect(page.locator('.venues button').nth(2)).toBeDisabled(); await page.locator('.venues button').nth(1).click(); await expect(page.locator('.venues button').nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await page.click('.free'); await expect(page.locator('.me .coin')).toHaveText('700'); await expect(page.locator('.free')).toHaveCount(0);
+test('one tap from home to a match; a rookie risks nothing, and what fills up by itself is there', async ({ page }) => {
+  const errors = await open(page); await expect(page.locator('.rookie')).toContainText('10'); await expect(page.locator('.venues')).toHaveCount(0);
+  const free = page.locator('.fillers button').first(); await free.click(); await expect(page.locator('.me .coin')).toHaveText('700'); await expect(free).toBeDisabled(); await expect(page.locator('.fillers button').nth(1)).toBeDisabled();
   await page.click('.season'); await expect(page.locator('.road li')).toHaveCount(20); await expect(page.locator('.goals li')).toHaveCount(3); await page.click('.back');
-  await page.locator('.venues button').first().click(); await page.click('.stage .big'); await expect(page.locator('.versus .card')).toHaveCount(12, { timeout: 20_000 }); await expect(page.locator('.versus > strong .coin')).toHaveText('100');
-  // Walking out costs the stake.
-  await expect(page.locator('.score')).toBeVisible({ timeout: 20_000 }); await page.click('.pause'); await page.locator('.veil button').nth(1).click(); await expect(page.locator('.me .coin')).toHaveText('650'); expect(errors).toEqual([]);
+  await page.click('.stage .big'); await expect(page.locator('.versus .card')).toHaveCount(12, { timeout: 20_000 }); await expect(page.locator('.versus > strong .coin')).toHaveText('100');
+  // Walking out costs a match of the ten, but no coins.
+  await expect(page.locator('.score')).toBeVisible({ timeout: 20_000 }); await page.click('.pause'); await page.locator('.veil button').nth(1).click(); await expect(page.locator('.rookie')).toContainText('9'); await expect(page.locator('.me .coin')).toHaveText('700'); expect(errors).toEqual([]);
+});
+
+test('after the first matches there are three stakes to choose from', async ({ page }) => {
+  await page.route('**/api/me', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), rookie: 0 } }); });
+  const errors = await open(page); await page.waitForTimeout(400); await page.reload(); const v = page.locator('.venues button'); await expect(v).toHaveCount(3); await expect(page.locator('.rookie')).toHaveCount(0); await expect(v.nth(2)).toBeDisabled(); await v.nth(1).click(); await expect(v.nth(1)).toHaveAttribute('aria-pressed', 'true'); expect(errors).toEqual([]);
+});
+
+test('coins make a card stronger, and buy one of the three of the day', async ({ page }) => {
+  const errors = await open(page); await go(page, /カード|Cards/); const strength = () => page.locator('.lvl strong').innerText(); await page.locator('.squad button').nth(1).click(); await page.click('.panel .line'); const before = Number(await strength());
+  await page.click('.training .big'); await expect(page.locator('.lvl')).toContainText('Lv.2'); expect(Number(await strength())).toBe(before + 2); await expect(page.locator('.detail .purse')).toHaveText('550'); await page.click('.detail > .back');
+  await go(page, /ショップ|Shop/); const shelf = page.locator('.shelf button'); await expect(shelf).toHaveCount(3); await shelf.nth(1).click(); await expect(page.locator('.training .big')).toBeDisabled(); await page.click('.detail > .back');
+  await shelf.first().click(); await page.click('.training .big'); await page.click('.pack'); await expect(page.locator('.reveal .card')).toBeVisible(); await page.click('.opening'); await page.click('.sum .big'); await expect(shelf.first()).toHaveAttribute('data-sold', 'true'); await expect(page.locator('.panel > header .coin')).toHaveText('50'); expect(errors).toEqual([]);
 });
 
 test('when a match is over, one tap brings another one against the same team', async ({ page, isMobile }) => {

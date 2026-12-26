@@ -7,10 +7,10 @@ const TEAMS: readonly { name: string; rating: number; squad: Squad; level: numbe
   { name: '風凪ジュニア', rating: 1000, squad: STARTERS, level: 2 },
   { name: 'どうぶつFC', rating: 1080, squad: { keeper: 'gonta', takers: ['kero', 'rabi', 'linlin', 'pochi', 'garuru'] }, level: 2 },
   { name: '荒野の5人', rating: 1160, squad: { keeper: 'pedro', takers: ['jesse', 'garo', 'elsol', 'homura', 'vega'] }, level: 1 },
-  { name: '百鬼夜行', rating: 1270, squad: { keeper: 'toto', takers: ['kawa', 'bones', 'zon', 'mirabel', 'garuru'] }, level: 2 },
-  { name: 'ワールドプロ', rating: 1360, squad: { keeper: 'seo', takers: ['nyberg', 'okoro', 'moreau', 'aoi', 'sorel'] }, level: 4 },
-  { name: '伝説の騎士団', rating: 1480, squad: { keeper: 'gran', takers: ['leon', 'tsurugi', 'hayate', 'ragna', 'nefer'] }, level: 2 },
-  { name: '神々の庭', rating: 1650, squad: { keeper: 'ashura', takers: ['suzaku', 'zero', 'astra', 'raigo', 'ryuga'] }, level: 2 },
+  { name: '百鬼夜行', rating: 1270, squad: { keeper: 'toto', takers: ['kawa', 'bones', 'zon', 'mirabel', 'garuru'] }, level: 3 },
+  { name: 'ワールドプロ', rating: 1360, squad: { keeper: 'seo', takers: ['nyberg', 'okoro', 'moreau', 'aoi', 'sorel'] }, level: 5 },
+  { name: '伝説の騎士団', rating: 1480, squad: { keeper: 'gran', takers: ['leon', 'tsurugi', 'hayate', 'ragna', 'nefer'] }, level: 5 },
+  { name: '神々の庭', rating: 1650, squad: { keeper: 'ashura', takers: ['suzaku', 'zero', 'astra', 'raigo', 'ryuga'] }, level: 8 },
 ];
 const levels = (s: Squad, l: number): Owned => Object.fromEntries([s.keeper, ...s.takers].map((id) => [id, l]));
 /** One of the three teams closest in rating. */

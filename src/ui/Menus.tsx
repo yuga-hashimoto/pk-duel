@@ -3,7 +3,7 @@ import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
-import { affordable, POINTS, REFILL, REWARD, ROAD, stepsAt, STREAK, streakBonus, VENUES } from '../core/economy';
+import { affordable, POINTS, REFILL, REWARD, ROAD, ROOKIE, stepsAt, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
 import type { Difficulty, Technique } from '../core/types';
@@ -13,6 +13,8 @@ import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
 import { kickKey } from './Kicks';
 import { TierBadge } from './Online';
 import { Gift, monthOf } from './Road';
+import { Opening } from './Scout';
+import { clock, Fillers } from './Shop';
 
 const go = (screen: Screen) => useGame.getState().set({ screen });
 const toSolo = () => go('solo');
@@ -47,12 +49,11 @@ function SeasonBar() {
   const t = useT(), { points, taken } = useClub((s) => s.profile.road), now = useServerNow(), at = stepsAt(points), next = ROAD[at], from = ROAD[at - 1]?.at ?? 0;
   return <button className="season" onClick={() => go('road')} data-dot={at > taken ? '' : undefined}><b>{t('seasonT', { m: monthOf(now) })}</b><i><u style={{ width: `${next ? ((points - from) / (next.at - from)) * 100 : 100}%` }} /></i><span>{at > taken ? t('giftsN', { n: at - taken }) : next ? <Gift step={next} /> : t('roadEnd')}</span></button>;
 }
-const clock = (ms: number): string => { const m = Math.max(1, Math.ceil(ms / 60_000)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
 /** The stake, and the one button that matters. Without coins it becomes the quickest way to get some. */
 function Stage() {
   const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), venue = useGame((s) => s.settings.venue), why = useGame((s) => (s.duel?.phase === 'failed' ? s.duel.why : null)), net = useClub((s) => s.net), p = useClub((s) => s.profile), now = useServerNow();
-  const best = affordable(p.coins, venue), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
+  const best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b><span>{sub}</span></button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
   if (net === 'offline') return <>{big(t('playCpu'), t('offlineD'), solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
@@ -60,7 +61,7 @@ function Stage() {
   return (
     <section className="stage">
       {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
-      <div className="venues" role="group" aria-label={t('stakeT')}>{VENUES.map((v) => <button key={v.id} aria-pressed={v === best} disabled={p.coins < v.stake} onClick={() => ctl.saveSettings({ venue: v.id })}><small>{t(`v_${v.id}`)}</small><span className="coin">{v.stake.toLocaleString()}</span></button>)}</div>
+      {p.rookie > 0 ? <p className="rookie"><b>{t('rookieT', { n: p.rookie })}</b><span>{t('rookieD', { c: ROOKIE.goal })}</span></p> : <div className="venues" role="group" aria-label={t('stakeT')}>{VENUES.map((v) => <button key={v.id} aria-pressed={v === best} disabled={p.coins < v.stake} onClick={() => ctl.saveSettings({ venue: v.id })}><small>{t(`v_${v.id}`)}</small><span className="coin">{v.stake.toLocaleString()}</span></button>)}</div>}
       {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }), () => ctl.play())
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), t('refillD'), () => void ctl.club.refill())
           : big(t('playCpu'), p.cpuLeft ? t('cpuEarn', { n: REWARD.cpuMatch, k: p.cpuLeft }) : t('refillIn', { t: clock(p.refillAt - now) }), solo)}
@@ -69,19 +70,25 @@ function Stage() {
   );
 }
 
+/** The first taker of the team stands on the pitch behind the home screen, where a phone held upright has room for them. */
+function useAce(on: boolean): void {
+  const ctl = useCtl(), ace = useClub((s) => s.profile.squad.takers[0]!);
+  useEffect(() => { if (!on || !matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return; ctl.showcase(ace); return () => ctl.showcase(null); }, [ctl, on, ace]);
+}
 export function Title() {
-  const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile), now = useServerNow();
-  useMenuNav(true);
-  const tiles: [Key, Key, Screen][] = [['friends', 'friendsD', 'lobby'], ['cards', 'cardsD', 'team'], ['ranking', 'rankingD', 'ranking'], ['practice', 'soloD', 'solo']];
+  const t = useT(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile), [card, setCard] = useState<Drawn | null>(null);
+  useMenuNav(!card); useAce(done && !card);
+  if (card) return <Opening cards={[card]} onDone={() => setCard(null)} />;
   return (
-    <main className="title" data-menu>
+    <main className={done ? 'title home' : 'title'} data-menu>
       <header><h1>PK <br />DUEL</h1><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
       <News />
-      <div className="me">{net === 'online' ? <><b>{p.name}</b><TierBadge rating={p.rating} /><Purse />{done && p.refillAt <= now && p.coins >= VENUES[0].stake && <button className="free" onClick={() => void ctl.club.refill()}>{t('refillFree', { n: REFILL.coins })}</button>}</> : <span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span>}</div>
+      <div className="me">{net === 'online' ? <><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></> : <span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span>}</div>
       <nav>
+        {net === 'online' && done && <Fillers onCard={setCard} />}
         <Stage />
-        <div className="modes">{tiles.map(([k, d, to]) => <button key={k} onClick={() => (to === 'lobby' ? ctl.toLobby() : go(to))} data-dot={k === 'cards' && p.tickets > 0 ? '' : undefined}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div>
         {net === 'online' && done && <SeasonBar />}
+        <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b><span>{t('soloD')}</span></button>
         <InstallHint />
         {!persistent && <p className="warn">{t('notSaved')}</p>}
       </nav>
@@ -96,9 +103,10 @@ export function Solo() {
   return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b><span>{online && left ? t('cpuLeftN', { n: left, c: REWARD.cpuMatch }) : t('shootoutD')}</span></button><div className="modes">{modes.map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
-export function Panel({ title, children, foot, split, wide, aside, onBack }: { title: string; children: ReactNode; foot?: ReactNode; split?: boolean; wide?: boolean; aside?: ReactNode; onBack?: () => void }) {
+/** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
+export function Panel({ title, children, foot, split, wide, aside, onBack, docked }: { title: string; children: ReactNode; foot?: ReactNode; split?: boolean; wide?: boolean; aside?: ReactNode; onBack?: () => void; docked?: boolean }) {
   const t = useT(), home = useBack(), back = onBack ?? home; useMenuNav(true, back);
-  return <main className={wide ? 'panel wide' : 'panel'} data-menu><header><button className="back" onClick={back}>{t('back')}</button><h2>{title}</h2>{aside}</header><div className={split ? 'body split' : 'body'}>{children}</div>{foot && <footer>{foot}</footer>}</main>;
+  return <main className={wide ? 'panel wide' : 'panel'} data-menu><header>{!docked && <button className="back" onClick={back}>{t('back')}</button>}<h2>{title}</h2>{aside}</header><div className={split ? 'body split' : 'body'}>{children}</div>{foot && <footer>{foot}</footer>}</main>;
 }
 
 export function Choice<V extends string | number>({ label, value, options, onPick, grid }: { grid?: boolean; label: string; value: V; options: readonly (readonly [V, string])[]; onPick: (v: V) => void }) {

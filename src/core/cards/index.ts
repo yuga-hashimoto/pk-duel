@@ -5,7 +5,7 @@ import { TAKERS } from './takers';
 import type { Card, KeeperCard, Rarity, TakerCard } from './types';
 
 export * from './types';
-export { atLevel, KEEPER_FIGURES, MAX_LEVEL, overall, TAKER_FIGURES } from './skills';
+export { atLevel, KEEPER_FIGURES, MAX_FIGURE, MAX_LEVEL, overall, PER_LEVEL, TAKER_FIGURES } from './skills';
 export { GOALIES, TAKERS };
 export const CARDS: readonly Card[] = [...TAKERS, ...GOALIES];
 const BY_ID = new Map(CARDS.map((c) => [c.id, c]));

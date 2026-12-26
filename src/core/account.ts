@@ -7,12 +7,15 @@ import type { TierId } from './rating';
 export interface Profile {
   id: string; name: string; coins: number; /** free draws of ten */ tickets: number; /** draws since the last five-star card */ pity: number;
   owned: Owned; squad: Squad; rating: number; peak: number; wins: number; losses: number; streak: number; seasonDuels: number;
+  /** ranked matches left in which nothing can be lost */ rookie: number;
+  /** matches in the piggy bank */ piggy: number; /** cards of today's shelf that were bought */ bought: readonly string[];
   goals: readonly DailyGoal[]; /** matches against the CPU that still pay today */ cpuLeft: number; /** server time, ms */ now: number; /** when the next free coins are there; the past = now */ refillAt: number;
   /** points on this season's road, and how many of its gifts were taken */ road: { points: number; taken: number };
   /** shown once: coins for today's visit, and how the last season ended */
   news: { visit?: number; season?: { id: string; tier: TierId; prize: number; /** gifts of the old road that nobody had picked up */ left: { coins: number; cards: number } } };
 }
 export interface RoadReply { coins: number; tickets: number; cards: readonly Drawn[]; profile: Profile }
+export interface CardReply { card: Drawn; coins: number; profile: Profile }
 export interface DrawReply { cards: readonly Drawn[]; profile: Profile }
 export interface RankRow { rank: number; name: string; rating: number; keeper: string; ace: string; wins: number; me: boolean }
 export interface Ranking { season: string; ends: number; rows: readonly RankRow[]; /** null = has not played this season */ mine: number | null; players: number }

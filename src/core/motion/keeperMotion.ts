@@ -38,6 +38,8 @@ export type StanceName = keyof typeof STANCES;
 
 export interface KeeperBody {
   reach: number; spring: number;
+  /** how much faster than usual a dive gets there; 1 = usual */
+  quick: number;
   /** body height relative to 1.83 m */
   scale: number;
   stance: Stance;
@@ -45,6 +47,8 @@ export interface KeeperBody {
   offset: number;
   /** 0..1 how far the hands follow the bend of a spinning ball instead of a straight line */
   readsBend: number;
+  /** 0..1 how much of their range the hands lose to a ball that swerves hard */
+  fooled: number;
 }
 /** How the ball is met. */
 export type SaveKind = 'dive' | 'stretch' | 'spread' | 'block';
@@ -80,6 +84,8 @@ interface Feint { kind: FeintKind; dir: -1 | 1; strength: number; start: number;
 const AX = new Vector3(1, 0, 0), AY = new Vector3(0, 1, 0), AZ = new Vector3(0, 0, 1);
 const LYING_H = 0.2;
 const SET_H = 0.76, LAUNCH_H = 0.61;
+/** rad/s of side spin that count as a full curl */
+const SWERVE = 60;
 const TOE = new Vector3(0, -0.055, 0.14);
 /** Hand centre (palm) beyond the wrist. */
 export const PALM = 0.09;
@@ -116,7 +122,7 @@ export class KeeperMotion {
   private magnetLimit = 0;
 
   constructor(body: Partial<KeeperBody> = {}, private readonly seedPhase = 0, private readonly celebration: KeeperCelebration = 'fists') {
-    this.body = { reach: 1, spring: 1, scale: 1, stance: STANCES.classic, offset: 0, readsBend: 0, ...body };
+    this.body = { reach: 1, spring: 1, quick: 1, scale: 1, stance: STANCES.classic, offset: 0, readsBend: 0, fooled: 0, ...body };
     this.g = GRAVITY / this.body.scale; this.baseX = this.shuffle = this.body.offset / this.body.scale;
     this.solve(0);
   }
@@ -146,7 +152,7 @@ export class KeeperMotion {
     const hx = grounded ? this.baseX + rel * 0.45 : this.baseX + dir * Math.max(Math.abs(rel) * 0.36, Math.abs(rel) - across);
     const from = new Vector3(grounded ? this.baseX : loadX, LAUNCH_H, KEEPER_Z);
     const dx = hx - from.x;
-    const T = spread ? 0.24 : grounded ? 0.2 + 0.1 * smooth(1.2, 2.3, ty) : clamp(Math.max(0.2 + Math.abs(dx) * 0.115, Math.abs(dx) / (4.7 * this.body.spring)), 0.2, 0.62);
+    const T = spread ? 0.24 : grounded ? 0.2 + 0.1 * smooth(1.2, 2.3, ty) : clamp(Math.max(0.2 + Math.abs(dx) * 0.115, Math.abs(dx) / (4.7 * this.body.spring)) / this.body.quick, 0.2, 0.62);
     const base = grounded ? Math.min(opt.load, 0.14) : opt.load;
     const load = opt.arrive === undefined || opt.maxLoad === undefined ? base : clamp(opt.arrive - T * 1.06 - start, base, Math.max(base, opt.maxLoad));
     const launch = start + load;
@@ -193,9 +199,10 @@ export class KeeperMotion {
     const size = this.body.scale;
     const bend = 0.5 * this.body.readsBend * MAGNUS * ((ball.spin?.y ?? 0) * ball.vel.z) * tt * tt;
     const ex = (ball.pos.x + ball.vel.x * tt + bend) / size - d.goal.x, ey = Math.max(0.12, ball.pos.y + ball.vel.y * tt - 4.9 * tt * tt) / size - d.goal.y;
-    const len = Math.hypot(ex, ey), k = len > this.magnetLimit ? this.magnetLimit / len : 1;
+    const limit = this.magnetLimit * (1 - this.body.fooled * Math.min(1, Math.abs(ball.spin?.y ?? 0) / SWERVE));
+    const len = Math.hypot(ex, ey), k = len > limit ? limit / len : 1;
     // Out of range means misjudged: the hands do not chase a ball they cannot reach.
-    const near = 1 - smooth(this.magnetLimit * 2.2, this.magnetLimit * 4, len);
+    const near = 1 - smooth(limit * 2.2, limit * 4, len);
     const step = 3.4 * dt;
     this.magnet.x = approach(this.magnet.x, ex * k * near, step);
     this.magnet.y = approach(this.magnet.y, ey * k * near, step);

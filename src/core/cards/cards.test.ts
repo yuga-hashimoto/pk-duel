@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardOf, CARDS, figuresOf, GOALIES, membersOf, ofRarity, squadStrength, STARTER_CARDS, STARTERS, strengthOf, TAKERS, validSquad } from '.';
+import { cardOf, CARDS, figuresOf, GOALIES, MAX_FIGURE, MAX_LEVEL, membersOf, ofRarity, PER_LEVEL, squadStrength, STARTER_CARDS, STARTERS, strengthOf, TAKERS, validSquad } from '.';
 
 describe('cards', () => {
   it('are unique, complete and in both languages', () => {
@@ -20,8 +20,9 @@ describe('cards', () => {
       expect(mean).toBeGreaterThan(last + 3); last = mean;
     }
   });
-  it('grow with their level but never past 99', () => {
-    const c = cardOf('ryuga')!; expect(figuresOf(c, 5)[0]).toBe(99); expect(figuresOf(c, 5)[1]).toBe(c.figures[1] + 4); expect(figuresOf(c, 99)).toEqual(figuresOf(c, 5));
+  it('grow with every level up to the last, whatever is printed on them', () => {
+    for (const c of CARDS) for (let l = 2; l <= MAX_LEVEL; l++) expect(strengthOf(c, l)).toBe(strengthOf(c, l - 1) + PER_LEVEL);
+    const c = cardOf('ryuga')!; expect(figuresOf(c, 3)[1]).toBe(c.figures[1] + 2 * PER_LEVEL); expect(figuresOf(c, 99)).toEqual(figuresOf(c, MAX_LEVEL)); expect(Math.max(...CARDS.flatMap((x) => figuresOf(x, MAX_LEVEL)))).toBeLessThanOrEqual(MAX_FIGURE);
   });
 });
 

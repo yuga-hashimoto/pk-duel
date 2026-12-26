@@ -7,8 +7,8 @@ export const DUEL: DifficultyConfig = {
   tell: 1, tellLead: 0.44, keeperLoad: 0.24, feintRate: 0.7, feintStrength: 0.9, reaction: 0.25, cueNoise: 0.075, shotSigma: 0.32, speed: [19, 23],
   memory: 0.5, punish: 0.6, bait: 0.45, window: 0.012, errorScale: 1, handAssist: 0.45, cpuHands: 0.2, focus: 0.5,
 };
-/** Against people a dive takes as long as in reality: whoever wants the corner has to go before the ball is struck. */
-export const BODY = { load: 0.07, spring: 0.88 };
+/** Seconds that a push-off takes longer than against the CPU. Against people a dive takes as long as in reality: whoever wants the corner has to go before the ball is struck. */
+export const HEAVY = 0.07;
 /** Dives after this moment cannot reach anything any more, so the verdict is certain. */
 export const LAST_INPUT = 0.16;
 

@@ -22,7 +22,7 @@ class Net {
     this.table = new DuelTable(worlds[2]!, [player('a'), player('b', 1200)], {
       now: () => this.t, after: (ms, f) => this.after(ms, f), random: () => this.rng.next(),
       send: (s, m) => { const json = JSON.stringify(m); this.after(this.lag(), () => { if (this.line[s]) { const x = JSON.parse(json) as ServerMsg; this.heard[s]!.push(x); this.clients[s]?.receive(x); } }); },
-      finished: async (n, _, r) => { this.report = r; this.booked.push(n); const rest = { rating: 1000, streak: 0, bonus: 0, card: null }; return [{ coins: 1, delta: 1, ...rest }, { coins: 2, delta: -1, ...rest }]; },
+      finished: async (n, _, r) => { this.report = r; this.booked.push(n); const rest = { rating: 1000, streak: 0, bonus: 0, card: null, rookie: null, piggy: 1 }; return [{ coins: 1, delta: 1, ...rest }, { coins: 2, delta: -1, ...rest }]; },
       renew: async (_, players) => (this.poor ? 'coins' : [{ ...players[0], rating: players[0].rating + 7 }, players[1]]),
       closed: () => { this.closed = true; },
     }, { cpu: o.cpu ?? null, friendly: false, stake: o.stake ?? 0 });

@@ -3,7 +3,7 @@ import type { ApiError, QueueHello, QueueMsg } from '../src/core/account';
 import { PROTOCOL, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
 import type { MatchReport } from '../src/core/duel/room';
 import { Accounts, hex, random } from './accounts';
-import { venueOf, type Venue } from '../src/core/economy';
+import { VENUES, venueOf, type Venue } from '../src/core/economy';
 import { houseTeam } from './house';
 import { matchId } from './room';
 import type { Env } from './index';
@@ -11,7 +11,8 @@ import type { Env } from './index';
 interface Waiting { id: string; ws: WebSocket; me: PlayerInfo; code: string | null; venue: Venue | null; stop: ReturnType<typeof setTimeout> }
 /** ms to look for a person, to wait for a friend, and for the first word on a new line; slow phones freeze for some seconds while they draw the first picture */
 const LOOK = 6000, FRIEND = 300_000, HELLO = 12_000;
-const JOINS = 30, JOIN_WINDOW = 3_600_000;
+/** Phones of one network often share an address, so this only stops floods. */
+const JOINS = 100, JOIN_WINDOW = 3_600_000;
 const json = (v: unknown, status = 200) => Response.json(v, { status });
 const fail = (why: ApiError, status: number) => json({ error: why }, status);
 
@@ -33,15 +34,18 @@ export class Hub extends DurableObject<Env> {
     } catch (e) { console.error(path, e); return fail('busy', 500); }
   }
   private member(id: string, what: string, b: Record<string, unknown>): Response {
-    const a = this.accounts, me = (ok: boolean) => (ok ? json(a.profile(id)) : fail('bad', 400));
+    const a = this.accounts, me = (ok: boolean) => (ok ? json(a.profile(id)) : fail('bad', 400)), said = (r: object | 'bad' | 'coins') => (r === 'bad' ? fail(r, 400) : r === 'coins' ? fail(r, 409) : json(r));
     switch (what) {
       case 'GET me': return json(a.profile(id));
       case 'GET ranking': return json(a.ranking(id));
-      case 'POST draw': { const r = a.draw(id, b.n, b.key); return r === 'bad' ? fail('bad', 400) : r === 'coins' ? fail('coins', 409) : json(r); }
+      case 'POST draw': return said(a.draw(id, b.n, b.key));
       case 'POST squad': return me(a.squad(id, b.squad));
       case 'POST name': return me(a.rename(id, b.name));
       case 'POST cpu': a.cpuMatch(id); return json(a.profile(id));
       case 'POST refill': a.refill(id); return json(a.profile(id));
+      case 'POST train': return said(a.train(id, b.card, b.level));
+      case 'POST buy': return said(a.buy(id, b.card));
+      case 'POST piggy': return said(a.piggy(id));
       case 'POST road': return json(a.road(id));
       default: return fail('bad', 404);
     }
@@ -50,7 +54,7 @@ export class Hub extends DurableObject<Env> {
     const text = await req.text(); if (text.length > 2000) return null;
     try { const v: unknown = JSON.parse(text || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null; } catch { return null; }
   }
-  /** Nobody needs more than a few new accounts an hour. */
+  /** New accounts for one address in an hour. */
   private mayJoin(ip: string): boolean {
     const t = Date.now(); if (this.joins.size > 5000) this.joins = new Map([...this.joins].filter(([, v]) => v.until > t));
     const j = this.joins.get(ip); if (!j || j.until < t) { this.joins.set(ip, { n: 1, until: t + JOIN_WINDOW }); return true; }
@@ -76,7 +80,7 @@ export class Hub extends DurableObject<Env> {
     if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
     for (const w of this.waiting.filter((x) => x.id === id)) { this.forget(w.ws); w.ws.close(1000, 'again'); }
     if (h.mode === 'friend') return this.friend(ws, id, me, typeof h.code === 'string' ? h.code : '');
-    const venue = venueOf(h.venue); if (!venue) return this.tell(ws, { k: 'fail', why: 'bad' }); if ((this.accounts.profile(id)?.coins ?? 0) < venue.stake) return this.tell(ws, { k: 'fail', why: 'coins' });
+    const rookie = this.accounts.rookie(id), venue = rookie ? VENUES[0] : venueOf(h.venue); if (!venue) return this.tell(ws, { k: 'fail', why: 'bad' }); if (!rookie && (this.accounts.profile(id)?.coins ?? 0) < venue.stake) return this.tell(ws, { k: 'fail', why: 'coins' });
     const rival = this.waiting.filter((w) => w.venue === venue).sort((a, b) => Math.abs(a.me.rating - me.rating) - Math.abs(b.me.rating - me.rating))[0];
     if (rival) { this.forget(rival.ws); return this.pair([rival, { ws, me }], null, venue); }
     this.waiting.push({ id, ws, me, code: null, venue, stop: setTimeout(() => { this.forget(ws); void this.pair([{ ws, me }, { ws: null, me: this.stranger(id, me.rating, venue) }], 1, venue); }, LOOK) });

@@ -344,7 +344,7 @@ export class GameController {
   play(): void {
     const { settings } = useGame.getState(), { net, profile } = useClub.getState();
     if (net === 'offline') { this.startMatch({ mode: 'shootout', difficulty: settings.difficulty, opponent: null }); return; }
-    const venue = affordable(profile.coins, settings.venue); if (venue) void this.seek({ mode: 'ranked', venue: venue.id }); else this.quit();
+    const venue = affordable(profile.coins, settings.venue, profile.rookie); if (venue) void this.seek({ mode: 'ranked', venue: venue.id }); else this.quit();
   }
   /** Another match against the same person, if they want it too. */
   rematch(): void { if (this.flow?.kind === 'duel') this.flow.link.client.want(); }
