@@ -18,3 +18,7 @@ Client and Worker protocol must move together (2 → 3). SQLite tables are addit
 Actual Chromium view, local offline profile (no external accounts at test time).
 - [320px portrait / Japanese](review/cards-320-ja.jpg)
 - [800×450 landscape / English](review/cards-landscape-en.jpg)
+- [Rarity 1–5, both roles, unowned and unopened pack (Japanese)](review/card-rarities-ja.jpg)
+- [Rarity 1–5, both roles, unowned and unopened pack (English)](review/card-rarities-en.jpg)
+
+Rarity screenshots are a controlled visual fixture using the shipped CardFace component (not a live account with all cards).

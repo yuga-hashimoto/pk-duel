@@ -8,7 +8,7 @@
 .card header { position: absolute; z-index: 3; left: 4cqw; right: 4cqw; top: 4cqw; display: flex; align-items: center; gap: 2cqw; color: #fff; }
 .card header span { font: 800 7cqw/1 var(--cond); background: #101b29e8; padding: 2cqw; border-radius: 1.5cqw; } .card header svg { width: 12cqw; height: 12cqw; margin-left: auto; }
 .card footer { position: absolute; z-index: 3; inset: auto 0 0; display: grid; gap: 2cqw; padding: 3cqw 4cqw; background: #101b29; border-top: 1cqw solid var(--edge); }
-.card footer strong { font: 800 10cqw/1.05 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .card footer strong.long { font-size: 8cqw; } .card footer strong.tiny { font-size: 6.3cqw; line-height: 1.6; }
+.card footer strong { font: 800 10cqw/1.05 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .card footer strong.long { font-size: 6.8cqw; } .card footer strong.tiny { font-size: 5.8cqw; line-height: 1.6; }
 .card footer .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 1cqw; color: var(--edge); }
 .card footer .card-meta b { font: 800 14cqw/1 var(--cond); } .card footer .card-meta small { font: 700 5.5cqw/1 var(--cond); }
 .card footer ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1cqw 3cqw; font: 600 5.5cqw/1.1 var(--body); white-space: nowrap; padding: 0; }
