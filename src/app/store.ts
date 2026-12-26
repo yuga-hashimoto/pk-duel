@@ -15,7 +15,7 @@ export interface Hud {
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;
   outcome: Outcome | null; success: boolean; reason: ReasonCode | null; speed: number | null; reaction: number | null; timing: number | null;
-  replay: boolean; notice: Key | null;
+  replay: boolean; reviewPaused?: boolean; reviewInfo?: {time:string;input:string;mine:string;opponent:string}; notice: Key | null;
   tutorial: { course: Course; step: number; done: boolean; watch: boolean } | null;
   /** the kick can still be chosen */
   choosing: boolean; technique: Technique; runUp: RunUp;
@@ -34,13 +34,13 @@ export interface Hud {
 }
 /** What the screens of an online match show. */
 export interface Duel {
-  phase: 'seeking' | 'versus' | 'playing' | 'failed' | 'over'; mode: 'ranked' | 'friend'; code: string | null; why: ApiError | null; match: Match | null;
+  phase: 'seeking' | 'versus' | 'playing' | 'failed' | 'over'; mode: 'ranked' | 'friend' | 'weekly'; code: string | null; why: ApiError | null; match: Match | null;
   away: boolean; broken: boolean;
-  /** after the match: who wants another one */ again: Pick<Extract<ServerMsg, { k: 'again' }>, 'wants' | 'open' | 'why'> | null; result: { won: boolean; reason: EndReason; reward: Reward | null } | null;
+  /** after the match: who wants another one */ again: Pick<Extract<ServerMsg, { k: 'again' }>, 'wants' | 'open' | 'why'> | null; result: { won: boolean; reason: EndReason; reward: Reward | null; weeklyScore?: number } | null;
 }
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number }
-export interface MatchResult { mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface MatchResult { cup?: boolean; mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 
@@ -55,3 +55,4 @@ export const useGame = create<State>()((set) => ({
   screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
+

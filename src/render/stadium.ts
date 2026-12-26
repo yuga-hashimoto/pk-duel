@@ -16,15 +16,15 @@ const canvas = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => voi
   return t;
 };
 
-const BRANDS = ['ORBEX', 'NAMI WATER', 'VOLTIDE', 'KURO COFFEE', 'SKYLARK AIR', 'TANTO TOOLS', 'MIRA MOBILE', 'HALO GREEN'];
+const SIGNAGE = ['PENALTY DUEL', 'TRAINING', 'MATCH DAY', 'PLAY FAIR', 'HOME', 'AWAY', 'GOAL', 'KEEP FOCUS'];
 function boards(): { group: Group; mats: MeshBasicMaterial[]; update(dt: number): void } {
   const g = new Group(), mats: MeshBasicMaterial[] = [];
   const strip = (dim: boolean) => canvas(2048, 128, (c) => {
     c.fillStyle = dim ? '#0a1222' : '#0c1a36'; c.fillRect(0, 0, 2048, 128); c.textAlign = 'center'; c.textBaseline = 'middle';
-    for (let i = 0; i < 4; i++) { c.font = 'italic 800 74px "Avenir Next Condensed","Arial Narrow",sans-serif'; c.fillStyle = dim ? '#3b527c' : ['#dfe9ff', '#c8ff2e', '#ffd35a', '#7fe0ff'][i]!; c.fillText(BRANDS[(i + (dim ? 4 : 0)) % 8]!, 256 + i * 512, 68); }
+    for (let i = 0; i < 4; i++) { c.font = 'italic 800 74px "Avenir Next Condensed","Arial Narrow",sans-serif'; c.fillStyle = dim ? '#3b527c' : ['#dfe9ff', '#c8ff2e', '#ffd35a', '#7fe0ff'][i]!; c.fillText(SIGNAGE[(i + (dim ? 4 : 0)) % 8]!, 256 + i * 512, 68); }
   }, true);
   const add = (w: number, x: number, z: number, ry: number, dim: boolean) => {
-    const t = strip(dim); t.repeat.x = Math.round(w / 3.6) / 4; // whole brands only
+    const t = strip(dim); t.repeat.x = Math.round(w / 3.6) / 4; // whole signs only
     const mat = new MeshBasicMaterial({ map: t }); mats.push(mat); const m = new Mesh(new PlaneGeometry(w, 0.9), mat); m.position.set(x, 0.47, z); m.rotation.y = ry; g.add(m);
   };
   add(25.2, 0, -6, 0, true); add(25.2, -25.2, -6, 0, false); add(25.2, 25.2, -6, 0, false);
@@ -237,3 +237,4 @@ function floodlights(): { parts: (Mesh | Sprite)[]; power(v: number, bloom: bool
   const bulbs = new MeshBasicMaterial({ color: '#ffffff', fog: false }); out.unshift(new Mesh(mergeGeometries(lamps), bulbs), new Mesh(mergeGeometries(cases), new MeshBasicMaterial({ color: '#0a0c10' })));
   return { parts: out, power: (v, bloom) => { bulbs.color.setRGB(v * 0.5, v * 0.49, v * 0.465); mat.opacity = Math.min(1, v / 10) * (bloom ? 0.5 : 0.85); } };
 }
+

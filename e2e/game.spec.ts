@@ -28,17 +28,20 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
     await page.evaluate(() => {
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
       const ev = (t: string, d: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true }));
-      ev('pointerdown', 0); ev('pointerup', 0); let i = 0;
-      const tick = () => { // one step of the flick per frame, once the ball is near
-        if (sim.phase === 'runup' && sim.t > -0.5) { ev(i ? 'pointermove' : 'pointerdown', path[i]!); i++; }
-        if (i < path.length) requestAnimationFrame(tick); else ev('pointerup', path[path.length - 1]!);
+      ev('pointerdown', 0); ev('pointerup', 0);
+      // A finger moves at its own speed, however slowly the picture is drawn: the steps of the flick go by the clock.
+      const flick = (i: number) => {
+        ev(i ? 'pointermove' : 'pointerdown', path[i]!);
+        if (i + 1 < path.length) setTimeout(flick, 16, i + 1); else ev('pointerup', path[i]!);
       };
+      const tick = () => { if (sim.phase === 'runup' && sim.t > -0.5) flick(0); else requestAnimationFrame(tick); }; // once the ball is near
       tick();
     });
   } else {
     await page.keyboard.press('Space'); await page.keyboard.down('ArrowRight'); await after(page, -0.7); await page.keyboard.press('Space', { delay: 120 }); await page.keyboard.up('ArrowRight');
   }
-  await expect(page.locator('.banner')).toBeVisible({ timeout: 10_000 }); await expect(page.locator('.chips')).toContainText('km/h');
+  // The kick takes a number of frames rather than of seconds: half a minute at the two a second of a runner without a graphics card.
+  await expect(page.locator('.banner')).toBeVisible({ timeout: 45_000 }); await expect(page.locator('.chips')).toContainText('km/h');
   const count = () => page.evaluate(() => window.__pk.store.getState().records.length);
   await expect.poll(count).toBe(1); expect(await page.evaluate(() => window.__pk.controller.sim.result!.target.x)).toBeGreaterThan(1.5);
   await page.reload(); await page.waitForSelector('.title'); expect(await count()).toBe(1); expect(errors).toEqual([]);

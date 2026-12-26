@@ -61,6 +61,10 @@ export class GameView {
   }
 
   /** `mates`: what the taker's and the keeper's team wear in the field. */
+  setBallStyle(style: 'classic'|'ocean'|'sunset'): void {
+    const mat = this.ball.material;
+    if (!Array.isArray(mat)) mat.userData.accent?.value.set(style === 'ocean' ? '#00c9f5' : style === 'sunset' ? '#ff8224' : '#0d52bf');
+  }
   setPlayers(s: CharacterSpec, k: CharacterSpec, mates: readonly [Kit, Kit]): void {
     this.extras.dress(...mates);
     this.shooter?.dispose(); this.keeper?.dispose();
@@ -175,3 +179,4 @@ function arrow(): BufferGeometry {
   const tip = new ConeGeometry(0.1, 0.24, 4); tip.rotateX(Math.PI / 2); tip.translate(0, 0, 0.6);
   return mergeGeometries([shaft, tip]);
 }
+

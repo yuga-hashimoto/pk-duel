@@ -8,7 +8,7 @@ import type { Outcome, Role, RunUp } from '../types';
 import type { DuelSetup, Move, Stamped } from './duelKick';
 
 /** Messages between the two players and the server. Bump when old apps must not play with new ones. */
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;
@@ -29,11 +29,11 @@ export type ServerMsg =
   | { k: 'verdict'; n: number; outcome: Outcome; moves: readonly Stamped[]; /** x, y, z in centimetres, 30 per second from the strike */ track: readonly number[]; scored: readonly { seat: Seat; goal: boolean }[] }
   | { k: 'emote'; seat: Seat; i: number }
   | { k: 'away'; seat: Seat; until: number | null }
-  | { k: 'end'; winner: Seat; reason: EndReason; reward: Reward | null }
+  | { k: 'end'; winner: Seat; reason: EndReason; reward: Reward | null; weeklyScore?: number }
   /** after the end: who wants another match; `open` false = there will be none */
   | { k: 'again'; wants: readonly [boolean, boolean]; open: boolean; why?: 'left' | 'coins' }
   | { k: 'pong'; c: number; s: number };
-export type ClientMsg = { k: 'start'; n: number; runUp: RunUp } | { k: 'move'; n: number; m: Stamped } | { k: 'emote'; i: number } | { k: 'ping'; c: number } | { k: 'leave' } | { k: 'again' };
+export type ClientMsg = { k: 'start'; n: number; runUp: RunUp } | { k: 'move'; n: number; m: Stamped } | { k: 'emote'; i: number } | { k: 'ping'; c: number } | { k: 'leave' } | { k: 'again'; maxStake?: number };
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -52,7 +52,8 @@ export function parseClient(text: unknown): ClientMsg | null {
   if (!obj(v)) return null;
   const n = v.n, whole = Number.isInteger(n) && (n as number) >= 0;
   if (v.k === 'ping') return num(v.c) ? { k: 'ping', c: v.c } : null;
-  if (v.k === 'leave' || v.k === 'again') return { k: v.k };
+  if (v.k === 'leave') return { k: v.k };
+  if (v.k === 'again') return { k: v.k, ...(num(v.maxStake) && Number.isInteger(v.maxStake) && v.maxStake >= 0 ? { maxStake: v.maxStake } : {}) };
   if (v.k === 'emote') return Number.isInteger(v.i) && (v.i as number) >= 0 && (v.i as number) < EMOTES.length ? { k: 'emote', i: v.i as number } : null;
   if (v.k === 'start') { const r = RUN_UP_ORDER.find((x) => x === v.runUp); return whole && r ? { k: 'start', n: n as number, runUp: r } : null; }
   if (v.k !== 'move' || !whole || !obj(v.m) || !Number.isInteger(v.m.step)) return null;
@@ -71,3 +72,4 @@ export function setupOf(players: readonly [PlayerInfo, PlayerInfo], spec: KickSp
 }
 /** 0..1: how well the CPU plays for somebody with this rating. */
 export const cpuLevel = (rating: number): number => clamp((rating - 850) / 850, 0, 1);
+
