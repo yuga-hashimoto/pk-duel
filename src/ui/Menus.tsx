@@ -6,7 +6,7 @@ import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
 import { TECHNIQUE_ORDER } from '../core/kick';
-import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
+import { GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, Technique } from '../core/types';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
@@ -127,13 +127,23 @@ function Difficulties() {
   return <section><h3>{t('difficulty')}</h3><div className="levels">{DIFFICULTY_ORDER.map((k, i) => <button key={k} aria-pressed={k === d} onClick={() => ctl.saveSettings({ difficulty: k })}><i style={{ height: `${28 + i * 18}%` }} />{t(k)}</button>)}</div></section>;
 }
 
+/** The number in `colour`, unless it would be lost on that shirt. */
+const light = (hex: string) => [0.299, 0.587, 0.114].reduce((sum, w, i) => sum + w * parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), 0);
+const ink = (shirt: string, colour: string) => (Math.abs(light(shirt) - light(colour)) > 80 ? colour : light(shirt) > 128 ? '#10151f' : '#ffffff');
+
+/** Everybody who can stand against you: all the cards but those of your own team. */
+function useRivals(role: 'shooter' | 'keeper'): readonly Card[] {
+  const squad = useClub((s) => s.profile.squad), mine = new Set(membersOf(squad));
+  return (role === 'shooter' ? TAKERS : GOALIES).filter((c) => !mine.has(c.id));
+}
+
 function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'; value: string | null; onPick: (id: string | null) => void; random: boolean }) {
-  const t = useT(), lang = useGame((s) => s.lang), list = role === 'shooter' ? SHOOTERS : KEEPERS, cur = list.find((o) => o.id === value);
+  const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role), cur = list.find((c) => c.id === value)?.profile;
   return (
     <section><h3>{t('opponent')}</h3>
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>; })}
+        {list.map((c) => { const o = c.profile, k = kitOf(c); return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>; })}
       </div>
       {cur && <div className="scout"><p><em>{t('scouting')}</em>{cardText(lang, cur, 'hint')}</p></div>}
     </section>
@@ -141,7 +151,9 @@ function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'
 }
 
 export function Setup() {
-  const t = useT(), ctl = useCtl(), mode = useGame((s) => s.setupMode), opponent = useGame((s) => s.opponent), difficulty = useGame((s) => s.settings.difficulty);
+  const t = useT(), ctl = useCtl(), mode = useGame((s) => s.setupMode), chosen = useGame((s) => s.opponent), difficulty = useGame((s) => s.settings.difficulty);
+  // A choice made for the other role, or a card that has joined your team since, counts as no choice.
+  const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
   return (
     <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>
       <Difficulties />
@@ -154,8 +166,10 @@ export function Practice() {
   const t = useT(), ctl = useCtl(), difficulty = useGame((s) => s.settings.difficulty);
   const [role, setRole] = useState<'shooter' | 'keeper'>('keeper'), [scale, setScale] = useState(0.75), [marks, setMarks] = useState<'on' | 'off'>('on'), [feints, setFeints] = useState<'on' | 'off'>('off'), [kick, setKick] = useState<Technique | 'any'>('any');
   const [opp, setOpp] = useState<Record<'shooter' | 'keeper', string>>({ shooter: 'mizuno', keeper: 'aoi' });
+  const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
+  const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: opp.keeper, keeper: opp.shooter, difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}) };
+    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}) };
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;
@@ -166,7 +180,7 @@ export function Practice() {
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
       {role === 'keeper' && <Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />}
       <Difficulties />
-      <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={opp[role]} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
+      <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>
   );
 }

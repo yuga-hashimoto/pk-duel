@@ -8,13 +8,14 @@ import { lerp, smooth } from '../core/mathx';
 import { canGesture, reactionPose } from '../core/motion/reactionMotion';
 import { cpuAnswer, cpuMood, stepGesture, type Gesture } from '../core/reactions';
 import { copyPose, createPose, lerpPose } from '../core/pose';
-import { cardOf, goalieProfile, goalieSkill, takerProfile, takerSkill, type KeeperCard, type TakerCard } from '../core/cards';
+import { cardOf, goalieProfile, goalieSkill, membersOf, takerProfile, takerSkill, type KeeperCard, type TakerCard } from '../core/cards';
 import type { KeeperSkill, ShooterSkill } from '../core/cards/skills';
 import type { ApiError } from '../core/account';
 import { takerAt, type ServerMsg } from '../core/duel/protocol';
 import { paceAt } from '../core/duel/timeline';
 import { affordable } from '../core/economy';
-import { clubOf, KEEPERS, keeperOf, SHOOTERS, shooterOf, type KeeperProfile, type ShooterProfile } from '../core/roster';
+import { cpuPool, standIn } from '../core/cpu';
+import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
 import { counted, habits } from '../core/stats';
 import type { BallState, Difficulty, KickRecord, Outcome, Role, RunUp, Technique, Vec3 } from '../core/types';
@@ -39,7 +40,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: KickRecord[]; order: readonly number[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: KickRecord[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -86,7 +87,7 @@ export class GameController {
   // ---- public actions -------------------------------------------------
   startMatch(cfg: MatchConfig): void {
     this.audio.play('confirm');
-    this.flow = { kind: 'match', cfg, shootout: cfg.mode === 'shootout' ? createShootout(this.rand() < 0.5 ? 'you' : 'cpu') : null, kicks: [], order: this.shuffle(8) };
+    this.flow = { kind: 'match', cfg, shootout: cfg.mode === 'shootout' ? createShootout(this.rand() < 0.5 ? 'you' : 'cpu') : null, kicks: [], ...this.lineUp(cfg) };
     this.metId = ''; this.weather();
     useGame.getState().set({ screen: 'play', paused: false, result: null });
     this.nextKick();
@@ -98,10 +99,16 @@ export class GameController {
     if (!this.scenario) this.saveSettings({ technique, runUp });
   }
   private standAs(runUp: RunUp): boolean { const f = this.flow; if (f?.kind !== 'duel' || f.link.client.go) return false; f.link.client.stand(runUp); return true; }
-  private shuffle(n: number): number[] {
-    const o = Array.from({ length: n }, (_, i) => i);
-    for (let i = n - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [o[i], o[j]] = [o[j]!, o[i]!]; }
+  private shuffle<T>(list: readonly T[]): T[] {
+    const o = [...list];
+    for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [o[i], o[j]] = [o[j]!, o[i]!]; }
     return o;
+  }
+  /** The CPU's people for this match, in the order in which they come. The cup names its own, unless they play for you. */
+  private lineUp(cfg: MatchConfig): { keepers: readonly string[]; takers: readonly string[] } {
+    const mine = useClub.getState().profile.squad;
+    if (cfg.cup !== undefined) { const taken = new Set(membersOf(mine)), c = CUP[cfg.cup]!; return { keepers: [standIn(c.keeper, taken)], takers: [standIn(c.shooter, taken)] }; }
+    return { keepers: this.shuffle(cpuPool('keeper', cfg.difficulty, mine)), takers: this.shuffle(cpuPool('taker', cfg.difficulty, mine)) };
   }
   private weather(): void { const now = pickAmbience(useGame.getState().settings.ambience, this.rand()); this.view.setAmbience(now); this.audio.setRain(now === 'rain'); }
   startTutorial(course: Course, step = 0): void { this.flow = { kind: 'tutorial', course, step }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
@@ -170,9 +177,10 @@ export class GameController {
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
     const { cfg } = f, so = f.shootout, human: Role = so ? (nextTeam(so) === 'you' ? 'shooter' : 'keeper') : cfg.mode === 'keeper' ? 'keeper' : 'shooter';
-    const n0 = so ? 0 : f.kicks.length, at = (i: number) => f.order[i % f.order.length]!;
+    const n0 = so ? 0 : f.kicks.length, at = (list: readonly string[], i: number) => list[i % list.length]!;
     // Without a fixed opponent every kick of a series brings somebody new; in a shootout their keeper stays and the takers rotate.
-    const keeper = cfg.opponent && cfg.mode !== 'keeper' ? keeperOf(cfg.opponent) : KEEPERS[at(n0)]!, shooter = cfg.cup !== undefined ? shooterOf(CUP[cfg.cup]!.shooter) : so ? SHOOTERS[at(Math.floor(so.kicks.length / 2))]! : cfg.opponent && cfg.mode === 'keeper' ? shooterOf(cfg.opponent) : SHOOTERS[at(n0)]!;
+    const fixed = cfg.cup === undefined ? cfg.opponent : null;
+    const keeper = goalieProfile(fixed && cfg.mode !== 'keeper' ? fixed : at(f.keepers, n0)), shooter = takerProfile(so ? at(f.takers, Math.floor(so.kicks.length / 2)) : fixed && cfg.mode === 'keeper' ? fixed : at(f.takers, n0));
     const stake = so ? stakes(so) : null, pressure = stake === 'must' ? 1 : stake === 'win' ? 0.7 : so && isSuddenDeath(so) ? 0.8 : 0;
     this.scenario = null; this.scale = 1;
     const { squad, owned } = useClub.getState().profile, mineId = human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length), mine = cardOf(mineId)!, level = owned[mineId] ?? 1;
@@ -184,7 +192,7 @@ export class GameController {
 
   private stagedKick(s: Scenario, at: { course: Course; step: number } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
     this.scenario = s; this.scale = s.scale;
-    const shooter = s.human === 'shooter' ? takerProfile(useClub.getState().profile.squad.takers[0]!) : shooterOf(s.shooter), keeper = s.human === 'keeper' ? goalieProfile(useClub.getState().profile.squad.keeper) : keeperOf(s.keeper);
+    const shooter = s.human === 'shooter' ? takerProfile(useClub.getState().profile.squad.takers[0]!) : takerProfile(s.shooter), keeper = s.human === 'keeper' ? goalieProfile(useClub.getState().profile.squad.keeper) : goalieProfile(s.keeper);
     this.build(s.human, shooter, keeper, { ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, 0);
     return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null } } };
   }

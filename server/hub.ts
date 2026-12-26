@@ -4,6 +4,8 @@ import { PROTOCOL, type PlayerInfo, type Reward, type Seat } from '../src/core/d
 import type { MatchReport } from '../src/core/duel/room';
 import { Accounts, hex, random } from './accounts';
 import { STARTERS, STARTER_CARDS } from '../src/core/cards';
+import { withoutMine } from '../src/core/cpu';
+import { Rng } from '../src/core/rng';
 import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { closest, distance } from '../src/core/duel/matchmaking';
 import { houseTeam } from './house';
@@ -168,7 +170,8 @@ export class Hub extends DurableObject<Env> {
     for (const w of this.waiting.filter((x) => x.id === id)) { this.forget(w.ws); w.ws.close(1000, 'again'); }
     if (h.mode === 'weekly') {
       const weekly = weekOf(Date.now()), loan = {...me,squad:STARTERS,levels:STARTER_CARDS,rating:1000};
-      const cpu = {...houseTeam(1000,()=>0),squad:STARTERS,levels:STARTER_CARDS,rating:1100+(weekly%4)*100};
+      // the same team for everybody all week, and nobody of the team on loan
+      const rng = new Rng(weekly), cpu = {...houseTeam(1000,()=>0),...withoutMine({squad:STARTERS,levels:STARTER_CARDS},STARTERS,()=>rng.next()),rating:1100+(weekly%4)*100};
       return this.pair([{ws,me:loan,maxStake:0},{ws:null,me:cpu,maxStake:0}],1,null,weekly);
     }
     if (h.mode === 'friend') return this.friend(ws, id, me, typeof h.code === 'string' ? h.code : '', typeof h.target === 'string' ? h.target : undefined);
@@ -193,7 +196,8 @@ export class Hub extends DurableObject<Env> {
     const near = Math.max(a.me.rating, venue.level), p = this.accounts.neighbour(a.id, near);
     const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK));
     const house = houseTeam(near, random);
-    return p && safe(p) ? p : safe(house) ? house : { ...a.me, id: 'house:1000', name: 'PK training team', avatar: '', rating: near };
+    const team = p && safe(p) ? p : safe(house) ? house : { ...a.me, id: house.id, name: house.name, avatar: '', rating: near }; // too strong for the house: your own strength, its name
+    return { ...team, ...withoutMine(team, a.me.squad, random) };
   }
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {
     if (code) { const host = this.waiting.find((w) => w.code === code); if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me, maxStake: 0 }], null, null); }
