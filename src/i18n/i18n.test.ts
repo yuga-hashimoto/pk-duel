@@ -3,6 +3,7 @@ import { CARDS } from '../core/cards';
 import { KEEPERS, SHOOTERS } from '../core/roster';
 import { sanitize } from '../storage/db';
 import { CLUB } from './club';
+import { PROFILE } from './profile';
 import { cardText, detectLang, LANGS, LANGUAGES, loadLang, reasonText, REASONS, RTL, table, translate, type Locale } from './index';
 
 const files = import.meta.glob<Locale>('./locales/*.json', { import: 'default', eager: true });
@@ -71,4 +72,4 @@ it('keeps a chosen language in the settings', () => {
   expect(sanitize({ language: 'xx' }).language).toBe('auto');
 });
 
-it('no text hides another one with the same name', () => { for (const [k, v] of Object.entries(CLUB)) expect((table as Record<string, unknown>)[k], k).toBe(v); });
+it('no text hides another one with the same name', () => { for (const [k, v] of [...Object.entries(CLUB), ...Object.entries(PROFILE)]) expect((table as Record<string, unknown>)[k], k).toBe(v); });

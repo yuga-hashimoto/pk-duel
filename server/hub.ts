@@ -7,6 +7,11 @@ import { STARTERS, STARTER_CARDS } from '../src/core/cards';
 import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { closest, distance } from '../src/core/duel/matchmaking';
 import { houseTeam } from './house';
+import { jpegSize, PHOTO } from '../src/core/social';
+import { authConfig, deleteAccount, login, type AuthDeps } from './auth';
+import { fromBase64, keySource, Nonces, toBase64 } from './identity';
+import { network } from './network';
+import { judgePhoto } from './moderation';
 import { matchId } from './room';
 import type { Env } from './index';
 
@@ -15,6 +20,8 @@ interface Waiting { target?: string; since: number; rookie: boolean; maxStake: n
 const LOOK = 6000, FRIEND = 300_000, HELLO = 12_000;
 /** Phones of one network often share an address, so this only stops floods. */
 const JOINS = 100, JOIN_WINDOW = 3_600_000;
+/** Longest request body, for the ones that carry more than a few words. */
+const LIMITS: Partial<Record<string, number>> = { login: 8000, photo: Math.ceil((PHOTO.maxBytes * 4) / 3) + 200 };
 const json = (v: unknown, status = 200) => Response.json(v, { status });
 const fail = (why: ApiError, status: number) => json({ error: why }, status);
 
@@ -26,23 +33,60 @@ export class Hub extends DurableObject<Env> {
   /** Matches whose stakes are booked while their room has not answered yet. */
   private opening = new Set<string>();
   private joins = new Map<string, { n: number; until: number }>();
+  private readonly nonces = new Nonces();
+  private readonly keys = keySource();
   constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.accounts = new Accounts(ctx.storage.sql); }
 
   async fetch(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname.slice(5);
     try {
       if (path === 'queue') return this.queue(req);
-      const body = req.method === 'POST' ? await this.body(req) : {}; if (!body) return fail('bad', 400);
+      if (req.method === 'GET' && path === 'config') return json(authConfig(this.env));
+      if (req.method === 'GET' && path === 'nonce') return json({ nonce: this.nonces.issue() });
+      if (req.method === 'GET' && path.startsWith('photo/')) return this.photo(path.slice(6));
+      const body = req.method === 'POST' ? await this.body(req, LIMITS[path] ?? 2000) : {}; if (!body) return fail('bad', 400);
+      if (path.startsWith('admin/')) return this.admin(req, `${req.method} ${path.slice(6)}`, body);
       if (path === 'join' && req.method === 'POST') return this.mayJoin(req.headers.get('cf-connecting-ip') ?? '') ? json(await this.accounts.join(body.name)) : fail('busy', 429);
-      const id = await this.accounts.auth(req.headers.get('authorization')?.replace(/^Bearer /, '')); if (!id) return fail('auth', 401);
+      const token = req.headers.get('authorization')?.replace(/^Bearer /, '') ?? '', id = await this.accounts.auth(token);
+      if (path === 'login' && req.method === 'POST') { if (!id && !this.mayJoin(req.headers.get('cf-connecting-ip') ?? '')) return fail('busy', 429); return login(this.deps, id, body, `${new URL(req.url).origin}/`); }
+      // `gone`: the account was deleted or the key signed out, so the device may start anew; anything else must not throw a key away.
+      if (!id) return fail((await this.accounts.gone(token)) ? 'gone' : 'auth', 401);
       await this.release(id);
-      return this.member(id, `${req.method} ${path}`, body);
+      return await this.member(id, `${req.method} ${path}`, body, token);
     } catch (e) { console.error(path, e); return fail('busy', 500); }
   }
-  private member(id: string, what: string, b: Record<string, unknown>): Response {
+  private get deps(): AuthDeps { return { accounts: this.accounts, env: this.env, nonces: this.nonces, keys: this.keys }; }
+  private photo(version: string): Response {
+    const data = /^[0-9a-f]{32}$/.test(version) ? this.accounts.photo(version) : null;
+    return data ? new Response(data.slice(), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } }) : fail('bad', 404);
+  }
+  /** For the developer, with the secret ADMIN_KEY: what was reported, and taking down or giving back. */
+  private admin(req: Request, what: string, b: Record<string, unknown>): Response {
+    const key = this.env.ADMIN_KEY; if (!key || key.length < 16 || req.headers.get('x-admin-key') !== key) return fail('auth', 401);
+    if (what === 'GET reports') return json(this.accounts.reports());
+    if (what !== 'POST takedown' && what !== 'POST restore') return fail('bad', 404);
+    if (typeof b.id !== 'string' || !this.accounts.exists(b.id)) return fail('bad', 400);
+    if (what === 'POST takedown') this.accounts.takedown(b.id, b.remove === true); else this.accounts.restore(b.id);
+    return json({ ok: true });
+  }
+  private async upload(id: string, data: unknown): Promise<Response> {
+    let bytes: Uint8Array; try { bytes = fromBase64(String(data)); } catch { return fail('bad', 400); }
+    if (bytes.length > PHOTO.maxBytes || !jpegSize(bytes)) return fail('bad', 400);
+    if (!this.accounts.tryPhoto(id)) return fail('limit', 429);
+    const judged = this.env.MODERATION === 'off' ? 'ok' : await judgePhoto(this.env.AI, toBase64(bytes)); // what is judged is exactly what is kept
+    if (judged !== 'ok') return judged === 'no' ? fail('photo', 400) : fail('busy', 503);
+    return this.accounts.setPhoto(id, bytes) ? json(this.accounts.profile(id)) : fail('bad', 400);
+  }
+  private async member(id: string, what: string, b: Record<string, unknown>, token: string): Promise<Response> {
     const a = this.accounts, me = (ok: boolean) => (ok ? json(a.profile(id)) : fail('bad', 400)), said = (r: object | 'bad' | 'coins') => (r === 'bad' ? fail(r, 400) : r === 'coins' ? fail(r, 409) : json(r));
     switch (what) {
       case 'GET me': return json(a.profile(id));
+      case 'POST avatar': return me(a.setAvatar(id, b.avatar));
+      case 'POST photo': return this.upload(id, b.data);
+      case 'POST report': return me(a.report(id, b.target));
+      case 'POST block': return me(a.friendAction(id, b.target, 'block'));
+      case 'POST logout': await a.signOut(token); return json({ ok: true });
+      case 'POST delete': { if (b.sure !== true) return fail('bad', 400); for (const w of this.waiting.filter((x) => x.id === id)) { this.forget(w.ws); w.ws.close(1000, 'gone'); } return deleteAccount(this.deps, id); }
       case 'GET friends': { const list = a.friends(id); for(const r of list.rows) { const invite=this.waiting.find(w=>w.id===r.id && w.target===id && w.code && a.approved(id,r.id)); if(invite?.code) r.invite=invite.code; } return json(list); }
       case 'POST friends': return a.friendAction(id,b.id,b.action) ? json(a.friends(id)) : fail('bad',400);
       case 'POST declineInvite': {
@@ -66,12 +110,13 @@ export class Hub extends DurableObject<Env> {
       default: return fail('bad', 404);
     }
   }
-  private async body(req: Request): Promise<Record<string, unknown> | null> {
-    const text = await req.text(); if (text.length > 2000) return null;
+  private async body(req: Request, limit: number): Promise<Record<string, unknown> | null> {
+    const text = await req.text(); if (text.length > limit) return null;
     try { const v: unknown = JSON.parse(text || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null; } catch { return null; }
   }
   /** New accounts for one address in an hour. */
-  private mayJoin(ip: string): boolean {
+  private mayJoin(address: string): boolean {
+    const ip = network(address);
     const t = Date.now(); if (this.joins.size > 5000) this.joins = new Map([...this.joins].filter(([, v]) => v.until > t));
     const j = this.joins.get(ip); if (!j || j.until < t) { this.joins.set(ip, { n: 1, until: t + JOIN_WINDOW }); return true; }
     return ++j.n <= JOINS;
@@ -112,7 +157,7 @@ export class Hub extends DurableObject<Env> {
     const maxStake = typeof h.maxStake === 'number' && Number.isInteger(h.maxStake) && h.maxStake >= 0 ? h.maxStake : 0;
     if (entryCost(venue.stake,Number(rookie)) > maxStake) return this.tell(ws, { k: 'fail', why: 'coins' });
     const candidate = { id, ws, me, code: null, venue, rookie, maxStake, since: Date.now() };
-    const find = () => closest(candidate, this.waiting.filter(w => w.ws !== ws && w.venue === venue && w.ws.readyState === WebSocket.READY_STATE_OPEN), Date.now());
+    const find = () => closest(candidate, this.waiting.filter(w => w.ws !== ws && w.venue === venue && w.ws.readyState === WebSocket.READY_STATE_OPEN && !this.accounts.blocked(id, w.id)), Date.now());
     const rival = find();
     if (rival) { this.forget(rival.ws); return this.pair([rival, candidate], null, venue); }
     this.waiting.push({ ...candidate, stop: setTimeout(() => {
@@ -128,7 +173,7 @@ export class Hub extends DurableObject<Env> {
     const near = Math.max(a.me.rating, venue.level), p = this.accounts.neighbour(a.id, near);
     const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK));
     const house = houseTeam(near, random);
-    return p && safe(p) ? p : safe(house) ? house : { ...a.me, id: 'house:1000', name: 'PK training team', rating: near };
+    return p && safe(p) ? p : safe(house) ? house : { ...a.me, id: 'house:1000', name: 'PK training team', avatar: '', rating: near };
   }
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {
     if (code) { const host = this.waiting.find((w) => w.code === code); if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me, maxStake: 0 }], null, null); }

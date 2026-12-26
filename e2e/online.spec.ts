@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /* Cards, teams and a match between two browsers, with the real server. */
 interface Duel { phase: string; match: { seat: number; friendly: boolean; players: readonly { id: string }[] } | null; code: string | null; result: { won: boolean } | null }
-interface Online { controller: { seek(m: { mode: string; code?: string }): Promise<void>; saveSettings(s: object): void; sim: { t: number; phase: string; result: { outcome: string } | null }; hub: { role: string; enabled: boolean } }; store: { getState(): { duel: Duel | null; screen: string; hud: { you: boolean[]; cpu: boolean[]; outcome: string | null } } } }
+interface Online { controller: { seek(m: { mode: string; code?: string; venue?: string }): Promise<void>; saveSettings(s: object): void; sim: { t: number; phase: string; result: { outcome: string } | null }; hub: { role: string; enabled: boolean } }; store: { getState(): { duel: Duel | null; screen: string; hud: { you: boolean[]; cpu: boolean[]; outcome: string | null } } } }
 const pk = <T>(p: Page, f: (g: Online) => T) => p.evaluate(`(${f.toString()})(window.__pk)`) as Promise<T>;
 
 async function open(page: Page) {
@@ -29,6 +29,15 @@ test('without a connection the team is there and the online screens say so', asy
   await expect(page.locator('.me')).toContainText(/オフライン|Offline/); await go(page, /カード|Cards/); await expect(page.locator('.squad .card')).toHaveCount(6); await go(page, /ショップ|Shop/); await expect(page.locator('.gate button')).toBeVisible();
 });
 
+test('the profile takes a name and a photo', async ({ page }) => {
+  const errors = await open(page); await page.click('.me'); await expect(page.locator('.myface')).toBeVisible();
+  await page.locator('.profile input[maxlength]').fill('テスト太郎'); await page.locator('.profile form').first().locator('button').click(); await expect(page.locator('.profile form').first().locator('button')).toBeDisabled();
+  // Any picture will do: one of the game's own icons.
+  await page.locator('.myface input[type=file]').setInputFiles('public/icons/icon-192.png'); await expect(page.locator('.myface .avatar.photo')).toBeVisible();
+  await page.reload(); await expect(page.locator('.me > b')).toHaveText('テスト太郎'); await expect(page.locator('.me .avatar.photo')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 /** Kicks and dives through real events, whoever's turn it is. `shoots` false: starts the run-up but never swipes and never dives, so that the match is lost quickly. */
 const playOn = (page: Page, shoots = true) => page.evaluate((shoots) => {
   const g = (window as unknown as { __pk: Online }).__pk, el = document.getElementById('stage')!; let done: object | null = null, i = -1, tapped = 0;
@@ -47,16 +56,20 @@ test('two people play a match by code, and both see the same score', async ({ br
   test.setTimeout(180_000); // two 3D pages at once, drawn without a graphics card on the build machine: down to about two frames a second
   const use = info.project.use, make = async () => { const c = await browser.newContext({ ...(use.viewport ? { viewport: use.viewport } : {}), hasTouch: true }), p = await c.newPage(); return { c, p, errors: await open(p) }; };
   const [a, b] = await Promise.all([make(), make()]);
+  // A name and a photo for the host, a name for the guest: each has to show up on the other phone.
+  await a.p.click('.me'); await a.p.locator('.myface input[type=file]').setInputFiles('public/icons/icon-192.png'); await expect(a.p.locator('.myface .avatar.photo')).toBeVisible();
+  for (const [p, name] of [[a.p, 'ホスト'], [b.p, 'ゲスト']] as const) await p.evaluate((name) => (window as unknown as { __pk: { controller: { club: { rename(n: string): Promise<void> } } } }).__pk.controller.club.rename(name), name);
   await pk(a.p, (g) => void g.controller.seek({ mode: 'friend' })); await expect(a.p.locator('.seek .code')).toHaveText(/^\d{4}$/); const code = await a.p.locator('.seek .code').innerText();
   await go(b.p, /フレンド|Friends/); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
   await Promise.all([a, b].map(async (x) => { await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }));
+  await expect(b.p.locator('.score .side.cpu b')).toHaveText('ホスト', { timeout: 40_000 }); await expect(b.p.locator('.score .side.cpu .avatar.photo')).toHaveCount(1); await expect(a.p.locator('.score .side.cpu b')).toHaveText('ゲスト', { timeout: 40_000 });
   const kicks = (p: Page) => pk(p, (g) => { const h = g.store.getState().hud; return [h.you, h.cpu]; });
   await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(1);
   await a.p.locator('.stamps button[aria-expanded]').click(); await a.p.locator('.stamps button').nth(2).click(); // a reaction reaches both
   await expect(a.p.locator('.emote.me')).toHaveText('🔥'); await expect(b.p.locator('.emote.them')).toHaveText('🔥');
   await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(3); await a.p.waitForTimeout(900);
   const [x, y] = [await kicks(a.p), await kicks(b.p)], n = Math.min(x.flat().length, y.flat().length); if (x.flat().length === y.flat().length) { expect(x[0]).toEqual(y[1]); expect(x[1]).toEqual(y[0]); } expect(n).toBeGreaterThanOrEqual(2);
-  await a.p.click('.pause'); await a.p.locator('.veil button').nth(1).click(); await expect(a.p.locator('.title')).toBeVisible(); await expect(b.p.locator('.final.good')).toBeVisible();
+  await a.p.click('.pause'); await a.p.locator('.veil button').nth(1).click(); await expect(a.p.locator('.title')).toBeVisible(); await expect(b.p.locator('.final.good')).toBeVisible(); await expect(b.p.locator('.faceoff')).toContainText('ホスト');
   await expect(b.p.locator('.final .big')).not.toContainText(/もう一度|Play again/); // whoever left cannot be asked for another match
   expect(a.errors).toEqual([]); expect(b.errors).toEqual([]); await a.c.close(); await b.c.close();
 });

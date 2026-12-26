@@ -1,0 +1,12 @@
+/** Texts of the profile: pictures, signing in, reports. [Japanese, English]. */
+export const PROFILE = {
+  profileT: ['プロフィール', 'Profile'], picture: ['画像', 'Picture'], photoPick: ['写真を選ぶ', 'Choose a photo'], photoNone: ['画像を使わない', 'No picture'], cardFaces: ['または、選手の顔から選ぶ', 'Or use a player’s face'],
+  photoRules: ['写真はほかのプレイヤーに表示されます。裸や暴力的な画像、他人の写真は使えません。', 'Others can see your photo. No nudity, violence, or pictures of other people.'], checking: ['写真を確認しています', 'Checking the photo'], photoBad: ['この画像は読み込めません。', 'This image cannot be read.'],
+  loginT: ['ログイン', 'Sign in'], loginD: ['ログインすると、今のカードとコインがアカウントに結び付き、別の端末でも使えます。', 'Signing in ties your cards and coins to the account, so they work on other devices too.'], withApple: ['Appleでサインイン', 'Sign in with Apple'], withGoogle: ['Googleで続ける', 'Continue with Google'],
+  linkedT: ['{p}と連携中', 'Signed in with {p}'], logout: ['ログアウト', 'Sign out'], logoutD: ['ログアウトすると、この端末は新しいアカウントで始まります。同じログインで戻れます。', 'After signing out this device starts a new account. Sign in again to come back.'],
+  switchT: ['このアカウントには別のデータがあります。切り替えると、この端末の今のカードとコインは使えなくなります。', 'That account already has its own data. Switching leaves the cards and coins on this device behind.'], switchGo: ['切り替える', 'Switch'], signedIn: ['ログインしました', 'Signed in'], signInFail: ['ログインできませんでした。もう一度お試しください。', 'Could not sign in. Please try again.'],
+  privacy: ['プライバシーポリシー', 'Privacy policy'],
+  deleteT: ['アカウントを削除', 'Delete account'], deleteD: ['カード、コイン、順位、写真がすべて消えます。元に戻せません。', 'Cards, coins, rank and photo are erased. This cannot be undone.'], deleteGo: ['削除する', 'Delete for good'],
+  shun: ['通報・ブロック', 'Report or block'], report: ['通報する', 'Report'], shunD: ['どちらも相手をブロックします。順位表で名前と画像が隠れ、今後マッチしません。解除はフレンド画面から。通報は運営にも届きます。', 'Either way they are blocked: hidden in the ranking and never matched with you again. Unblock under Friends. A report also reaches us.'], reported: ['通報しました', 'Reported'], blockedDone: ['ブロックしました', 'Blocked'],
+  e_gone: ['このアカウントは削除されています。', 'This account was deleted.'], e_linked: ['このアカウントには、同じ種類の別のログインが連携されています。', 'Another sign-in of this kind is already tied to this account.'], e_switch: ['このアカウントには別のデータがあります。', 'That account already has its own data.'], e_photo: ['この写真は使えません。別の写真を選んでください。', 'This photo cannot be used. Please choose another.'], e_limit: ['今日はもう写真を変えられません。', 'No more photo changes today.'],
+} as const satisfies Record<string, readonly [string, string]>;

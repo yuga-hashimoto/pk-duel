@@ -1,10 +1,12 @@
 import type { Text } from '../core/roster';
 import type { ReasonCode } from '../core/session';
 import { CLUB } from './club';
+import { PROFILE } from './profile';
 
 /** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
   ...CLUB,
+  ...PROFILE,
   
   loading: ['スタジアムを準備中', 'Preparing the stadium'],
   stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
