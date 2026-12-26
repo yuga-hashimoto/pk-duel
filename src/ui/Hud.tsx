@@ -3,7 +3,7 @@ import { useGame } from '../app/store';
 import { KICKS_EACH } from '../core/match';
 import { cardOf } from '../core/cards';
 import { DIFFICULTIES } from '../core/difficulty';
-import { reasonText } from '../i18n';
+import { cardText, reasonText } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Feints, kickKey, KickPicker } from './Kicks';
 import { DuelBits, Matchup, Stamps, useTeamName, Versus } from './Online';
@@ -16,12 +16,12 @@ function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
 function Score() {
   const t = useT(), named = useTeamName(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length;
-  if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp?.name[lang]}</span></div>;
+  if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span></div>;
   return (
     <div className="score">
       <div className="side you"><b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : 10} /><strong>{count(h.you)}</strong></div>
       {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b></div> : null}
-      <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp?.name[lang]}</span></div>
+      <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function TutorialCard() {
 }
 
 export function Play() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), ja = useGame(s=>s.lang==='ja'), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
   if (versus) return <div className="hud"><Versus />{paused && <Pause />}</div>;
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
@@ -67,7 +67,7 @@ export function Play() {
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits /><Stamps />
       <Banner />
-      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{ja?'時間':'Time'} {h.reviewInfo.time} · {ja?'操作':'Input'} {h.reviewInfo.input} · {ja?'自分の横方向':'Your x'} {h.reviewInfo.mine} m · {ja?'相手の横方向':'Opponent x'} {h.reviewInfo.opponent} m</p>}<button onClick={()=>ctl.practiceToggle()}>{h.reviewPaused?(ja?'再生':'Play'):(ja?'停止':'Pause')}</button><button onClick={()=>ctl.practicePlant()}>{ja?'軸足付近':'Plant phase'}</button><button onClick={()=>ctl.practiceSeek(0)}>{ja?'キック':'Strike'}</button><button onClick={()=>ctl.practiceAngle()}>{ja?'視点':'Angle'}</button></> : <button onClick={()=>ctl.practiceReview()}>{ja?'見返す':'Review'}</button>}<button onClick={()=>ctl.practiceRetry()}>{ja?'同じ条件で再挑戦':'Retry same setup'}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
       {paused && <Pause />}

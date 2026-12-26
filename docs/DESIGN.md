@@ -102,7 +102,7 @@ src/render/    three.js scene: character, stadium, goal net, cameras, quality
 src/audio/     WebAudio synth
 src/input/     pointer, keyboard, gamepad -> InputFrame
 src/storage/   IndexedDB
-src/i18n/      ja, en
+src/i18n/      ja, en in the source; 30 more in locales/, fetched when used; RTL turns text only
 src/ui/        React screens, HUD
 src/app/       zustand stores, glue, account (club.ts), match sockets (duelLink.ts)
 server/        Cloudflare Worker: Hub (accounts, table, queue), Room (one match)

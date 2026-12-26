@@ -1,4 +1,3 @@
-import { CUP } from '../core/cup';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
@@ -8,7 +7,7 @@ import { affordable, POINTS, REFILL, REWARD, ROAD, ROOKIE, stepsAt, STREAK, stre
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
 import type { Difficulty, Technique } from '../core/types';
-import type { Key } from '../i18n';
+import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
 import { kickKey } from './Kicks';
@@ -54,7 +53,7 @@ function SeasonBar() {
 /** The stake, and the one button that matters. Without coins it becomes the quickest way to get some. */
 function Stage() {
   const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), venue = useGame((s) => s.settings.venue), why = useGame((s) => (s.duel?.phase === 'failed' ? s.duel.why : null)), net = useClub((s) => s.net), p = useClub((s) => s.profile), now = useServerNow();
-  const ja = useGame((s) => s.lang === 'ja'), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
+  const best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b><span>{sub}</span></button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
   if (net === 'offline') return <>{big(t('playCpu'), t('offlineD'), solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
@@ -63,7 +62,7 @@ function Stage() {
     <section className="stage">
       {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
       {p.rookie > 0 ? <p className="rookie"><b>{t('rookieT', { n: p.rookie })}</b><span>{t('rookieD', { c: ROOKIE.goal })}</span></p> : <div className="venues" role="group" aria-label={t('stakeT')}>{VENUES.map((v) => <button key={v.id} aria-pressed={v === best} disabled={p.coins < v.stake} onClick={() => ctl.saveSettings({ venue: v.id })}><small>{t(`v_${v.id}`)}</small><span className="coin">{v.stake.toLocaleString()}</span></button>)}</div>}
-      {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) + ' · ' + (ja ? '自己負担 ' : 'Entry cost ') + (p.rookie ? 0 : best.stake).toLocaleString(), () => ctl.play(p.rookie ? 0 : best.stake))
+      {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) + ' · ' + t('entryCost', { n: (p.rookie ? 0 : best.stake).toLocaleString() }), () => ctl.play(p.rookie ? 0 : best.stake))
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), t('refillD'), () => void ctl.club.refill())
           : big(t('playCpu'), p.cpuLeft ? t('cpuEarn', { n: REWARD.cpuMatch, k: p.cpuLeft }) : t('refillIn', { t: clock(p.refillAt - now) }), solo)}
       <Streak n={p.streak} />
@@ -100,9 +99,9 @@ export function Title() {
 /** Everything that needs no opponent. */
 export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
-  const cup = useGame(s=>s.settings.cup), ja = useGame(s=>s.lang==='ja');
+  const cup = useGame(s=>s.settings.cup);
   const modes: [Key, Key, () => void][] = [['shooter', 'shooterD', () => open('shooter')], ['keeper', 'keeperD', () => open('keeper')], ['drill', 'practiceD', () => go('practice')], ['tutorial', 'tutorialD', () => ctl.startTutorial('full')]];
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b><span>{online && left ? t('cpuLeftN', { n: left, c: REWARD.cpuMatch }) : t('shootoutD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{ja?'オフラインPKカップ':'Offline PK Cup'} · {cup.stage+1}/3 🏅 {cup.medals}</b><span>{CUP[cup.stage]![ja?'ja':'en']} · {ja?'最高':'Best'} {cup.best}/3</span></button><div className="modes">{modes.map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b><span>{online && left ? t('cpuLeftN', { n: left, c: REWARD.cpuMatch }) : t('shootoutD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')} · {cup.stage+1}/3 🏅 {cup.medals}</b><span>{t(`cup${cup.stage}` as Key)} · {t('cupBest',{n:cup.best})}</span></button><div className="modes">{modes.map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
@@ -126,10 +125,10 @@ function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'
     <section><h3>{t('opponent')}</h3>
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{o.name[lang]}<small>{o.tag[lang]}</small></span></button>; })}
+        {list.map((o) => { const k = role === 'shooter' ? clubOf(o.club).outfield : clubOf(o.club).keeper; return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: k.shorts, outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>; })}
       </div>
       {random && !cur && <p className="note">{t('changeNote')}</p>}
-      {cur && <div className="scout"><p>{cur.note[lang]}</p><p><em>{t('scouting')}</em>{cur.hint[lang]}</p></div>}
+      {cur && <div className="scout"><p>{cardText(lang, cur, 'note')}</p><p><em>{t('scouting')}</em>{cardText(lang, cur, 'hint')}</p></div>}
     </section>
   );
 }
