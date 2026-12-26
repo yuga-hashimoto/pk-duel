@@ -1,4 +1,4 @@
-import { GOAL_HALF_W, KEEPER_Z, SPOT_Z } from '../core/constants';
+import { GOAL_H, GOAL_HALF_W, KEEPER_Z, SPOT_Z } from '../core/constants';
 import { clamp, lerp, smooth } from '../core/mathx';
 import type { Foot, KeeperCues, Vec3 } from '../core/types';
 
@@ -55,6 +55,31 @@ export function keeperShot(t: number, launch: number | null, shooter: Vec3, keep
   const follow = aspect < 1 ? 0.75 : 0.3, x = keeper.x * follow;
   const wide: Shot = { pos: { x: x * 0.7, y: 1.95, z: -5.2 }, look: { x, y: 1.05, z: Math.min(2, Math.max(-1, ball.z)) }, fov: Math.min(68, fit(40, 74, aspect)) };
   return { ...mixShot(read, wide, w), body: smooth(0.35, 0.8, w) };
+}
+
+/** Widest the camera opens to keep a rebound in the picture, vertical degrees. */
+const WIDEST = 58;
+/**
+ * The ball has come off the keeper or the frame: rise, step back and turn until both the ball and the goal it came from are in the picture.
+ * `behind`: watched from behind the goal. When the two no longer fit together, the ball wins. `w`: 0..1 of the way from `base`.
+ */
+export function followShot(base: Shot, ball: Vec3, aspect: number, behind: boolean, w: number): Shot {
+  if (w <= 0) return base;
+  const pos = behind
+    ? { x: base.pos.x * 0.5, y: Math.max(base.pos.y, 3.6), z: clamp(ball.z - 7, -8.8, -6.2) }
+    : { x: base.pos.x, y: Math.max(base.pos.y, 4.4), z: clamp(ball.z + 9, Math.max(base.pos.z, 17), 34) };
+  const ahead = behind ? 1 : -1;
+  const angles = (p: Vec3) => { const x = p.x - pos.x, z = (p.z - pos.z) * ahead; return { yaw: Math.atan2(x, z), pitch: Math.atan2(p.y - pos.y, Math.hypot(x, z)) }; };
+  const b = angles(ball), points = [b, ...[-1, 1].flatMap((s) => [angles({ x: s * (behind ? 1.2 : GOAL_HALF_W), y: 0, z: 0 }), angles({ x: s * (behind ? 1.2 : GOAL_HALF_W), y: GOAL_H, z: 0 })])];
+  const widest = (WIDEST * RAD) / 2, across = Math.atan(Math.tan(widest) * aspect), margin = 3 * RAD;
+  const centre = (key: 'yaw' | 'pitch', half: number) => {
+    const all = points.map((p) => p[key]), lo = Math.min(...all), hi = Math.max(...all);
+    return { at: clamp((lo + hi) / 2, b[key] - (half - margin), b[key] + (half - margin)), half: Math.min(half, (hi - lo) / 2 + margin) };
+  };
+  const yaw = centre('yaw', across), pitch = centre('pitch', widest);
+  const far = 10, look = { x: pos.x + Math.sin(yaw.at) * Math.cos(pitch.at) * far, y: pos.y + Math.sin(pitch.at) * far, z: pos.z + ahead * Math.cos(yaw.at) * Math.cos(pitch.at) * far };
+  const fov = Math.min(WIDEST, fit((2 * pitch.half) / RAD, (2 * yaw.half) / RAD, aspect));
+  return mixShot(base, { pos, look, fov }, w);
 }
 
 export type ReplayAngle = 'strike' | 'net' | 'front';
