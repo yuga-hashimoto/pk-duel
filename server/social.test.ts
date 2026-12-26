@@ -120,7 +120,7 @@ describe('reports and blocks', () => {
   const played = async (name: string) => { const p = await join(name); db.exec('UPDATE players SET duels = 1'); return p; };
   it('hide the other one from whoever reports, at once', async () => {
     const me = await played('me'), them = await played('them'); a.setPhoto(them, jpeg(256, 256));
-    a.report(me, them); expect(a.social.blocks(me, them)).toBe(true); expect(a.social.blocks(them, me)).toBe(true);
+    a.report(me, them); expect(a.blocked(me, them)).toBe(true); expect(a.blocked(them, me)).toBe(true);
     db.exec('UPDATE players SET season_duels = 1');
     const seen = a.ranking(me).rows.find((r) => r.id === them)!; expect(seen.name).toBe('—'); expect(seen.avatar).toBe('');
     expect(a.ranking(them).rows.find((r) => r.id === them)!.name).toBe('them');
@@ -148,11 +148,17 @@ describe('reports and blocks', () => {
     expect(a.social.met(x, y)).toBe(true); expect(a.social.met(y, x)).toBe(true);
   });
   it('ignore reports of oneself and of nobody', async () => {
-    const me = await played('me'); expect(a.report(me, me)).toBe(false); expect(a.report(me, 'house:900')).toBe(false); expect(a.block(me, 7)).toBe(false);
+    const me = await played('me'); expect(a.report(me, me)).toBe(false); expect(a.report(me, 'house:900')).toBe(false); expect(a.report(me, 7)).toBe(false);
   });
-  it('can be lifted all at once, and never lend a blocked team to the CPU', async () => {
+  it('never lend a blocked team to the CPU, until the block is lifted', async () => {
     const me = await played('me'), others: string[] = []; for (let i = 0; i < 4; i++) others.push(await played(`o${i}`));
-    expect(a.neighbour(me, 1000)).not.toBeNull(); a.block(me, others[0]); expect(a.neighbour(me, 1000)).toBeNull(); a.unblock(me); expect(a.neighbour(me, 1000)).not.toBeNull();
+    expect(a.neighbour(me, 1000)).not.toBeNull(); a.friendAction(me, others[0], 'block'); expect(a.neighbour(me, 1000)).toBeNull(); a.friendAction(me, others[0], 'unblock'); expect(a.neighbour(me, 1000)).not.toBeNull();
+  });
+  it('take everything a friendship left behind when an account is erased, and hide flagged names there too', async () => {
+    const me = await played('me'), them = await played('them');
+    for (const [x, y] of [[me, them], [them, me]]) db.exec(`INSERT INTO friends VALUES ('${x}','${y}','friend')`);
+    a.takedown(me); expect(a.friends(them).rows[0]!.name).toMatch(/^PLAYER \d{4}$/);
+    a.erase(me); expect(a.friends(them).rows).toEqual([]); expect(a.exists(me)).toBe(false);
   });
 });
 

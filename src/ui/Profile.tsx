@@ -92,10 +92,9 @@ function Move() {
 }
 
 function Care() {
-  const t = useT(), ctl = useCtl(), blocked = useClub((s) => s.profile.blocked), [sure, setSure] = useState(false), [said, setSaid] = useState<Key | null>(null);
+  const t = useT(), ctl = useCtl(), [sure, setSure] = useState(false), [said, setSaid] = useState<Key | null>(null);
   return (
     <section className="profile">
-      {blocked > 0 && <><p>{t('blockedN', { n: blocked })}</p><button className="line" onClick={() => void ctl.club.unblock().catch(() => setSaid('e_offline'))}><b>{t('unblockAll')}</b></button></>}
       <p className="legal"><a href={`${SERVER}/privacy.html`} target="_blank" rel="noreferrer">{t('privacy')}</a></p>
       {sure ? <><p className="warn">{t('deleteD')}</p><button className="line" onClick={() => { setSure(false); void ctl.club.deleteAccount().catch(() => setSaid('e_offline')); }}><b>{t('deleteGo')}</b></button><button className="line" onClick={() => setSure(false)}><b>{t('cancel')}</b></button></> : <button className="back" onClick={() => setSure(true)}>{t('deleteT')}</button>}
       {said && <p className="warn" role="alert">{t(said)}</p>}

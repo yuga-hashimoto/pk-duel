@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ApiError, CardReply, DrawReply, Profile, Ranking, RoadReply } from '../core/account';
+import type { ApiError, CardReply, DrawReply, Profile, FriendList, Receipt, Ranking, RoadReply } from '../core/account';
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
 import { ODDS_SHOWN, ROOKIE } from '../core/economy';
 import { START_RATING } from '../core/rating';
@@ -11,7 +11,7 @@ export type Net = 'idle' | 'connecting' | 'online' | 'offline';
 interface ClubState { net: Net; profile: Profile; /** when the profile arrived, by the clock of this device */ at: number; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
 
 /** The team everybody has, also without a connection. */
-export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, rookie: ROOKIE.matches, piggy: 0, bought: [], goals: [], avatar: '', linked: [], blocked: 0, cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {} };
+export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, rookie: ROOKIE.matches, piggy: 0, bought: [], goals: [], avatar: '', linked: [], cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {} };
 export const useClub = create<ClubState>()((set) => ({ net: 'idle', profile: NEWCOMER, at: 0, news: null, set: (p) => set(p) }));
 
 /** The server's time, as far as this device can tell. */
@@ -79,6 +79,12 @@ export class Club {
   /** Free coins. False = not yet, or no connection. */
   async refill(): Promise<boolean> { const was = useClub.getState().profile.coins; try { return (await this.keep(await this.call<Profile>('refill', {}))).coins > was; } catch { return false; } }
   async road(): Promise<RoadReply> { const r = await this.call<RoadReply>('road', {}); await this.keep(r.profile); return r; }
+  friends():Promise<FriendList> { return this.call('friends'); }
+  friendAction(id:string,action:string):Promise<FriendList> { return this.call('friends',{id,action}); }
+  declineInvite(id:string):Promise<FriendList> { return this.call('declineInvite',{id}); }
+  visibility(visible:boolean):Promise<FriendList> { return this.call('presence',{visible}); }
+  weekly(): Promise<{week:number;ends:number;mine:number|null;rank:number|null;rows:{name:string;score:number}[]}> { return this.call('weekly'); }
+  receipts(): Promise<Receipt[]> { return this.call<Receipt[]>('receipts'); }
   ranking(): Promise<Ranking> { return this.call<Ranking>('ranking'); }
   // ---- profile
   async setAvatar(avatar: string): Promise<void> { await this.keep(await this.call<Profile>('avatar', { avatar })); }
@@ -86,7 +92,6 @@ export class Club {
   async uploadPhoto(data: string): Promise<void> { await this.keep(await this.call<Profile>('photo', { data })); }
   async report(target: string): Promise<void> { await this.keep(await this.call<Profile>('report', { target })); }
   async block(target: string): Promise<void> { await this.keep(await this.call<Profile>('block', { target })); }
-  async unblock(): Promise<void> { await this.keep(await this.call<Profile>('unblock', {})); }
 
   // ---- Google and Apple
   authConfig(): Promise<AuthConfig> { return this.call<AuthConfig>('config'); }
@@ -108,3 +113,4 @@ export class Club {
     try { await this.keep(await this.call<Profile>('me')); await this.vault.save('token', this.token); this.dirty = false; return true; } catch { this.token = was; return false; }
   }
 }
+

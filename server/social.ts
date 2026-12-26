@@ -1,6 +1,6 @@
 import { PHOTO, type Provider } from '../src/core/social';
 
-/** Sign-ins, photos, reports and blocks in the hub's SQLite. Who may do what is decided in `Accounts`. */
+/** Sign-ins, photos and reports in the hub's SQLite. Who may do what is decided in `Accounts`. */
 export class Social {
   constructor(private readonly sql: SqlStorage, private readonly now: () => number) {
     sql.exec(`CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, player TEXT NOT NULL, at INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS sessions_of ON sessions (player);
@@ -9,8 +9,7 @@ export class Social {
       CREATE TABLE IF NOT EXISTS revoked (hash TEXT PRIMARY KEY, player TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS met (a TEXT NOT NULL, b TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS tries (player TEXT PRIMARY KEY, day INTEGER NOT NULL, n INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS reports (reporter TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL, counts INTEGER NOT NULL, PRIMARY KEY (reporter, target));
-      CREATE TABLE IF NOT EXISTS blocks (player TEXT NOT NULL, target TEXT NOT NULL, PRIMARY KEY (player, target));`);
+      CREATE TABLE IF NOT EXISTS reports (reporter TEXT NOT NULL, target TEXT NOT NULL, at INTEGER NOT NULL, counts INTEGER NOT NULL, PRIMARY KEY (reporter, target));`);
   }
   private all<T extends Record<string, SqlStorageValue>>(q: string, ...v: (string | number | ArrayBuffer)[]): T[] { return this.sql.exec<T>(q, ...v).toArray(); }
 
@@ -46,22 +45,15 @@ export class Social {
 
   /** `counts`: whether this reporter counts towards taking name and photo away. Returns how many do. */
   report(reporter: string, target: string, counts: boolean): number {
-    this.sql.exec('INSERT OR IGNORE INTO reports VALUES (?,?,?,?)', reporter, target, this.now(), counts ? 1 : 0); this.block(reporter, target);
+    this.sql.exec('INSERT OR IGNORE INTO reports VALUES (?,?,?,?)', reporter, target, this.now(), counts ? 1 : 0);
     return this.all<{ n: number }>('SELECT COUNT(*) AS n FROM reports WHERE target = ? AND counts = 1', target)[0]!.n;
   }
   forgive(target: string): void { this.sql.exec('DELETE FROM reports WHERE target = ?', target); }
   reported(): { target: string; n: number; last: number }[] { return this.all<{ target: string; n: number; last: number }>('SELECT target, COUNT(*) AS n, MAX(at) AS last FROM reports GROUP BY target ORDER BY last DESC LIMIT 100'); }
 
-  block(player: string, target: string): void { this.sql.exec('INSERT OR IGNORE INTO blocks VALUES (?,?)', player, target); }
-  unblock(player: string): void { this.sql.exec('DELETE FROM blocks WHERE player = ?', player); }
-  /** True when either of them blocked the other. */
-  blocks(a: string, b: string): boolean { return this.all('SELECT 1 AS x FROM blocks WHERE (player = ? AND target = ?) OR (player = ? AND target = ?) LIMIT 1', a, b, b, a).length > 0; }
-  blockedBy(player: string): Set<string> { return new Set(this.all<{ target: string }>('SELECT target FROM blocks WHERE player = ?', player).map((r) => r.target)); }
-  blockedCount(player: string): number { return this.all<{ n: number }>('SELECT COUNT(*) AS n FROM blocks WHERE player = ?', player)[0]!.n; }
-
   erase(player: string): void {
     this.sql.exec('DELETE FROM met WHERE a = ? OR b = ?', player, player);
     for (const t of ['sessions', 'revoked', 'identities', 'photos', 'tries']) this.sql.exec(`DELETE FROM ${t} WHERE player = ?`, player);
-    this.sql.exec('DELETE FROM reports WHERE reporter = ? OR target = ?', player, player); this.sql.exec('DELETE FROM blocks WHERE player = ? OR target = ?', player, player);
+    this.sql.exec('DELETE FROM reports WHERE reporter = ? OR target = ?', player, player);
   }
 }

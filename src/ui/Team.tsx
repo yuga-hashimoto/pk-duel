@@ -8,7 +8,7 @@ import { CardFace, figureKeys, Stars } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { kickKey, runKey } from './Kicks';
 import { trainable } from './Dock';
-import { Panel, Purse } from './Menus';
+import { Choice, Panel, Purse } from './Menus';
 import type { Key } from '../i18n';
 import type { RunUp } from '../core/types';
 
@@ -56,6 +56,16 @@ export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card;
   );
 }
 
+function Cosmetics() {
+  const ctl = useCtl(), ja = useGame(s=>s.lang==='ja'), s = useGame(s=>s.settings);
+  if (!s.cup.best) return <p className="note">{ja?'PKカップ初戦勝利で外観を解放':'Win the first cup match to unlock cosmetics'}</p>;
+  return <section><h3>{ja?'外観（能力に影響なし）':'Appearance (visual only)'}</h3>
+    <div className="cosmetic-preview"><i style={{background:s.ballStyle==='ocean'?'#00c9f5':s.ballStyle==='sunset'?'#ff8224':'#0d52bf'}}/><i style={{background:s.kitStyle==='ice'?'#e1edf8':s.kitStyle==='ember'?'#e77725':'#53657b'}}/></div>
+    <Choice label={ja?'ボール':'Ball'} value={s.ballStyle} options={ [['classic','Classic'],['ocean','Ocean'],['sunset','Sunset']] } onPick={ballStyle=>ctl.saveSettings({ballStyle})}/>
+    <Choice label={ja?'チームカラー':'Kit'} value={s.kitStyle} options={ [['original','Original'],['ice','Ice'],['ember','Ember']] } onPick={kitStyle=>ctl.saveSettings({kitStyle})}/>
+    <button className="line" onClick={()=>ctl.saveSettings({ballStyle:'classic',kitStyle:'original'})}>{ja?'初期状態へ':'Reset appearance'}</button>
+  </section>;
+}
 export function Team() {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), { squad, owned } = useClub((s) => s.profile), [slot, setSlot] = useState<Slot | null>(null), [kind, setKind] = useState<'taker' | 'keeper'>('taker'), [open, setOpen] = useState<Card | null>(null);
   const list = CARDS.filter((c) => c.kind === kind).sort((a, b) => Number(!!owned[b.id]) - Number(!!owned[a.id]) || b.rarity - a.rarity || strengthOf(b, owned[b.id] ?? 1) - strengthOf(a, owned[a.id] ?? 1)), mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
@@ -64,10 +74,11 @@ export function Team() {
   if (open) return <CardDetail card={open} onClose={() => setOpen(null)} using={mine.includes(open.id)} onUse={owned[open.id] ? () => { assign(open, open.kind === 'keeper' ? -1 : weakest(squad, owned)); setOpen(null); } : undefined} />;
   return (
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
-      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: chosen.profile.name[lang] })}</b><span>{t('orSwap')}</span></button> : <p className="note">{t('pickSlot')} {t('orderNote')}</p>}</section>
+      <Cosmetics /><section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: chosen.profile.name[lang] })}</b><span>{t('orSwap')}</span></button> : <p className="note">{t('pickSlot')} {t('orderNote')}</p>}</section>
       <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div>
         <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => pick(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small>{t('inTeam')}</small>}</button>)}</div></section>
     </Panel>
   );
 }
 function weakest(s: Squad, owned: Readonly<Record<string, number>>): number { let at = 0, low = Infinity; s.takers.forEach((id, i) => { const v = strengthOf(cardOf(id)!, owned[id] ?? 1); if (v < low) { low = v; at = i; } }); return at; }
+

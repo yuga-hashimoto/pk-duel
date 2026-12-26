@@ -1,4 +1,4 @@
-import { cleanName, type CardReply, type DrawReply, type Profile, type Ranking, type RoadReply } from '../src/core/account';
+import { cleanName, type CardReply, type DrawReply, type Profile, type Receipt, type FriendList, type FriendRow, type Ranking, type RoadReply } from '../src/core/account';
 import { cardOf, membersOf, STARTER_CARDS, STARTERS, validSquad, type Owned, type Squad } from '../src/core/cards';
 import type { MatchReport } from '../src/core/duel/room';
 import { other, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
@@ -17,7 +17,7 @@ const LOST = 30 * 60_000;
 const LATER = { refill: 'INTEGER NOT NULL DEFAULT 0', points: 'INTEGER NOT NULL DEFAULT 0', taken: 'INTEGER NOT NULL DEFAULT 0', piggy: 'INTEGER NOT NULL DEFAULT 0', bought: "TEXT NOT NULL DEFAULT ''", avatar: "TEXT NOT NULL DEFAULT ''", flagged: 'INTEGER NOT NULL DEFAULT 0' } as const;
 const fallbackName = (): string => `PLAYER ${1000 + Math.floor(random() * 9000)}`;
 /** What others see: name and picture are hidden while a player is flagged, and come back as they were. */
-const shown = (r: Row): { name: string; avatar: string } => (r.flagged ? { name: `PLAYER ${1000 + (parseInt(r.id.slice(0, 8), 16) % 9000)}`, avatar: '' } : { name: r.name, avatar: r.avatar });
+const shown = (r: Pick<Row, 'id' | 'name' | 'avatar' | 'flagged'>): { name: string; avatar: string } => (r.flagged ? { name: `PLAYER ${1000 + (parseInt(r.id.slice(0, 8), 16) % 9000)}`, avatar: '' } : { name: r.name, avatar: r.avatar });
 export const random = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296;
 export const hex = (bytes: number): string => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const hash = async (s: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -29,7 +29,13 @@ export class Accounts {
     sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, secret TEXT NOT NULL, name TEXT NOT NULL, coins INTEGER NOT NULL, tickets INTEGER NOT NULL, pity INTEGER NOT NULL, owned TEXT NOT NULL, squad TEXT NOT NULL,
       rating INTEGER NOT NULL, peak INTEGER NOT NULL, season TEXT NOT NULL, season_duels INTEGER NOT NULL, wins INTEGER NOT NULL, losses INTEGER NOT NULL, streak INTEGER NOT NULL, duels INTEGER NOT NULL, day INTEGER NOT NULL, goals TEXT NOT NULL, cpu INTEGER NOT NULL, key TEXT NOT NULL, reply TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS by_season ON players (season, rating); CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY, at INTEGER NOT NULL, result TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS stakes (game TEXT NOT NULL, player TEXT NOT NULL, coins INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (game, player));`);
+      CREATE TABLE IF NOT EXISTS stakes (game TEXT NOT NULL, player TEXT NOT NULL, coins INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (game, player));
+      CREATE TABLE IF NOT EXISTS receipts (game TEXT NOT NULL, player TEXT NOT NULL, at INTEGER NOT NULL, venue INTEGER NOT NULL, cpu INTEGER NOT NULL, held INTEGER NOT NULL, state TEXT NOT NULL, reason TEXT NOT NULL, net INTEGER NOT NULL DEFAULT 0, base INTEGER NOT NULL DEFAULT 0, bonus INTEGER NOT NULL DEFAULT 0, rookie INTEGER NOT NULL DEFAULT 0, goals INTEGER NOT NULL DEFAULT 0, other INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(game,player));
+      CREATE TABLE IF NOT EXISTS encounters (a TEXT NOT NULL,b TEXT NOT NULL,PRIMARY KEY(a,b));
+      CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL,b TEXT NOT NULL,state TEXT NOT NULL,PRIMARY KEY(a,b));
+      CREATE TABLE IF NOT EXISTS presence (player TEXT PRIMARY KEY,visible INTEGER NOT NULL DEFAULT 0,last INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS weekly_best (week INTEGER NOT NULL, player TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY(week,player));
+      CREATE INDEX IF NOT EXISTS receipt_player ON receipts(player,at DESC);`);
     const has = new Set(sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'players').toArray().map((c) => c.name)); for (const [k, type] of Object.entries(LATER)) if (!has.has(k)) sql.exec(`ALTER TABLE players ADD COLUMN ${k} ${type}`);
     this.social = new Social(sql, now);
   }
@@ -74,7 +80,12 @@ export class Accounts {
   /** The key of one device stops working. */
   async signOut(token: string): Promise<void> { const [id, secret] = token.split('.'); if (id && secret) this.social.dropSession(id, await hash(secret)); }
   /** Everything about a player, for good. */
-  erase(id: string): void { this.social.erase(id); this.sql.exec('DELETE FROM stakes WHERE player = ?', id); this.sql.exec('DELETE FROM players WHERE id = ?', id); }
+  erase(id: string): void {
+    this.social.erase(id);
+    for (const t of ['stakes', 'receipts', 'presence', 'weekly_best']) this.sql.exec(`DELETE FROM ${t} WHERE player = ?`, id);
+    for (const t of ['encounters', 'friends']) this.sql.exec(`DELETE FROM ${t} WHERE a = ? OR b = ?`, id, id);
+    this.sql.exec('DELETE FROM players WHERE id = ?', id);
+  }
 
   // ---- pictures, reports, blocks
   /** A card of one's own, or '' for none. Photos go through `setPhoto`. */
@@ -93,14 +104,12 @@ export class Accounts {
   }
   /** A photo that may be shown. */
   photo(version: string): Uint8Array | null { const p = this.social.photo(version); return p && !this.row(p.player)?.flagged ? p.data : null; }
-  /** Hides `target` from `id` at once; enough rivals who did play them hide name and photo from everybody. */
+  /** Blocks `target` for `id` at once; enough rivals who did play them hide name and photo from everybody. */
   report(id: string, target: unknown): boolean {
-    if (typeof target !== 'string' || target === id || !this.exists(target)) return false;
+    if (typeof target !== 'string' || !this.friendAction(id, target, 'block')) return false;
     if (this.social.report(id, target, this.social.met(id, target) && (this.row(id)?.duels ?? 0) > 0) >= PHOTO.strikes) this.takedown(target);
     return true;
   }
-  block(id: string, target: unknown): boolean { if (typeof target !== 'string' || target === id || !this.exists(target)) return false; this.social.block(id, target); return true; }
-  unblock(id: string): void { this.social.unblock(id); }
   /** `remove`: the developer may also erase the photo itself. */
   takedown(id: string, remove = false): void { if (!this.exists(id)) return; if (remove) { this.social.dropPhoto(id); this.set(id, { avatar: '' }); } this.set(id, { flagged: 1 }); }
   restore(id: string): void { if (!this.exists(id)) return; this.social.forgive(id); this.set(id, { flagged: 0 }); }
@@ -122,14 +131,17 @@ export class Accounts {
       up.rating = newSeason(row.rating); up.peak = up.rating; up.season = season; up.season_duels = 0; up.points = 0; up.taken = 0;
     }
     if (row.day !== day) { news.visit = REWARD.visit; up.coins = (up.coins ?? row.coins) + REWARD.visit; up.day = day; up.goals = JSON.stringify(goalsOf(day)); up.cpu = 0; up.bought = ''; }
-    const back = this.sql.exec<{ game: string; coins: number }>('SELECT game, coins FROM stakes WHERE player = ? AND at < ?', id, t - LOST).toArray(); for (const s of back) { this.sql.exec('DELETE FROM stakes WHERE game = ? AND player = ?', s.game, id); up.coins = (up.coins ?? row.coins) + s.coins; }
+    // Expire the whole match, not just one participant; a late result cannot charge again.
+    const back = this.sql.exec<{ game: string }>("SELECT game FROM receipts WHERE player = ? AND state = 'pending' AND at < ? UNION SELECT game FROM stakes WHERE player = ? AND at < ?", id, t - LOST, id, t - LOST).toArray();
+    for (const { game } of back) this.refund(game, 'timeout');
+    if (back.length) up.coins = (up.coins ?? row.coins) + this.row(id)!.coins - row.coins;
     if (Object.keys(up).length) this.set(id, up);
     return { row: { ...row, ...up } as Row, news };
   }
   profile(id: string): Profile | null {
     const f = this.fresh(id); if (!f) return null; const { row: r, news } = f;
     const { name, avatar } = shown(r);
-    return { id: r.id, name, coins: r.coins, tickets: r.tickets, pity: r.pity, owned: JSON.parse(r.owned) as Owned, squad: JSON.parse(r.squad) as Squad, rating: r.rating, peak: r.peak, wins: r.wins, losses: r.losses, streak: r.streak, seasonDuels: r.season_duels, rookie: rookieLeft(r.duels), piggy: r.piggy, bought: r.bought.split(' ').filter(Boolean), goals: JSON.parse(r.goals) as DailyGoal[], avatar, linked: this.social.providers(r.id), blocked: this.social.blockedCount(r.id), cpuLeft: Math.max(0, REWARD.cpuMatches - r.cpu), now: this.now(), refillAt: r.refill, road: { points: r.points, taken: r.taken }, news };
+    return { id: r.id, name, coins: r.coins, tickets: r.tickets, pity: r.pity, owned: JSON.parse(r.owned) as Owned, squad: JSON.parse(r.squad) as Squad, rating: r.rating, peak: r.peak, wins: r.wins, losses: r.losses, streak: r.streak, seasonDuels: r.season_duels, rookie: rookieLeft(r.duels), piggy: r.piggy, bought: r.bought.split(' ').filter(Boolean), goals: JSON.parse(r.goals) as DailyGoal[], avatar, linked: this.social.providers(r.id), cpuLeft: Math.max(0, REWARD.cpuMatches - r.cpu), now: this.now(), refillAt: r.refill, road: { points: r.points, taken: r.taken }, news };
   }
 
   /** `key` names the wish: asking again with the same key repeats the answer and costs nothing. */
@@ -173,14 +185,38 @@ export class Accounts {
   }
 
   /** Puts the stakes of a match aside: all of them, or none. Returns whoever cannot pay. Rookies put nothing in; the house pays whoever beats them. */
-  stake(match: string, all: readonly string[], coins: number): string[] {
-    if (coins <= 0) return []; const ids = all.filter((id) => !this.rookie(id)), poor = ids.filter((id) => (this.fresh(id)?.row.coins ?? 0) < coins); if (poor.length) return poor;
-    for (const id of ids) { this.set(id, { coins: this.row(id)!.coins - coins }); this.sql.exec('INSERT INTO stakes VALUES (?,?,?,?)', match, id, coins, this.now()); }
+  stake(match: string, all: readonly string[], coins: number, cpu = false): string[] {
+    const unique = [...new Set(all)];
+    const old = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM receipts WHERE game = ?', match).one().n;
+    if (old) return unique;
+    const ids = unique.filter(id => coins > 0 && !this.rookie(id)), poor = ids.filter((id) => (this.fresh(id)?.row.coins ?? 0) < coins); if (poor.length) return poor;
+    for (const id of unique) {
+      const held = ids.includes(id) ? coins : 0;
+      if (held) { this.set(id, { coins: this.row(id)!.coins - held }); this.sql.exec('INSERT INTO stakes VALUES (?,?,?,?)', match, id, held, this.now()); }
+      this.sql.exec("INSERT INTO receipts (game,player,at,venue,cpu,held,state,reason) VALUES (?,?,?,?,?,?,'pending','')", match,id,this.now(),coins,Number(cpu),held);
+    }
     return [];
+  }
+  active(id:string):boolean {
+    this.fresh(id);
+    return this.pending(id).length>0;
+  }
+  private pending(id: string): string[] { return this.sql.exec<{ game: string }>("SELECT game FROM receipts WHERE player=? AND state='pending'", id).toArray().map((r) => r.game); }
+  /** A restart forgets the rooms but not the books: a match that nobody holds any more is called off at once. Without an answer it stays. */
+  async release(id: string, held: (game: string) => Promise<boolean>): Promise<void> {
+    for (const game of this.pending(id)) if (!(await held(game).catch(() => true))) this.refund(game, 'interrupted');
   }
   rookie(id: string): boolean { return rookieLeft(this.row(id)?.duels ?? 0) > 0; }
   /** The match does not take place. */
-  refund(match: string): void { for (const s of this.sql.exec<{ player: string; coins: number }>('SELECT player, coins FROM stakes WHERE game = ?', match).toArray()) { const r = this.row(s.player); if (r) this.set(r.id, { coins: r.coins + s.coins }); } this.sql.exec('DELETE FROM stakes WHERE game = ?', match); }
+  refund(match: string, reason = 'unstarted'): void {
+    for (const s of this.sql.exec<{ player: string; coins: number }>('SELECT player, coins FROM stakes WHERE game = ?', match).toArray()) { const r = this.row(s.player); if (r) this.set(r.id, { coins: r.coins + s.coins }); }
+    this.sql.exec('DELETE FROM stakes WHERE game = ?', match);
+    this.sql.exec("UPDATE receipts SET state='returned',reason=? WHERE game=? AND state='pending'", reason,match);
+  }
+  receipts(id: string): Receipt[] {
+    this.fresh(id);
+    return this.sql.exec<Receipt & Record<string, SqlStorageValue>>('SELECT game,at,venue,cpu,held,state,reason,net,base,bonus,rookie,goals,other FROM receipts WHERE player=? ORDER BY at DESC,game DESC LIMIT 20',id).toArray().map(r => ({...r, cpu: Boolean(r.cpu)}));
+  }
 
   squad(id: string, v: unknown): boolean { const r = this.row(id)!; if (!validSquad(v, JSON.parse(r.owned) as Owned)) return false; this.set(id, { squad: JSON.stringify({ keeper: v.keeper, takers: v.takers }) }); return true; }
   rename(id: string, v: unknown): boolean { const n = cleanName(v); if (!n || this.row(id)!.flagged) return false; this.set(id, { name: n }); return true; }
@@ -193,24 +229,34 @@ export class Accounts {
   }
   /** Somebody else's team near this rating, for the CPU to play with. */
   neighbour(id: string, rating: number): PlayerInfo | null {
-    const near = this.sql.exec<{ id: string }>('SELECT id FROM players WHERE id != ? AND duels > 0 ORDER BY ABS(rating - ?) LIMIT 8', id, rating).toArray().filter((x) => !this.social.blocks(id, x.id));
+    const near = this.sql.exec<{ id: string }>('SELECT id FROM players WHERE id != ? AND duels > 0 ORDER BY ABS(rating - ?) LIMIT 8', id, rating).toArray().filter((x) => !this.blocked(id, x.id));
     return near.length >= 4 ? this.info(near[Math.floor(random() * near.length)]!.id) : null;
   }
 
   /** Books a finished match once, however often it is reported. The stakes are already aside: the winner takes both. */
-  settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number }): [Reward | null, Reward | null] {
+  settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number }): [Reward | null, Reward | null] {
     const known = this.sql.exec<{ result: string }>('SELECT result FROM matches WHERE id = ?', match).toArray()[0]; if (known) return JSON.parse(known.result) as [Reward | null, Reward | null];
-    const out: [Reward | null, Reward | null] = [null, null]; if (report.reason === 'absent') this.refund(match);
+    const out: [Reward | null, Reward | null] = [null, null];
+    const receipt = this.sql.exec<{ state: string; at: number }>('SELECT state,at FROM receipts WHERE game=? LIMIT 1',match).toArray()[0];
+    if (receipt?.state === 'returned' || (receipt?.state === 'pending' && receipt.at < this.now() - LOST)) { this.refund(match, 'timeout'); return out; }
+    if (report.reason === 'absent') this.refund(match, 'absent');
+    if (o.weekly !== undefined && o.weekly === weekOf(this.now()) && o.cpu === 1 && report.reason === 'score' && report.kicks === 10) {
+      const score = report.tally[0].goals + report.tally[0].saves;
+      this.sql.exec('INSERT INTO weekly_best VALUES (?,?,?) ON CONFLICT(week,player) DO UPDATE SET score=MAX(score,excluded.score)',o.weekly,players[0].id,score);
+    }
+    if (o.friendly && o.cpu === null && report.reason === 'score' && players[0].id !== players[1].id) for (const [a,b] of [[players[0].id,players[1].id],[players[1].id,players[0].id]]) this.sql.exec('INSERT OR IGNORE INTO encounters VALUES (?,?)',a!,b!);
+    if (o.friendly && report.reason !== 'absent') this.sql.exec("UPDATE receipts SET state='settled',reason=CASE WHEN player=? THEN 'win:score' ELSE 'loss:score' END WHERE game=? AND state='pending'",players[report.winner].id,match);
     if (!o.friendly && report.reason !== 'absent') for (const s of [0, 1] as const) {
       if (s === o.cpu) continue;
-      // A stake that already went back, because the match took too long, is taken now.
+      // Pending stakes are the only amount that may be settled.
       const f = this.fresh(players[s].id), paid = this.sql.exec<{ coins: number }>('SELECT coins FROM stakes WHERE game = ? AND player = ?', match, players[s].id).toArray()[0]?.coins ?? 0; if (!f) continue;
       const { row } = f, won = report.winner === s, mine = report.tally[s], played = report.kicks > 0 || won, /** walking out ends a match, but earns nothing */ stayed = played && (won || report.reason === 'score'), streak = won ? Math.max(0, row.streak) + 1 : 0, bonus = won ? streakBonus(o.stake, streak) : 0;
       const g = advanceGoals(JSON.parse(row.goals) as DailyGoal[], { duels: played ? 1 : 0, wins: won ? 1 : 0, goals: mine.goals, saves: mine.saves, signature: mine.signature } satisfies Partial<Record<GoalKind, number>>);
       const deal = won && cardDue(streak) ? draw({ pity: row.pity, owned: JSON.parse(row.owned) as Owned }, 1, weekOf(this.now()), random, STREAK.stars) : null, left = rookieLeft(row.duels), rookie = left > 0 ? { coins: stayed ? rookieCoins(mine.goals) : 0, left: left - 1 } : null;
-      const net = won ? o.stake : rookie ? 0 : -o.stake, extra = bonus + g.coins + (deal?.coins ?? 0) + (rookie?.coins ?? 0);
+      const net = won ? o.stake : receipt ? -paid : rookie ? 0 : -o.stake, extra = bonus + g.coins + (deal?.coins ?? 0) + (rookie?.coins ?? 0);
       const delta = change(row.rating, players[other(s)].rating, won, row.duels, o.cpu !== null), rating = row.rating + delta, piggy = Math.min(PIGGY.matches, row.piggy + (stayed ? 1 : 0)), points = (played ? POINTS.match : 0) + (won ? POINTS.win : 0) + (g.coins / REWARD.goal) * POINTS.goal;
       this.set(row.id, { coins: Math.max(0, row.coins + paid + net + extra), rating, peak: Math.max(row.peak, rating), wins: row.wins + (won ? 1 : 0), losses: row.losses + (won ? 0 : 1), streak, duels: row.duels + 1, season_duels: row.season_duels + 1, goals: JSON.stringify(g.goals), points: row.points + points, piggy, ...(deal ? { pity: deal.pity, owned: JSON.stringify(deal.owned) } : {}) });
+      this.sql.exec("UPDATE receipts SET state='settled', reason=?, net=?, base=?, bonus=?, rookie=?, goals=?, other=? WHERE game=? AND player=? AND state='pending'", (won?'win':'loss') + ':' + report.reason, net+extra,net,bonus,rookie?.coins ?? 0,g.coins,deal?.coins ?? 0,match,row.id);
       out[s] = { coins: net + extra, rating, delta, streak, bonus, card: deal?.cards[0] ?? null, rookie, piggy };
     }
     if (report.reason !== 'absent') for (const s of [0, 1] as const) if (s !== o.cpu && this.exists(players[s].id) && this.exists(players[s === 0 ? 1 : 0].id)) this.social.meet(players[s].id, players[s === 0 ? 1 : 0].id);
@@ -218,12 +264,44 @@ export class Accounts {
     return out;
   }
 
+  touch(id:string):void { this.sql.exec('INSERT INTO presence(player,last) VALUES (?,?) ON CONFLICT(player) DO UPDATE SET last=excluded.last',id,this.now()); }
+  visibility(id:string, visible:unknown):boolean { if (typeof visible !== 'boolean') return false; this.touch(id); this.sql.exec('UPDATE presence SET visible=? WHERE player=?',Number(visible),id); return true; }
+  relation(a:string,b:string):string|undefined { return this.sql.exec<{state:string}>('SELECT state FROM friends WHERE a=? AND b=?',a,b).toArray()[0]?.state; }
+  approved(a:string,b:string):boolean { return this.relation(a,b)==='friend' && this.relation(b,a)==='friend'; }
+  blocked(a:string,b:string):boolean { return this.relation(a,b)==='blocked' || this.relation(b,a)==='blocked'; }
+  friendAction(a:string,b:unknown,action:unknown):boolean {
+    if (typeof b !== 'string' || a===b || !this.row(b)) return false;
+    const put = (x:string,y:string,state:string) => this.sql.exec('INSERT INTO friends VALUES (?,?,?) ON CONFLICT(a,b) DO UPDATE SET state=excluded.state',x,y,state);
+    const clear = () => this.sql.exec("DELETE FROM friends WHERE (a=? AND b=? OR a=? AND b=?) AND state!='blocked'",a,b,b,a);
+    if (action==='block') { clear(); put(a,b,'blocked'); return true; }
+    if (action==='unblock') { this.sql.exec("DELETE FROM friends WHERE a=? AND b=? AND state='blocked'",a,b); return true; }
+    if (action==='remove' || action==='decline') { clear(); this.sql.exec('DELETE FROM encounters WHERE a=? AND b=? OR a=? AND b=?',a,b,b,a); return true; }
+    if (this.blocked(a,b)) return false;
+    if (action==='request' && !this.relation(a,b) && this.sql.exec('SELECT 1 FROM encounters WHERE a=? AND b=?',a,b).toArray().length) { put(a,b,'outgoing'); put(b,a,'incoming'); return true; }
+    if (action==='accept' && this.relation(a,b)==='incoming' && this.relation(b,a)==='outgoing') { put(a,b,'friend'); put(b,a,'friend'); return true; }
+    return false;
+  }
+  friends(id:string):FriendList {
+    this.touch(id);
+    const visible = Boolean(this.sql.exec<{visible:number}>('SELECT visible FROM presence WHERE player=?',id).one().visible);
+    const rows = this.sql.exec<{id:string;name:string;flagged:number;state:FriendRow['state'];online:number}>("SELECT p.id,p.name,p.flagged,f.state,CASE WHEN f.state='friend' AND s.visible=1 AND s.last>? THEN 1 ELSE 0 END AS online FROM friends f JOIN players p ON p.id=f.b LEFT JOIN presence s ON s.player=p.id WHERE f.a=? ORDER BY p.name",this.now()-90000,id).toArray();
+    return {visible,rows:rows.map(r=>({id:r.id,name:shown({...r,avatar:''}).name,state:r.state,available:Boolean(r.online) && !this.active(r.id)}))};
+  }
+  weekly(id: string) {
+    const week = weekOf(this.now()), ends = ((week+1)*7-3)*86400000-9*3600000;
+    const mine = this.sql.exec<{score:number}>('SELECT score FROM weekly_best WHERE week=? AND player=?',week,id).toArray()[0]?.score ?? null;
+    const rank = mine === null ? null : 1+this.sql.exec<{n:number}>('SELECT COUNT(*) AS n FROM weekly_best WHERE week=? AND score>?',week,mine).one().n;
+    const found = this.sql.exec<{id:string;name:string;flagged:number;score:number}>('SELECT p.id,p.name,p.flagged,w.score FROM weekly_best w JOIN players p ON p.id=w.player WHERE w.week=? ORDER BY w.score DESC,w.player LIMIT 50',week).toArray();
+    const rows = found.map((r) => ({ name: shown({ ...r, avatar: '' }).name, score: r.score }));
+    return {week,ends,mine,rank,rows};
+  }
   ranking(id: string): Ranking {
     const t = this.now(), season = seasonOf(t), me = this.fresh(id)!.row;
     const rows = this.sql.exec<Row>('SELECT * FROM players WHERE season = ? AND season_duels > 0 ORDER BY rating DESC, wins DESC, id LIMIT 100', season).toArray();
     const players = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE season = ? AND season_duels > 0', season).one().n;
     const above = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE season = ? AND season_duels > 0 AND (rating > ? OR (rating = ? AND (wins > ? OR (wins = ? AND id < ?))))', season, me.rating, me.rating, me.wins, me.wins, id).one().n;
-    const hidden = this.social.blockedBy(id);
+    const hidden = new Set(this.sql.exec<{ b: string }>("SELECT b FROM friends WHERE a = ? AND state = 'blocked'", id).toArray().map((x) => x.b));
     return { season, ends: seasonEnd(t), players, mine: me.season_duels > 0 ? above + 1 : null, rows: rows.map((r, i) => { const s = JSON.parse(r.squad) as Squad, gone = hidden.has(r.id), v = shown(r); return { rank: i + 1, id: r.id, name: gone ? '—' : v.name, avatar: gone ? '' : v.avatar, rating: r.rating, keeper: s.keeper, ace: s.takers[0]!, wins: r.wins, me: r.id === id }; }) };
   }
 }
+
