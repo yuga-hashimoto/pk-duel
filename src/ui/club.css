@@ -11,8 +11,8 @@
 .card footer strong { font: 800 10cqw/1.05 var(--cond); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .card footer strong.long { font-size: 6.8cqw; } .card footer strong.tiny { font-size: 5.8cqw; line-height: 1.6; }
 .card footer .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 1cqw; color: var(--edge); }
 .card footer .card-meta b { font: 800 14cqw/1 var(--cond); } .card footer .card-meta small { font: 700 5.5cqw/1 var(--cond); }
-.card footer ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1cqw 3cqw; font: 600 5.5cqw/1.1 var(--body); white-space: nowrap; padding: 0; }
-.card footer li { display: flex; justify-content: space-between; gap: 1cqw; align-items: baseline; } .card footer li b { font: 800 7.6cqw/1 var(--cond); color: var(--edge); }
+.card footer ul { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1cqw 6cqw; font: 600 5.5cqw/1.1 var(--body); white-space: nowrap; padding: 0; }
+.card footer li { display: flex; gap: 1.6cqw; align-items: baseline; } .card footer li b { font: 800 7.6cqw/1 var(--cond); color: var(--edge); }
 .card.full img { top: -2%; width: 96%; mask-image: linear-gradient(#000 49%, transparent 73%); }
 .stars { color: #ffd447; letter-spacing: .06em; line-height: 1; } .card .stars { font-size: 6.5cqw; color: var(--edge); }
 .card .lv { position: absolute; z-index: 3; right: 4cqw; top: 19cqw; font: 800 8cqw/1 var(--cond); background: #101b29e8; color: #fff; padding: 1.6cqw 2.6cqw; }

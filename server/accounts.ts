@@ -125,7 +125,12 @@ export class Accounts {
   }
   active(id:string):boolean {
     this.fresh(id);
-    return this.sql.exec("SELECT 1 FROM receipts WHERE player=? AND state='pending' LIMIT 1",id).toArray().length>0;
+    return this.pending(id).length>0;
+  }
+  private pending(id: string): string[] { return this.sql.exec<{ game: string }>("SELECT game FROM receipts WHERE player=? AND state='pending'", id).toArray().map((r) => r.game); }
+  /** A restart forgets the rooms but not the books: a match that nobody holds any more is called off at once. Without an answer it stays. */
+  async release(id: string, held: (game: string) => Promise<boolean>): Promise<void> {
+    for (const game of this.pending(id)) if (!(await held(game).catch(() => true))) this.refund(game, 'interrupted');
   }
   rookie(id: string): boolean { return rookieLeft(this.row(id)?.duels ?? 0) > 0; }
   /** The match does not take place. */

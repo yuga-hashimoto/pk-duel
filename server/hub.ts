@@ -23,6 +23,8 @@ export class Hub extends DurableObject<Env> {
   private readonly accounts: Accounts;
   private waiting: Waiting[] = [];
   private invited = new Map<string,number>();
+  /** Matches whose stakes are booked while their room has not answered yet. */
+  private opening = new Set<string>();
   private joins = new Map<string, { n: number; until: number }>();
   constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.accounts = new Accounts(ctx.storage.sql); }
 
@@ -33,6 +35,7 @@ export class Hub extends DurableObject<Env> {
       const body = req.method === 'POST' ? await this.body(req) : {}; if (!body) return fail('bad', 400);
       if (path === 'join' && req.method === 'POST') return this.mayJoin(req.headers.get('cf-connecting-ip') ?? '') ? json(await this.accounts.join(body.name)) : fail('busy', 429);
       const id = await this.accounts.auth(req.headers.get('authorization')?.replace(/^Bearer /, '')); if (!id) return fail('auth', 401);
+      await this.release(id);
       return this.member(id, `${req.method} ${path}`, body);
     } catch (e) { console.error(path, e); return fail('busy', 500); }
   }
@@ -74,6 +77,10 @@ export class Hub extends DurableObject<Env> {
     return ++j.n <= JOINS;
   }
 
+  private release(id: string): Promise<void> {
+    return this.accounts.release(id, async (game) => this.opening.has(game) || this.env.ROOM.get(this.env.ROOM.idFromString(game.split('#')[0]!)).live());
+  }
+
   // ---- looking for a match
   private queue(req: Request): Response {
     if (req.headers.get('upgrade') !== 'websocket') return fail('bad', 426);
@@ -90,6 +97,7 @@ export class Hub extends DurableObject<Env> {
     let h: Partial<QueueHello> = {}; try { h = JSON.parse(String(data).slice(0, 500)) as Partial<QueueHello>; } catch { /* handled as a failed login */ }
     if (h.protocol !== PROTOCOL) return this.tell(ws, { k: 'fail', why: 'old' });
     const id = await this.accounts.auth(h.token), me = id && this.accounts.info(id); if (!id || !me) return this.tell(ws, { k: 'fail', why: 'auth' });
+    await this.release(id);
     if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
     if (this.accounts.active(id)) return this.tell(ws,{k:'fail',why:'busy'});
     for (const w of this.waiting.filter((x) => x.id === id)) { this.forget(w.ws); w.ws.close(1000, 'again'); }
@@ -144,10 +152,12 @@ export class Hub extends DurableObject<Env> {
     if (two.some(p => p.ws && entryCost(stake,Number(this.accounts.rookie(p.me.id))) > p.maxStake)) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'coins' }); return; }
     const poor = this.accounts.stake(first, two.flatMap((p) => (p.ws ? [p.me.id] : [])), stake, cpu !== null); // coins may have been spent on another device while waiting
     if (poor.length) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: poor.includes(p.me.id) ? 'coins' : 'busy' }); return; }
+    this.opening.add(first);
     try {
       await this.env.ROOM.get(room).open({ players: [two[0].me, two[1].me], tickets, cpu, friendly: !venue, stake, ...(weekly !== undefined ? {weekly} : {}) });
       two.forEach((p, i) => p.ws && this.tell(p.ws, { k: 'room', id: room.toString(), ticket: tickets[i]! }));
     } catch (e) { console.error('room', e); this.accounts.refund(first); for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'busy' }); }
+    finally { this.opening.delete(first); }
   }
 
   /** Called by a room when a match is over. */

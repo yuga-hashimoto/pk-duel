@@ -173,6 +173,19 @@ describe('receipts and social challenges',()=>{
     expect(a.profile(y)!.coins).toBe(d+r[1]!.coins);
     expect(a.receipts((await a.join('z')).profile.id)).toEqual([]);
   });
+  it('calls off at once a match that no room holds any more, and keeps one that may still be played',async()=>{
+    const x=(await a.join('x')).profile.id,y=(await a.join('y')).profile.id;
+    db.exec('UPDATE players SET duels=10');
+    const c=a.profile(x)!.coins,d=a.profile(y)!.coins;
+    a.stake('gone',[x,y],50);
+    await a.release(x,async()=>true); expect(a.active(x)).toBe(true);
+    await a.release(x,async()=>{throw new Error('no answer');}); expect(a.active(x)).toBe(true);
+    await a.release(x,async()=>false);
+    expect(a.active(x)).toBe(false); expect(a.active(y)).toBe(false);
+    expect([a.profile(x)!.coins,a.profile(y)!.coins]).toEqual([c,d]);
+    expect(a.receipts(x)[0]).toMatchObject({state:'returned',reason:'interrupted'});
+    await a.release(x,async()=>false); expect(a.profile(x)!.coins).toBe(c);
+  });
   it('requires a completed friend game and mutual consent; blocked users cannot request',async()=>{
     const x=(await a.join('x')).profile.id,y=(await a.join('y')).profile.id;
     expect(a.friendAction(x,y,'request')).toBe(false);
