@@ -8,7 +8,7 @@ A 3D penalty-kick game whose core skill is **reading the opponent's body**. Brow
 3. **No after-the-fact decisions.** CPU decisions are locked at a recorded time and are a function only of observations older than its reaction delay. Once `lockedAt` is set nothing changes. Every kick stores `DecisionLog` so tests can prove this.
 4. **What you see is what is judged.** Save = Rapier contact between the ball and capsules placed on the keeper's rendered skeleton. Goal = ball centre + radius fully past the line, inside the frame. No dice roll decides an outcome after contact.
 5. Fixed step 1/120 s, seeded RNG, no `Math.random`/`Date.now` in `src/core`. Core runs headless in Node.
-6. Original names, kits, sponsors, stadium. No real teams, players or brands. No external asset downloads: geometry, textures and audio are generated in code.
+6. Original names, kits, sponsors, stadium. No real teams, players or brands. No external assets apart from the public-domain recordings of the whistle and the crowd ([SOUNDS.md](SOUNDS.md)): geometry, textures and the other sounds are generated in code.
 
 ## 1. World
 Metres, y up. Goal line z=0, goal centre (0,0,0), posts x=±3.66, crossbar y=2.44 (inner faces), post radius 0.06, net back to z=-2.0. Pitch is +z. Penalty spot (0,0.11,11). Ball r=0.11, m=0.43.
@@ -89,7 +89,7 @@ Special characters are the same rigged body with costume parts welded to its bon
 - **Camera** (`cameras.ts`): the taker's view keeps the whole goal on the screen from the walk to the ball until the shot is over, on a tall phone as well as on a wide screen (tested). The pan after the ball is small, and nothing zooms in on the keeper.
 
 ## 5b. Sound
-Everything is synthesised at the first tap (`audio.ts`), well under a second of work in small slices. Two crowd loops of different length left and right, a song before the kick, whistles at a taker who is not yours, silence while the taker runs, then cheer and applause or a groan with the other end cheering far away. Contacts, voices and the whistle go through a synthetic echo of the bowl; interface clicks and the heartbeat stay dry. Contacts are placed left or right where the camera sees them.
+At the first tap the recorded whistle and voices are fetched from `public/audio` (cached for offline play) and everything else is synthesised in small slices (`audio.ts`). Two stretches of recorded murmur of different length lie left and right, a quiet song before the kick, a whistle for every kick, whistles from the stands at a taker who is not yours, silence while the taker runs, then what `cues.ts` says: the whistle for a goal, a roar and applause when it is good for the player, an ooh or a groan with the other end cheering far away when it is not. The roar dies down before the next kick, and three blasts end the match. Contacts, voices and the whistle go through a synthetic echo of the bowl; interface clicks and the heartbeat stay dry. Contacts are placed left or right where the camera sees them. Rain only falls when it is chosen in the settings.
 
 ## 5c. Ball
 `ball.ts` holds the single flight model for prediction, play and server: gravity, Magnus force, and drag that doubles below about 12 m/s (drag crisis). `solveLaunch` compensates, so aim is unaffected; what changes is the time of flight and how a parried ball dies. On the ground the ball loses about 0.75 m/s per second.
@@ -98,7 +98,7 @@ Everything is synthesised at the first tap (`audio.ts`), well under a second of 
 ```
 src/core/      pure TS: constants, types, rng, mathx, ball, world (Rapier), rig, motion/, ai/, difficulty, roster, match, stats, session (KickSim)
 src/render/    three.js scene: character, stadium, goal net, cameras, quality
-src/audio/     WebAudio synth
+src/audio/     WebAudio: synth and recordings
 src/input/     pointer, keyboard, gamepad -> InputFrame
 src/storage/   IndexedDB
 src/i18n/      ja, en

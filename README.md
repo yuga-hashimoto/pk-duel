@@ -117,7 +117,7 @@ src/render/   Three.jsの描画(選手、スタジアム、ネット、カメラ
 src/input/    タッチ、マウス、キーボード、コントローラー
 src/app/      ゲームの進行、HUD、リプレイ、チュートリアル
 src/ui/       Reactの画面
-src/audio/    合成音   src/storage/  IndexedDB   src/i18n/  日本語・英語
+src/audio/    音（効果音は合成、笛と歓声は実録音）   src/storage/  IndexedDB   src/i18n/  日本語・英語
 ```
 
-設計の詳細は [docs/DESIGN.md](docs/DESIGN.md) にあります。選手、クラブ、広告、スタジアム、音はすべて架空のもので、コードから生成しています。画像、3Dモデル、音声などの外部素材は使っていません。
+設計の詳細は [docs/DESIGN.md](docs/DESIGN.md) にあります。選手、クラブ、広告、スタジアムはすべて架空のもので、コードから生成しています。画像と3Dモデルの外部素材は使っていません。笛と観客の声だけはパブリックドメイン（CC0）の実録音です（[docs/SOUNDS.md](docs/SOUNDS.md)）。
