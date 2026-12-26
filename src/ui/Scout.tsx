@@ -27,4 +27,4 @@ export function Opening({ cards, onDone }: { cards: readonly Drawn[]; onDone: ()
     </main>
   );
 }
-export function Gain({ d }: { d: Drawn }) { const t = useT(); return <em className={d.isNew ? 'gain new' : 'gain'}>{d.isNew ? t('isNew') : d.coins ? t('refund', { n: d.coins }) : `${t('levelUp')} ${t('levelN', { n: d.level })}`}</em>; }
+export function Gain({ d }: { d: Drawn }) { const t = useT(); return <em className={d.isNew ? 'gain new' : 'gain'}>{d.isNew ? t('isNew') : d.coins ? t(d.inGems ? 'refundGems' : 'refund', { n: d.coins }) : `${t('levelUp')} ${t('levelN', { n: d.level })}`}</em>; }

@@ -123,6 +123,8 @@ export class GameController {
   practiceAngle(): void { if (this.flow?.kind === 'practice') this.reviewAngle = this.reviewAngle === 'strike' ? 'front' : this.reviewAngle === 'front' ? 'net' : 'strike'; }
   startPractice(s: Scenario): void { this.practiceOptions = null; this.flow = { kind: 'practice', s }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
   restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { useGame.getState().set({ paused: false, screen: 'play' }); this.nextKick(); } }
+  /** The game keeps quiet while a video or a store's window is in front. */
+  async quietly<T>(f: () => Promise<T>): Promise<T> { this.audio.suspend(); try { return await f(); } finally { this.audio.resume(); } }
   pause(): void { if (this.stage === 'menu' || this.stage === 'show') return; useGame.getState().set({ paused: true }); this.audio.rest(true); }
   resume(): void { useGame.getState().set({ paused: false }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
   quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false }); this.demo(); }

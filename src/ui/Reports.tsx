@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
@@ -8,6 +8,8 @@ import type { Role } from '../core/types';
 import { LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
 import { useCtl, useMenuNav, useT } from './hooks';
+import { useMoney } from '../app/money';
+import { LegalLinks } from './Store';
 import { KickIcon, kickKey } from './Kicks';
 import { Choice, Panel } from './Menus';
 
@@ -67,6 +69,13 @@ export function Result() {
   );
 }
 
+/** Where the law asks for it, the answer about ads can be changed here. */
+function AdChoices() {
+  const t = useT(), money = useMoney((s) => s.money), [needed, setNeeded] = useState(false);
+  useEffect(() => { let on = true; if (money.ads) void money.privacyNeeded().then((x) => { if (on) setNeeded(x); }); return () => { on = false; }; }, [money]);
+  return needed ? <button className="line" onClick={() => void money.privacy()}><b>{t('adChoices')}</b></button> : null;
+}
+
 /** Every language under its own name, folded away until it is wanted. */
 function Languages({ value, onPick }: { value: Settings['language']; onPick: (v: Settings['language']) => void }) {
   const t = useT(), [open, setOpen] = useState(false);
@@ -97,6 +106,8 @@ export function SettingsScreen() {
       <Choice label={t('replays')} value={s.replay} options={[['all', t('all')], ['highlights', t('highlights')], ['off', t('off')]]} onPick={(replay) => save({ replay })} />
       {flag('haptics')}{flag('shake')}
       <button className="line" onClick={() => useGame.getState().set({ screen: 'profile' })}><b>{t('profileT')}</b></button>
+      <AdChoices />
+      <LegalLinks />
     </Panel>
   );
 }

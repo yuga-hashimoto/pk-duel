@@ -1,7 +1,7 @@
 {
   "name": "pk-duel",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -13,6 +13,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "build:native": "tsc -b && vite build --mode native",
+    "build:store": "tsc -b && vite build --mode store",
+    "sync:store": "npm run build:store && cap sync",
     "server": "wrangler dev --local --port 8787",
     "server:check": "tsc -p server",
     "portraits": "node scripts/portraits.mjs",
@@ -21,6 +23,7 @@
     "ios:open": "npm run sync && cap open ios"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^9.1.2",
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/haptics": "^9.0.0",
@@ -29,6 +32,7 @@
     "@capawesome/capacitor-apple-sign-in": "^9.0.0",
     "@capawesome/capacitor-google-sign-in": "^9.1.0",
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@revenuecat/purchases-capacitor": "^15.5.1",
     "idb": "^8.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
