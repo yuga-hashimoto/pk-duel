@@ -30,16 +30,16 @@ function Score() {
 function Banner() {
   const t = useT(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang);
   if (!h.outcome || h.replay) return null;
-  const w = DIFFICULTIES[h.difficulty].window * 1000, tm = h.timing;
+  const w = DIFFICULTIES[h.difficulty].window * 1000, tm = h.timing, drill = h.mode === 'practice';
   return (
     <div className={`banner ${h.success ? 'good' : 'bad'}`} role="status">
       <strong>{t(h.outcome)}</strong>
       {h.reason && <p>{reasonText(lang, h.reason)}</p>}
       <div className="chips">
-        {h.signature && <span className="sig">{t('sigUsed')}</span>}<span>{t(kickKey(h.technique))}</span>
+        {h.signature && <span className="sig">{t('sigUsed')}</span>}{drill && <span>{t(kickKey(h.technique))}</span>}
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}
-        {h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
-        {tm !== null && <span>{t(tm < -280 ? 'early' : tm > w ? 'late' : 'perfect')}</span>}
+        {drill && h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
+        {drill && tm !== null && <span>{t(tm < -280 ? 'early' : tm > w ? 'late' : 'perfect')}</span>}
       </div>
     </div>
   );

@@ -78,6 +78,8 @@ interface Dive {
   from: Vector3; vel: Vector3; tilt: number;
   /** hips at the save, and the shortest flight that gets there */
   hips: Vec2; quickest: number; timed: boolean;
+  /** the body goes straight behind a ball that is already in the air */
+  square?: boolean;
 }
 interface Feint { kind: FeintKind; dir: -1 | 1; strength: number; start: number; dur: number }
 
@@ -90,6 +92,16 @@ const TOE = new Vector3(0, -0.055, 0.14);
 /** Hand centre (palm) beyond the wrist. */
 export const PALM = 0.09;
 const SPAN = 0.5 + ARM + PALM; // hips to palms with the arms overhead
+/** metres to either side of the body, and the shortest crouch in seconds: how far and how quickly a keeper on his feet meets a ball */
+const FRONT = 0.85, CROUCH = 0.06;
+/** seconds the hands are there before the ball */
+const READY = 0.03;
+/** in front of the goal line: where the hands of a keeper on his feet meet the ball */
+export const HANDS_Z = KEEPER_Z + 0.4;
+/** low and close: the body drops into a star, otherwise it stays upright */
+const starSave = (rel: number, ty: number): boolean => ty < 0.85 && Math.abs(rel) < 0.95;
+const upTime = (ty: number): number => 0.2 + 0.1 * smooth(1.2, 2.3, ty);
+const SPREAD_T = 0.24;
 
 const q = new Quaternion(), q2 = new Quaternion(), v = new Vector3(), v2 = new Vector3(), sh = new Vector3();
 
@@ -141,7 +153,7 @@ export class KeeperMotion {
     this.magnetLimit = magnetLimit;
     const size = this.body.scale, wx = clamp(target.x, -3.62, 3.62), wy = clamp(target.y, 0.16, 2.45), tx = wx / size, ty = wy / size;
     const rel = tx - this.baseX, dir = Math.sign(rel) as -1 | 0 | 1;
-    const spread = ty < 0.85 && Math.abs(rel) < 0.95, grounded = spread || Math.abs(rel) < 0.62;
+    const spread = starSave(rel, ty), grounded = spread || Math.abs(rel) < 0.62;
     // The last centimetres of a corner belong to one hand.
     const far = !grounded && Math.abs(rel) + 0.45 * smooth(1.2, 2.2, ty) > 2.62;
     const span = SPAN * this.body.reach + (far ? 0.07 : 0);
@@ -152,7 +164,7 @@ export class KeeperMotion {
     const hx = grounded ? this.baseX + rel * 0.45 : this.baseX + dir * Math.max(Math.abs(rel) * 0.36, Math.abs(rel) - across);
     const from = new Vector3(grounded ? this.baseX : loadX, LAUNCH_H, KEEPER_Z);
     const dx = hx - from.x;
-    const T = spread ? 0.24 : grounded ? 0.2 + 0.1 * smooth(1.2, 2.3, ty) : clamp(Math.max(0.2 + Math.abs(dx) * 0.115, Math.abs(dx) / (4.7 * this.body.spring)) / this.body.quick, 0.2, 0.62);
+    const T = spread ? SPREAD_T : grounded ? upTime(ty) : clamp(Math.max(0.2 + Math.abs(dx) * 0.115, Math.abs(dx) / (4.7 * this.body.spring)) / this.body.quick, 0.2, 0.62);
     const base = grounded ? Math.min(opt.load, 0.14) : opt.load;
     const load = opt.arrive === undefined || opt.maxLoad === undefined ? base : clamp(opt.arrive - T * 1.06 - start, base, Math.max(base, opt.maxLoad));
     const launch = start + load;
@@ -163,6 +175,22 @@ export class KeeperMotion {
     };
     this.jump(this.dive, pace);
     this.feintNow = null;
+  }
+
+  /**
+   * A ball that comes straight at a keeper who is still on his feet: he gets his body and both hands behind it by himself.
+   * `at`: where it passes the hands, world metres; `arrive`: when. False when it is out of his way, or he has already thrown himself to a side.
+   */
+  meet(at: Vec2, arrive: number): boolean {
+    const was = this.dive, size = this.body.scale; if (was && !was.grounded) return false;
+    if (Math.abs(at.x - this.baseX * size) > FRONT) return false;
+    const { b, t } = this, up = !!was && t >= was.launch, x = at.x / size, y = Math.max(0.12, at.y) / size, from = up ? b.hipsPos.clone() : new Vector3(this.baseX, LAUNCH_H, KEEPER_Z), rel = x - from.x, star = starSave(rel, y);
+    const time = Math.max(0.1, arrive - READY - t), T = up ? time : Math.min(star ? SPREAD_T : upTime(y), time - CROUCH), load = up ? 0 : time - T, launch = t + load;
+    this.dive = { target: { ...at }, goal: { x, y }, kind: star ? 'spread' : 'block', load, tell: was?.tell ?? 1, start: t, launch, reach: 0, land: 0, dir: 0, grounded: true, from, vel: new Vector3(), hips: { x: from.x + rel * 0.6, y: SET_H }, quickest: T, timed: true, tilt: 0, square: true };
+    this.jump(this.dive, T);
+    // The path of the ball is known, so the hands need no correction; whoever is already moving goes on from where he is.
+    this.magnetLimit = 0; this.magnet.set(0, 0, 0); this.captured = false; this.feintNow = null;
+    return true;
   }
 
   /** Ballistic flight of the hips that is at the save point after `pace` seconds. */
@@ -464,7 +492,8 @@ export class KeeperMotion {
     this.capture();
     const { b, t } = this, T = d.reach - d.launch, tau = t - d.launch, e = smooth(0, 1, tau / T);
     const back = smooth(T + 0.55, T + 1.3, tau), high = smooth(1.55, 2.3, d.goal.y);
-    const jumpV = high * 2.7, jump = Math.max(0, jumpV * tau - 0.5 * this.g * tau * tau);
+    // For a slow ball he waits on his feet and is at the top of the jump when it comes.
+    const air = Math.max(0, tau - Math.max(0, T - 0.3)), jumpV = high * 2.7, jump = Math.max(0, jumpV * air - 0.5 * this.g * air * air);
     const low = 1 - smooth(0.4, 1.2, d.goal.y);
     const x = lerp(d.from.x, d.from.x + d.vel.x * T, e * (1 - back * 0.3));
     b.hipsPos.set(x, lerp(lerp(d.from.y, lerp(SET_H, 0.9, high) - low * 0.24, e), 0.92, back) + jump, KEEPER_Z - 0.02);
@@ -498,7 +527,7 @@ export class KeeperMotion {
   private spread(d: Dive): void {
     this.capture();
     const { b, t } = this, T = d.reach - d.launch, tau = t - d.launch, e = smooth(0, 1, tau / T), back = smooth(T + 0.6, T + 1.5, tau), up = 1 - back;
-    const x = lerp(d.from.x, d.from.x + (d.goal.x - d.from.x) * 0.5, e), side = clamp(d.goal.x - x, -0.6, 0.6);
+    const x = lerp(d.from.x, d.from.x + (d.goal.x - d.from.x) * (d.square ? 0.7 : 0.5), e), side = clamp(d.goal.x - x, -0.6, 0.6);
     b.hipsPos.set(x, lerp(lerp(d.from.y, 0.4, e), 0.92, back), KEEPER_Z - 0.02);
     b.hipsRot.copy(this.hipsFrom).slerp(q.setFromAxisAngle(AZ, -side * 0.2 * up).multiply(q2.setFromAxisAngle(AX, lerp(0.16, 0.03, back))), e);
     b.chestRot.copy(this.chestFrom).slerp(q.setFromAxisAngle(AZ, -side * 0.6 * up).multiply(q2.setFromAxisAngle(AX, lerp(0.34, 0.05, back))), e);
@@ -507,11 +536,11 @@ export class KeeperMotion {
       const k = s === 'L' ? 1 : -1;
       b.foot[s].copy(s === 'L' ? this.footL : this.footR).lerp(v.set(x + k * lerp(0.84, 0.16, back), ANKLE_H, KEEPER_Z + 0.02), e);
       b.foot[s].y += 0.05 * bump(0, 1, back);
-      b.footRot[s].setFromAxisAngle(AY, k * lerp(0.95, 0.2, back) * e);
+      b.footRot[s].setFromAxisAngle(AY, k * lerp(0.3, lerp(0.95, 0.2, back), e));
       b.kneePole[s].set(k * 0.25, 0.75 * up * e, 1);
       b.shoulder(s, sh);
-      const hand = b.hand[s], near = Math.abs(side) < 0.12 || Math.sign(side) === k;
-      // The nearer hand goes for the ball, the other one closes the gap on its side.
+      const hand = b.hand[s], near = !!d.square || Math.abs(side) < 0.12 || Math.sign(side) === k;
+      // The nearer hand goes for the ball, the other one closes the gap on its side. Both go for a ball whose way is known.
       v.set(near ? d.goal.x + this.magnet.x + k * 0.05 : x + k * 0.72, near ? Math.max(0.14, d.goal.y + this.magnet.y) : 0.5, KEEPER_Z + 0.34);
       hand.copy(this.handFrom[s]).add(b.hipsPos).lerp(v, e);
       v.copy(hand).sub(sh); const len = v.length(); if (len > ARM + PALM) hand.addScaledVector(v.normalize(), -(len - ARM - PALM));

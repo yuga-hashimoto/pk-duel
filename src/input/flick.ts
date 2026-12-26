@@ -7,7 +7,7 @@ export interface PathPoint extends Vec2 { /** ms */ t: number }
 const unit = (shortSide: number) => clamp(shortSide, 300, 430);
 /** slower than this the finger is resting, units/s */
 const RESTING = 0.45;
-const MIN_LENGTH = 0.11, WINDOW = 20;
+const MIN_LENGTH = 0.07, WINDOW = 20;
 /** units/s: below = a gentle chip when it is also long; above = struck with the laces */
 const GENTLE = 1.05, HARD = 4.6;
 /** units/s: slower still is somebody who takes aim, not a chip */

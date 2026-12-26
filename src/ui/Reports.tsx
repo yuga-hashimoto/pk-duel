@@ -89,6 +89,8 @@ export function SettingsScreen() {
       {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
       <Choice label={t('quality')} value={s.quality} options={[['auto', t('auto')], ['low', t('low')], ['medium', t('medium')], ['high', t('high')]]} onPick={(quality) => save({ quality })} />
       <Choice label={t('ambience')} value={s.ambience} options={[['auto', t('auto')], ['day', t('day')], ['dusk', t('dusk')], ['night', t('night')], ['rain', t('rain')]]} onPick={(ambience) => save({ ambience })} />
+      {s.cup.best > 0 && <><Choice label={t('lookBall')} value={s.ballStyle} options={[['classic', t('ball_classic')], ['ocean', t('ball_ocean')], ['sunset', t('ball_sunset')]]} onPick={(ballStyle) => save({ ballStyle })} />
+        <Choice label={t('lookKit')} value={s.kitStyle} options={[['original', t('kit_original')], ['ice', t('kit_ice')], ['ember', t('kit_ember')]]} onPick={(kitStyle) => save({ kitStyle })} /></>}
       <Choice label={t('foot')} value={s.foot} options={[['right', t('right')], ['left', t('left')]]} onPick={(foot) => save({ foot })} />
       {slide('sensitivity', 0.5, 2)}
       <Choice label={t('aid')} value={s.aid} options={[['auto', t('auto')], ...onOff]} onPick={(aid) => save({ aid })} />

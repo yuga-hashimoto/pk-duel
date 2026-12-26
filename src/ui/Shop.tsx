@@ -42,12 +42,12 @@ export function Shop() {
     <section className={`draws star r${star.rarity}`} key="scout">
       <h3>{t('scout')}</h3>
       <button className="face" onClick={() => setLook(star)} aria-label={t('details')}><CardFace card={star} /></button>
-      <div><h4>{t('featured')}</h4><h2>{cardText(lang, star.profile, 'name')}</h2><p className="note">{t('featuredD')}</p></div>
-      <button className="big" data-primary disabled={busy || (!p.tickets && p.coins < PRICE.ten)} onClick={() => void draw(10)}><b>{busy ? t('opening') : t(p.tickets ? 'drawFree' : 'draw10')}</b><span>{p.tickets ? t('free') : `${PRICE.ten} ${t('coins')}`}</span></button>
-      <button className="line" disabled={busy || p.coins < PRICE.one} onClick={() => void draw(1)}><b>{t('draw1')}</b><span>{PRICE.one} {t('coins')}</span></button>
-      <p className="note">{t('ten3')} {t('pityN', { n: PITY - p.pity })}</p>
-      {why ? <p className="warn" role="alert">{t(`e_${why}` as Key)}</p> : !p.tickets && p.coins < PRICE.one && <p className="note">{t('poor')}</p>}
-      <div className="wide"><button className="more" aria-expanded={odds} onClick={() => setOdds(!odds)}>{t('oddsT')}</button>{odds && <><ul className="bars odds">{([5, 4, 3, 2, 1] as const).map((r) => <li key={r}><span><Stars n={r} /></span><i><u style={{ width: `${ODDS[r] * 2}%` }} /></i><b>{ODDS[r]}%</b></li>)}</ul><p className="note">{t('oddsNote', { p: ODDS[5] })}</p></>}</div>
+      <div><h4>{t('featured')}</h4><h2>{cardText(lang, star.profile, 'name')}</h2></div>
+      <button className="big" data-primary disabled={busy || (!p.tickets && p.coins < PRICE.ten)} onClick={() => void draw(10)}><b>{busy ? t('opening') : t(p.tickets ? 'drawFree' : 'draw10')}</b>{!p.tickets && <span className="coin">{PRICE.ten.toLocaleString()}</span>}</button>
+      <button className="line" disabled={busy || p.coins < PRICE.one} onClick={() => void draw(1)}><b>{t('draw1')}</b><span className="coin">{PRICE.one.toLocaleString()}</span></button>
+      <p className="note">{t('pityN', { n: PITY - p.pity })}</p>
+      {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
+      <div className="wide"><button className="more" aria-expanded={odds} onClick={() => setOdds(!odds)}>{t('oddsT')}</button>{odds && <><ul className="bars odds">{([5, 4, 3, 2, 1] as const).map((r) => <li key={r}><span><Stars n={r} /></span><i><u style={{ width: `${ODDS[r] * 2}%` }} /></i><b>{ODDS[r]}%</b></li>)}</ul><p className="note">{t('ten3')} {t('oddsNote', { p: ODDS[5] })}</p></>}</div>
     </section>
   );
   const today = (
@@ -58,7 +58,7 @@ export function Shop() {
   return (
     <Panel wide docked title={t('shop')} aside={<Purse />}>
       <NetGate>
-        <div><Fillers onCard={(d) => setCards([d])} /><p className="note">{t('piggyD', { c: PIGGY.coins, n: PIGGY.matches * PIGGY.coins, s: PIGGY.stars })}</p></div>
+        <Fillers onCard={(d) => setCards([d])} />
         {p.tickets > 0 ? [scout, today] : [today, scout]}
       </NetGate>
     </Panel>

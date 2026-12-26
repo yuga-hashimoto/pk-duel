@@ -8,7 +8,7 @@ import type { Outcome, Role, RunUp } from '../types';
 import type { DuelSetup, Move, Stamped } from './duelKick';
 
 /** Messages between the two players and the server. Bump when old apps must not play with new ones. */
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;

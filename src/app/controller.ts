@@ -39,7 +39,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: KickRecord[]; order: readonly number[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: KickRecord[]; order: readonly number[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -52,6 +52,8 @@ const FEINT_UNTIL = -0.3;
 const IMPACT = 0.2, IMPACT_PACE = 0.22;
 /** ms: how long the hint says that a swipe came too early; and before a lost request for the run-up is repeated */
 const SAY = 1300, ASK_AGAIN = 700;
+/** seconds after the strike in which a swipe that was held up on its way still counts, online */
+const STILL = 0.06;
 const vec = (): Vec3 => ({ x: 0, y: 0, z: 0 });
 
 /** Runs the game: fixed-step simulation, cameras, sound, replays and match flow. No React in here. */
@@ -397,7 +399,7 @@ export class GameController {
     if (!(await this.club.connect()) || !this.club.token) { this.failed('offline'); return; }
     if (useGame.getState().duel?.phase !== 'seeking') return;
     const link = new DuelLink(this.world, this.club.token, (s) => this.linked(s)); link.client.onChange = (m) => this.heard(link, m);
-    this.flow = { kind: 'duel', link, judged: -1, corrections: 0 }; link.seek(what);
+    this.flow = { kind: 'duel', link, judged: -1, corrections: 0, n: -1 }; link.seek(what);
   }
   /** Said where the match was asked for: at home, or on the page for friends. */
   private failed(why: ApiError): void { this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
@@ -454,7 +456,8 @@ export class GameController {
     if (first) this.weather();
     this.sim = sim; this.scenario = null; this.scale = 1; this.pace = 1; this.focused = false; this.merge = 1; this.lead = null; f.corrections = c.kick!.corrections; f.judged = -1;
     this.view.resetBall(); this.view.cheer(null); this.view.only(null); this.buffer.clear(); this.dressed(sim.o.shooter, sim.o.keeper, role); this.snap(); this.snap();
-    this.hub.reset(role); this.intent.reset(); this.impact = 0; this.asked = null; this.hub.enabled = false; this.hub.foot = sim.o.playerFoot; this.hub.sensitivity = useGame.getState().settings.sensitivity; this.hub.kind = useGame.getState().settings.technique;
+    const { plan } = this.intent, same = !first && spec.n === f.n; f.n = spec.n; // the line was down for a moment: what was chosen stays chosen
+    this.hub.reset(role); this.intent.reset(); if (same) this.intent.plan = plan; this.impact = 0; this.asked = null; this.hub.enabled = false; this.hub.foot = sim.o.playerFoot; this.hub.sensitivity = useGame.getState().settings.sensitivity; this.hub.kind = useGame.getState().settings.technique;
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.expect(spec.pressure); this.view.excite(0.12 + spec.pressure * 0.12); this.patchDuel({ phase: 'playing' });
     const mine = c.shooting, stake: Key | null = spec.pressure === 0.8 ? 'sudden' : spec.pressure === 1 ? (mine ? 'must' : 'saveWin') : spec.pressure === 0.7 ? (mine ? 'win' : 'saveMust') : null;
     useGame.getState().patchHud({ mode: 'duel', role, difficulty: 'pro', opponent: (mine ? sim.o.keeper : sim.o.shooter).id, taker: sim.o.shooter.id, goalie: sim.o.keeper.id, foot: sim.o.playerFoot, you, cpu: them, kick: Math.floor(c.scored.length / 2) + 1, total: Math.max(KICKS_EACH, Math.floor(c.scored.length / 2) + 1), stake, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: false, signature: false, notice: null, tutorial: null, runUp: useGame.getState().settings.runUp, technique: useGame.getState().settings.technique });
@@ -486,8 +489,9 @@ export class GameController {
       // Asked again until the server answers: the first request may get lost, or come a moment too soon.
       if (i.start) this.asked = 0; if (this.asked !== null && !c.go && now - this.asked > ASK_AGAIN) { this.asked = now; c.start(); }
       if (i.look && c.go && s.t < -0.45 && !s.shooter.plan.deception.gaze) c.act({ k: 'look', dir: i.look });
-      if (!c.go || s.locked || !s.armed) return;
-      const shot = i.shot ?? (s.t >= LAST_RELEASE - 0.012 ? i.pending?.() ?? null : null); if (shot) c.act({ k: 'shot', shot });
+      // A slow frame may jump over the last moment: whoever had chosen by then, or was still drawing, gets that kick and not a wild one.
+      const missed = s.locked && !s.chosen && s.t < STILL; if (!c.go || !(s.armed || missed)) return;
+      const shot = i.shot ?? (missed || s.t >= LAST_RELEASE - 0.012 ? i.pending?.() ?? this.intent.plan : null); if (shot) c.act({ k: 'shot', shot });
     } else { if (i.feint && c.go && !s.keeper.dive && s.t < -0.2) c.act({ k: 'feint', dir: i.feint }); if (i.dive && c.go && !s.keeper.dive) c.act({ k: 'dive', x: i.dive.x, y: i.dive.y }); }
   }
   private duelOver(): void {

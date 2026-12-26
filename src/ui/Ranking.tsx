@@ -13,7 +13,7 @@ import { TierBadge, TierBar } from './Online';
 function Weekly() {
   const t = useT(), ctl = useCtl(), lang = useGame(s=>s.lang), [data,setData] = useState<Awaited<ReturnType<typeof ctl.club.weekly>>|null>(null);
   const load = () => void ctl.club.weekly().then(setData,()=>setData(null));
-  return <section className="history"><h3>{t('weeklyT')}</h3><p>{t('weeklyD')}</p><button className="line" onClick={()=>void ctl.seek({mode:'weekly'})}>{t('weeklyStart')}</button><button className="line" onClick={load}>{t('weeklyBoard')}</button>{data && <><p>{t('weeklyEnds',{t:new Date(data.ends).toLocaleString(lang)})} · {t('weeklyBest',{n:`${data.mine??'–'}/10`})} · #{data.rank??'–'}</p><ol>{data.rows.map((r,i)=><li key={i}>{1+data.rows.filter(x=>x.score>r.score).length}. {r.name} · {r.score}/10</li>)}</ol></>}</section>;
+  return <section className="history"><h3>{t('weeklyT')}</h3><button className="line" onClick={()=>void ctl.seek({mode:'weekly'})}>{t('weeklyStart')}</button><button className="line" onClick={load}>{t('weeklyBoard')}</button>{data && <><p>{t('weeklyEnds',{t:new Date(data.ends).toLocaleString(lang)})} · {t('weeklyBest',{n:`${data.mine??'–'}/10`})} · #{data.rank??'–'}</p><ol>{data.rows.map((r,i)=><li key={i}>{1+data.rows.filter(x=>x.score>r.score).length}. {r.name} · {r.score}/10</li>)}</ol></>}</section>;
 }
 function History() {
   const t = useT(), ctl = useCtl(), lang = useGame(s => s.lang), [rows,setRows] = useState<Receipt[] | null>(null), [err,setErr] = useState(false);
