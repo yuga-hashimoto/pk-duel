@@ -1,7 +1,8 @@
+import type { Text } from '../core/roster';
 import type { ReasonCode } from '../core/session';
 import { CLUB } from './club';
 
-/** [Japanese, English]. One table keeps both languages complete by construction. */
+/** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
   ...CLUB,
   
@@ -66,7 +67,19 @@ const T = {
   t8: ['本番の一本', 'One for real'], t8b: ['補助なし、通常の速さ。決めてみましょう。', 'No help, full speed. Score it.'], tryAgain: ['もう一度挑戦', 'Try again'], tutDone: ['準備完了。相手の体を読みましょう。', 'You are ready. Read their body.'],
 } as const satisfies Record<string, readonly [string, string]>;
 export type Key = keyof typeof T;
-export type Lang = 'ja' | 'en';
+
+/** Every language of the game, under its own name, in the order they are offered. */
+export const LANGUAGES = {
+  ja: '日本語', en: 'English', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', ko: '한국어',
+  es: 'Español', pt: 'Português', fr: 'Français', de: 'Deutsch', it: 'Italiano', nl: 'Nederlands',
+  sv: 'Svenska', da: 'Dansk', nb: 'Norsk', fi: 'Suomi',
+  pl: 'Polski', cs: 'Čeština', hu: 'Magyar', ro: 'Română', el: 'Ελληνικά', ru: 'Русский', uk: 'Українська', tr: 'Türkçe',
+  ar: 'العربية', he: 'עברית', fa: 'فارسی', hi: 'हिन्दी', bn: 'বাংলা', th: 'ไทย', vi: 'Tiếng Việt', id: 'Bahasa Indonesia', ms: 'Bahasa Melayu',
+} as const;
+export type Lang = keyof typeof LANGUAGES;
+export const LANGS = Object.keys(LANGUAGES) as readonly Lang[];
+/** Written right to left. Only the text turns around: the pitch, the goal and the buttons keep their sides. */
+export const RTL: readonly Lang[] = ['ar', 'he', 'fa'];
 
 export const REASONS: Readonly<Record<ReasonCode, readonly [string, string]>> = {
   wrongFooted: ['キーパーの逆を突いた', 'You sent the keeper the wrong way'], beatHim: ['読まれても届かない完璧な一撃', 'Read, but too good to reach'], calmFinish: ['落ち着いて流し込んだ', 'A calm finish'],
@@ -78,10 +91,43 @@ export const REASONS: Readonly<Record<ReasonCode, readonly [string, string]>> = 
   wrongWay: ['逆だった。軸足のつま先を見よう', 'Wrong way. Watch the toes of the plant foot'], tooLate: ['方向は正解。あと少し早く', 'Right side, slightly late'], justShort: ['方向は正解。高さと距離があと少し', 'Right side, just out of reach'], stayed: ['動けなかった。軸足が着いたら飛ぼう', 'You stayed. Go when the plant foot lands'], theyMissed: ['重圧に負けて、相手が外した', 'They cracked under pressure'],
 };
 
-export const detectLang = (list: readonly string[]): Lang => (list[0]?.toLowerCase().startsWith('ja') ? 'ja' : 'en');
-export const translate = (lang: Lang, key: Key, p?: Readonly<Record<string, string | number>>): string => {
-  const s: string = T[key][lang === 'ja' ? 0 : 1];
-  return p ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(p[k] ?? m)) : s;
-};
-export const reasonText = (lang: Lang, r: ReasonCode) => REASONS[r][lang === 'ja' ? 0 : 1];
+/** What a file in locales/ holds. */
+export interface Locale {
+  ui: Readonly<Record<Key, string>>;
+  reasons: Readonly<Record<ReasonCode, string>>;
+  /** by player id: name, tag, note, hint */
+  cards: Readonly<Record<string, readonly [string, string, string, string]>>;
+}
+const files = import.meta.glob<Locale>('./locales/*.json', { import: 'default' });
+const loaded = new Map<Lang, Locale>();
+/** Fetch the texts of a language. Until they have arrived, English is shown. */
+export async function loadLang(lang: Lang): Promise<void> {
+  const file = files[`./locales/${lang}.json`];
+  if (file && !loaded.has(lang)) loaded.set(lang, await file());
+}
+
+/** Old or regional codes that devices report for a language the game has. */
+const ALIASES: Readonly<Record<string, string>> = { no: 'nb', nn: 'nb', iw: 'he', in: 'id' };
+/** The first language on the device's list that the game speaks, else English. */
+export function detectLang(list: readonly string[]): Lang {
+  for (const tag of list) {
+    const parts = tag.toLowerCase().split(/[-_]/), base = parts[0]!;
+    if (base === 'zh') return parts.includes('hant') || (!parts.includes('hans') && parts.some((p) => p === 'tw' || p === 'hk' || p === 'mo')) ? 'zh-Hant' : 'zh-Hans';
+    const code = ALIASES[base] ?? base, hit = LANGS.find((l) => l === code);
+    if (hit) return hit;
+  }
+  return 'en';
+}
+
+const fill = (s: string, p?: Readonly<Record<string, string | number>>): string => (p ? s.replace(/\{(\w+)\}/g, (m, k: string) => String(p[k] ?? m)) : s);
+export const translate = (lang: Lang, key: Key, p?: Readonly<Record<string, string | number>>): string =>
+  fill(lang === 'ja' ? T[key][0] : (loaded.get(lang)?.ui[key] ?? T[key][1]), p);
+export const reasonText = (lang: Lang, r: ReasonCode): string => (lang === 'ja' ? REASONS[r][0] : (loaded.get(lang)?.reasons[r] ?? REASONS[r][1]));
+
+const FIELDS = ['name', 'tag', 'note', 'hint'] as const;
+/** One of the texts of a player: the name, the line under it, the story or the scouting hint. */
+export function cardText(lang: Lang, p: { id: string } & Readonly<Record<(typeof FIELDS)[number], Text>>, field: (typeof FIELDS)[number]): string {
+  if (lang === 'ja' || lang === 'en') return p[field][lang];
+  return loaded.get(lang)?.cards[p.id]?.[FIELDS.indexOf(field)] ?? p[field].en;
+}
 export const table = T;
