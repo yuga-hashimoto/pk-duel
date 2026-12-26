@@ -4,7 +4,7 @@
 .card.r2 { --edge: #79d6bf; } .card.r3 { --edge: #63c5ff; } .card.r4 { --edge: #bd96ff; } .card.r5 { --edge: #ff91ba; }
 .paper { position: relative; height: 100%; overflow: hidden; border: 1.5cqw solid var(--edge); border-top-width: 4cqw; border-radius: 3cqw; background: #101b29; }
 .paper::before { content: ""; position: absolute; inset: 0 0 24%; background: linear-gradient(130deg, transparent 55%, #101b29), repeating-linear-gradient(90deg, transparent 0 10cqw, #ffffff19 10cqw 10.6cqw), repeating-linear-gradient(0deg, transparent 0 10cqw, #ffffff19 10cqw 10.6cqw), radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--edge) 55%, #172235), #172235 80%); }
-.card img { position: absolute; z-index: 1; width: 96%; left: 2%; top: 1%; pointer-events: none; mask-image: linear-gradient(#000 72%, transparent 96%); }
+.card img { position: absolute; z-index: 1; width: 96%; height:auto; left: 2%; top: 1%; pointer-events: none; mask-image: linear-gradient(#000 72%, transparent 96%); }
 .card header { position: absolute; z-index: 3; left: 4cqw; right: 4cqw; top: 4cqw; display: flex; align-items: center; gap: 2cqw; color: #fff; }
 .card header span { font: 800 7cqw/1 var(--cond); background: #101b29e8; padding: 2cqw; border-radius: 1.5cqw; } .card header svg { width: 12cqw; height: 12cqw; margin-left: auto; }
 .card footer { position: absolute; z-index: 3; inset: auto 0 0; display: grid; gap: 2cqw; padding: 3cqw 4cqw; background: #101b29; border-top: 1cqw solid var(--edge); }

@@ -123,6 +123,10 @@ export class Accounts {
     }
     return [];
   }
+  active(id:string):boolean {
+    this.fresh(id);
+    return this.sql.exec("SELECT 1 FROM receipts WHERE player=? AND state='pending' LIMIT 1",id).toArray().length>0;
+  }
   rookie(id: string): boolean { return rookieLeft(this.row(id)?.duels ?? 0) > 0; }
   /** The match does not take place. */
   refund(match: string, reason = 'unstarted'): void {
@@ -201,7 +205,7 @@ export class Accounts {
     this.touch(id);
     const visible = Boolean(this.sql.exec<{visible:number}>('SELECT visible FROM presence WHERE player=?',id).one().visible);
     const rows = this.sql.exec<{id:string;name:string;state:FriendRow['state'];online:number}>("SELECT p.id,p.name,f.state,CASE WHEN f.state='friend' AND s.visible=1 AND s.last>? THEN 1 ELSE 0 END AS online FROM friends f JOIN players p ON p.id=f.b LEFT JOIN presence s ON s.player=p.id WHERE f.a=? ORDER BY p.name",this.now()-90000,id).toArray();
-    return {visible,rows:rows.map(r=>({id:r.id,name:r.name,state:r.state,available:Boolean(r.online)}))};
+    return {visible,rows:rows.map(r=>({id:r.id,name:r.name,state:r.state,available:Boolean(r.online) && !this.active(r.id)}))};
   }
   weekly(id: string) {
     const week = weekOf(this.now()), ends = ((week+1)*7-3)*86400000-9*3600000;

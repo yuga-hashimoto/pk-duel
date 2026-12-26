@@ -16,7 +16,7 @@ export const AGAIN = { wait: 20_000, cpu: 700 } as const;
 
 /** Two people and as many matches as both of them want. Each match is a `DuelRoom`; this remembers who is there and who wants more. */
 export class DuelTable {
-  room: DuelRoom; private maxStake: [number, number] = [0, 0]; private n = 0; private wants: [boolean, boolean] = [false, false]; private readonly here: [boolean, boolean] = [false, false]; private open = true; private asking = false; private renewing = false; private stop: (() => void) | null = null; private readonly o: RoomOptions;
+  room: DuelRoom; private booking = false; private maxStake: [number, number] = [0, 0]; private n = 0; private wants: [boolean, boolean] = [false, false]; private readonly here: [boolean, boolean] = [false, false]; private open = true; private asking = false; private renewing = false; private stop: (() => void) | null = null; private readonly o: RoomOptions;
 
   constructor(private readonly world: PkWorld, private players: readonly [PlayerInfo, PlayerInfo], private readonly io: TableIo, o: RoomOptions) { this.o = { ...o, seen: [] }; this.room = this.deal({}); }
 
@@ -24,7 +24,7 @@ export class DuelTable {
     const n = this.n, { players, io } = this;
     const room = new DuelRoom(this.world, players, {
       now: () => io.now(), after: (ms, f) => io.after(ms, f), random: () => io.random(), send: (s, m) => io.send(s, m),
-      finished: async (r) => { try { return await io.finished(n, players, r); } finally { this.ask(r.reason === 'score' ? null : other(r.winner)); } },
+      finished: async (r) => { this.booking = true; this.ask(r.reason === 'score' ? null : other(r.winner)); try { return await io.finished(n, players, r); } finally { this.booking = false; void this.deal2(); } },
     }, { ...this.o, ...more });
     return room;
   }
@@ -50,7 +50,7 @@ export class DuelTable {
   }
   /** Both said yes: the one who kicked second begins. */
   private async deal2(): Promise<void> {
-    if (!this.wants[0] || !this.wants[1] || this.renewing || !this.open) return;
+    if (!this.wants[0] || !this.wants[1] || this.renewing || this.booking || !this.open) return;
     this.renewing = true; const first = other(this.room.first);
     let next: Awaited<ReturnType<TableIo['renew']>>; try { next = await this.io.renew(this.n + 1, this.players, this.maxStake); } catch (e) { console.error('no rematch', e); next = 'coins'; }
     this.renewing = false; if (next === 'coins') { this.close('coins'); return; }

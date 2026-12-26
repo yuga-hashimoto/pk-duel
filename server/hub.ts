@@ -4,7 +4,7 @@ import { PROTOCOL, type PlayerInfo, type Reward, type Seat } from '../src/core/d
 import type { MatchReport } from '../src/core/duel/room';
 import { Accounts, hex, random } from './accounts';
 import { STARTERS, STARTER_CARDS } from '../src/core/cards';
-import { weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
+import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { closest, distance } from '../src/core/duel/matchmaking';
 import { houseTeam } from './house';
 import { matchId } from './room';
@@ -91,6 +91,7 @@ export class Hub extends DurableObject<Env> {
     if (h.protocol !== PROTOCOL) return this.tell(ws, { k: 'fail', why: 'old' });
     const id = await this.accounts.auth(h.token), me = id && this.accounts.info(id); if (!id || !me) return this.tell(ws, { k: 'fail', why: 'auth' });
     if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
+    if (this.accounts.active(id)) return this.tell(ws,{k:'fail',why:'busy'});
     for (const w of this.waiting.filter((x) => x.id === id)) { this.forget(w.ws); w.ws.close(1000, 'again'); }
     if (h.mode === 'weekly') {
       const weekly = weekOf(Date.now()), loan = {...me,squad:STARTERS,levels:STARTER_CARDS,rating:1000};
@@ -98,9 +99,10 @@ export class Hub extends DurableObject<Env> {
       return this.pair([{ws,me:loan,maxStake:0},{ws:null,me:cpu,maxStake:0}],1,null,weekly);
     }
     if (h.mode === 'friend') return this.friend(ws, id, me, typeof h.code === 'string' ? h.code : '', typeof h.target === 'string' ? h.target : undefined);
+    if(h.mode!=='ranked') return this.tell(ws,{k:'fail',why:'bad'});
     const rookie = this.accounts.rookie(id), venue = rookie ? VENUES[0] : venueOf(h.venue); if (!venue) return this.tell(ws, { k: 'fail', why: 'bad' }); if (!rookie && (this.accounts.profile(id)?.coins ?? 0) < venue.stake) return this.tell(ws, { k: 'fail', why: 'coins' });
     const maxStake = typeof h.maxStake === 'number' && Number.isInteger(h.maxStake) && h.maxStake >= 0 ? h.maxStake : 0;
-    if ((rookie ? 0 : venue.stake) > maxStake) return this.tell(ws, { k: 'fail', why: 'coins' });
+    if (entryCost(venue.stake,Number(rookie)) > maxStake) return this.tell(ws, { k: 'fail', why: 'coins' });
     const candidate = { id, ws, me, code: null, venue, rookie, maxStake, since: Date.now() };
     const find = () => closest(candidate, this.waiting.filter(w => w.ws !== ws && w.venue === venue && w.ws.readyState === WebSocket.READY_STATE_OPEN), Date.now());
     const rival = find();
@@ -123,6 +125,8 @@ export class Hub extends DurableObject<Env> {
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {
     if (code) { const host = this.waiting.find((w) => w.code === code); if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me, maxStake: 0 }], null, null); }
     if (target) {
+      const reciprocal=this.waiting.find(w=>w.id===target && w.target===id && w.ws.readyState===WebSocket.READY_STATE_OPEN);
+      if(reciprocal && this.accounts.approved(id,target)) {this.forget(reciprocal.ws); return this.pair([reciprocal,{ws,me,maxStake:0}],null,null);}
       const key=id+':'+target, now=Date.now();
       if (!this.accounts.friends(id).rows.some(r=>r.id===target && r.state==='friend' && r.available) || (this.invited.get(key)??0)>now-30000) return this.tell(ws,{k:'fail',why:'busy'});
       this.invited.set(key,now);
@@ -134,9 +138,10 @@ export class Hub extends DurableObject<Env> {
   }
   /** `venue` null = between friends, for nothing. */
   private async pair(two: readonly [{ ws: WebSocket | null; me: PlayerInfo; maxStake: number }, { ws: WebSocket | null; me: PlayerInfo; maxStake: number }], cpu: Seat | null, venue: Venue | null, weekly?: number): Promise<void> {
+    if (two.some(p=>p.ws && this.accounts.active(p.me.id))) { for(const p of two) if(p.ws) this.tell(p.ws,{k:'fail',why:'busy'}); return; }
     if (two.some(p=>p.ws && p.ws.readyState!==WebSocket.READY_STATE_OPEN)) { for(const p of two) if(p.ws) this.tell(p.ws,{k:'fail',why:'busy'}); return; }
     const room = this.env.ROOM.newUniqueId(), tickets = [hex(16), hex(16)] as const, stake = venue?.stake ?? 0, first = matchId(room.toString(), 0);
-    if (two.some(p => p.ws && (this.accounts.rookie(p.me.id) ? 0 : stake) > p.maxStake)) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'coins' }); return; }
+    if (two.some(p => p.ws && entryCost(stake,Number(this.accounts.rookie(p.me.id))) > p.maxStake)) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'coins' }); return; }
     const poor = this.accounts.stake(first, two.flatMap((p) => (p.ws ? [p.me.id] : [])), stake, cpu !== null); // coins may have been spent on another device while waiting
     if (poor.length) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: poor.includes(p.me.id) ? 'coins' : 'busy' }); return; }
     try {
@@ -149,7 +154,7 @@ export class Hub extends DurableObject<Env> {
   settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number }): [Reward | null, Reward | null] { return this.accounts.settle(match, players, report, o); }
   /** Called by a room when both want another match: their stakes, and their teams as they are now. */
   renew(match: string, players: readonly [PlayerInfo, PlayerInfo], o: { cpu: Seat | null; stake: number; maxStake: readonly [number, number] }): [PlayerInfo, PlayerInfo] | 'coins' {
-    if (players.some((p, i) => i !== o.cpu && (this.accounts.rookie(p.id) ? 0 : o.stake) > o.maxStake[i]!)) return 'coins';
+    if (players.some((p, i) => i !== o.cpu && (this.accounts.active(p.id) || entryCost(o.stake,Number(this.accounts.rookie(p.id))) > o.maxStake[i]!))) return 'coins';
     if (this.accounts.stake(match, players.filter((_, i) => i !== o.cpu).map((p) => p.id), o.stake, o.cpu !== null).length) return 'coins';
     return players.map((p, i) => (i === o.cpu ? p : this.accounts.info(p.id) ?? p)) as [PlayerInfo, PlayerInfo];
   }

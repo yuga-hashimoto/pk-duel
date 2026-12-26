@@ -13,3 +13,8 @@
 
 ## Deployment
 Client and Worker protocol must move together (2 → 3). SQLite tables are additive. No live deployment, migration or merge is performed by this PR. Existing historic matches cannot be reconstructed into detailed receipts; receipts are generated for new matches only.
+
+## Browser screenshots
+Actual Chromium view, local offline profile (no external accounts at test time).
+- [320px portrait / Japanese](review/cards-320-ja.jpg)
+- [800×450 landscape / English](review/cards-landscape-en.jpg)

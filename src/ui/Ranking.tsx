@@ -15,6 +15,7 @@ function Weekly() {
 }
 function History() {
   const ctl = useCtl(), ja = useGame(s => s.lang === 'ja'), [rows,setRows] = useState<Receipt[] | null>(null), [err,setErr] = useState(false);
+  useEffect(()=>{const tick=setInterval(()=>{if(rows) void ctl.club.receipts().then(setRows,()=>setErr(true));},15000); return ()=>clearInterval(tick);},[ctl,rows]);
   const refresh = () => { setErr(false); void ctl.club.receipts().then(setRows, () => setErr(true)); };
   return <section className="history"><button className="line" onClick={refresh}>{ja ? '直近20試合の精算履歴' : 'Recent 20 match receipts'}</button>
     {err && <p role="alert">{ja ? '取得できませんでした' : 'Could not load receipts'}</p>}
