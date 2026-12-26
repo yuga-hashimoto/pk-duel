@@ -15,6 +15,7 @@ import { App } from './ui/App';
 import { watchInstall } from './ui/Install';
 import './ui/style.css';
 import './ui/club.css';
+import './ui/result.css';
 
 const ui = createRoot(document.getElementById('root')!), $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const draw = (c: GameController | null) => ui.render(<App controller={c} />);

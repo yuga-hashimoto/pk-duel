@@ -4,12 +4,6 @@ button.me { text-align: left; min-height: 44px; }
 .side .avatar { width: 26px; height: 26px; border-width: 1px; }
 .side.cpu .avatar { margin-left: -2px; }
 .versus section > header .avatar { width: clamp(40px, 8vh, 64px); height: clamp(40px, 8vh, 64px); }
-.faceoff { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
-.faceoff span { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 700; }
-.faceoff span:last-child { flex-direction: row-reverse; text-align: right; }
-.faceoff b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.faceoff i { font: italic 800 18px var(--cond); color: var(--dim); }
-.faceoff .avatar { width: 48px; height: 48px; }
 .shun { display: grid; justify-items: start; gap: 8px; }
 .shun > button, .shun.open > div > button:not(.line) { font-size: 13px; color: var(--dim); min-height: 36px; text-decoration: underline; }
 .shun.open > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

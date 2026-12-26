@@ -3,14 +3,15 @@ import type { FriendList } from '../core/account';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import { cardOf, squadStrength } from '../core/cards';
-import { affordable, PIGGY } from '../core/economy';
+import { affordable, PIGGY, STREAK } from '../core/economy';
 import { EMOTES, other, type PlayerInfo } from '../core/duel/protocol';
 import { progress, tierOf, TIERS } from '../core/rating';
 import { table, type Key } from '../i18n';
 import { Avatar, Shun } from './Avatar';
 import { CardFace } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
-import { NetGate, Panel, Streak } from './Menus';
+import { NetGate, Panel } from './Menus';
+import { Board, Headline } from './ResultView';
 import { Gain } from './Scout';
 
 export function TierBadge({ rating, big }: { rating: number; big?: boolean }) { const t = useT(), tier = tierOf(rating); return <span className={`tier ${tier.id} ${big ? 'large' : ''}`}><i />{t(`tier_${tier.id}`)}<b>{rating}</b></span>; }
@@ -81,27 +82,46 @@ export function Stamps() {
 /** The result, what it brought, and the next match one tap away: against the same person, or somebody else. */
 export function DuelResult() {
   const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), p = useClub((s) => s.profile), rating = p.rating, venue = useGame((s) => s.settings.venue); useMenuNav(true); const [friendSent,setFriendSent] = useState(false), named = useTeamName();
-  if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, { seat, cpu } = d.match, n = (k: readonly boolean[]) => k.filter(Boolean).length, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now), absent = reason === 'absent';
-  const them = d.match.players[other(seat)], { again } = d, open = d.mode !== 'weekly' && !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
+  if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, { seat, cpu } = d.match, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now), absent = reason === 'absent';
+  const me = d.match.players[seat], them = d.match.players[other(seat)], { again } = d, open = d.mode !== 'weekly' && !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
   const rookie = reward?.rookie?.left ?? p.rookie, cost = rookie ? 0 : d.match.stake, nextVenue = affordable(p.coins, venue, rookie), nextCost = d.mode !== 'ranked' ? 0 : rookie ? 0 : nextVenue?.stake;
   const next = () => d.mode === 'weekly' ? (ctl.quit(),useGame.getState().set({screen:'ranking'})) : d.mode === 'ranked' ? ctl.play(nextCost) : ctl.toLobby(), label = d.mode==='weekly' ? t('weeklyRank') : t(d.mode === 'ranked' ? 'findNext' : 'newCode');
+  // The big button is always one that can be pressed: the rematch, or else another match, or else the way home, where the free coins are.
+  const rematch = open && p.coins >= cost, onward = !rematch && nextCost !== undefined, home = !rematch && !onward, price = (n: number | undefined) => n ? <span className="coin">{n.toLocaleString()}</span> : null;
+  const why = open && !rematch ? 'againCoins' : !open && again?.why && reason === 'score' ? (again.why === 'left' ? 'againLeft' : 'againCoins') : null;
+  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: named(x), face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
   return (
-    <main className={`final duel ${won ? 'good' : 'bad'}`} data-menu>
-      <p className="faceoff">{[d.match.players[seat], them].flatMap((p, i) => [i ? <i key="vs">{t('versus')}</i> : null, <span key={p.id + i}><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><b>{named(p)}</b></span>])}</p>
-      <header><h2>{d.mode==='weekly' ? t('weeklyResult') : t(absent ? 'absentT' : won ? 'won' : 'lost')}</h2><p className="tally"><b>{n(h.you)}</b><i>–</i><b>{n(h.cpu)}</b></p></header>
-      {d.mode==='weekly' && d.result.weeklyScore!==undefined && <p>{t('weeklyScore',{n:d.result.weeklyScore})}</p>}
-      {reason !== 'score' && <p>{t(absent ? 'absentD' : won ? 'leftWin' : 'leftLose')}</p>}
-      {reward && <div className="gains"><span className={`coin ${reward.coins < 0 ? 'down' : ''}`}>{reward.coins >= 0 ? '+' : '−'}{Math.abs(reward.coins).toLocaleString()}</span><span className="rate"><TierBadge rating={now} /><b className={reward.delta >= 0 ? 'up' : 'down'}>{reward.delta >= 0 ? '+' : ''}{reward.delta}</b></span>{was !== tier && <strong className="promo">{t(`tier_${tier.id}`)}</strong>}</div>}
-      {card && <div className="prize"><span><CardFace card={cardOf(card.id)!} level={card.level} /></span><p><b>{t('streakGift', { n: reward.streak })}</b><Gain d={card} /></p></div>}
-      {reward && !card && <Streak n={reward.streak} />}
-      {reward && <p className="bank"><b>{t('piggyT')}</b><i><u style={{ width: `${(reward.piggy / PIGGY.matches) * 100}%` }} /></i><span>{reward.piggy} / {PIGGY.matches}</span></p>}
-      {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(d.match!.players[other(seat)].id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
-      {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
-      {open ? <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine || p.coins < cost} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{p.coins < cost ? <span>{t('noFunds')}</span> : theirs && !mine && cpu === null && <span>{t('againAsked')}</span>}</button>
-        : <>{again?.why && reason === 'score' && <p className="note">{t(again.why === 'left' ? 'againLeft' : 'againCoins')}</p>}<button className="big" data-primary onClick={next} disabled={nextCost === undefined}><b>{label}</b>{nextCost === undefined && <span>{t('noFunds')}</span>}</button></>}
-      <div className="links">{open && <button onClick={next} disabled={nextCost === undefined}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>
-      {them.id !== d.match.players[seat].id && <Shun key={them.id} target={them.id} onDone={() => ctl.leaveTable()} />}
+    <main className={`final duel ${absent ? 'none' : won ? 'good' : 'bad'}`} data-menu>
+      <div className="res-scroll">
+        <div className="res-top">
+          <Headline text={d.mode==='weekly' ? t('weeklyResult') : t(absent ? 'absentT' : won ? 'won' : 'lost')} />
+          {!absent && <Board sides={[side(me, h.you), side(them, h.cpu)]} />}
+          {d.mode==='weekly' && d.result.weeklyScore!==undefined && <p>{t('weeklyScore',{n:d.result.weeklyScore})}</p>}
+          {reason !== 'score' && <p className="note">{t(absent ? 'absentD' : won ? 'leftWin' : 'leftLose')}</p>}
+        </div>
+        <div className="res-mid">
+          {card && <div className="prize"><span><CardFace card={cardOf(card.id)!} level={card.level} /></span><p><b>{t('streakGift', { n: reward.streak })}</b><Gain d={card} /></p></div>}
+          {reward && <div className="res-card gains">
+            <div className="res-nums">
+              <div><small>{t('coins')}</small><span className={`coin ${reward.coins < 0 ? 'down' : ''}`}>{reward.coins >= 0 ? '+' : '−'}{Math.abs(reward.coins).toLocaleString()}</span>{reward.bonus > 0 && <small>{t('r_bonus', { n: `+${reward.bonus.toLocaleString()}` })}</small>}</div>
+              <div><small className={`tier ${tier.id}`}><i />{t(`tier_${tier.id}`)}</small><strong>{now}<em className={reward.delta >= 0 ? 'up' : 'down'}>{reward.delta >= 0 ? '+' : ''}{reward.delta}</em></strong><TierBar rating={now} /></div>
+            </div>
+            {was !== tier && <strong className="promo">{t(`tier_${tier.id}`)}</strong>}
+            {!card && <p className="res-row"><span className="res-pips">{Array.from({ length: STREAK.card }, (_, i) => <i key={i} data-on={i < into} />)}</span><span className="res-rest">{t('streakCard', { n: STREAK.card - into, s: STREAK.stars })}</span></p>}
+            <p className="res-row"><b>{t('piggyT')}</b><i><u style={{ width: `${(reward.piggy / PIGGY.matches) * 100}%` }} /></i><span>{reward.piggy} / {PIGGY.matches}</span></p>
+          </div>}
+          {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(them.id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
+          {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
+        </div>
+      </div>
+      <footer className="res-foot">
+        {why && <p className="note">{t(why)}</p>}
+        {rematch && <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{theirs && !mine && cpu === null ? <span>{t('againAsked')}</span> : price(cost)}</button>}
+        {onward && <button className="big" data-primary onClick={next}><b>{label}</b>{price(nextCost)}</button>}
+        {home && <button className="big" data-primary onClick={() => ctl.quit()}><b>{t('home')}</b><span>{t('noFunds')}</span></button>}
+        {!home && <div className="res-alt">{rematch && <button onClick={next} disabled={nextCost === undefined}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>}
+        {them.id !== me.id && <Shun key={them.id} target={them.id} onDone={() => ctl.leaveTable()} />}
+      </footer>
     </main>
   );
 }
-
