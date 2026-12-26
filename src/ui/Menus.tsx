@@ -4,7 +4,7 @@ import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
-import { affordable, REFILL, REWARD, ROAD, stepsAt, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
+import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { clubOf, KEEPERS, SHOOTERS } from '../core/roster';
 import type { Difficulty, Technique } from '../core/types';
@@ -13,7 +13,7 @@ import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
 import { kickKey } from './Kicks';
 import { TierBadge } from './Online';
-import { Gift, monthOf, waiting } from './Road';
+import { Gift, toNext, waiting } from './Road';
 import { useMoney } from '../app/money';
 import { AD } from '../core/shop';
 import { useVideo } from './Store';
@@ -53,8 +53,8 @@ export function Streak({ n }: { n: number }) {
 }
 /** The way to the next gift of the season; opens the whole road. */
 function SeasonBar() {
-  const t = useT(), p = useClub((s) => s.profile), { points } = p.road, now = useServerNow(), at = stepsAt(points), next = ROAD[at], from = ROAD[at - 1]?.at ?? 0, ready = waiting(p);
-  return <button className="season" onClick={() => go('road')} data-dot={ready ? '' : undefined}><b>{t('seasonT', { m: monthOf(now) })}</b><i><u style={{ width: `${next ? ((points - from) / (next.at - from)) * 100 : 100}%` }} /></i><span>{ready ? t('giftsN', { n: ready }) : next ? <Gift step={next} /> : t('roadEnd')}</span></button>;
+  const t = useT(), p = useClub((s) => s.profile), { at, part } = toNext(p.road.points), next = ROAD[at], ready = waiting(p);
+  return <button className="season" onClick={() => go('road')} data-dot={ready ? '' : undefined}><b>{t('passT')}</b><i><u style={{ width: `${part * 100}%` }} /></i><em className="step">{Math.min(at + 1, ROAD.length)}</em><span>{ready ? t('giftsN', { n: ready }) : next ? <Gift step={next} /> : t('roadEnd')}</span></button>;
 }
 
 /** The stake, and the one button that matters. Without coins it becomes the quickest way to get some. */
