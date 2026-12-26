@@ -29,12 +29,13 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
       const ev = (t: string, d: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true }));
       ev('pointerdown', 0); ev('pointerup', 0);
-      // A finger moves at its own speed, however slowly the picture is drawn: the steps of the flick go by the clock.
-      const flick = (i: number) => {
-        ev(i ? 'pointermove' : 'pointerdown', path[i]!);
-        if (i + 1 < path.length) setTimeout(flick, 16, i + 1); else ev('pointerup', path[i]!);
-      };
-      const tick = () => { if (sim.phase === 'runup' && sim.t > -0.5) flick(0); else requestAnimationFrame(tick); }; // once the ball is near
+      // A finger moves at its own speed, however slowly the picture is drawn. A timer only fires between two frames, and on a
+      // runner without a graphics card a frame takes half a second: so the whole flick is made at once, 16 ms a step.
+      const flick = () => path.forEach((d, i) => {
+        for (const until = performance.now() + 16; i && performance.now() < until;) { /* no frame may slip in */ }
+        ev(i ? 'pointermove' : 'pointerdown', d); if (i + 1 === path.length) ev('pointerup', d);
+      });
+      const tick = () => { if (sim.phase === 'runup' && sim.t > -0.5) flick(); else requestAnimationFrame(tick); }; // once the ball is near
       tick();
     });
   } else {
