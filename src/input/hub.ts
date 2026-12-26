@@ -132,7 +132,13 @@ export class InputHub {
 
   private up(e: PointerEvent, cancelled: boolean): void {
     const g = this.touch; if (e.pointerId !== g?.id) return;
-    const t = e.timeStamp; this.touch = null;
+    const t = e.timeStamp;
+    // A fast swipe can end before a move event delivers its final position.
+    if (!cancelled && this.enabled && !g.spent) {
+      const p = this.local(e);
+      if (p.x !== g.last.x || p.y !== g.last.y) this.touchMove(p, t);
+    }
+    this.touch = null;
     if (cancelled || !this.enabled || g.spent) return;
     if (this.role === 'keeper') {
       // The whole swipe may have happened between two frames.
