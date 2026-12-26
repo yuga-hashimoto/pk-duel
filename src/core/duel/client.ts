@@ -85,9 +85,9 @@ export class DuelClient {
   }
   /** 0..1 between the last step and the next one, for smooth drawing. */
   get between(): number { const { kick } = this; if (!kick || !this.go) return 1; const a = kick.line.realAt(kick.step), b = kick.line.realAt(kick.step + 1); return Math.min(1, Math.max(0, (this.elapsed - a) / (b - a))); }
-  /** Position of the ball in the server's version, t seconds after the strike. */
+  /** Position of the ball in the server's version, t seconds after the strike; null before it, and once the server's path has ended. */
   tracked(t: number): { x: number; y: number; z: number } | null {
-    const tr = this.verdict?.track; if (!tr || tr.length < 6 || t < 0) return null;
+    const tr = this.verdict?.track; if (!tr || tr.length < 6 || t < 0 || t * 30 > tr.length / 3 - 1) return null;
     const f = Math.min(tr.length / 3 - 1.001, t * 30), i = Math.floor(f), k = f - i, v = (j: number) => (tr[i * 3 + j]! + (tr[i * 3 + 3 + j]! - tr[i * 3 + j]!) * k) / 100;
     return { x: v(0), y: v(1), z: v(2) };
   }

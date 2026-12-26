@@ -24,6 +24,8 @@ export const PACE = { teams: 7000, /** the same, for two who have just played ea
 /** How old a move may be when it arrives, and how long the server waits for the last ones. */
 export const LAG = { move: 0.4, last: 0.2, early: 0.05 } as const;
 const SEEN = 20, TRACK = 4; // every fourth step: 30 per second
+/** steps of the ball's path that are still sent after the verdict: a save or the frame sends it a long way, and everybody watches */
+const ROLL = 300;
 const team = (s: Seat): Team => (s === 0 ? 'you' : 'cpu'), seatOf = (t: Team): Seat => (t === 'you' ? 0 : 1);
 
 export interface RoomOptions { weekly?: number; cpu: Seat | null; friendly: boolean; /** coins each side has put in */ stake?: number; /** who kicks first; otherwise chance decides */ first?: Seat; /** they have just played each other */ known?: boolean; /** the memory of the CPU, which goes on from match to match */ seen?: number[] }
@@ -113,7 +115,9 @@ export class DuelRoom {
     const { kick, spec } = this; if (!kick || !spec) return;
     kick.settle(this.moves);
     const track: number[] = [], strike = kick.line.stepOf(0);
-    kick.finish((s) => { if (kick.step >= strike && (kick.step - strike) % TRACK === 0) track.push(...[this.world.ball.pos.x, this.world.ball.pos.y, this.world.ball.pos.z].map((v) => Math.round(v * 100))); void s; });
+    const note = () => { if (kick.step >= strike && (kick.step - strike) % TRACK === 0) track.push(...[this.world.ball.pos.x, this.world.ball.pos.y, this.world.ball.pos.z].map((v) => Math.round(v * 100))); };
+    kick.finish(note);
+    const verdictStep = kick.step; kick.advance(verdictStep + ROLL, note);
     const r = kick.sim.result!, goal = r.outcome === 'goal', taker = takerAt(this.players[spec.shooter], this.turn);
     const a = this.tally[spec.shooter], b = this.tally[other(spec.shooter)];
     if (goal) { a.goals++; if ((cardOf(taker) as TakerCard).signature === r.technique) a.signature++; } else if (r.outcome === 'saved') b.saves++;
@@ -122,7 +126,7 @@ export class DuelRoom {
     this.so = this.o.weekly === undefined ? recordKick(this.so, goal) : {...this.so,kicks:[...this.so.kicks,{team:team(spec.shooter),scored:goal}]};
     this.all({ k: 'verdict', n: spec.n, outcome: r.outcome, moves: kick.log, track, scored: this.scored });
     // The pictures still have to catch up with the verdict.
-    const shown = this.go!.at + kick.line.realAt(kick.step) * 1000 - this.io.now(), w = this.o.weekly === undefined ? winnerOf(this.so) : this.so.kicks.length === 10 ? (this.tally[0].goals + this.tally[0].saves >= this.tally[1].goals + this.tally[1].saves ? 'you' : 'cpu') : null;
+    const shown = this.go!.at + kick.line.realAt(verdictStep) * 1000 - this.io.now(), w = this.o.weekly === undefined ? winnerOf(this.so) : this.so.kicks.length === 10 ? (this.tally[0].goals + this.tally[0].saves >= this.tally[1].goals + this.tally[1].saves ? 'you' : 'cpu') : null;
     this.kick = null;
     this.later(Math.max(0, shown) + PACE.after, () => { if (w) void this.end(seatOf(w), 'score'); else this.nextKick(); });
   }

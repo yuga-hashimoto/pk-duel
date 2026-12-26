@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { flightVelocity, type Wobble } from './ball';
-import { BALL_M, BALL_R, DT, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R, SPOT_Z } from './constants';
+import { BALL_M, BALL_R, BOARD_H, BOARD_X, BOARD_Z, DT, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R, SPOT_Z, STAND_Z } from './constants';
 import { Fk } from './pose';
 import type { BallState, BoneName, Outcome, Pose, Vec2, Vec3 } from './types';
 
@@ -48,6 +48,8 @@ export class PkWorld {
   firstTouch: BoneName | null = null;
   /** ball held by the keeper */
   held = false;
+  /** the ball lies where the keeper stopped it; nothing moves it any more */
+  private dead = false;
 
   private readonly world = new RAPIER.World({ x: 0, y: 0, z: 0 });
   private readonly queue = new RAPIER.EventQueue(true);
@@ -83,6 +85,9 @@ export class PkWorld {
       this.kinds.set(c.handle, glove ? 'glove' : 'body'); this.bones.set(c.handle, bone);
       this.parts.push({ body, bone, glove, mid: va.clone().add(vb).multiplyScalar(0.5), rot: new Quaternion().setFromUnitVectors(up, axis.normalize()) });
     }
+    // Added last, so that the handles of everything a kick can be decided by stay as they were.
+    fixed(RAPIER.ColliderDesc.cuboid(BOARD_X, BOARD_H / 2, 0.05).setTranslation(0, BOARD_H / 2, BOARD_Z - 0.05), 'ground', 0.3, 0.5);
+    for (const s of [-1, 1]) fixed(RAPIER.ColliderDesc.cuboid(0.05, BOARD_H / 2, 60).setTranslation(s * (BOARD_X + 0.05), BOARD_H / 2, 50), 'ground', 0.3, 0.5);
     this.reset();
   }
 
@@ -90,7 +95,7 @@ export class PkWorld {
     Object.assign(this.ball.pos, { x: 0, y: BALL_R, z: SPOT_Z });
     Object.assign(this.ball.vel, { x: 0, y: 0, z: 0 }); Object.assign(this.ball.spin, { x: 0, y: 0, z: 0 });
     this.ball.quat = [0, 0, 0, 1];
-    this.outcome = null; this.crossing = null; this.firstTouch = null; this.touchedKeeper = this.touchedPost = this.held = this.live = false;
+    this.outcome = null; this.crossing = null; this.firstTouch = null; this.touchedKeeper = this.touchedPost = this.held = this.dead = this.live = false;
     this.time = this.settled = 0; this.hits = []; this.netHit = this.inside = false; this.wobble = null;
     this.body.setTranslation(this.ball.pos, true); this.body.setLinvel(this.ball.vel, true); this.body.setAngvel(this.ball.spin, true);
     this.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
@@ -121,6 +126,7 @@ export class PkWorld {
     if (!this.live) { this.world.step(this.queue); body.setTranslation(pos, true); body.setLinvel(vel, true); this.queue.clear(); return; }
     this.time += DT;
     if (this.held) { this.carry(); this.world.step(this.queue); this.queue.clear(); return; }
+    if (this.dead) { vel.x = vel.y = vel.z = spin.x = spin.y = spin.z = 0; pos.y += (Math.max(BALL_R, pos.y) - pos.y) * 0.2; body.setTranslation(pos, true); body.setLinvel(vel, true); body.setAngvel(spin, true); this.world.step(this.queue); this.queue.clear(); return; }
     Object.assign(this.prev, pos);
     const before = Math.hypot(vel.x, vel.y, vel.z), bv = { ...vel };
     const rolling = pos.y < BALL_R + 0.012 && Math.abs(vel.y) < 0.5;
@@ -131,6 +137,7 @@ export class PkWorld {
     const p = body.translation(), v = body.linvel(), w = body.angvel(), r = body.rotation();
     Object.assign(pos, { x: p.x, y: p.y, z: p.z }); Object.assign(vel, { x: v.x, y: v.y, z: v.z }); Object.assign(spin, { x: w.x, y: w.y, z: w.z });
     const g = ball.quat; g[0] = r.x; g[1] = r.y; g[2] = r.z; g[3] = r.w;
+    this.behind();
     // The engine names two touches of one step in an order that depends on earlier kicks; phones and server have to agree on the first one.
     const touched: number[] = []; this.queue.drainCollisionEvents((a, b, started) => { if (started) touched.push(a === this.collider.handle ? b : a); });
     for (const handle of touched.sort((a, b) => a - b)) this.contact(handle, before, bv);
@@ -158,6 +165,11 @@ export class PkWorld {
     });
   }
 
+  private handNear(reach: number): boolean {
+    const { pos } = this.ball;
+    return (['handL', 'handR'] as const).some((b) => { this.fk.point(b, b === 'handL' ? 0.09 : -0.09, 0, 0, this.v); return Math.hypot(this.v.x - pos.x, this.v.y - pos.y, this.v.z - pos.z) < reach; });
+  }
+
   private carry(): void {
     this.fk.point('handL', 0.1, 0, 0, this.v); this.fk.point('handR', -0.1, 0, 0, this.v2);
     this.v.add(this.v2).multiplyScalar(0.5); this.v.z += 0.07;
@@ -180,6 +192,21 @@ export class PkWorld {
     vel.y = soft(pos.y - GOAL_H + 0.08, vel.y);
     if (hit) { const k = Math.exp(-3 * DT); vel.x *= k; vel.z *= k; }
   }
+  /** Behind the goal: the net holds from outside too, and the crowd keeps what flies into it. */
+  private behind(): void {
+    const { pos, vel } = this.ball, { prev } = this;
+    if (pos.z < STAND_Z) { const k = Math.exp(-9 * DT); vel.x *= k; vel.z *= k; this.body.setLinvel(vel, true); return; }
+    const x = GOAL_HALF_W + 2 * POST_R + BALL_R, y = GOAL_H + 2 * POST_R + BALL_R, z = -NET_DEPTH - BALL_R;
+    const within = (p: Vec3) => Math.abs(p.x) < x && p.y < y && p.z < -BALL_R && p.z > z;
+    if (this.inside || !within(pos) || within(prev)) return;
+    const axis = Math.abs(prev.x) >= x ? 'x' : prev.y >= y ? 'y' : prev.z <= z ? 'z' : null;
+    if (!axis) return; // past the post from the front
+    const speed = Math.hypot(vel.x, vel.y, vel.z);
+    if (speed > 2) this.hits.push({ kind: 'net', speed, pos: { ...pos } });
+    pos[axis] = axis === 'x' ? Math.sign(prev.x) * x : axis === 'y' ? y : z;
+    vel.x *= 0.7; vel.y *= 0.7; vel.z *= 0.7; vel[axis] *= -0.2;
+    this.body.setTranslation(pos, true); this.body.setLinvel(vel, true);
+  }
   private netHit = false;
   /** the ball entered through the mouth (not around the post) */
   private inside = false;
@@ -200,7 +227,11 @@ export class PkWorld {
     else if ((this.touchedKeeper || this.touchedPost) && vel.z > 0.6 && pos.z > 0.75) this.outcome = failed;
     else {
       this.settled = speed < 0.5 ? this.settled + DT : 0;
-      if (this.settled > 0.35 || this.time > 3.5) this.outcome = failed;
+      if (this.settled > 0.35 || this.time > 3.5) {
+        this.outcome = failed;
+        // A ball that came to rest at the keeper is dead: gathered up if a hand is there, otherwise left where it lies. Getting up must not roll it into the net after all.
+        if (this.settled > 0.35 && this.touchedKeeper) { if (this.handNear(0.6)) this.held = true; else this.dead = true; }
+      }
     }
   }
 

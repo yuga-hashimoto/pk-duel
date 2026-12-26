@@ -5,6 +5,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FANS, paintFans } from './fans';
 import { AMBIENCES, type Ambience, type AmbienceName } from './ambience';
+import { BOARD_X, BOARD_Z } from '../core/constants';
 import { hash } from './noise';
 import { buildPitch } from './pitch';
 import type { QualitySpec } from './quality';
@@ -27,8 +28,8 @@ function boards(): { group: Group; mats: MeshBasicMaterial[]; update(dt: number)
     const t = strip(dim); t.repeat.x = Math.round(w / 3.6) / 4; // whole signs only
     const mat = new MeshBasicMaterial({ map: t }); mats.push(mat); const m = new Mesh(new PlaneGeometry(w, 0.9), mat); m.position.set(x, 0.47, z); m.rotation.y = ry; g.add(m);
   };
-  add(25.2, 0, -6, 0, true); add(25.2, -25.2, -6, 0, false); add(25.2, 25.2, -6, 0, false);
-  add(112, -37.5, 50, Math.PI / 2, false); add(112, 37.5, 50, -Math.PI / 2, false); add(75, 0, 110, Math.PI, false);
+  add(25.2, 0, BOARD_Z, 0, true); add(25.2, -25.2, BOARD_Z, 0, false); add(25.2, 25.2, BOARD_Z, 0, false);
+  add(112, -BOARD_X, 50, Math.PI / 2, false); add(112, BOARD_X, 50, -Math.PI / 2, false); add(75, 0, 110, Math.PI, false);
   // The adverts at the sides move on by one brand every few seconds; the board behind the goal stays calm.
   let time = 0; const live = mats.slice(1);
   return { group: g, mats, update: (dt) => { time += dt; const n = Math.floor(time / 9), u = Math.min(1, (time / 9 - n) * 9 / 0.7), x = (n + u * u * (3 - 2 * u)) / 4; for (const m of live) m.map!.offset.x = x % 1; } };
