@@ -27,16 +27,19 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
   if (isMobile) {
     await page.evaluate(() => {
       const el = document.getElementById('stage')!, sim = window.__pk.controller.sim, path = [0, 14, 34, 58, 80, 96];
-      const ev = (t: string, d: number) => el.dispatchEvent(new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true }));
+      const ev = (t: string, d: number, at = performance.now()) => {
+        const e = new PointerEvent(t, { pointerId: 3, pointerType: 'touch', clientX: 200 + d, clientY: 600 - d, bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'timeStamp', { value: at }); el.dispatchEvent(e);
+      };
       ev('pointerdown', 0); ev('pointerup', 0);
-      // A finger moves at its own speed, however slowly the picture is drawn. A timer only fires between two frames, and on a
-      // runner without a graphics card a frame takes half a second: so the whole flick is made at once, 16 ms a step.
-      const flick = () => path.forEach((d, i) => {
-        for (const until = performance.now() + 16; i && performance.now() < until;) { /* no frame may slip in */ }
-        ev(i ? 'pointermove' : 'pointerdown', d); if (i + 1 === path.length) ev('pointerup', d);
-      });
-      const tick = () => { if (sim.phase === 'runup' && sim.t > -0.5) flick(); else requestAnimationFrame(tick); }; // once the ball is near
-      tick();
+      // Once the ball is near: the whole flick, 16 ms from point to point as on a 60 Hz touch screen. The finger keeps its
+      // own time: at one point per drawn frame, a slow machine would make it so slow that the game takes it for resting.
+      const flick = () => {
+        if (!(sim.phase === 'runup' && sim.t > -0.5)) { requestAnimationFrame(flick); return; }
+        const end = performance.now(), last = path.length - 1;
+        path.forEach((d, i) => ev(i ? 'pointermove' : 'pointerdown', d, end - (last - i) * 16)); ev('pointerup', path[last]!, end);
+      };
+      flick();
     });
   } else {
     await page.keyboard.press('Space'); await page.keyboard.down('ArrowRight'); await after(page, -0.7); await page.keyboard.press('Space', { delay: 120 }); await page.keyboard.up('ArrowRight');
