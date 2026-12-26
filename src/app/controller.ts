@@ -348,6 +348,8 @@ export class GameController {
   }
   /** Another match against the same person, if they want it too. */
   rematch(): void { if (this.flow?.kind === 'duel') this.flow.link.client.want(); }
+  /** No rematch with somebody who was just reported or blocked. */
+  leaveTable(): void { if (this.flow?.kind !== 'duel') return; this.flow.link.leave(); this.patchDuel({ again: { wants: [false, false], open: false } }); }
   /** Looks for an opponent: ranked, or a friend with a code (empty = make one). */
   async seek(what: Seek): Promise<void> {
     const { mode } = what;

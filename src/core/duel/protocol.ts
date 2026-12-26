@@ -13,7 +13,7 @@ export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;
 
-export interface PlayerInfo { id: string; name: string; rating: number; squad: Squad; levels: Owned }
+export interface PlayerInfo { id: string; name: string; /** see core/social; teams of the house have none */ avatar?: string; rating: number; squad: Squad; levels: Owned }
 export interface KickSpec { n: number; shooter: Seat; seed: number; pressure: number; /** server time from which the run-up may start, and when it starts by itself */ opens: number; closes: number; /** what the CPU has seen of its opponent at this table (`trait`), oldest first */ seen?: readonly number[] }
 /** What a ranked match changed. `coins`: everything together, the own stake not counted as a win; negative after a defeat. */
 export interface Reward { coins: number; rating: number; delta: number; /** wins in a row, this one included */ streak: number; /** part of the coins that the streak brought */ bonus: number; /** a card for the streak */ card: Drawn | null; /** in one of the first matches: coins for the goals, part of `coins`, and how many such matches are left */ rookie: { coins: number; left: number } | null; /** matches in the piggy bank now */ piggy: number }

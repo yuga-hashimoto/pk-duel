@@ -2,6 +2,7 @@ import type { Owned, Squad } from './cards';
 import type { DailyGoal, Drawn, VenueId } from './economy';
 import type { Seat } from './duel/protocol';
 import type { TierId } from './rating';
+import type { Provider } from './social';
 
 /** What the server tells a player about themselves. */
 export interface Profile {
@@ -9,7 +10,7 @@ export interface Profile {
   owned: Owned; squad: Squad; rating: number; peak: number; wins: number; losses: number; streak: number; seasonDuels: number;
   /** ranked matches left in which nothing can be lost */ rookie: number;
   /** matches in the piggy bank */ piggy: number; /** cards of today's shelf that were bought */ bought: readonly string[];
-  goals: readonly DailyGoal[]; /** matches against the CPU that still pay today */ cpuLeft: number; /** server time, ms */ now: number; /** when the next free coins are there; the past = now */ refillAt: number;
+  goals: readonly DailyGoal[]; /** '', 'card:<id>' or 'photo:<version>' */ avatar: string; /** sign-ins tied to this account */ linked: readonly Provider[]; /** players this one has blocked */ blocked: number; /** matches against the CPU that still pay today */ cpuLeft: number; /** server time, ms */ now: number; /** when the next free coins are there; the past = now */ refillAt: number;
   /** points on this season's road, and how many of its gifts were taken */ road: { points: number; taken: number };
   /** shown once: coins for today's visit, and how the last season ended */
   news: { visit?: number; season?: { id: string; tier: TierId; prize: number; /** gifts of the old road that nobody had picked up */ left: { coins: number; cards: number } } };
@@ -17,11 +18,11 @@ export interface Profile {
 export interface RoadReply { coins: number; tickets: number; cards: readonly Drawn[]; profile: Profile }
 export interface CardReply { card: Drawn; coins: number; profile: Profile }
 export interface DrawReply { cards: readonly Drawn[]; profile: Profile }
-export interface RankRow { rank: number; name: string; rating: number; keeper: string; ace: string; wins: number; me: boolean }
+export interface RankRow { rank: number; id: string; name: string; avatar: string; rating: number; keeper: string; ace: string; wins: number; me: boolean }
 export interface Ranking { season: string; ends: number; rows: readonly RankRow[]; /** null = has not played this season */ mine: number | null; players: number }
 export type QueueMsg = { k: 'waiting'; code?: string } | { k: 'room'; id: string; ticket: string } | { k: 'fail'; why: ApiError };
 export interface QueueHello { token: string; mode: 'ranked' | 'friend'; /** empty = make a new one */ code?: string; /** ranked: where, and so for how much */ venue?: VenueId; protocol: number }
-export type ApiError = 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline';
+export type ApiError = 'gone' | 'linked' | 'switch' | 'photo' | 'limit' | 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline';
 export interface RoomHello { ticket: string }
 export type { Seat };
 

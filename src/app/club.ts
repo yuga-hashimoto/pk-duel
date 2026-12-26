@@ -3,13 +3,15 @@ import type { ApiError, CardReply, DrawReply, Profile, Ranking, RoadReply } from
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
 import { ODDS_SHOWN, ROOKIE } from '../core/economy';
 import { START_RATING } from '../core/rating';
+import type { AuthConfig, LoginReply } from '../core/social';
+import type { Credential } from './signin';
 
 /** `idle` before the first try; `old`: this app is too old for the server */
 export type Net = 'idle' | 'connecting' | 'online' | 'offline';
 interface ClubState { net: Net; profile: Profile; /** when the profile arrived, by the clock of this device */ at: number; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
 
 /** The team everybody has, also without a connection. */
-export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, rookie: ROOKIE.matches, piggy: 0, bought: [], goals: [], cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {} };
+export const NEWCOMER: Profile = { id: '', name: '', coins: 0, tickets: 0, pity: 0, owned: STARTER_CARDS, squad: STARTERS, rating: START_RATING, peak: START_RATING, wins: 0, losses: 0, streak: 0, seasonDuels: 0, rookie: ROOKIE.matches, piggy: 0, bought: [], goals: [], avatar: '', linked: [], blocked: 0, cpuLeft: 0, now: 0, refillAt: 0, road: { points: 0, taken: 0 }, news: {} };
 export const useClub = create<ClubState>()((set) => ({ net: 'idle', profile: NEWCOMER, at: 0, news: null, set: (p) => set(p) }));
 
 /** The server's time, as far as this device can tell. */
@@ -56,7 +58,9 @@ export class Club {
     try {
       if (this.token) { const want = this.dirty ? g.profile.squad : null; await this.keep(await this.call<Profile>('me')); if (want) await this.squad(want); return true; }
       const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token; await this.vault.save('token', r.token); await this.keep(r.profile); return true;
-    } catch (e) { if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
+    } catch (e) {
+      // The account was deleted, on this device or another: its key opens nothing any more.
+      if (e instanceof ClubError && e.why === 'gone') { await this.forget(); return this.enter(); } if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
   }
   async draw(n: 1 | 10, key: string): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key, odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   /** One level more for a card, for coins. */
@@ -76,6 +80,28 @@ export class Club {
   async refill(): Promise<boolean> { const was = useClub.getState().profile.coins; try { return (await this.keep(await this.call<Profile>('refill', {}))).coins > was; } catch { return false; } }
   async road(): Promise<RoadReply> { const r = await this.call<RoadReply>('road', {}); await this.keep(r.profile); return r; }
   ranking(): Promise<Ranking> { return this.call<Ranking>('ranking'); }
+  // ---- profile
+  async setAvatar(avatar: string): Promise<void> { await this.keep(await this.call<Profile>('avatar', { avatar })); }
+  /** `data`: a small square JPEG in base64, see app/photo.ts. */
+  async uploadPhoto(data: string): Promise<void> { await this.keep(await this.call<Profile>('photo', { data })); }
+  async report(target: string): Promise<void> { await this.keep(await this.call<Profile>('report', { target })); }
+  async block(target: string): Promise<void> { await this.keep(await this.call<Profile>('block', { target })); }
+  async unblock(): Promise<void> { await this.keep(await this.call<Profile>('unblock', {})); }
+
+  // ---- Google and Apple
+  authConfig(): Promise<AuthConfig> { return this.call<AuthConfig>('config'); }
+  async nonce(): Promise<string> { return (await this.call<{ nonce: string }>('nonce')).nonce; }
+  /** `switching`: the player agreed to leave what is on this device. Throws `switch` when that has to be asked first. */
+  async signIn(c: Credential, switching: boolean): Promise<void> {
+    const r = await this.call<LoginReply>('login', { ...c, switching });
+    if (r.token) { this.token = r.token; this.dirty = false; await this.vault.save('token', r.token); }
+    await this.keep(r.profile);
+  }
+  async signOut(): Promise<void> { await this.call('logout', {}); await this.forget(); await this.connect(); }
+  async deleteAccount(): Promise<void> { await this.call('delete', { sure: true }); await this.forget(); await this.connect(); }
+  /** This device has no account any more. */
+  private async forget(): Promise<void> { this.token = null; this.dirty = false; useClub.getState().set({ profile: NEWCOMER, news: null }); await this.vault.save('token', null); await this.vault.save('club', NEWCOMER); }
+
   /** Moves an account to this device. */
   async adopt(token: string): Promise<boolean> {
     const was = this.token; this.token = token.trim();

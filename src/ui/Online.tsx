@@ -6,6 +6,7 @@ import { affordable, PIGGY } from '../core/economy';
 import { EMOTES, other, type PlayerInfo } from '../core/duel/protocol';
 import { progress, tierOf, TIERS } from '../core/rating';
 import { table, type Key } from '../i18n';
+import { Avatar, Shun } from './Avatar';
 import { CardFace } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { NetGate, Panel, Streak } from './Menus';
@@ -36,7 +37,7 @@ export const useTeamName = () => { const t = useT(); return (p: PlayerInfo): str
 
 function Side({ p, cpu, side }: { p: PlayerInfo; cpu: boolean; side: 'mine' | 'theirs' }) {
   const t = useT(), named = useTeamName();
-  return <section className={side}><header><h2>{named(p)}</h2><TierBadge rating={p.rating} />{cpu && <em>{t('cpuDriven')}</em>}<span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} size="mini" /></span>)}</div></section>;
+  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}</h2><TierBadge rating={p.rating} />{cpu && <em>{t('cpuDriven')}</em>}<span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} size="mini" /></span>)}</div></section>;
 }
 /** Both teams, before the first kick. */
 export function Versus() {
@@ -67,12 +68,13 @@ export function DuelBits() {
 
 /** The result, what it brought, and the next match one tap away: against the same person, or somebody else. */
 export function DuelResult() {
-  const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), rating = useClub((s) => s.profile.rating); useMenuNav(true);
+  const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), rating = useClub((s) => s.profile.rating), named = useTeamName(); useMenuNav(true);
   if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, { seat, cpu } = d.match, n = (k: readonly boolean[]) => k.filter(Boolean).length, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now), absent = reason === 'absent';
-  const { again } = d, open = !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
+  const them = d.match.players[other(seat)], { again } = d, open = !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
   const next = () => (d.mode === 'ranked' ? ctl.play() : ctl.toLobby()), label = t(d.mode === 'ranked' ? 'findNext' : 'newCode');
   return (
     <main className={`final duel ${won ? 'good' : 'bad'}`} data-menu>
+      <p className="faceoff">{[d.match.players[seat], them].flatMap((p, i) => [i ? <i key="vs">{t('versus')}</i> : null, <span key={p.id + i}><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><b>{named(p)}</b></span>])}</p>
       <header><h2>{t(absent ? 'absentT' : won ? 'won' : 'lost')}</h2><p className="tally"><b>{n(h.you)}</b><i>–</i><b>{n(h.cpu)}</b></p></header>
       {reason !== 'score' && <p>{t(absent ? 'absentD' : won ? 'leftWin' : 'leftLose')}</p>}
       {reward && <div className="gains"><span className={`coin ${reward.coins < 0 ? 'down' : ''}`}>{reward.coins >= 0 ? '+' : '−'}{Math.abs(reward.coins).toLocaleString()}</span>{reward.bonus > 0 && <em>{t('bonusN', { n: reward.bonus.toLocaleString() })}</em>}{reward.rookie && reward.rookie.coins > 0 && <em>{t('rookieN', { n: reward.rookie.coins })}</em>}<span className="rate"><TierBadge rating={now} /><b className={reward.delta >= 0 ? 'up' : 'down'}>{reward.delta >= 0 ? '+' : ''}{reward.delta}</b></span>{was !== tier && <strong className="promo">{t(`tier_${tier.id}`)}</strong>}</div>}
@@ -83,6 +85,7 @@ export function DuelResult() {
       {open ? <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch()}><b>{t(mine ? 'againWait' : 'again')}</b><span>{t(theirs && !mine ? (cpu === null ? 'againAsked' : 'againCpu') : 'againD')}</span></button>
         : <>{again?.why && reason === 'score' && <p className="note">{t(again.why === 'left' ? 'againLeft' : 'againCoins')}</p>}<button className="big" data-primary onClick={next}><b>{label}</b></button></>}
       <div className="links">{open && <button onClick={next}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>
+      {them.id !== d.match.players[seat].id && <Shun key={them.id} target={them.id} onDone={() => ctl.leaveTable()} />}
     </main>
   );
 }
