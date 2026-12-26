@@ -318,7 +318,12 @@ export class GameController {
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push(rec); if (f.cfg.cup === undefined) { void this.storage.addKick(rec); g.set({ records: this.storage.all() }); }
-      if (f.shootout) { f.shootout = recordKick(f.shootout, goal); g.patchHud({ you: kicksOf(f.shootout, 'you'), cpu: kicksOf(f.shootout, 'cpu') }); } else g.patchHud({ you: f.kicks.map((k) => k.success) });
+      if (f.shootout) {
+        f.shootout = recordKick(f.shootout, goal);
+        const winner = winnerOf(f.shootout);
+        if (winner && f.cfg.cup !== undefined && f.cfg.cup === g.settings.cup.stage) this.saveSettings({cup:cupResult(g.settings.cup,winner === 'you')});
+        g.patchHud({ you: kicksOf(f.shootout, 'you'), cpu: kicksOf(f.shootout, 'cpu') });
+      } else g.patchHud({ you: f.kicks.map((k) => k.success) });
     }
     if (f?.kind === 'tutorial') { const passed = COURSES[f.course][f.step]!.passed; g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: passed ? passed(s) : true } }); }
   }
@@ -353,7 +358,6 @@ export class GameController {
     if (f?.kind === 'match') {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
       if (winner || (!f.shootout && f.kicks.length >= SERIES)) {
-        if (f.cfg.cup !== undefined && f.cfg.cup === g.settings.cup.stage) this.saveSettings({cup:cupResult(g.settings.cup,winner === 'you')});
         g.set({ screen: 'result', result: { cup: f.cfg.cup !== undefined, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined) void this.club.cpuMatch();
         this.audio.play(winner === 'cpu' ? 'groan' : 'cheer'); if (winner !== 'cpu') this.audio.play('claps', 0.8); this.demo(); return;
       }
