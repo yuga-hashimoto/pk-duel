@@ -17,15 +17,18 @@ import './ui/club.css';
 
 const ui = createRoot(document.getElementById('root')!), $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const draw = (c: GameController | null) => ui.render(<App controller={c} />);
-let wanted: Lang | null = null;
-/** Show the chosen language, once its texts are here. */
+let wanted: Lang | null = null, failed = false;
+const chosenLang = (): Lang => { const { language } = useGame.getState().settings; return language === 'auto' ? detectLang(navigator.languages ?? [navigator.language]) : language; };
+/** Show the chosen language once its texts are here; English if they cannot be fetched. */
 async function applyLang(): Promise<void> {
-  const { settings } = useGame.getState(), lang = settings.language === 'auto' ? detectLang(navigator.languages ?? [navigator.language]) : settings.language;
+  const lang = chosenLang();
   wanted = lang;
-  await loadLang(lang).catch((e: unknown) => console.error(e));
+  const ok = await loadLang(lang).then(() => true, (e: unknown) => { console.error(e); return false; });
   if (wanted !== lang) return; // another one was chosen meanwhile
-  useGame.getState().set({ lang });
-  document.documentElement.lang = lang; document.documentElement.toggleAttribute('data-rtl', RTL.includes(lang));
+  failed = !ok;
+  const shown = ok ? lang : 'en';
+  useGame.getState().set({ lang: shown });
+  document.documentElement.lang = shown; document.documentElement.toggleAttribute('data-rtl', RTL.includes(shown));
 }
 
 function pickTier(want: string): Tier {
@@ -37,9 +40,10 @@ function pickTier(want: string): Tier {
 
 async function boot(): Promise<void> {
   const q = new URLSearchParams(location.search), g = useGame.getState();
-  watchInstall(); await applyLang(); draw(null);
+  watchInstall(); g.set({ lang: chosenLang() === 'ja' ? 'ja' : 'en' }); draw(null); // the loading screen needs no download
   const storage = await Storage.open(q.get('db') ?? undefined), settings = await storage.loadSettings();
-  g.set({ settings, records: storage.all(), persistent: storage.persistent }); await applyLang(); useGame.subscribe((s, p) => { if (s.settings.language !== p.settings.language) void applyLang(); });
+  g.set({ settings, records: storage.all(), persistent: storage.persistent }); await applyLang(); useGame.subscribe((s, p) => { if (s.settings !== p.settings && (failed || s.settings.language !== p.settings.language)) void applyLang(); });
+  window.addEventListener('online', () => { if (failed) void applyLang(); });
   await initPhysics();
   let view: GameView;
   try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(q.get('quality') ?? settings.quality)); } catch { g.set({ screen: 'error' }); return; }

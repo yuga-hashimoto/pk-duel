@@ -67,7 +67,8 @@ export function Play() {
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits />
       <Banner />
-      {h.replay && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
+      {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
       {paused && <Pause />}
     </div>
@@ -79,3 +80,4 @@ function Pause() {
   if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
   return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button><button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
+

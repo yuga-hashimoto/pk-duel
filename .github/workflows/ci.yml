@@ -72,7 +72,7 @@ jobs:
         with: { name: 'e2e-traces-${{ matrix.screen }}', path: test-results, retention-days: 7 }
 
   android:
-    name: Android debug APK
+    name: Android APK
     needs: version
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -92,9 +92,31 @@ jobs:
       - run: npm ci
       - run: npm run build:native
       - run: npx cap sync android
-      - run: ./gradlew assembleDebug --no-daemon
-        working-directory: android
-      - run: name="${TAG:-$GITHUB_REF_NAME}" && mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/pk-duel-${name//\//-}-debug.apk"
+      # A release must carry the same signature every time, or it cannot be installed over the last one.
+      - name: Build the signed APK
+        if: ${{ env.TAG }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
+          CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$CERT_SHA256" ]; then
+            echo "::error::The signing key is not set up. Run scripts/android-signing-key.sh once, then run this job again."; exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_FILE"
+          (cd android && ./gradlew assembleRelease --no-daemon)
+          rm "$ANDROID_KEYSTORE_FILE"
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          signer="$("$apksigner" verify --print-certs "$apk" | awk '/certificate SHA-256 digest:/ {print $NF; exit}')"
+          test "$signer" = "$CERT_SHA256" || { echo "::error::The APK is signed by $signer, not by $CERT_SHA256"; exit 1; }
+          mkdir out && cp "$apk" "out/pk-duel-$TAG.apk"
+      - name: Build a debug APK
+        if: ${{ !env.TAG }}
+        run: |
+          (cd android && ./gradlew assembleDebug --no-daemon)
+          mkdir out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/pk-duel-${GITHUB_REF_NAME//\//-}-debug.apk"
       # Artifacts share one account-wide storage quota; running out of it must not fail the build.
       - uses: actions/upload-artifact@v7
         continue-on-error: true

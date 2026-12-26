@@ -62,7 +62,7 @@ function Stage() {
     <section className="stage">
       {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
       {p.rookie > 0 ? <p className="rookie"><b>{t('rookieT', { n: p.rookie })}</b><span>{t('rookieD', { c: ROOKIE.goal })}</span></p> : <div className="venues" role="group" aria-label={t('stakeT')}>{VENUES.map((v) => <button key={v.id} aria-pressed={v === best} disabled={p.coins < v.stake} onClick={() => ctl.saveSettings({ venue: v.id })}><small>{t(`v_${v.id}`)}</small><span className="coin">{v.stake.toLocaleString()}</span></button>)}</div>}
-      {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }), () => ctl.play())
+      {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) + ' · ' + t('entryCost', { n: (p.rookie ? 0 : best.stake).toLocaleString() }), () => ctl.play(p.rookie ? 0 : best.stake))
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), t('refillD'), () => void ctl.club.refill())
           : big(t('playCpu'), p.cpuLeft ? t('cpuEarn', { n: REWARD.cpuMatch, k: p.cpuLeft }) : t('refillIn', { t: clock(p.refillAt - now) }), solo)}
       <Streak n={p.streak} />
@@ -99,8 +99,9 @@ export function Title() {
 /** Everything that needs no opponent. */
 export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
+  const cup = useGame(s=>s.settings.cup);
   const modes: [Key, Key, () => void][] = [['shooter', 'shooterD', () => open('shooter')], ['keeper', 'keeperD', () => open('keeper')], ['drill', 'practiceD', () => go('practice')], ['tutorial', 'tutorialD', () => ctl.startTutorial('full')]];
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b><span>{online && left ? t('cpuLeftN', { n: left, c: REWARD.cpuMatch }) : t('shootoutD')}</span></button><div className="modes">{modes.map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b><span>{online && left ? t('cpuLeftN', { n: left, c: REWARD.cpuMatch }) : t('shootoutD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')} · {cup.stage+1}/3 🏅 {cup.medals}</b><span>{t(`cup${cup.stage}` as Key)} · {t('cupBest',{n:cup.best})}</span></button><div className="modes">{modes.map(([k, d, f]) => <button key={k} onClick={f}><b>{t(k)}</b><span>{t(d)}</span></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
@@ -163,3 +164,4 @@ export function Practice() {
     </Panel>
   );
 }
+

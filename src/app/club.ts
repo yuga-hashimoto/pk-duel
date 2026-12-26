@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ApiError, CardReply, DrawReply, Profile, Ranking, RoadReply } from '../core/account';
+import type { ApiError, CardReply, DrawReply, Profile, FriendList, Receipt, Ranking, RoadReply } from '../core/account';
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
 import { ODDS_SHOWN, ROOKIE } from '../core/economy';
 import { START_RATING } from '../core/rating';
@@ -75,6 +75,12 @@ export class Club {
   /** Free coins. False = not yet, or no connection. */
   async refill(): Promise<boolean> { const was = useClub.getState().profile.coins; try { return (await this.keep(await this.call<Profile>('refill', {}))).coins > was; } catch { return false; } }
   async road(): Promise<RoadReply> { const r = await this.call<RoadReply>('road', {}); await this.keep(r.profile); return r; }
+  friends():Promise<FriendList> { return this.call('friends'); }
+  friendAction(id:string,action:string):Promise<FriendList> { return this.call('friends',{id,action}); }
+  declineInvite(id:string):Promise<FriendList> { return this.call('declineInvite',{id}); }
+  visibility(visible:boolean):Promise<FriendList> { return this.call('presence',{visible}); }
+  weekly(): Promise<{week:number;ends:number;mine:number|null;rank:number|null;rows:{name:string;score:number}[]}> { return this.call('weekly'); }
+  receipts(): Promise<Receipt[]> { return this.call<Receipt[]>('receipts'); }
   ranking(): Promise<Ranking> { return this.call<Ranking>('ranking'); }
   /** Moves an account to this device. */
   async adopt(token: string): Promise<boolean> {
@@ -82,3 +88,4 @@ export class Club {
     try { await this.keep(await this.call<Profile>('me')); await this.vault.save('token', this.token); this.dirty = false; return true; } catch { this.token = was; return false; }
   }
 }
+

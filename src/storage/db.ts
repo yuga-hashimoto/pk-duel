@@ -1,3 +1,4 @@
+import type { CupProgress } from '../core/cup';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { VENUES, type VenueId } from '../core/economy';
@@ -5,6 +6,7 @@ import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
 import { LANGS, type Lang } from '../i18n';
 
 export interface Settings {
+  cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: boolean;
   aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean;
@@ -14,7 +16,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street' };
+export const DEFAULTS: Settings = { cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street' };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -22,7 +24,10 @@ const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 /** Whatever was stored, the result is a complete, valid Settings object. */
 export function sanitize(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = DEFAULTS;
+  const c = (r.cup && typeof r.cup === 'object' ? r.cup : {}) as Record<string,unknown>;
   return {
+    cup: {stage: Math.floor(num(c.stage,0,2,0)),best:Math.floor(num(c.best,0,3,0)),medals:Math.floor(num(c.medals,0,1e6,0))},
+    ballStyle: oneOf(r.ballStyle,['classic','ocean','sunset'],d.ballStyle), kitStyle:oneOf(r.kitStyle,['original','ice','ember'],d.kitStyle),
     language: oneOf(r.language, ['auto', ...LANGS], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
     quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: bool(r.shake, d.shake),
     aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
@@ -58,3 +63,4 @@ export class Storage {
   async clearKicks(): Promise<void> { this.kicks = []; try { await this.db?.clear('kicks'); } catch { /* nothing to clear */ } }
   close(): void { this.db?.close(); }
 }
+

@@ -63,7 +63,7 @@ export function Result() {
         {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.success).length} />}
         <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
       </dl>
-      <button className="big" data-primary onClick={() => ctl.restart()}><b>{t('again')}</b></button>
+      <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(r.cup && r.won ? 'cupNext' : 'again')}</b></button>
       <div className="links"><button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
     </main>
   );
@@ -115,3 +115,4 @@ export function SettingsScreen() {
     </Panel>
   );
 }
+
