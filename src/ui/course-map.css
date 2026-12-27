@@ -32,3 +32,4 @@
 .read-analysis dl > div { display:grid; gap:3px; padding:6px; background:#17273a; border-radius:5px; }
 .read-analysis dt { color:#a6b9ca; } .read-analysis dd { margin:0; font-weight:700; color:#eef5fb; }
 .read-analysis p { margin-top:6px; color:#a6b9ca; } .read-analysis [data-read-time] { color:#eef5fb; font-variant-numeric:tabular-nums; }
+.course-dive-gap { color:#aee3ff;font-size:13px;overflow-wrap:anywhere;margin:5px 0; } .course-dive-gap strong { font-variant-numeric:tabular-nums;white-space:nowrap; }

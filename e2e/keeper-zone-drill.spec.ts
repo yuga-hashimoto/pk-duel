@@ -19,11 +19,15 @@ test('a keeper perspective map cell launches an isolated real CPU zone drill wit
   for(let i=0;i<3;i++){
     const actual=await page.evaluate(()=>{
       const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
-      for(let i=0;i<1600&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      let sent=false;
+      for(let i=0;i<1600&&!s.result;i++){
+        const dive=!sent&&s.phase==='runup'&&s.t>-.15?{x:2.5,y:.6}:null;if(dive)sent=true;
+        s.step({start:true,look:0,feint:0,shot:null,dive,pending:null});
+      }
       if(!s.result)throw Error('Kick did not finish');
       const aim=s.result.decisions.find(d=>d.by==='shooter')!.target;
       c.onResult();c.afterResult(false);
-      const g=store.getState();return {aim,records:g.records.length,difficulty:g.settings.difficulty};
+      const g=store.getState();return {aim,command:s.result.keeperTarget,records:g.records.length,difficulty:g.settings.difficulty};
     });
     expect(zoneIndex(actual.aim)).toBe(2);expect(actual.records).toBe(1);expect(actual.difficulty).toBe('pro');
     if(i===2){
@@ -34,6 +38,9 @@ test('a keeper perspective map cell launches an isolated real CPU zone drill wit
       expect(Number(await rect.getAttribute('x'))).toBeCloseTo(40.2);
       await expect(dialog.locator('.course-keeper-target')).toContainText('low left');
       await expect(dialog.locator('.course-target')).toHaveCount(0);
+      expect(actual.command).not.toBeNull();
+      const gap=Math.hypot(actual.aim.x-actual.command!.x,actual.aim.y-actual.command!.y);
+      await expect(dialog.locator('.course-dive-gap')).toContainText(gap.toFixed(2)+' m');
       await dialog.getByRole('button',{name:'Close',exact:true}).click();
     }
     if(i<2)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());

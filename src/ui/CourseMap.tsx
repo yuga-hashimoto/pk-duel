@@ -26,7 +26,7 @@ function ReleaseFeedback({release}:{release:ReleaseReport|null}) {
   </section>;
 }
 export function CourseMap({result,role,release,targetZone,keeperZone,read}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;keeperZone?:TargetZone;read?:ReadDrillResult}) {
-  const t=useT(), {aim,crossing,dive,gap}=courseMap(result,role);
+  const t=useT(), {aim,crossing,dive,gap,diveAimGap}=courseMap(result,role);
   const {cx,floor,scale,half,heightM,width,height}=GOAL_MAP,left=cx-half*scale,right=cx+half*scale,top=floor-heightM*scale;
   const zone=role==='shooter'?targetZone:undefined,keeperArea=role==='keeper'?keeperZone:undefined;
   const screenZone=keeperArea!==undefined?zoneForView(keeperArea,'keeper'):zone,bounds=screenZone===undefined?null:targetBounds(screenZone);
@@ -37,6 +37,7 @@ export function CourseMap({result,role,release,targetZone,keeperZone,read}:{resu
       {bounds&&<rect data-target-zone={zone} data-keeper-zone={keeperArea} className="course-target-box" x={cx+bounds.left*scale} y={floor-bounds.top*scale} width={(bounds.right-bounds.left)*scale} height={(bounds.top-bounds.bottom)*scale}/>}
       <path data-zone-grid="" d={`M${cx-ZONE_SIDE*scale} ${top}V${floor}M${cx+ZONE_SIDE*scale} ${top}V${floor}M${left} ${gridY}H${right}`} stroke="#718396" strokeDasharray="3 4" opacity=".65" fill="none"/>
       {aim&&crossing&&!aim.clipped&&!crossing.clipped&&<line x1={aim.svg.x} y1={aim.svg.y} x2={crossing.svg.x} y2={crossing.svg.y} stroke="#c8d6e1" strokeDasharray="3 3"/>}
+      {diveAimGap!==null&&aim&&dive&&!aim.clipped&&!dive.clipped&&<line data-dive-aim-line="" x1={aim.svg.x} y1={aim.svg.y} x2={dive.svg.x} y2={dive.svg.y} stroke="#68c9ff" strokeWidth="1.5" strokeDasharray="6 3"/>}
       {aim&&<Marker point={aim} kind="aim"/>}{dive&&<Marker point={dive} kind="dive"/>}{crossing&&<Marker point={crossing} kind="crossing"/>}
     </svg>
     {zone!==undefined&&<p className="course-target" data-hit={hit}>{t('targetDrillAim',{z:t(`z${zone}`)})} · <b>{t(hit?'targetDrillHit':'targetDrillMiss')}</b></p>}
@@ -47,6 +48,7 @@ export function CourseMap({result,role,release,targetZone,keeperZone,read}:{resu
       <div><dt><i data-kind="dive" aria-hidden="true"/>{t('courseDive')}</dt><dd>{dive?format(dive):t('courseNone')}</dd></div>
     </dl>
     {gap!==null&&<p className="course-gap">{t('courseGap',{n:gap.toFixed(2)})}</p>}
+    {diveAimGap!==null&&<p className="course-dive-gap">{t('courseAim')} ↔ {t('courseDive')}: <strong>{diveAimGap.toFixed(2)} m</strong></p>}
     <p className="course-note">{t('courseAxes')}</p>
     {role==='shooter'&&release!==undefined&&<ReleaseFeedback release={release}/>}
     {role==='keeper'&&read&&<ReadReview result={read}/>}

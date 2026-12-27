@@ -19,9 +19,14 @@ it('renders distinct measured markers and never invents a goal-line crossing',()
     expect(el.textContent).toContain('-2.00 / 0.80 m');
     expect(el.textContent).toContain('+2.00 / 1.00 m');
     expect(el.querySelector('.course-gap')).toBeNull();
+    expect(el.querySelector('.course-dive-gap')?.textContent).toContain('4.00 m');
+    expect(el.querySelector('svg [data-dive-aim-line]')).not.toBeNull();
     act(()=>root.render(<CourseMap result={{...result,crossing:{x:2.3,y:1.2}}} role="keeper"/>));
     expect(el.querySelectorAll('svg [data-kind]')).toHaveLength(3);
     expect(el.querySelector('.course-gap')?.textContent).toContain('0.50');
+    act(()=>root.render(<CourseMap result={{...result,keeperTarget:null}} role="keeper"/>));
+    expect(el.querySelector('.course-dive-gap')).toBeNull();
+    expect(el.querySelector('svg [data-dive-aim-line]')).toBeNull();
   }finally {act(()=>root.unmount());el.remove();vi.unstubAllGlobals();}
 });
 
