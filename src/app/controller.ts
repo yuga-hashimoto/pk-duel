@@ -45,7 +45,7 @@ import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyReplayStill } from './replayStill';
-import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
+import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, replayNetPath, ReplayBuffer, type PracticeReplayRate } from './replay';
 import { mixedPracticeOpponent } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
@@ -98,7 +98,7 @@ export class GameController {
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
   private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewRate:PracticeReplayRate=.5; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean;marks:boolean}|null=null;
-  private readonly buffer = new ReplayBuffer(); private odd = false; private replayT = 0; private angle: ReplayAngle = 'strike';
+  private readonly buffer = new ReplayBuffer(); private odd = false; private replayT = 0; private replayEffectsDirty=false; private angle: ReplayAngle = 'strike';
   private readonly S = vec(); private readonly K = vec();
   private metId = ''; private introFor = INTRO;
   /** the picture catches up with a corrected simulation over a few frames */
@@ -236,11 +236,11 @@ export class GameController {
     }
     this.nextKick();
   }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false,reviewMarks:true}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start;this.replayEffectsDirty=true; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false,reviewMarks:true}); }
   practiceToggle(): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return;
     // Play from the beginning after the final frame; a pause midway resumes in place.
-    if(this.reviewPaused&&this.replayT>=this.buffer.end)this.replayT=this.buffer.start;
+    if(this.reviewPaused&&this.replayT>=this.buffer.end){this.replayT=this.buffer.start;this.replayEffectsDirty=true;}
     this.reviewPaused = !this.reviewPaused;
     useGame.getState().patchHud({reviewPaused:this.reviewPaused,reviewTimeline:this.reviewTimeline()});
   }
@@ -249,7 +249,9 @@ export class GameController {
   practicePlant(): void { this.practiceSeek(this.buffer.plantTime); }
   practiceSeek(t: number): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay' || !Number.isFinite(t)) return;
-    this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true;
+    const target=Math.max(this.buffer.start,Math.min(this.buffer.end,t));
+    if(target!==this.replayT)this.replayEffectsDirty=true;
+    this.replayT=target;this.reviewPaused = true;
     useGame.getState().patchHud({reviewPaused:true,reviewTimeline:this.reviewTimeline()});
   }
   practiceCycleRate():void {
@@ -1012,6 +1014,7 @@ export class GameController {
     if (practice && this.replayT >= buffer.end) { this.replayT = buffer.end; if (!this.reviewPaused) this.practiceToggle(); }
     const f = buffer.at(this.replayT), goal = s.result!.outcome === 'goal';
     if (!f || (!practice && this.replayT >= Math.min(buffer.end, loose === null ? 1.05 : Math.max(1.05, loose + REBOUND)))) { this.advance(); return; }
+    if(practice&&this.replayEffectsDirty){view.restoreReplayEffects(replayNetPath(buffer,from));this.replayEffectsDirty=false;}
     const snd = buffer.soundBetween(from, this.replayT); if (snd === 'kick' || snd === 'post' || snd === 'glove') this.audio.play(snd, 0.9, 1, this.view.side(this.ball.pos));
     lerpPose(f.a.shooter, f.b.shooter, f.k, this.outS); lerpPose(f.a.keeper, f.b.keeper, f.k, this.outK); interpolateReplayBall(f.a.ball,f.b.ball,f.k,this.ball); this.locate();
     this.angle = practice ? this.reviewAngle : this.replayT < 0.05 ? 'strike' : goal ? 'net' : 'front';
@@ -1030,7 +1033,7 @@ export class GameController {
     const base = replayShot(this.angle, this.ball.pos, this.K, s.shooter.plan.foot, view.aspect);
     const replay = followShot(base, this.ball.pos, view.aspect, base.pos.z < 0, this.follow);
     if (!this.shakeEnabled||(practice&&this.reviewPaused)) { replay.roll = 0; view.clearShake(); }
-    view.frame(replay, this.ball, real * pace, { netTouch: true, hand: 0, real });
+    view.frame(replay, this.ball, practice?Math.max(0,this.replayT-from):real*pace, { netTouch: true, hand: 0, real });
     this.hud.clear();
     if (practice) { const r=s.result!, own=this.role==='keeper'?r.keeperTarget:r.target, opponent=this.role==='keeper'?r.target:r.keeperTarget, at=this.role==='keeper'?r.keeperCommitAt:r.shooterLockedAt; const fmt=(n:number|null)=>n===null?'–':Math.round(n*1000)+'ms'; useGame.getState().patchHud({reviewTimeline:this.reviewTimeline(),reviewInfo:{time:fmt(this.replayT),input:fmt(at),mine:own?own.x.toFixed(2):'–',opponent:opponent?opponent.x.toFixed(2):'–'}}); }
   }

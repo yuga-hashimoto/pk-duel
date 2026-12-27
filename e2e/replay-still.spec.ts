@@ -38,6 +38,15 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
       c.practiceSeek((f.a.t+f.b.t)/2);r.playReplay(0);
       spinError=Math.abs(1-Math.abs(r.ball.quat.reduce((sum,x,i)=>sum+x*half[i]!/norm,0)));break;
     }
+    // A scrubbed visual net must not accumulate new contact displacement
+    // during repeated still redraws, and returning to a previously inspected
+    // cursor must reconstruct the same mesh from the recorded ball path.
+    const panel=()=>Array.from((c.view.net.group.children[0] as unknown as {geometry:{attributes:{position:{array:Float32Array}}}}).geometry.attributes.position.array);
+    const post=Math.min(.7,r.buffer.end);
+    c.practiceSeek(post);r.playReplay(0);const netAtPost=JSON.stringify(panel());
+    r.playReplay(0);r.playReplay(0);const netFrozen=JSON.stringify(panel())===netAtPost;
+    c.practiceSeek(-.2);r.playReplay(0);c.practiceSeek(post);r.playReplay(0);
+    const netRestored=JSON.stringify(panel())===netAtPost;
     c.practiceSeek(-.2);
     const state=()=>{const g=store.getState();return {time:g.hud.reviewTimeline?.current,paused:g.hud.reviewPaused,seed:r.sim.o.seed,outcome:r.sim.result?.outcome,records:g.records.length};};
     const before=state(),file=await c.practiceCaptureFrame();
@@ -48,9 +57,10 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
     const pixels=ctx.getImageData(0,0,16,16).data,colors=new Set<string>();
     for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]!>0)colors.add([pixels[i],pixels[i+1],pixels[i+2]].join(','));
     const size={width:bitmap.width,height:bitmap.height};bitmap.close();
-    return {before,after:state(),live:!!live,spinError,type:file.type,bytes:file.size,colors:colors.size,...size};
+    return {before,after:state(),live:!!live,spinError,netFrozen,netRestored,type:file.type,bytes:file.size,colors:colors.size,...size};
   });
   expect(actual.live).toBe(false);
+  expect(actual.netFrozen).toBe(true);expect(actual.netRestored).toBe(true);
   expect(actual.spinError).not.toBeNull();expect(actual.spinError!).toBeLessThan(1e-6);
   expect(actual.type).toBe('image/png');expect(actual.bytes).toBeGreaterThan(1000);expect(actual.colors).toBeGreaterThan(5);
   expect(actual.width).toBeGreaterThan(0);expect(actual.height).toBeGreaterThan(0);

@@ -141,7 +141,12 @@ export class GameView {
   excite(v: number): void { this.stadium.excite(v); }
   /** The team that has just won the kick jumps on the halfway line. */
   cheer(who: 'taker' | 'keeper' | null): void { this.extras.cheer(who); }
-  resetBall(): void { this.trail.reset(); this.net.reset(); this.sparks.clear(); this.grass.clear(); this.kickFx = 'none'; }
+  resetBall(): void { this.restoreReplayEffects([]); }
+  /** A discontinuous replay cursor has no live trail/particles to retain. Net
+   * deformation is rebuilt only from the actual recorded trajectory. */
+  restoreReplayEffects(path:readonly {dt:number;position:Vec3}[]):void {
+    this.trail.reset();this.net.restoreReplayPath(path);this.sparks.clear();this.grass.clear();this.kickFx='none';
+  }
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
     if(this.lost)return;

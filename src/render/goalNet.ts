@@ -49,11 +49,23 @@ export class GoalNet {
 
   reset(): void { for (const p of this.panels) { p.d.fill(0); p.v.fill(0); this.write(p); } this.awake = 0; }
 
-  update(dt: number, ball: Vec3 | null): void {
+  /** Rebuild only the visual springs from a recorded trajectory on seek.
+   * Avoid uploading vertex buffers for every historical sample. */
+  restoreReplayPath(path:readonly {dt:number;position:Vec3}[]):void {
+    this.reset();
+    if(!path.length)return;
+    for(const sample of path)this.update(sample.dt,sample.position,false);
+    for(const p of this.panels)this.write(p);
+  }
+
+  update(dt: number, ball: Vec3 | null,writePositions=true): void {
+    // A paused redraw (camera, resize or still capture) must not couple the
+    // ball to the spring grid again: contact displacements are not scaled by dt.
+    if(!Number.isFinite(dt)||dt<=0)return;
     const touching = ball !== null && ball.z < 0.1 && ball.z > -3 && Math.abs(ball.x) < 4.2 && ball.y < 3;
     if (touching) this.awake = 2.5; else if ((this.awake -= dt) <= 0) return;
     const steps = Math.min(4, Math.max(1, Math.round(dt * 120))), h = Math.min(dt, 0.034) / steps;
-    for (const p of this.panels) { for (let i = 0; i < steps; i++) this.integrate(p, h, touching ? ball : null); this.write(p); }
+    for (const p of this.panels) { for (let i = 0; i < steps; i++) this.integrate(p, h, touching ? ball : null); if(writePositions)this.write(p); }
   }
 
   private integrate(p: Panel, h: number, ball: Vec3 | null): void {

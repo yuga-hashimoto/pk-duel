@@ -41,6 +41,19 @@ export class ReplayBuffer {
   }
   soundBetween(from: number, to: number): Frame['sound'] { for (let i = 0; i < this.n; i++) { const f = this.get(i); if (f.sound && f.t > from && f.t <= to) return f.sound; } return null; }
 }
+/** Only the recorded post-contact ball path is used to rebuild visual net
+ * springs after a seek. 60 Hz sampling, bounded by the tape; no physics replay
+ * or extrapolation outside the recorded interval. */
+export function replayNetPath(buffer:Pick<ReplayBuffer,'start'|'end'|'at'>,cursor:number):{dt:number;position:Vec3}[]{
+  if(!Number.isFinite(cursor))return [];
+  const start=Math.max(0,buffer.start),end=Math.min(cursor,buffer.end),path:{dt:number;position:Vec3}[]=[];
+  for(let at=start;at<end;){
+    const next=Math.min(end,at+1/60),dt=next-at,frame=buffer.at(next);
+    if(!frame||dt<=0)break;
+    path.push({dt,position:lerpVec(frame.a.ball.pos,frame.b.ball.pos,frame.k,{x:0,y:0,z:0})});at=next;
+  }
+  return path;
+}
 export const lerpVec = (a: Vec3, b: Vec3, k: number, o: Vec3): Vec3 => { o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k; o.z = a.z + (b.z - a.z) * k; return o; };
 const qa=new Quaternion(),qb=new Quaternion();
 /** Blend the recorded ball state at the playback cursor. No simulation or
