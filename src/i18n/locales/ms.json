@@ -445,6 +445,7 @@
 "qualityFps":"Permainan terkini: {fps} FPS · 95% bingkai ≤ {ms} ms",
 "qualitySuggest":"Permainan terkini perlahan · Cuba grafik {q}",
 "qualityNow":"Grafik semasa: {q}",
+"qualityFallback":"Peranti ini tidak menyokong pemaparan HDR, jadi kualiti grafik rendah digunakan. Pilihan anda tidak berubah.",
 "qualityPending":"Perubahan berkuat kuasa selepas mula semula.",
 "qualityApply":"Mula semula untuk guna",
 "qualityBlocked":"Tidak dapat mula semula dengan selamat. Data permainan semasa dikekalkan.",

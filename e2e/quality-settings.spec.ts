@@ -140,4 +140,9 @@ test('a WebGL2 device without float render-target support falls back to a playab
   expect(state.tier).toBe('low');expect(state.screen).toBe('play');
   expect(state.quality).toBe('auto');expect(state.canvas).toBeGreaterThan(0);
   await expect(page.locator('.score')).toBeVisible();
+  await page.evaluate(()=>{(window.__pk as unknown as {controller:GameController}).controller.quit();});
+  await page.locator('.title header .back').click();
+  const card=page.locator('.graphics-choice');
+  await expect(card.locator('.quality-fallback')).toContainText('This device cannot render HDR');
+  await expect(card.locator('.quality-apply')).toHaveCount(0);
 });

@@ -445,6 +445,7 @@
 "qualityFps":"近期游戏：{fps} FPS · 95%的帧 ≤ {ms} 毫秒",
 "qualitySuggest":"近期游戏运行较慢 · 试试{q}画质",
 "qualityNow":"当前画质：{q}",
+"qualityFallback":"此设备不支持 HDR 渲染，因此正在使用低画质。你的设置未更改。",
 "qualityPending":"重新启动后应用更改。",
 "qualityApply":"重新启动以应用",
 "qualityBlocked":"无法安全重启。当前游戏数据已保留。",

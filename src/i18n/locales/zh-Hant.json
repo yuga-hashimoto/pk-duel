@@ -445,6 +445,7 @@
 "qualityFps":"近期遊戲：{fps} FPS · 95%的影格 ≤ {ms} 毫秒",
 "qualitySuggest":"近期遊戲執行較慢 · 試試{q}畫質",
 "qualityNow":"目前畫質：{q}",
+"qualityFallback":"此裝置不支援 HDR 渲染，因此目前使用低畫質。你的設定未變更。",
 "qualityPending":"重新啟動後套用變更。",
 "qualityApply":"重新啟動以套用",
 "qualityBlocked":"無法安全重新啟動。目前遊戲資料已保留。",

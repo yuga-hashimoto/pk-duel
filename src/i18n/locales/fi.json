@@ -445,6 +445,7 @@
 "qualityFps":"Viimeaikainen peli: {fps} FPS · 95 % ruuduista ≤ {ms} ms",
 "qualitySuggest":"Viimeaikainen peli oli hidas · Kokeile grafiikkatasoa {q}",
 "qualityNow":"Nykyinen grafiikka: {q}",
+"qualityFallback":"Tämä laite ei tue HDR-renderöintiä, joten matala grafiikan laatu on käytössä. Valintasi ei ole muuttunut.",
 "qualityPending":"Muutos tulee voimaan uudelleenkäynnistyksen jälkeen.",
 "qualityApply":"Käynnistä uudelleen",
 "qualityBlocked":"Turvallinen uudelleenkäynnistys ei onnistunut. Nykyiset pelitietosi säilyivät.",

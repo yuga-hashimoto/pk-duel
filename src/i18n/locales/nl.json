@@ -445,6 +445,7 @@
 "qualityFps":"Recente gameplay: {fps} FPS · 95% van de frames ≤ {ms} ms",
 "qualitySuggest":"Recent spel verliep traag · Probeer grafische kwaliteit {q}",
 "qualityNow":"Huidige graphics: {q}",
+"qualityFallback":"Dit apparaat ondersteunt geen HDR-rendering, daarom is de lage grafische kwaliteit actief. Je voorkeur is niet gewijzigd.",
 "qualityPending":"De wijziging gaat in na opnieuw opstarten.",
 "qualityApply":"Opnieuw starten om toe te passen",
 "qualityBlocked":"Veilig opnieuw starten is niet gelukt. Je huidige spelgegevens zijn behouden.",

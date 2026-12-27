@@ -445,6 +445,7 @@
 "qualityFps":"Lượt chơi gần đây: {fps} FPS · 95% khung hình ≤ {ms} ms",
 "qualitySuggest":"Trận gần đây chạy chậm · Thử đồ họa mức {q}",
 "qualityNow":"Đồ họa hiện tại: {q}",
+"qualityFallback":"Thiết bị này không hỗ trợ kết xuất HDR, nên chất lượng đồ họa thấp đang được sử dụng. Tùy chọn của bạn không thay đổi.",
 "qualityPending":"Thay đổi có hiệu lực sau khi khởi động lại.",
 "qualityApply":"Khởi động lại để áp dụng",
 "qualityBlocked":"Không thể khởi động lại an toàn. Dữ liệu chơi hiện tại vẫn được giữ.",

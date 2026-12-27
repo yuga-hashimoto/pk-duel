@@ -445,6 +445,7 @@
 "qualityFps":"Ostatnia gra: {fps} FPS · 95% klatek ≤ {ms} ms",
 "qualitySuggest":"Ostatnia gra działała wolno · Wypróbuj grafikę {q}",
 "qualityNow":"Aktualna grafika: {q}",
+"qualityFallback":"To urządzenie nie obsługuje renderowania HDR, dlatego aktywna jest niska jakość grafiki. Twoje ustawienie nie uległo zmianie.",
 "qualityPending":"Zmiana wejdzie w życie po ponownym uruchomieniu.",
 "qualityApply":"Uruchom ponownie, aby zastosować",
 "qualityBlocked":"Nie można bezpiecznie uruchomić ponownie. Bieżące dane gry zachowano.",

@@ -445,6 +445,7 @@
 "qualityFps":"Juego reciente: {fps} FPS · 95 % de fotogramas ≤ {ms} ms",
 "qualitySuggest":"El juego reciente fue lento · Prueba gráficos en {q}",
 "qualityNow":"Gráficos actuales: {q}",
+"qualityFallback":"Este dispositivo no admite renderizado HDR, por lo que se usa la calidad gráfica baja. Tu preferencia no ha cambiado.",
 "qualityPending":"El cambio se aplica al reiniciar.",
 "qualityApply":"Reiniciar para aplicar",
 "qualityBlocked":"No se pudo reiniciar de forma segura. Se conservan tus datos de juego actuales.",

@@ -445,6 +445,7 @@
 "qualityFps":"Joc recent: {fps} FPS · 95% dintre cadre ≤ {ms} ms",
 "qualitySuggest":"Jocul recent a fost lent · Încearcă grafica {q}",
 "qualityNow":"Grafică actuală: {q}",
+"qualityFallback":"Acest dispozitiv nu acceptă randarea HDR, astfel că este activă calitatea grafică scăzută. Preferința ta nu s-a schimbat.",
 "qualityPending":"Modificarea se aplică după repornire.",
 "qualityApply":"Repornește pentru a aplica",
 "qualityBlocked":"Repornirea în siguranță a eșuat. Datele actuale de joc au fost păstrate.",

@@ -445,6 +445,7 @@
 "qualityFps":"Legutóbbi játék: {fps} FPS · a képkockák 95%-a ≤ {ms} ms",
 "qualitySuggest":"A legutóbbi játék lassú volt · Próbáld a(z) {q} grafikát",
 "qualityNow":"Jelenlegi grafika: {q}",
+"qualityFallback":"Ez az eszköz nem támogatja a HDR-megjelenítést, ezért alacsony grafikai minőség aktív. A beállításod nem változott.",
 "qualityPending":"A módosítás újraindítás után lép életbe.",
 "qualityApply":"Újraindítás az alkalmazáshoz",
 "qualityBlocked":"A biztonságos újraindítás nem sikerült. A jelenlegi játékadatok megmaradtak.",

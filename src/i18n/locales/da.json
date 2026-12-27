@@ -445,6 +445,7 @@
 "qualityFps":"Seneste spil: {fps} FPS · 95 % af billeder ≤ {ms} ms",
 "qualitySuggest":"Seneste spil var langsomt · Prøv grafik på {q}",
 "qualityNow":"Aktuel grafik: {q}",
+"qualityFallback":"Denne enhed understøtter ikke HDR-gengivelse, så lav grafikkvalitet er aktiv. Dit valg er uændret.",
 "qualityPending":"Ændringen træder i kraft efter genstart.",
 "qualityApply":"Genstart for at anvende",
 "qualityBlocked":"Kunne ikke genstarte sikkert. Dine nuværende spildata er bevaret.",

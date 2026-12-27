@@ -445,6 +445,7 @@
 "qualityFps":"Son oyun: {fps} FPS · karelerin %95’i ≤ {ms} ms",
 "qualitySuggest":"Son oyun yavaştı · {q} grafik ayarını dene",
 "qualityNow":"Mevcut grafik: {q}",
+"qualityFallback":"Bu cihaz HDR işlemeyi desteklemediği için düşük grafik kalitesi etkin. Tercihin değişmedi.",
 "qualityPending":"Değişiklik yeniden başlatınca uygulanır.",
 "qualityApply":"Uygulamak için yeniden başlat",
 "qualityBlocked":"Güvenli yeniden başlatma yapılamadı. Mevcut oyun verilerin korundu.",

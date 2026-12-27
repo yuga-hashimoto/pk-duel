@@ -50,7 +50,7 @@ export class GameView {
   private contextLoss=(e:Event)=>{e.preventDefault();this.lost=true;this.onContextChange?.(true);};
   private contextRestore=()=>{this.lost=false;this.invalidate();this.onContextChange?.(false);};
 
-  constructor(canvas: HTMLCanvasElement, requestedTier: Tier) {
+  constructor(canvas: HTMLCanvasElement, readonly requestedTier: Tier) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !QUALITY[requestedTier].glow, powerPreference: 'high-performance', stencil: false });
     const r = this.renderer;this.hdrAvailable=supportsHalfFloatTarget(r);this.tier=effectiveRenderTier(requestedTier,this.hdrAvailable);this.q=QUALITY[this.tier];
     r.domElement.addEventListener('webglcontextlost',this.contextLoss);r.domElement.addEventListener('webglcontextrestored',this.contextRestore); document.addEventListener('visibilitychange', this.visibleAgain); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;

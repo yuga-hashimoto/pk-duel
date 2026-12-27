@@ -445,6 +445,7 @@
 "qualityFps":"Nedávná hra: {fps} FPS · 95 % snímků ≤ {ms} ms",
 "qualitySuggest":"Nedávná hra byla pomalá · Zkuste grafiku {q}",
 "qualityNow":"Aktuální grafika: {q}",
+"qualityFallback":"Toto zařízení nepodporuje vykreslování HDR, proto je aktivní nízká kvalita grafiky. Vaše nastavení se nezměnilo.",
 "qualityPending":"Změna se projeví po restartu.",
 "qualityApply":"Restartovat a použít",
 "qualityBlocked":"Bezpečný restart se nezdařil. Současná herní data zůstala zachována.",

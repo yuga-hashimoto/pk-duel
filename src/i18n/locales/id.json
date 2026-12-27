@@ -445,6 +445,7 @@
 "qualityFps":"Permainan terbaru: {fps} FPS · 95% frame ≤ {ms} md",
 "qualitySuggest":"Permainan terakhir lambat · Coba grafis {q}",
 "qualityNow":"Grafis saat ini: {q}",
+"qualityFallback":"Perangkat ini tidak mendukung rendering HDR, sehingga kualitas grafis rendah aktif. Preferensimu tidak berubah.",
 "qualityPending":"Perubahan berlaku setelah memulai ulang.",
 "qualityApply":"Mulai ulang untuk menerapkan",
 "qualityBlocked":"Tidak dapat memulai ulang dengan aman. Data permainan saat ini tetap tersimpan.",

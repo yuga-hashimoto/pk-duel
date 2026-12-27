@@ -10,12 +10,13 @@ import { GraphicsChoice } from './Graphics';
 
 let root: Root, host: HTMLDivElement;
 const restart = vi.fn(async()=>false);
-const ctl = { view: {tier:'medium'}, qualityAtBoot:'auto', saveSettings: (p: object)=>useGame.getState().set({settings:{...useGame.getState().settings,...p}}), restartWithQuality:restart } as unknown as GameController;
+const ctl = { view: {tier:'medium',requestedTier:'medium',hdrAvailable:true}, qualityAtBoot:'auto', saveSettings: (p: object)=>useGame.getState().set({settings:{...useGame.getState().settings,...p}}), restartWithQuality:restart } as unknown as GameController;
 const pick = (text:string) => act(()=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===text)!.click());
 
 describe('graphics settings',()=>{
   beforeEach(()=>{
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();
+    Object.assign(ctl.view,{tier:'medium',requestedTier:'medium',hdrAvailable:true});
     Object.defineProperty(ctl,'gameplayPerformance',{value:null,configurable:true});
     useGame.getState().set({settings:{...DEFAULTS},persistent:true,lang:'ja'});
     host=document.createElement('div');root=createRoot(host);document.body.append(host);
@@ -29,6 +30,20 @@ describe('graphics settings',()=>{
     expect(host.textContent).toContain('再起動後に反映');
     expect(host.querySelector('.quality-apply')).not.toBeNull();
     pick('自動');expect(host.querySelector('.quality-apply')).toBeNull();
+  });
+  it('explains hardware fallback without rewriting a saved preference or attributing ordinary low graphics to incompatibility',()=>{
+    Object.assign(ctl.view,{tier:'low',requestedTier:'high',hdrAvailable:false});
+    act(()=>root.render(<Ctl.Provider value={ctl}><GraphicsChoice/></Ctl.Provider>));
+    expect(host.querySelector('.quality-fallback')?.textContent).toContain('HDR');
+    expect(host.querySelector('.quality-fallback')?.textContent).toContain('低画質');
+    expect(useGame.getState().settings.quality).toBe('auto');
+    expect(restart).not.toHaveBeenCalled();
+    pick('中');
+    expect(host.querySelector('.quality-fallback')).not.toBeNull();
+    expect(host.querySelector('.quality-apply')).not.toBeNull();
+    Object.assign(ctl.view,{tier:'low',requestedTier:'low',hdrAvailable:false});
+    act(()=>root.render(<Ctl.Provider value={ctl}><GraphicsChoice/></Ctl.Provider>));
+    expect(host.querySelector('.quality-fallback')).toBeNull();
   });
   it('blocks explicit restart in a memory-only session',()=>{
     act(()=>useGame.getState().set({persistent:false}));

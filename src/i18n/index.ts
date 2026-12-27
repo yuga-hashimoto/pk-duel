@@ -64,6 +64,7 @@ const T = {
   qualityFps: ['直近プレイ：{fps} FPS · 95%のフレームが{ms}ms以内','Recent gameplay: {fps} FPS · 95% of frames ≤{ms} ms'],
   qualitySuggest: ['直近の動作が重めです。{q}画質を試す','Recent play was slow · Try {q} graphics'],
   qualityNow: ['現在の画質: {q}', 'Current graphics: {q}'],
+  qualityFallback: ['この端末ではHDR描画に対応していないため、低画質で動作しています。設定は変更されていません。', 'This device cannot render HDR, so low graphics are active. Your preference is unchanged.'],
   qualityPending: ['変更は再起動後に反映されます。', 'The change takes effect after restarting.'],
   qualityApply: ['再起動して適用', 'Restart to apply'],
   qualityBlocked: ['安全に再起動できませんでした。現在のプレイデータは維持しています。', 'Could not restart safely. Your current play data has been kept.'],
