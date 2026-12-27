@@ -61,3 +61,33 @@ describe('personal keeper drill from the stats screen', () => {
     expect(drill()).toBeNull();
   });
 });
+
+describe('personal shooter placement drill from the stats screen', () => {
+  let host: HTMLDivElement, root: Root;
+  const startPractice = vi.fn();
+  const ctl = { startPractice } as unknown as GameController;
+  const drill = () => host.querySelector<HTMLButtonElement>('.coach-drill');
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.clearAllMocks();
+    useGame.getState().set({ screen:'stats',lang:'ja',settings:{...DEFAULTS,difficulty:'pro'},records:[] });
+    host=document.createElement('div');document.body.append(host);root=createRoot(host);
+    act(()=>root.render(<Ctl.Provider value={ctl}><Stats/></Ctl.Provider>));
+  });
+  afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();});
+  it('offers specific target practice and does not modify manual settings or history',()=>{
+    const records=shots(5,{role:'shooter',difficulty:'pro',mode:'shooter',outcome:'saved',target:{x:2.3,y:2},timingErrorMs:0});
+    act(()=>useGame.getState().set({records}));
+    const before=useGame.getState().settings.practice;
+    expect(drill()?.textContent).toContain('右上');
+    expect(drill()?.textContent).toContain('0/5');
+    act(()=>drill()!.click());
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({
+      human:'shooter',view:'shooter',targetZone:5,difficulty:'pro',scale:.75,marks:'keeper',gaze:false,choose:true,
+    }));
+    expect(useGame.getState().settings.practice).toEqual(before);
+    expect(useGame.getState().records).toEqual(records);
+    act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
+    expect(drill()).toBeNull();
+  });
+});

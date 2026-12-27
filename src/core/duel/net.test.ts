@@ -201,3 +201,21 @@ it('weekly challenge always judges exactly five kicks for each side', async()=>{
   expect(c.scored.filter(k=>k.seat===1)).toHaveLength(5);
   expect(n.report?.reason).toBe('score');
 },120000);
+
+it('online CPU never learns a phantom central aim or dive from an unaccepted action', () => {
+  const n = new Net({ cpu: 1, seed: 5 }); n.connect(0);
+  n.run(100_000);
+  const kicks = n.heard[0]!.filter((m) => m.k === 'kick');
+  expect(kicks.length).toBeGreaterThan(2);
+  expect(kicks.every(m => (m.spec.seen?.length ?? 0) === 0)).toBe(true);
+}, 30_000);
+
+it.each(['shooter', 'keeper'] as const)('online CPU learns only accepted %s decisions when the other role never acts', role => {
+  const n = new Net({ cpu: 1, seed: 5 }); const c = n.connect(0);
+  const play = people(n, 0);
+  n.run(150_000, () => { if (c.spec && c.shooting === (role === 'shooter')) play(); });
+  const kicks = n.heard[0]!.filter(m => m.k === 'kick');
+  const seen = kicks.flatMap(m => m.spec.seen ?? []);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.every(k => Number.isInteger(k) && (role === 'shooter' ? k >= 0 && k < 6 : k >= 6 && k < 12))).toBe(true);
+}, 30_000);

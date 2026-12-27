@@ -11,6 +11,7 @@ import { clamp, smooth } from './mathx';
 import { HANDS_Z, KeeperMotion, STANCES } from './motion/keeperMotion';
 import { ShooterMotion, type ShooterPlan } from './motion/shooterMotion';
 import { Rng } from './rng';
+import { releaseReport, type ReleaseReport } from './releaseReport';
 import type { KeeperProfile, ShooterProfile } from './roster';
 import type { Habits } from './stats';
 import type { Foot, KickCommand, KickResult, Pose, Role, RunUp, Shot, Technique, Vec2 } from './types';
@@ -102,6 +103,9 @@ export class KickSim {
   private speed = 0; private intended: Vec2 = { x: 0, y: 0 };
   private tellT: number | null = null; private loadSeen: { at: number; side: number } | null = null; private flickedAt: number | null = null;
   private keeperCommitT: number | null = null; private keeperTarget: Vec2 | null = null;
+  private keeperCommitBeforeContact: boolean | null = null;
+  /** Actual simulation phase of the accepted commitment, not rounded kick time. */
+  get keeperBeforeContact(): boolean | null { return this.keeperCommitBeforeContact; }
   private stepIndex = 0; private landed = false;
 
   constructor(readonly o: KickOptions) {
@@ -166,6 +170,12 @@ export class KickSim {
     return { window: cfg.window + me.timing, errorScale: cfg.errorScale * (own ? 0.85 : 1) * (1 + pressure * (SHAKY * (1 - me.nerve) - STEADY * me.nerve)), accuracy: me.accuracy, shotPower: me.shotPower + (own ? 0.25 : 0), bend: me.bend };
   }
 
+  /** The actual decision and the same effective timing window used by strike(). CPU or no input has no report. */
+  get releaseAnalysis(): ReleaseReport | null {
+    return !this.shooterAI && this.command && this.releaseT !== null
+      ? releaseReport(this.command.timingError,this.tuning().window) : null;
+  }
+
   private playerShoots(input: Input): void {
     if (this.locked || this.phase === 'flight' || this.phase === 'result') return;
     if (input.look && this.phase === 'runup' && this.t < LOOK_UNTIL && !this.shooter.plan.deception.gaze) this.shooter.plan.deception = { fakeX: input.look * 2.7, gaze: this.mine.tricks, shoulders: this.mine.tricks * 0.8 };
@@ -210,7 +220,7 @@ export class KickSim {
 
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
-    this.keeperCommitT = this.t; this.keeperTarget = { ...target };
+    this.keeperCommitT = this.t; this.keeperTarget = { ...target }; this.keeperCommitBeforeContact = this.phase === 'runup';
     this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : this.o.heavy ? { maxLoad: LOAD.slow + this.o.heavy } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.gloves.reach * smooth(1.2, 2.4, Math.abs(target.x)) + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
     this.emit('dive', 1);
   }

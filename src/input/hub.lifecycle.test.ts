@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { InputHub } from './hub';
 
 describe('input interruption and pause', () => {
@@ -70,5 +70,101 @@ describe('input interruption and pause', () => {
     s.pressed=true;hub.poll(120);expect(pause).toHaveBeenCalledTimes(1);
     a.pressed=false;s.pressed=false;hub.poll(130);expect(hub.sample(130).shot).toBeNull();
     a.pressed=true;hub.poll(200);a.pressed=false;hub.poll(350);expect(hub.sample(350).shot?.aim.x).toBeGreaterThan(2);
+  });
+  it('lets the result menu own A and Space without suppressing the next actual skip gesture',()=>{
+    const skip=vi.fn(),pause=vi.fn();hub.onSkip=skip;hub.onPause=pause;hub.enabled=false;
+    let owns=true;hub.menuOwnsSkip=()=>owns;
+    const pad={connected:true,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    key('keydown','Space',10);key('keyup','Space',20);
+    hub.poll(30);pad.buttons[0]!.pressed=true;hub.poll(40);
+    expect(skip).not.toHaveBeenCalled();
+    pad.buttons[9]!.pressed=true;hub.poll(50);hub.poll(60);
+    expect(pause).toHaveBeenCalledOnce();
+    owns=false;hub.poll(70);expect(skip).not.toHaveBeenCalled();
+    pad.buttons[0]!.pressed=false;pad.buttons[9]!.pressed=false;hub.poll(80);
+    pad.buttons[0]!.pressed=true;hub.poll(90);expect(skip).toHaveBeenCalledOnce();
+  });
+
+  it.each(['pointercancel','lostpointercapture'])('clears an interrupted pointer path on %s without creating a shot',type=>{
+    ptr('pointerdown',180,600,100);ptr('pointermove',280,480,145);
+    expect(hub.drawing).toBe(true);expect(hub.swipe.length).toBeGreaterThan(1);
+    ptr(type,280,480,150);
+    expect(hub.touching).toBe(false);expect(hub.swipe).toEqual([]);
+    hub.poll(250);ptr('pointerup',300,460,260);
+    expect(hub.sample(300)).toMatchObject({shot:null,start:false});
+  });
+
+  it('cancels disconnected gamepad charge and does not treat an already-held reconnect button as a new press',()=>{
+    start();
+    const pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    let connected=true;
+    vi.stubGlobal('navigator',{getGamepads:()=>connected?[pad]:[]});
+    const a=pad.buttons[0]!;
+    hub.poll(100);a.pressed=true;hub.poll(120);
+    expect(hub.sample(125).pending?.()?.aim.x).toBeGreaterThan(2);
+    connected=false;hub.poll(140);
+    expect(hub.sample(145).pending?.()).toBeNull();
+    connected=true;hub.poll(150);a.pressed=false;hub.poll(180);
+    expect(hub.sample(180).shot).toBeNull();
+    a.pressed=true;hub.poll(200);a.pressed=false;hub.poll(320);
+    expect(hub.sample(320).shot?.aim.x).toBeGreaterThan(2);
+  });
+
+  it('a keyboard charge keeps its own direction and cannot be released by a gamepad button',()=>{
+    start();key('keydown','ArrowRight',80);key('keydown','Space',100);
+    const pad={connected:true,axes:[-1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    hub.poll(110);expect(hub.sample(115).pending?.()?.aim.x).toBeGreaterThan(2);
+    pad.buttons[0]!.pressed=true;hub.poll(130);pad.buttons[0]!.pressed=false;hub.poll(150);
+    expect(hub.sample(150).shot).toBeNull();
+    key('keyup','Space',200);expect(hub.sample(200).shot?.aim.x).toBeGreaterThan(2);
+  });
+
+  it('does not dive when a gamepad trigger has been held through an inactive menu',()=>{
+    hub.reset('keeper');hub.enabled=false;
+    const pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    pad.buttons[7]!.value=1;
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});hub.poll(100);
+    hub.enabled=true;hub.poll(120);expect(hub.sample(120).dive).toBeNull();
+    pad.buttons[7]!.value=0;hub.poll(150);pad.buttons[7]!.value=1;hub.poll(180);
+    expect(hub.sample(180).dive).not.toBeNull();
+  });
+
+  it('a second keyboard strike key cannot release the first held key',()=>{
+    start();key('keydown','ArrowLeft',90);key('keydown','Space',100);
+    key('keydown','Enter',120);key('keyup','Enter',140);expect(hub.sample(140).shot).toBeNull();
+    key('keyup','Space',200);expect(hub.sample(200).shot?.aim.x).toBeLessThan(-2);
+  });
+
+});
+
+describe('active controller disconnect',()=>{
+  let hub:InputHub,stage:HTMLDivElement,active:Gamepad[],lost:Mock<()=>void>;
+  const pad=(index:number,id:string,pressed=false)=>({connected:true,index,id,axes:[.8,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0&&pressed,value:0}))}) as unknown as Gamepad;
+  beforeEach(()=>{
+    stage=document.createElement('div');document.body.append(stage);
+    hub=new InputHub(stage);hub.reset('shooter');hub.enabled=true;lost=vi.fn();
+    hub.onGamepadLost=lost;active=[pad(0,'main')];vi.stubGlobal('navigator',{getGamepads:()=>active});
+  });
+  afterEach(()=>{hub.dispose();stage.remove();vi.unstubAllGlobals();});
+  it('reports loss once when the actively used pad disappears, and drops its charge',()=>{
+    hub.poll(10);expect(hub.device).toBe('gamepad');
+    active=[];hub.poll(20);hub.poll(30);
+    expect(lost).toHaveBeenCalledTimes(1);expect(hub.device).not.toBe('gamepad');
+    expect(hub.sample(30).shot).toBeNull();
+  });
+  it('does not interrupt someone using another input, or notify from a menu',()=>{
+    hub.poll(10);hub.device='keyboard';
+    active=[];hub.poll(20);expect(lost).not.toHaveBeenCalled();
+    active=[pad(0,'main')];hub.poll(30);hub.device='gamepad';hub.enabled=false;
+    active=[];hub.poll(40);expect(lost).not.toHaveBeenCalled();
+  });
+  it('cancels the old controller charge when a different controller takes its slot, without using a held button',()=>{
+    hub.poll(10);active=[pad(0,'main',true)];hub.poll(20);
+    active=[pad(1,'spare',true)];hub.poll(30);
+    expect(lost).toHaveBeenCalledTimes(1);expect(hub.sample(30).shot).toBeNull();
+    active=[pad(1,'spare',false)];hub.poll(40);
+    expect(hub.sample(40).shot).toBeNull();
   });
 });

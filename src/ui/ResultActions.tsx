@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { scoreText, shareScore, type ShareStatus } from '../app/shareScore';
+import { useState, type ReactNode } from 'react';
+import { dailyScoreText, scoreText, shareScore, type DailyScoreModel, type ShareStatus } from '../app/shareScore';
 import { useGame, type ReviewedKick } from '../app/store';
 import { reasonText } from '../i18n';
 import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
 import { kickKey } from './Kicks';
-import { ScoreImage } from './ScoreImage';
+import { DailyScoreImage, ScoreImage } from './ScoreImage';
 
 const SHOOT_MISTAKES: readonly ReasonCode[] = ['releasedEarly', 'releasedLate', 'noRelease', 'overpowered', 'tooWeak', 'keeperRead', 'tooCentral', 'frame'];
 const KEEP_MISTAKES: readonly ReasonCode[] = ['divedEarly', 'fooled', 'wrongWay', 'tooLate', 'justShort', 'stayed'];
@@ -45,7 +45,7 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
   </ol>;
 }
 
-function ScorePreview({ text, score }: { text: string; score: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean } }) {
+function ScorePreview({ text, children }: { text: string; children: ReactNode }) {
   const t = useT(), [status, setStatus] = useState<ShareStatus>('idle');
   return <div className="res-preview">
     <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />
@@ -53,13 +53,14 @@ function ScorePreview({ text, score }: { text: string; score: { you: readonly bo
     {status !== 'manual' && <button onClick={() => void shareScore(navigator, text).then(setStatus)}>
       {t(typeof navigator.share === 'function' ? 'shareScore' : 'copy')}
     </button>}
-    <ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={t(score.cpu?'cpu':'opponent')}/>
+    {children}
   </div>;
 }
 
 /** Online games have no local drill. Solo series have no opposing score. */
-export function ResultActions({ kicks, score }: {
+export function ResultActions({ kicks, score, daily }: {
   kicks?: readonly ReviewedKick[];
+  daily?: DailyScoreModel|null;
   score?: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean };
 }) {
   const t = useT(), [open, setOpen] = useState<'review' | 'share' | null>(null);
@@ -67,10 +68,11 @@ export function ResultActions({ kicks, score }: {
   return <section className="res-actions res-card">
     <div>
       {!!kicks?.length && <button aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
-      {score && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
+      {(score||daily) && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
-    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'), t('appName'))} score={score} />}
+    {open==='share'&&score&&<ScorePreview text={scoreText(score.you,score.them,t('you'),t(score.cpu?'cpu':'opponent'),t('appName'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={t(score.cpu?'cpu':'opponent')}/></ScorePreview>}
+    {open==='share'&&!score&&daily&&<ScorePreview text={dailyScoreText(daily,t('appName'))}><DailyScoreImage model={daily}/></ScorePreview>}
   </section>;
 }

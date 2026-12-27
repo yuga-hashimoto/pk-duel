@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bars li { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 12px; min-height: 30px; font-size: 14px; } .bars i { height: 8px; background: #16213a; } .bars u { display: block; height: 100%; background: var(--lime); } .bars b { text-align: right; font-variant-numeric: tabular-nums; }
 .erase { font-size: 14px; color: #ff8c82; display: flex; gap: 14px; align-items: center; } .erase button { min-height: 44px; padding: 0 14px; border: 1px solid currentColor; flex: none; }
 
-.hud { position: absolute; inset: 0; } .score { position: absolute; top: calc(12px + var(--st)); left: calc(14px + var(--sl)); display: flex; flex-wrap: wrap; max-width: calc(100% - 84px); font-size: 17px; line-height: 1; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35)); }
+.hud { position: absolute; inset: 0; } .hud-content { display: contents; } .score { position: absolute; top: calc(12px + var(--st)); left: calc(14px + var(--sl)); display: flex; flex-wrap: wrap; max-width: calc(100% - 84px); font-size: 17px; line-height: 1; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .35)); }
 .side { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 0 0 12px; background: var(--plate); } .side.cpu { padding: 0 12px 0 0; } .side strong { min-width: 36px; height: 100%; display: grid; place-items: center; font-size: 23px; background: var(--lime); color: #0c1400; font-variant-numeric: tabular-nums; } .side.cpu strong { background: var(--coral); color: #240300; } .side .dots { flex-wrap: nowrap; gap: 3px; } .side .dots i { width: 11px; height: 11px; }
 .meta { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 5px; font: 600 13px/1.5 var(--body); text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, .6); } .meta em { font-style: normal; background: var(--coral); color: #240300; padding: 0 8px; text-shadow: none; } .solo { background: var(--plate); padding: 10px 14px; gap: 12px; align-items: baseline; } .solo .who { font: 500 13px var(--body); color: var(--dim); }
 .practice-progress { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font: 600 13px/1.25 var(--body); overflow-wrap: anywhere; } .practice-progress strong { color: var(--lime); font-variant-numeric: tabular-nums; }
@@ -121,3 +121,26 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .daily-week li span { font-size: 13px; line-height: 1; }
 .daily-week li b { font-size: 12px; white-space: nowrap; }
 @media (max-width: 360px) { .daily-week { padding: 8px 5px; } .daily-week ol { gap: 2px; } .daily-week li small { font-size: 9px; } }
+/* Keep a translated solo score label from squeezing the kick strip on a phone. */
+.solo-score { max-width: 100%; min-width: 0; } .solo-score .score-unit { min-width: 0; font-size: .9em; line-height: 1.1; overflow-wrap: anywhere; } .solo-score .dots, .solo-score strong { flex: none; }
+.survival-entry > * { min-width: 0; overflow-wrap: anywhere; }
+
+/* A shape-marked target uses a different colour from the player's aim ring. */
+.target-drill-aim { flex-basis: 100%; min-width: 0; font: 700 13px/1.2 var(--body); color: #ffdb6a; overflow-wrap: anywhere; }
+.target-drill-result { color: #ffdb6a; } .target-drill-result[data-hit=true] { color: var(--lime); }
+
+/* Daily challenge is a compact secondary home action, not another primary CTA. */
+.daily-home > * { min-width: 0; overflow-wrap: anywhere; } .daily-home span { flex: 0 1 auto; }
+
+/* The direction read is an independent training verdict, not the save result. */
+.read-drill-result { color: #ffdb6a; overflow-wrap: anywhere; } .read-drill-result[data-correct=true] { color: var(--lime); }
+
+.sudden-entry > * { min-width: 0; overflow-wrap: anywhere; }
+.daily-streak { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; color:var(--dim); font-size:12px; margin-bottom:8px; overflow-wrap:anywhere; }
+.daily-streak b { color:var(--lime); }
+
+.target-tour-complete { color:var(--lime);font-weight:700; }
+
+.practice-target-choice .choice.grid>div { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.practice-target-choice .choice.grid button { grid-column:span 2;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25; }
+.practice-target-choice .choice.grid button:nth-child(-n+2) { grid-column:span 3; }

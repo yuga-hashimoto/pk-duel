@@ -10,3 +10,9 @@ export function practiceAttempt(p: PracticeProgress, success: boolean): Practice
   const streak = success ? p.streak + 1 : 0;
   return { attempts: p.attempts + 1, successes: p.successes + Number(success), streak, best: Math.max(p.best, streak) };
 }
+
+/** A voluntary speed step after three consecutive objective successes at the current pace. */
+export function nextPracticeSpeed(scale: number, streak: number): .75 | 1 | null {
+  if (streak < 3) return null;
+  return scale === .5 ? .75 : scale === .75 ? 1 : null;
+}

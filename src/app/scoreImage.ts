@@ -1,3 +1,4 @@
+import type {DailyScoreModel} from './shareScore';
 const LIMIT=20;
 export const SCORE_IMAGE_SIZE=1080;
 
@@ -63,4 +64,30 @@ export async function createScoreImage(model:Model,brand:string,windowLabel:stri
   const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
   if(!blob)throw Error('Image unavailable');
   return new File([blob],'pk-score.png',{type:'image/png'});
+}
+
+/** A separate one-player daily card; a miss prevented by the keeper is a no-goal, not a fabricated save. */
+export async function createDailyScoreImage(model:DailyScoreModel,brand:string):Promise<File> {
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=SCORE_IMAGE_SIZE;
+  const c=canvas.getContext('2d');if(!c)throw Error('Canvas unavailable');
+  const gradient=c.createLinearGradient(0,0,1080,1080);gradient.addColorStop(0,'#1a3550');gradient.addColorStop(.58,ink);gradient.addColorStop(1,'#101c2e');
+  c.fillStyle=gradient;c.fillRect(0,0,1080,1080);
+  c.save();c.globalAlpha=.09;c.strokeStyle=paper;c.lineWidth=4;c.strokeRect(30,26,1020,1028);
+  c.beginPath();c.moveTo(540,26);c.lineTo(540,1054);c.arc(540,540,170,0,Math.PI*2);c.stroke();c.restore();
+  c.fillStyle=lime;c.fillRect(56,52,12,84);
+  c.fillStyle=paper;c.font=font(60,900);c.textAlign='left';c.fillText(brand.trim().slice(0,48)||'PK Stars',88,112,910);
+  c.fillStyle='#334c66';c.fillRect(56,156,968,3);
+  c.textAlign='center';c.fillStyle=paper;c.font=font(48,800);c.fillText(model.challenge,540,240,960);
+  c.fillStyle=muted;c.font=font(34,600);c.fillText(`${model.date} · ${model.role}`,540,308,950);
+  c.fillStyle=lime;c.font=font(200,900);c.fillText(`${model.score}/${model.kicks.length}`,540,550,920);
+  c.fillStyle=paper;c.font=font(46,700);c.fillText(model.metric,540,620,950);
+  rounded(c,56,674,968,200,20);c.fillStyle='#142339';c.fill();c.strokeStyle='#2c425b';c.lineWidth=2;c.stroke();
+  model.kicks.forEach((won,i)=>{
+    const x=180+i*180;c.beginPath();c.arc(x,774,36,0,Math.PI*2);c.lineWidth=5;
+    if(won){c.fillStyle=lime;c.fill();}else{c.strokeStyle=muted;c.stroke();}
+  });
+  c.fillStyle=lime;c.fillRect(56,987,968,12);
+  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('Image unavailable');
+  return new File([blob],`pk-daily-${model.date}.png`,{type:'image/png'});
 }

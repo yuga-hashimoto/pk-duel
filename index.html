@@ -9,10 +9,29 @@
     <link rel="icon" href="/icons/favicon-48.png" sizes="48x48" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>PK Stars</title>
+    <style>
+      html,body{margin:0;background:#070b14;color:#f3f6fb}
+      .boot-shell{position:fixed;inset:0;z-index:10;display:grid;place-content:center;text-align:center;gap:12px;padding:24px;background:#070b14;color:#f3f6fb;font:400 16px/1.5 system-ui,sans-serif;pointer-events:auto}
+      .boot-shell h1{margin:0;font-size:clamp(38px,10vw,56px);line-height:1.1}
+      .boot-shell p{margin:0;color:#a5b0c4;max-width:34em}
+      .boot-shell [data-boot-progress]{height:3px;min-width:120px;background:linear-gradient(90deg,transparent,#c8ff2e,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:boot-sweep 1s infinite linear}
+      .boot-shell button{justify-self:center;min-height:44px;padding:8px 18px;border:1px solid #c8ff2e;border-radius:6px;background:#172235;color:#c8ff2e;font:inherit;cursor:pointer}
+      .boot-shell [hidden]{display:none}
+      @keyframes boot-sweep{from{background-position:-100% 0}to{background-position:200% 0}}
+      @media(prefers-reduced-motion:reduce){.boot-shell [data-boot-progress]{animation:none;background-position:center}}
+    </style>
   </head>
   <body>
     <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas></div>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="root">
+      <section class="boot-shell" data-boot-shell aria-busy="true">
+        <h1>PK Stars</h1>
+        <p role="status" data-boot-message>Loading the game…</p>
+        <div data-boot-progress aria-hidden="true"></div>
+        <button type="button" data-boot-retry hidden>Retry</button>
+        <noscript><style>.boot-shell [data-boot-message],.boot-shell [data-boot-progress]{display:none}</style><p>JavaScript is required to play PK Stars.</p></noscript>
+      </section>
+    </div>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

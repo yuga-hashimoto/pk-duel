@@ -1,4 +1,4 @@
-.players .opponent-scout { grid-column: 1 / -1; display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid #54693f; border-radius: 9px; background: #111d2e; overflow-wrap: anywhere; }
+.players .opponent-scout, .pause-scout-body .opponent-scout { grid-column: 1 / -1; display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid #54693f; border-radius: 9px; background: #111d2e; overflow-wrap: anywhere; }
 .opponent-scout h4, .opponent-scout p { margin: 0; font-size: 13px; }
 .opponent-scout > h4 { color: var(--lime); font-size: 14px; }
 .opponent-scout .scout-foot { display: flex; justify-content: space-between; gap: 6px; }
@@ -10,4 +10,19 @@
 .scout-mix li > i { background: #29384d; height: 7px; border-radius: 6px; overflow: hidden; }
 .scout-mix li > i u { display: block; border-radius: 6px; background: var(--lime); height: 100%; }
 .scout-mix strong { font-variant-numeric: tabular-nums; text-align: end; }
-.players .opponent-scout > small { color: var(--dim); line-height: 1.4; }
+.players .opponent-scout > small, .pause-scout-body .opponent-scout > small { color: var(--dim); line-height: 1.4; }
+
+.veil.pause-scout { place-content:stretch center;grid-template-columns:minmax(0,min(540px,100%));grid-template-rows:auto minmax(0,1fr) auto;padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));gap:8px; }
+.pause-scout header h2 { font-size:clamp(24px,5vw,34px);margin:0; }
+.pause-scout-body { overflow:auto;min-height:0;touch-action:pan-y; }
+.pause-scout-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+.pause-scout-actions button { min-width:0;min-height:44px; }
+.pause-scout-actions .big b { font-size:18px; }
+
+.rival-history { display:grid; gap:6px; padding-top:9px; border-top:1px solid #43566d; min-width:0; }
+.rival-history h4 { color:var(--lime); }
+.rival-history > div { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; font-size:12px; font-variant-numeric:tabular-nums; }
+.rival-history strong { color:var(--lime); }
+.rival-history > i { display:block; height:7px; border-radius:6px; background:#29384d; overflow:hidden; }
+.rival-history > i u { display:block; height:100%; border-radius:6px; background:var(--lime); }
+.rival-history small { color:var(--dim); }

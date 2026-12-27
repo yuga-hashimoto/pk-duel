@@ -151,7 +151,8 @@ export const CLUB = {
   rvStop: ['停止', 'Pause'],
   rvPlant: ['軸足付近', 'Plant phase'],
   rvStrike: ['キック', 'Strike'],
-  rvAngle: ['視点', 'Angle'],
+  rvAngle: ['視点', 'Angle'],rvAngleNet:['ゴール裏','Behind goal'],rvAngleWide:['全体','Wide view'],rvHideControls:['操作表示を隠す','Hide controls'],rvShowControls:['操作表示を戻す','Show controls'],
+  rvCapture:['リプレイ画像','Replay image'],rvCaptureLoading:['画像を準備中…','Preparing image…'],rvCaptureFailed:['画像を作成できませんでした。閉じて再試行してください。','Could not capture the frame. Close and try again.'],
   rvReview: ['見返す', 'Review'],
   rvRetry: ['同じ条件で再挑戦', 'Retry same setup'],
 } as const satisfies Record<string, readonly [string, string]>;

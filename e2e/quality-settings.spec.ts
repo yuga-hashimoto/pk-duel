@@ -62,3 +62,24 @@ test('a diagnostic URL quality override does not look like an unapplied settings
   await card.getByRole('button',{name:'自動',exact:true}).click();
   await expect(card.locator('.quality-apply')).toHaveCount(0);
 });
+
+
+// Separate from the expensive two-boot history/restart path above. A deterministic
+// slow report exercises the recommendation, not a measurement of the CI machine.
+test('a slow gameplay report suggests a lower tier without immediately applying it',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=medium&seed=17');await page.waitForSelector('.title');
+  const before=await page.evaluate(()=>{
+    const {controller:c,store,view}=window.__pk as unknown as Pk;
+    c.saveSettings({language:'ja',tutorialDone:true});
+    Object.defineProperty(c,'gameplayPerformance',{value:{fps:34,p95Ms:42,samples:180},configurable:true});
+    store.getState().set({screen:'settings'});
+    return {tier:view.tier,records:store.getState().records.length,href:location.href};
+  });
+  expect(before.tier).toBe('medium');
+  const card=page.locator('.graphics-choice'),suggestion=card.locator('.quality-suggestion');
+  await expect(card).toContainText('現在の画質: 中');
+  await expect(suggestion).toContainText('低画質');
+  await suggestion.click();await expect(suggestion).toHaveCount(0);await expect(card.locator('.quality-apply')).toBeVisible();
+  expect(await page.evaluate(()=>{const {store,view}=window.__pk as unknown as Pk;return {quality:store.getState().settings.quality,tier:view.tier,records:store.getState().records.length,href:location.href};})).toEqual({...before,quality:'low'});
+});
