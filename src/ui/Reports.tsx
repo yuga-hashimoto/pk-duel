@@ -116,7 +116,16 @@ function RoleReport({ role }: { role: Role }) {
 }
 
 export function Stats() {
-  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), role=useGame(s=>s.statsRole), [sure, setSure] = useState(false),[exportFailed,setExportFailed]=useState(false);
+  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), role=useGame(s=>s.statsRole), [sure, setSure] = useState(false),[exportFailed,setExportFailed]=useState(false),[clearing,setClearing]=useState(false),[clearFailed,setClearFailed]=useState(false);
+  const clearRecords=async()=>{
+    if(clearing)return;
+    setClearFailed(false);
+    if(!sure){setSure(true);return;}
+    setSure(false);setClearing(true);
+    try{if(!await ctl.clearRecords())setClearFailed(true);}
+    catch{setClearFailed(true);}
+    finally{setClearing(false);}
+  };
   const exportRecords=async()=>{
     setExportFailed(false);
     try{if(!await saveRecordsCsv(recordsCsv(useGame.getState().records)))setExportFailed(true);}
@@ -131,7 +140,8 @@ export function Stats() {
       <RoleReport role={role} />
       {n>0&&<button className="line records-export" onClick={()=>void exportRecords()}><b>{t('statsExport')}</b></button>}
       {exportFailed&&<p className="warn" role="alert">{t('statsExportFailed')}</p>}
-      {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
+      {n > 0 && <p className="erase"><button disabled={clearing} onClick={()=>void clearRecords()}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
+      {clearFailed&&<p className="warn clear-failed" role="alert">{t('clearFailed')}</p>}
     </Panel>
   );
 }

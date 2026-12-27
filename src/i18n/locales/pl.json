@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Nie udało się usunąć wyników. Zachowano oryginalne dane.",
 "statsExport":"Eksportuj wyniki do CSV",
 "statsExportFailed":"Nie udało się wyeksportować CSV. Spróbuj ponownie.",
 "cardFormScope":"Do 20 ostatnich strzałów przeciw CPU tym samym graczem, poziomem i trudnością.",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Không thể xóa thành tích. Dữ liệu gốc vẫn được giữ lại.",
 "statsExport":"Xuất thống kê dưới dạng CSV",
 "statsExportFailed":"Không thể xuất CSV. Vui lòng thử lại.",
 "cardFormScope":"Tối đa 20 cú đá CPU gần nhất với cầu thủ, cấp độ và độ khó này.",

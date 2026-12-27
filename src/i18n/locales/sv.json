@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Det gick inte att radera resultaten. De ursprungliga resultaten har behållits.",
 "statsExport":"Exportera statistik som CSV",
 "statsExportFailed":"Det gick inte att exportera CSV. Försök igen.",
 "cardFormScope":"Upp till 20 senaste CPU-sparkar med denna spelare, nivå och svårighetsgrad.",

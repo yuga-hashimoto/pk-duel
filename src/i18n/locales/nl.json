@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"De resultaten konden niet worden verwijderd. De oorspronkelijke gegevens zijn behouden.",
 "statsExport":"Statistieken exporteren als CSV",
 "statsExportFailed":"CSV exporteren is mislukt. Probeer opnieuw.",
 "cardFormScope":"Maximaal 20 recente CPU-schoten met deze speler, dit niveau en deze moeilijkheid.",

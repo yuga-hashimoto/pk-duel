@@ -384,7 +384,7 @@ export class GameController {
     if (url.href === location.href) location.reload(); else location.replace(url.href);
     return true;
   }
-  async clearRecords(): Promise<void> { await this.storage.clearKicks(); useGame.getState().set({ records: [] }); }
+  async clearRecords(): Promise<boolean> { const ok = await this.storage.clearKicks(); useGame.getState().set({ records: this.storage.all() }); return ok; }
   setSeed(n: number): void { this.seed = n >>> 0; }
   /** Test hook: hold the simulation at time t. */
   freeze(t: number | null): void { this.frozenAt = t; }

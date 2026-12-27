@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"A rekordok törlése nem sikerült. Az eredeti rekordok megmaradtak.",
 "statsExport":"Eredmények exportálása CSV-be",
 "statsExportFailed":"A CSV exportálása sikertelen. Próbáld újra.",
 "cardFormScope":"Legfeljebb 20 legutóbbi CPU-rúgás ezzel a játékossal, szinttel és nehézséggel.",

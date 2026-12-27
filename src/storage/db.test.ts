@@ -114,3 +114,16 @@ it('notifies the UI once if an open database stops reliably saving',async()=>{
   expect(await a.flushForRestart({...DEFAULTS,quality:'low'})).toBe(false);
   a.close();
 });
+
+it('reports a failed deletion truthfully, preserving existing records in memory and on disk',async()=>{
+  const a=await Storage.open('clear-failure');await a.addKick(kick());a.close();
+  expect(await a.clearKicks()).toBe(false);expect(a.all()).toHaveLength(1);
+  const b=await Storage.open('clear-failure');expect(b.all()).toHaveLength(1);b.close();
+});
+it('does not erase a new kick queued after the deletion transaction',async()=>{
+  const a=await Storage.open('clear-order');await a.addKick(kick({at:1}));
+  const deleting=a.clearKicks(),added=a.addKick(kick({at:2}));
+  expect(await deleting).toBe(true);await added;
+  expect(a.all().map(k=>k.at)).toEqual([2]);a.close();
+  const b=await Storage.open('clear-order');expect(b.all().map(k=>k.at)).toEqual([2]);b.close();
+});

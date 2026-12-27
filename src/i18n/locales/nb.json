@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Kunne ikke slette resultatene. De opprinnelige resultatene er beholdt.",
 "statsExport":"Eksporter statistikk som CSV",
 "statsExportFailed":"Kunne ikke eksportere CSV. Prøv igjen.",
 "cardFormScope":"Opptil 20 siste CPU-spark med denne spilleren, nivået og vanskelighetsgraden.",

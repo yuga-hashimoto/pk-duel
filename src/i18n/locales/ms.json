@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Rekod tidak dapat dipadamkan. Rekod asal dikekalkan.",
 "statsExport":"Eksport rekod sebagai CSV",
 "statsExportFailed":"CSV tidak dapat dieksport. Cuba lagi.",
 "cardFormScope":"Sehingga 20 sepakan CPU terbaru dengan pemain, tahap dan kesukaran ini.",

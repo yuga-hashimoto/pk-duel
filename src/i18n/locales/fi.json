@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Tietueita ei voitu poistaa. Alkuperäiset tietueet säilytettiin.",
 "statsExport":"Vie tilastot CSV-tiedostoksi",
 "statsExportFailed":"CSV-vienti epäonnistui. Yritä uudelleen.",
 "cardFormScope":"Enintään 20 viimeistä CPU-potkua tällä pelaajalla, pelaajatasolla ja vaikeustasolla.",

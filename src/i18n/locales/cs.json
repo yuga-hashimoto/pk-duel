@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Záznamy se nepodařilo smazat. Původní záznamy byly zachovány.",
 "statsExport":"Exportovat záznamy do CSV",
 "statsExportFailed":"Export CSV se nezdařil. Zkuste to znovu.",
 "cardFormScope":"Až 20 posledních kopů proti CPU s tímto hráčem, úrovní a obtížností.",

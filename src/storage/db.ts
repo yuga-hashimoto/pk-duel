@@ -76,6 +76,7 @@ interface Schema extends DBSchema { kicks: { key: number; value: KickRecord }; k
 /** IndexedDB with an in-memory fallback, so private browsing or a broken database never stops the game. */
 export class Storage {
   private db: IDBPDatabase<Schema> | null = null;
+  private clearing: Promise<boolean> | null = null;
   private kicks: KickRecord[] = []; private kv = new Map<string, unknown>();
   private readonly writes = new Set<Promise<boolean>>(); private writeFailed = false;
   onDurabilityLost:(()=>void)|null=null;
@@ -114,7 +115,18 @@ export class Storage {
     try { return await this.db?.get('kv', key); } catch { return undefined; }
   }
   async save(key: string, v: unknown): Promise<void> { this.kv.set(key, v); await this.persist(d => d.put('kv', v, key)); }
-  async clearKicks(): Promise<void> { this.kicks = []; await this.persist(d => d.clear('kicks')); }
+  clearKicks(): Promise<boolean> {
+    if (this.clearing) return this.clearing;
+    if (!this.db) { this.kicks = []; return Promise.resolve(true); }
+    const cut = this.kicks.length;
+    const job = this.persist(d => d.clear('kicks')).then(ok => {
+      if (ok) this.kicks = this.kicks.slice(cut);
+      return ok;
+    });
+    this.clearing = job;
+    void job.then(() => { this.clearing = null; });
+    return job;
+  }
   close(): void { this.db?.close(); }
 }
 

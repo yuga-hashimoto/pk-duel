@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Catatan tidak dapat dihapus. Catatan asli tetap tersimpan.",
 "statsExport":"Ekspor catatan sebagai CSV",
 "statsExportFailed":"Tidak dapat mengekspor CSV. Silakan coba lagi.",
 "cardFormScope":"Hingga 20 tendangan CPU terbaru dengan pemain, level, dan kesulitan ini.",

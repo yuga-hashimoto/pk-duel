@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"Não foi possível apagar os registros. Os dados originais foram mantidos.",
 "statsExport":"Exportar registos como CSV",
 "statsExportFailed":"Não foi possível exportar o CSV. Tente novamente.",
 "cardFormScope":"Até 20 remates recentes contra a CPU com este jogador, nível e dificuldade.",

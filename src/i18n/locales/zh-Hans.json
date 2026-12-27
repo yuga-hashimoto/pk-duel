@@ -1,5 +1,6 @@
 {
 "ui":{
+"clearFailed":"无法删除战绩，原有记录已保留。",
 "statsExport":"将战绩导出为CSV",
 "statsExportFailed":"无法导出CSV，请重试。",
 "cardFormScope":"统计同一球员、等级及难度下最近最多20次CPU对战。",
