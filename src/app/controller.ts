@@ -76,7 +76,7 @@ export class GameController {
   sim: KickSim | null = null;
   private readonly reducedMotion = reducedMotionQuery();
   private get shakeEnabled(): boolean { return cameraShakeEnabled(useGame.getState().settings.shake, this.reducedMotion?.matches ?? false); }
-  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private flow: Flow = null; private scenario: Scenario | null = null;
+  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private restedShake: boolean | null = null; private flow: Flow = null; private scenario: Scenario | null = null;
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
@@ -278,7 +278,9 @@ export class GameController {
 
   private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}, fixedSeed?: number): void {
     const { settings } = useGame.getState();
-    const past = this.stage !== 'menu' && this.flow?.kind === 'match' && this.flow.cfg.survival ? this.flow.kicks : counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
+    // The first kick is built before the controller leaves the menu. Distinguish
+    // a playable survival kick from the non-interactive background demo by role.
+    const past = human === 'shooter' && this.flow?.kind === 'match' && this.flow.cfg.survival ? this.flow.kicks : counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter ? shooter.foot : settings.foot,
       ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal', cpuRunUp: this.scenario.cpuRunUp } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
@@ -346,12 +348,15 @@ export class GameController {
     // demo behind menus. Title, card showcases, and all gameplay keep moving.
     if (this.view.tier === 'low' && this.stage === 'menu' && screen !== 'title' && screen !== 'boot' && screen !== 'play') {
       this.hub.poll(now);
-      const redraw = this.restedMenu !== screen || this.view.needsDraw;
-      this.restedMenu = screen;
+      const shake=this.shakeEnabled;
+      // Apply camera preferences (including live OS reduced-motion changes)
+      // immediately without restarting background physics.
+      const redraw = this.restedMenu !== screen || this.restedShake !== shake || this.view.needsDraw;
+      this.restedMenu = screen; this.restedShake = shake;
       if (redraw) this.render(0, 0);
       return;
     }
-    this.restedMenu = null;
+    this.restedMenu = null; this.restedShake = null;
     this.time += real; this.stageT += real; this.hub.poll(now);
     if (this.reply && this.time >= this.reply.due) { this.stamp(1, this.reply.i); this.reply = null; }
     if (this.flow?.kind === 'duel' && this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }

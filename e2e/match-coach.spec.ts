@@ -31,6 +31,21 @@ test('the match report recommends retrying a real kick setup for a repeated mist
   await expect(coach).toContainText('10本目');
   await expect(coach).toContainText('10×');
   await expect(coach).toContainText('スワイプが間に合わなかった');
+  // A fast device can reach this assertion before the large title's slam has
+  // finished. The title must not create a horizontal scrolling area at any point.
+  const overflowDuringSlam=await page.locator('.res-title h2').evaluate(el=>{
+    const animation=el.getAnimations().find(a=>a instanceof CSSAnimation&&a.animationName==='res-slam');
+    if(!animation)throw Error('Result title animation missing');
+    const scroll=el.closest('.res-scroll')!;
+    animation.pause();
+    const overflow=[0,80,200,400].map(time=>{
+      animation.currentTime=time;
+      return Math.max(0,scroll.scrollWidth-scroll.clientWidth);
+    });
+    animation.finish();
+    return overflow;
+  });
+  expect(overflowDuringSlam).toEqual([0,0,0,0]);
   expect(await page.locator('.res-scroll').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await coach.getByRole('button').click();
   await expect(page.locator('.score.solo')).toContainText('練習');
