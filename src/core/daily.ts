@@ -2,6 +2,7 @@ import { KEEPERS, SHOOTERS } from './roster';
 import type { Outcome, Role } from './types';
 
 export const DAILY_KICKS = 5;
+export const dailyRole = (day: number): Role => day % 2 === 0 ? 'shooter' : 'keeper';
 export interface DailyChallenge { day:number; role:Role; seeds:readonly number[]; keepers:readonly string[]; takers:readonly string[] }
 export interface DailyBest { day:number; best:number }
 export const EMPTY_DAILY: DailyBest = {day:-1,best:0};
@@ -10,7 +11,7 @@ export const EMPTY_DAILY: DailyBest = {day:-1,best:0};
 export function dailyChallenge(day:number):DailyChallenge {
   const lineup = (players: readonly {id:string}[]) => Array.from({length:DAILY_KICKS},(_,i)=>players[(day+i)%players.length]!.id);
   return {
-    day, role: day%2===0 ? 'shooter' : 'keeper',
+    day, role: dailyRole(day),
     seeds:Array.from({length:DAILY_KICKS},(_,i)=>(Math.imul(day,0x9e3779b1)^Math.imul(i+1,0x85ebca6b))>>>0),
     keepers:lineup(KEEPERS),takers:lineup(SHOOTERS),
   };

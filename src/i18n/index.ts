@@ -36,6 +36,7 @@ const T = {
   qualitySafe: ['低画質で再試行', 'Try low graphics'],
   haptics: ['振動', 'Vibration'], shake: ['カメラの揺れ', 'Camera shake'], shakeAutoD: ['自動は端末の「動きを減らす」設定に合わせます。', 'Auto follows your device’s reduced motion preference.'], aid: ['蹴る直前のスロー', 'Slow motion before the kick'], on: ['オン', 'On'], off: ['オフ', 'Off'], sensitivity: ['操作感度', 'Sensitivity'], replays: ['リプレイ', 'Replays'], all: ['毎回', 'Always'], highlights: ['見せ場だけ', 'Highlights'],
   dailyChallenge: ['デイリーPKチャレンジ', 'Daily PK challenge'], dailyRules: ['5本勝負 · 相手固定 · 報酬なし', '5 kicks · fixed opponents · no rewards'], dailyBest: ['ベスト記録: {n}/5', 'Best score: {n}/5'], dailyKeeperRule: ['失点しなければ1点', 'One point for every goal prevented'],
+  dailyWeek: ['過去7日間', 'Last 7 days'], dailyWeekProgress: ['{n}/7日完了', '{n}/7 days completed'], dailyNotPlayed: ['未プレイ', 'Not played'],
   role: ['役割', 'Role'], gameSpeed: ['速度', 'Speed'], marks: ['合図を表示', 'Show signs'], feints: ['フェイント', 'Feints'],
   installT: ['ホーム画面に追加すると、オフラインでも遊べます。', 'Add to your home screen to play offline.'], install: ['追加', 'Install'], installIos: ['共有ボタンから「ホーム画面に追加」を選んでください。', 'Use Share, then “Add to Home Screen”.'],
   noGl: ['3D表示を開始できませんでした。ブラウザのハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。', '3D graphics could not start. Turn on hardware acceleration or try another browser.'], notSaved: ['この環境では記録を保存できません。閉じると消えます。', 'Records cannot be saved here and will be lost on closing.'],
