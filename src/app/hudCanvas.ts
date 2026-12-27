@@ -1,4 +1,5 @@
 import { GOAL_H, GOAL_HALF_W, SPOT_Z } from '../core/constants';
+import { targetBounds, type TargetZone } from '../core/targetDrill';
 import type { InputHub } from '../input/hub';
 import type { KickSim } from '../core/session';
 import type { Role, Vec2 } from '../core/types';
@@ -18,6 +19,7 @@ export interface HudState {
   aim: Aim | null; time: number;
   /** show how to shoot */
   coach: boolean;
+  targetZone?: TargetZone;
 }
 
 /** Everything on the HUD that moves every frame, drawn on one 2D canvas (no React, no layout). */
@@ -30,7 +32,8 @@ export class HudCanvas {
   draw(sim: KickSim, role: Role | null, hub: InputHub, view: GameView, o: HudState): void {
     this.clear();
     if (role === 'shooter' && sim.phase !== 'result') {
-      if (sim.phase === 'ready' && o.coach && !hub.touching) this.demo(view, o.time);
+      if (o.targetZone !== undefined && (sim.phase === 'ready' || sim.phase === 'runup')) this.drillArea(view,o.targetZone);
+      if (sim.phase === 'ready' && o.coach && !hub.touching) this.demo(view, o.time, o.targetZone);
       if (o.aim) this.target(view, o.aim, hub);
       this.flick(sim, hub, view, o.left);
     }
@@ -55,6 +58,17 @@ export class HudCanvas {
     c.globalAlpha = hub.drawing ? 1 : 0.35; if (hub.drawing || sim.locked) this.path(hub); c.globalAlpha = 1;
   }
 
+  /** Mark the same world-space area that the goal-line crossing will be judged against. */
+  private drillArea(view: GameView, zone: TargetZone): void {
+    const {c,p}=this, {left,right,bottom,top}=targetBounds(zone);
+    c.save();c.beginPath();
+    const corners=[[left,bottom],[left,top],[right,top],[right,bottom]] as const;
+    corners.forEach(([x,y],i)=>{view.project(x,y,0,p);if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});
+    c.closePath();c.fillStyle='rgba(255,211,99,.07)';c.fill();
+    c.strokeStyle=INK;c.lineWidth=5;c.stroke();
+    c.strokeStyle='#ffdb6a';c.lineWidth=2.5;c.setLineDash([7,4]);c.stroke();c.restore();
+  }
+
   /** A ring on the goal, as large as half a metre there. Red when it would miss the frame. */
   private target(view: GameView, aim: Aim, hub: InputHub): void {
     const { c, p, w } = this; view.project(aim.at.x + 0.27, aim.at.y, 0, p); const edge = p.x; view.project(aim.at.x, aim.at.y, 0, p);
@@ -66,14 +80,15 @@ export class HudCanvas {
     c.fillStyle = 'rgba(7,11,20,.8)'; c.fillRect(tx - half, ty - 15, half * 2, 27); c.fillStyle = LIME; c.fillText(aim.name, tx, ty + 4);
   }
 
-  /** A finger that draws from the ball towards a corner, left and right in turn. */
-  private demo(view: GameView, time: number): void {
+  /** A finger that draws from the ball towards a corner or the selected drill area. */
+  private demo(view: GameView, time: number, zone?: TargetZone): void {
     const { c, p } = this, at = CALM.matches ? 1.1 : time, u = (at % ROUND) / ROUND, side = Math.floor(at / ROUND) % 2 ? -1 : 1, k = Math.min(1, u * ROUND / SHOW), ease = 1 - (1 - k) ** 2, fade = u < 0.62 ? 1 : Math.max(0, 1 - (u - 0.62) / 0.2);
     if (fade <= 0) return;
-    view.project(0, 0.11, SPOT_Z, p); const x0 = p.x, y0 = Math.min(p.y, this.h * 0.86); view.project(side * 2.7, 0.9, 0, p); const x1 = x0 + (p.x - x0) * ease, y1 = y0 + (p.y - y0) * ease;
+    const b=zone===undefined?null:targetBounds(zone), x=b?(b.left+b.right)/2:side*2.7, y=b?(b.bottom+b.top)/2:0.9;
+    view.project(0, 0.11, SPOT_Z, p); const x0 = p.x, y0 = Math.min(p.y, this.h * 0.86); view.project(x, y, 0, p); const x1 = x0 + (p.x - x0) * ease, y1 = y0 + (p.y - y0) * ease;
     c.save(); c.globalAlpha = fade * 0.9; c.lineCap = 'round'; const g = c.createLinearGradient(x0, y0, x1 + 0.01, y1); g.addColorStop(0, 'rgba(200,255,46,0)'); g.addColorStop(1, LIME); c.strokeStyle = g; c.lineWidth = 6; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
     c.beginPath(); c.arc(x1, y1, 15, 0, 7); c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); this.arc(x1, y1, 15, 0, 7, 2.5, '#fff');
-    if (k >= 1) { const e = Math.min(1, (u * ROUND - SHOW) / 0.35); view.project(side * 2.7, 0.9, 0, p); c.globalAlpha = fade * e; this.arc(p.x, p.y, 10 + (1 - e) * 14, 0, 7, 2.5, LIME); }
+    if (k >= 1) { const e = Math.min(1, (u * ROUND - SHOW) / 0.35); view.project(x, y, 0, p); c.globalAlpha = fade * e; this.arc(p.x, p.y, 10 + (1 - e) * 14, 0, 7, 2.5, LIME); }
     c.restore();
   }
 

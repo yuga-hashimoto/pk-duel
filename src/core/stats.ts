@@ -5,7 +5,8 @@ import type { Difficulty, KickRecord, Role, Technique, Vec2, Zone } from './type
 
 /** Goal split: 3 columns x 2 rows, index = row*3 + col+1 (0 = low left as the shooter sees it). */
 export const ZONES: readonly Zone[] = ([0, 1] as const).flatMap((row) => ([-1, 0, 1] as const).map((col) => ({ col, row })));
-export const zoneIndex = (p: Vec2) => (p.y > 1.15 ? 3 : 0) + (p.x < -1.22 ? 0 : p.x > 1.22 ? 2 : 1);
+export const ZONE_SIDE = 1.22, ZONE_HEIGHT = 1.15;
+export const zoneIndex = (p: Vec2) => (p.y > ZONE_HEIGHT ? 3 : 0) + (p.x < -ZONE_SIDE ? 0 : p.x > ZONE_SIDE ? 2 : 1);
 
 export interface ZoneStat { attempts: number; success: number }
 export interface Summary { kicks: number; success: number; rate: number | null; reactionMs: number | null; bestReactionMs: number | null; /** how long before the strike you decided */ leadMs: number | null }

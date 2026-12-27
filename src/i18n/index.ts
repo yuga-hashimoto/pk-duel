@@ -27,6 +27,8 @@ const T = {
   rate: ['成功率', 'Success rate'], kicks: ['本数', 'Kicks'], bestReaction: ['最速反応', 'Fastest reaction'], byDifficulty: ['難易度別', 'By difficulty'], zonesShoot: ['シュートのコース', 'Where you shoot'], zonesKeep: ['セーブのコース', 'Where you save'], recent: ['直近20本', 'Last 20 kicks'],
   formPrior: ['その前の10本', 'Previous 10'], formLatest: ['直近10本', 'Latest 10'], formScope: ['GKはセーブと失点のみ集計', 'Goalkeeper: saves and goals conceded only'], formCompare: ['20本で比較できます：{n}/20', 'Compare after 20 attempts: {n}/20'],
   noData: ['まだ記録がありません。1本蹴ってみましょう。', 'No records yet. Take your first kick.'], strong: ['得意: {z}', 'Strong: {z}'], weak: ['苦手: {z}', 'Weak: {z}'], needMore: ['各コース3本以上で、得意と苦手を表示します。', 'Strengths appear after three kicks in a zone.'],
+  targetDrillT: ['指定コース', 'Target area'], targetDrillFree: ['自由にシュート', 'Free shooting'], targetDrillD: ['目印の範囲にゴールを決めよう。実際のゴール通過位置で判定します。', 'Score in the marked area. Only the actual goal-line crossing counts.'],
+  targetDrillAim: ['狙い：{z}', 'Target: {z}'], targetDrillHits: ['コース成功', 'Target hits'], targetDrillHit: ['指定コース成功！', 'Target hit!'], targetDrillMiss: ['指定コース未達', 'Target missed'],
   z0: ['左下', 'low left'], z1: ['中央下', 'low centre'], z2: ['右下', 'low right'], z3: ['左上', 'high left'], z4: ['中央上', 'high centre'], z5: ['右上', 'high right'], clear: ['記録を消去', 'Erase records'], clearSure: ['消去すると元に戻せません。もう一度押すと消去します。', 'This cannot be undone. Press again to erase.'],
   language: ['言語', 'Language'], auto: ['自動', 'Auto'], master: ['全体音量', 'Master volume'], crowd: ['歓声', 'Crowd'], sfx: ['効果音', 'Effects'], quality: ['画質', 'Graphics'], low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'], foot: ['利き足', 'Kicking foot'], right: ['右', 'Right'], left: ['左', 'Left'],
   qualityNow: ['現在の画質: {q}', 'Current graphics: {q}'],

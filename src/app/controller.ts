@@ -39,6 +39,7 @@ import type { Aim, HudCanvas } from './hudCanvas';
 import { copyBall, lerpVec, ReplayBuffer } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { emptyPractice, practiceAttempt, type PracticeProgress } from './practiceProgress';
+import { targetHit } from '../core/targetDrill';
 import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './store';
 
 import { CUP, cupResult } from '../core/cup';
@@ -243,7 +244,8 @@ export class GameController {
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
     const met = f.kind === 'match' && s.hud.opponent !== this.metId; this.metId = s.hud.opponent ?? ''; this.introFor = met ? CARD : INTRO;
     this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
-    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
+    const targetDrill = f.kind === 'practice' && f.s.human === 'shooter' && f.s.targetZone !== undefined ? {zone: f.s.targetZone, hit: null} : null;
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, targetDrill, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -444,8 +446,9 @@ export class GameController {
     const g = useGame.getState();
     const reason = human ? s.explain(human)[0] ?? null : null;
     const f = this.flow;
-    if (f?.kind === 'practice' && human && g.hud.outcome === null) f.progress = practiceAttempt(f.progress, success);
-    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
+    const targetDrill = f?.kind === 'practice' && human === 'shooter' && f.s.targetZone !== undefined ? {zone:f.s.targetZone,hit:targetHit(r,f.s.targetZone)} : null;
+    if (f?.kind === 'practice' && human && g.hud.outcome === null) f.progress = practiceAttempt(f.progress, targetDrill?.hit ?? success);
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, targetDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push({ ...rec, reason });
@@ -674,7 +677,7 @@ export class GameController {
     const shake = this.shakeEnabled, hand = shake ? 1 : 0;
     const shot = this.shot(s); if (!shake) { shot.roll = 0; view.clearShake(); } this.marks(s);
     view.frame(shot, this.ball, dt, { netTouch: s.phase === 'flight' || s.phase === 'result', hand, real });
-    if (this.stage === 'live') this.hud.draw(s, this.role, this.hub, view, { left: (LAST_RELEASE - s.t) / (LAST_RELEASE - FOCUS_FROM), aim: this.aim(s), time: this.time, coach: !keysOf(this.hub.device) }); else this.hud.clear();
+    if (this.stage === 'live') this.hud.draw(s, this.role, this.hub, view, { left: (LAST_RELEASE - s.t) / (LAST_RELEASE - FOCUS_FROM), aim: this.aim(s), time: this.time, coach: !keysOf(this.hub.device), targetZone: this.flow?.kind === 'practice' && this.role === 'shooter' ? this.scenario?.targetZone : undefined }); else this.hud.clear();
     if (this.stage === 'menu' && s.phase === 'result' && this.stageT > 4.5) this.demo();
   }
 

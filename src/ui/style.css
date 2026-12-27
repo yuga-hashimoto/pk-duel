@@ -121,3 +121,7 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .daily-week li span { font-size: 13px; line-height: 1; }
 .daily-week li b { font-size: 12px; white-space: nowrap; }
 @media (max-width: 360px) { .daily-week { padding: 8px 5px; } .daily-week ol { gap: 2px; } .daily-week li small { font-size: 9px; } }
+
+/* A shape-marked target uses a different colour from the player's aim ring. */
+.target-drill-aim { flex-basis: 100%; min-width: 0; font: 700 13px/1.2 var(--body); color: #ffdb6a; overflow-wrap: anywhere; }
+.target-drill-result { color: #ffdb6a; } .target-drill-result[data-hit=true] { color: var(--lime); }

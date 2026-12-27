@@ -18,8 +18,15 @@ describe('manual practice preferences', () => {
     }, 'pro')).toEqual({ ...DEFAULT_PRACTICE, difficulty: 'pro' });
     expect(sanitizePractice(42, 'amateur')).toEqual(DEFAULT_PRACTICE);
   });
+  it('defaults to free shooting and validates a fixed goal area without dropping zone zero', () => {
+    expect(sanitizePractice({},'pro').targetZone).toBe('free');
+    expect(sanitizePractice({targetZone:0},'pro').targetZone).toBe(0);
+    expect(sanitizePractice({targetZone:5},'pro').targetZone).toBe(5);
+    expect(sanitizePractice({targetZone:6},'pro').targetZone).toBe('free');
+    expect(sanitizePractice({targetZone:'0'},'pro').targetZone).toBe('free');
+  });
   it('remembers a complete started drill across database sessions without changing normal match difficulty or records', async () => {
-    const practice = { ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', difficulty: 'beginner', opponents: { shooter: 'brandt', keeper: 'okoro' } } as const;
+    const practice = { ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', targetZone: 3, difficulty: 'beginner', opponents: { shooter: 'brandt', keeper: 'okoro' } } as const;
     const a = await Storage.open('practice-prefs-v1');
     await a.saveSettings({ ...DEFAULTS, difficulty: 'legend', practice }); a.close();
     const b = await Storage.open('practice-prefs-v1');

@@ -1,6 +1,7 @@
 import type { DifficultyConfig } from '../core/difficulty';
 import type { KickSim } from '../core/session';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
+import type { TargetZone } from '../core/targetDrill';
 import type { Key } from '../i18n';
 
 /** A staged kick for the tutorial or practice. */
@@ -13,6 +14,8 @@ export interface Scenario {
   cpuRunUp?: RunUp;
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
+  /** Optional fixed physical goal area for shooter placement practice. */
+  targetZone?: TargetZone;
 }
 export interface TutorialStep extends Scenario { title: Key; body: Key; passed: ((s: KickSim) => boolean) | null; readDirection?: true }
 
