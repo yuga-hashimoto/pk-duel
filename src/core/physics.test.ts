@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { dragCoefficient, predictCrossing, solveLaunch } from './ball';
-import { BALL_R, GOAL_H, GOAL_HALF_W, POST_R } from './constants';
+import { BALL_R, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R } from './constants';
 import { BALL_SPOT, kickSigma, strike } from './kick';
 import { KeeperMotion } from './motion/keeperMotion';
 import { Rng } from './rng';
@@ -61,6 +61,35 @@ describe('goal, frame and net', () => {
     for (let i = 0; i < 300; i++) { world.step(); expect(world.ball.pos.z).toBeGreaterThan(-2.7); }
     expect(world.ball.pos.y).toBeLessThan(0.3);
     expect(world.ball.pos.y).toBeGreaterThan(BALL_R - 0.03);
+  });
+  it('holds even the hardest shot in the net, whatever the height or corner', () => {
+    for (const speed of [26, 31, 38]) for (const target of [{ x: 0, y: 0.3 }, { x: 2.8, y: 1.2 }, { x: -3, y: 2.2 }]) {
+      world.reset(); world.kick(solveLaunch(BALL_SPOT, target, speed, still), still);
+      for (let i = 0; i < 240; i++) {
+        world.step();
+        expect(world.ball.pos.z, `${speed} ${JSON.stringify(target)}`).toBeGreaterThan(-NET_DEPTH);
+        expect(Number.isFinite(world.ball.pos.x)).toBe(true);
+      }
+      expect(world.outcome).toBe('goal');
+    }
+  });
+  it('stops low and high shots against the sloping net where it is drawn', () => {
+    for (const [target, minZ, maxZ] of [
+      [{ x: 0, y: 0.3 }, -NET_DEPTH, -1.5],
+      [{ x: 0, y: 2.2 }, -1.3, -0.9],
+    ] as const) {
+      world.reset(); world.kick(solveLaunch(BALL_SPOT, target, 31, still), still);
+      for (let i = 0; i < 300; i++) world.step();
+      expect(world.ball.pos.z, JSON.stringify(target)).toBeGreaterThan(minZ);
+      expect(world.ball.pos.z, JSON.stringify(target)).toBeLessThan(maxZ);
+    }
+  });
+  it('keeps a rebound that flies back up the pitch on solid ground', () => {
+    world.reset(); world.kick({ x: 0, y: 2, z: 30 }, still);
+    for (let i = 0; i < 900; i++) world.step();
+    expect(world.ball.pos.z).toBeLessThan(110);
+    expect(Number.isFinite(world.ball.pos.y)).toBe(true);
+    expect(world.ball.pos.y).toBeGreaterThan(-0.01);
   });
 });
 
