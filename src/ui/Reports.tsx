@@ -150,7 +150,7 @@ export function Result() {
       </div>
       <footer className="res-foot">
         <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(action)}</b></button>
-        <div className="res-alt">{nextRole&&<button className="res-switch" onClick={()=>ctl.switchSoloRole()}>{t('switchSoloRole',{role:t(nextRole)})}</button>}<button onClick={() => useGame.getState().set({ screen: 'stats',...(r.mode==='shooter'||r.mode==='keeper'?{statsRole:r.mode}:{}) })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
+        <div className="res-alt">{nextRole&&<button className="res-switch" onClick={()=>ctl.switchSoloRole()}>{t('switchSoloRole',{role:t(nextRole)})}</button>}<button onClick={() => ctl.leaveCpuResult('stats')}>{t('stats')}</button><button onClick={() => ctl.leaveCpuResult('title')}>{t('quit')}</button></div>
       </footer>
     </main>
   );

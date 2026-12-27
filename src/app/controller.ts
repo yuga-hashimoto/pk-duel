@@ -282,6 +282,16 @@ export class GameController {
   returnToMatchSetup():void {if(!this.canReturnToMatchSetup)return;this.quit();useGame.getState().set({screen:'setup'});}
   get canReturnToStats():boolean{const f=this.flow;return f?.kind==='practice'&&f.s.returnToStats===true;}
   returnToStats():void{const f=this.flow;if(f?.kind!=='practice'||!this.canReturnToStats)return;const role=f.s.view;this.quit();useGame.getState().set({screen:'stats',statsRole:role});}
+  /** A completed CPU result has already switched to the background demo.
+   * Leaving the result must release its replay/rematch state so menu showcases
+   * can run again, without constructing a second demo or deleting history. */
+  leaveCpuResult(destination:'title'|'stats'):void{
+    const g=useGame.getState(),f=this.flow,r=g.result;
+    if(g.screen!=='result'||f?.kind!=='match'||!r)return;
+    if(this.stage==='menu')this.flow=null;
+    else this.quit();
+    g.set({screen:destination,...(destination==='stats'&&(r.mode==='shooter'||r.mode==='keeper')?{statsRole:r.mode}:{})});
+  }
   private get alternativeSoloConfig() { const f=this.flow;return f?.kind==='match'&&useGame.getState().screen==='result'?switchSoloConfig(f.cfg):null; }
   get nextSoloRole():Role|null { return this.alternativeSoloConfig?.mode??null; }
   switchSoloRole():void { const cfg=this.alternativeSoloConfig;if(cfg)this.startMatch(cfg); }
