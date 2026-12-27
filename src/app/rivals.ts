@@ -1,4 +1,6 @@
 import type {Card} from '../core/cards';
+import {comparableFormKick,type RivalKick,type FormWindow} from '../core/recentForm';
+import type {Difficulty,Role} from '../core/types';
 import {cardText,translate,type Lang} from '../i18n';
 
 export const OPPONENT_PAGE_SIZE=24;
@@ -18,4 +20,26 @@ export function opponentPage(rivals:readonly Card[],lang:Lang,query:string,selec
   const chosen=rivals.find(c=>c.id===selected);
   const pinned=chosen&&!visible.some(c=>c.id===chosen.id)?chosen:null;
   return {cards:pinned?[pinned,...visible]:visible,pinned:pinned?.id??null,total:matches.length,shown:visible.length,remaining:matches.length-visible.length};
+}
+
+export interface RecentRival extends FormWindow {card:Card}
+/** Most recently faced eligible CPU players, at one difficulty, with at most ten attempts per rival.
+ * A partial sample is displayed as its actual numerator/denominator, never ranked as a weakness. */
+export function recentRivals(rivals:readonly Card[],records:readonly RivalKick[],human:Role,difficulty:Difficulty,limit=4):RecentRival[]{
+  if(limit<=0)return [];
+  const eligible=new Map(rivals.filter(c=>c.kind===(human==='keeper'?'taker':'keeper')).map(c=>[c.id,c]));
+  const out=new Map<string,RecentRival>();
+  for(let i=records.length-1;i>=0;i--){
+    const k=records[i]!,card=eligible.get(k.opponentId);
+    if(!card||!comparableFormKick(k,human,difficulty))continue;
+    let row=out.get(card.id);
+    if(!row){
+      if(out.size>=limit)continue;
+      row={card,attempts:0,success:0};out.set(card.id,row);
+    }
+    if(row.attempts>=10)continue;
+    row.attempts++;if(k.success)row.success++;
+    if(out.size>=limit&&[...out.values()].every(r=>r.attempts===10))break;
+  }
+  return [...out.values()];
 }

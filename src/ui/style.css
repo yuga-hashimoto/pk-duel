@@ -167,3 +167,11 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 
 .goal-practice-caption { display:block; color:var(--lime); font:inherit; margin-top:4px; }
 .goal [data-practice-zone] { position:relative; min-height:44px; } .goal [data-practice-zone] i { position:absolute; right:6px; bottom:4px; font:700 18px/1 var(--body); } .goal [data-practice-zone]:focus-visible { outline:2px solid var(--lime); outline-offset:-3px; }
+
+.recent-rivals { margin:0 0 10px; min-width:0; }
+.recent-rivals h4 { font-size:12px; margin:0 0 5px; color:var(--dim); overflow-wrap:anywhere; }
+.recent-rivals > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+.recent-rivals button { display:grid; gap:3px; text-align:start; min-height:48px; min-width:0; padding:6px 8px; border:1px solid var(--line); background:#111a2d; overflow-wrap:anywhere; }
+.recent-rivals button b { font-size:13px; }
+.recent-rivals button small { font-size:11px; color:var(--dim); font-variant-numeric:tabular-nums; }
+.recent-rivals button[aria-pressed=true] { border-color:var(--lime); color:var(--lime); }

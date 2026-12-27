@@ -5,11 +5,12 @@ export type FormKick = Pick<KickRecord, 'mode' | 'role' | 'difficulty' | 'outcom
 export interface FormWindow { attempts: number; success: number }
 export interface RecentForm { latest: FormWindow; previous: FormWindow | null; sample: number }
 
+export const comparableFormKick=(k:FormKick,role:Role,difficulty:Difficulty)=>k.role===role&&k.difficulty===difficulty
+  &&(k.mode===role||k.mode==='shootout')&&(role==='shooter'||k.outcome==='goal'||k.outcome==='saved');
+
 /** Only comparable, counted CPU attempts. Goalkeepers cannot save an off-target shot. */
 export function recentForm(records: readonly FormKick[], role: Role, difficulty: Difficulty): RecentForm {
-  const recent = records.filter(k => k.role === role && k.difficulty === difficulty &&
-    (k.mode === role || k.mode === 'shootout') &&
-    (role === 'shooter' || k.outcome === 'goal' || k.outcome === 'saved')).slice(-20);
+  const recent = records.filter(k=>comparableFormKick(k,role,difficulty)).slice(-20);
   const window = (kicks: readonly FormKick[]): FormWindow => ({
     attempts: kicks.length, success: kicks.filter(k => k.success).length,
   });

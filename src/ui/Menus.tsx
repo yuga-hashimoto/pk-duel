@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
-import { opponentPage, OPPONENT_PAGE_SIZE } from '../app/rivals';
+import { opponentPage, OPPONENT_PAGE_SIZE, recentRivals } from '../app/rivals';
 import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
 import { lastPracticeScenario,scenarioForPractice } from '../app/practiceScenario';
 import { useGame, type Screen } from '../app/store';
@@ -156,12 +156,20 @@ function useRivals(role: 'shooter' | 'keeper'): readonly Card[] {
 }
 
 function Opponents({ role, value, onPick, random,difficulty,onPractice }: { role: 'shooter' | 'keeper'; difficulty:Difficulty; value: string | null; onPick: (id: string | null) => void; random: boolean;onPractice?: (card:Card)=>void }) {
-  const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role);
+  const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role), records=useGame(s=>s.records);
   const [query,setQuery]=useState(''),[limit,setLimit]=useState(OPPONENT_PAGE_SIZE);
   const page=useMemo(()=>opponentPage(list,lang,query,value,limit),[list,lang,query,value,limit]);
   const search=(q:string)=>{setQuery(q);setLimit(OPPONENT_PAGE_SIZE);};
+  const human=role==='shooter'?'keeper':'shooter';
+  const recent=useMemo(()=>random?recentRivals(list,records,human,difficulty):[],[random,list,records,human,difficulty]);
   return (
     <section><h3>{t('opponent')}</h3>
+      {!query.trim()&&recent.length>0&&<section className="recent-rivals" aria-label={`${t('cpu')} · ${t('formLatest')}`}>
+        <h4>{t('cpu')} · {t('formLatest')} · {t(difficulty)}</h4>
+        <div>{recent.map(r=><button key={r.card.id} data-recent-rival={r.card.id} aria-pressed={value===r.card.id} onClick={()=>onPick(r.card.id)}>
+          <b>{cardText(lang,r.card.profile,'name')}</b><small>{t(human==='keeper'?'saves':'goals')} {r.success}/{r.attempts}</small>
+        </button>)}</div>
+      </section>}
       <div className="opponent-search">
         <input type="search" value={query} aria-label={t('opponentSearch')} placeholder={t('opponentSearch')} onChange={e=>search(e.target.value)} />
         {query&&<button onClick={()=>search('')}>{t('albumReset')}</button>}
