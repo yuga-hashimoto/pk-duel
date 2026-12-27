@@ -70,9 +70,6 @@ export function TutorialCard() {
     </aside>
   );
 }
-    </aside>
-  );
-}
 
 export function Play() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
