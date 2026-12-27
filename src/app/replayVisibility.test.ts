@@ -25,3 +25,17 @@ describe('clean practice replay',()=>{
     const live=setup('practice','live');live.c.practiceToggleControls();expect(useGame.getState().hud.reviewHidden).toBe(false);
   });
 });
+
+describe('practice replay motion cue overlays',()=>{
+  it('toggles markers independently of controls, without changing the recorded frame or play state',()=>{
+    const {c,state,advance}=setup();
+    c.practiceToggleMarks();expect(useGame.getState().hud.reviewMarks).toBe(false);
+    expect(useGame.getState().hud.reviewHidden).toBe(false);expect(state.replayT).toBe(-.18);expect(state.reviewPaused).toBe(true);expect(advance).not.toHaveBeenCalled();
+    c.practiceToggleControls();c.practiceToggleControls();expect(useGame.getState().hud.reviewMarks).toBe(false);
+    c.practiceToggleMarks();expect(useGame.getState().hud.reviewMarks).toBe(true);
+  });
+  it('does not alter live practice or normal match replay cues',()=>{
+    setup('match').c.practiceToggleMarks();expect(useGame.getState().hud.reviewMarks).toBeUndefined();
+    setup('practice','live').c.practiceToggleMarks();expect(useGame.getState().hud.reviewMarks).toBeUndefined();
+  });
+});

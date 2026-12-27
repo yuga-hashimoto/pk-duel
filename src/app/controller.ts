@@ -39,8 +39,9 @@ import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
-import { advancePracticeReplay, copyBall, lerpVec, nextPracticeReplayRate, ReplayBuffer, type PracticeReplayRate } from './replay';
+import { advancePracticeReplay, copyBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
+import { keyForPractice, practiceBest, practiceRecordAttempt } from './practiceRecord';
 import { emptyPractice, practiceAttempt, nextPracticeSpeed, type PracticeProgress } from './practiceProgress';
 import { targetHit } from '../core/targetDrill';
 import { beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,targetTourZone,type TargetTour } from '../core/targetTour';
@@ -52,7 +53,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; paceStreak: number; tour:TargetTour|null } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -87,7 +88,7 @@ export class GameController {
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
-  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewRate:PracticeReplayRate=.5; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean}|null=null;
+  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewRate:PracticeReplayRate=.5; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean;marks:boolean}|null=null;
   private readonly buffer = new ReplayBuffer(); private odd = false; private replayT = 0; private angle: ReplayAngle = 'strike';
   private readonly S = vec(); private readonly K = vec();
   private metId = ''; private introFor = INTRO;
@@ -199,7 +200,7 @@ export class GameController {
     }
     this.nextKick();
   }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false,reviewMarks:true}); }
   practiceToggle(): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return;
     // Play from the beginning after the final frame; a pause midway resumes in place.
@@ -225,6 +226,10 @@ export class GameController {
     this.reviewAngle=nextReplayAngle(this.reviewAngle);
     useGame.getState().patchHud({reviewAngle:this.reviewAngle});
   }
+  practiceToggleMarks():void {
+    if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
+    const g=useGame.getState();g.patchHud({reviewMarks:g.hud.reviewMarks===false});
+  }
   practiceToggleControls():void {
     if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
     const g=useGame.getState();g.patchHud({reviewHidden:!g.hud.reviewHidden});
@@ -244,14 +249,14 @@ export class GameController {
   startPractice(s: Scenario, setup: KickOptions | null = null): void {
     this.practiceOptions = setup; this.retryPractice = !!setup;
     const tour=s.human==='shooter'&&s.targetTour?beginTargetTour():null;
-    this.flow = { kind: 'practice', s:tour?{...s,targetZone:targetTourZone(tour)}:s, progress: emptyPractice(), paceStreak: 0,tour };
+    this.flow = { kind: 'practice', s:tour?{...s,targetZone:targetTourZone(tour)}:s, progress: emptyPractice(), paceStreak: 0,tour,recordKey:null,previousRecordKey:null,recordStreak:0 };
     useGame.getState().set({ screen: 'play', paused: false, result: null });
     this.nextKick();
   }
   private get alternativeSoloConfig() { const f=this.flow;return f?.kind==='match'&&useGame.getState().screen==='result'?switchSoloConfig(f.cfg):null; }
   get nextSoloRole():Role|null { return this.alternativeSoloConfig?.mode??null; }
   switchSoloRole():void { const cfg=this.alternativeSoloConfig;if(cfg)this.startMatch(cfg); }
-  restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { useGame.getState().set({ paused: false, screen: 'play' }); this.nextKick(); } }
+  restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { if(f?.kind==='practice'&&!this.sim?.result){f.recordStreak=0;f.previousRecordKey=null;} useGame.getState().set({ paused: false, screen: 'play' }); this.nextKick(); } }
   /** The game keeps quiet while a video or a store's window is in front. */
   async quietly<T>(f: () => Promise<T>): Promise<T> { this.audio.suspend(); try { return await f(); } finally { this.audio.resume(); } }
   pause(): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true }); this.audio.rest(true); }
@@ -301,7 +306,13 @@ export class GameController {
     const f = this.flow, g = useGame.getState(); if (!f || f.kind === 'duel') return;
     // The home screen may still be showing one card alone, with the ball put away; its own clean-up comes too late to undo that.
     this.view.only(null); this.showing = null;
+    const repeated=this.retryPractice;
     const s = f.kind === 'match' ? this.matchKick(f) : this.stagedKick(f.kind === 'tutorial' ? COURSES[f.course][f.step]! : f.s, f.kind === 'tutorial' ? f : null);
+    if(f.kind==='practice'){
+      const k=this.sim!.o;
+      f.recordKey=repeated?null:keyForPractice(f.s,k.shooter.id,k.keeper.id,k.playerFoot,g.settings.aid);
+      if(f.recordKey!==f.previousRecordKey)f.recordStreak=0;
+    }
     this.hub.reset(s.human ?? 'none'); this.intent.reset(); this.impact = 0; this.hub.enabled = false; this.hub.sensitivity = g.settings.sensitivity; this.hub.foot = this.sim!.o.playerFoot; this.hub.kind = g.settings.technique;
     this.pace = 1; this.focused = false;
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
@@ -309,7 +320,7 @@ export class GameController {
     this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
     const targetDrill = f.kind === 'practice' && f.s.human === 'shooter' && f.s.targetZone !== undefined ? {zone: f.s.targetZone, hit: null} : null;
     const readDrill=f.kind==='practice'&&f.s.human==='keeper'&&f.s.readDrill?{result:null}:null;
-    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, practicePace:f.kind==='practice'?{current:f.s.scale,next:null}:null, targetTour:f.kind==='practice'?f.tour:null, targetDrill, readDrill, suddenOnly:f.kind==='match'&&!!f.cfg.suddenOnly, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, practiceRecord:f.kind==='practice'&&f.recordKey?practiceBest(g.settings.practiceRecords,f.recordKey):null, practicePace:f.kind==='practice'?{current:f.s.scale,next:null}:null, targetTour:f.kind==='practice'?f.tour:null, targetDrill, readDrill, suddenOnly:f.kind==='match'&&!!f.cfg.suddenOnly, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -408,9 +419,9 @@ export class GameController {
       // Examining a single recorded pose should not consume a full frame's
       // worth of GPU time until the scrubber, camera or canvas actually changes.
       this.hub.poll(now);
-      const shake=this.shakeEnabled,at=this.replayT,angle=this.reviewAngle,old=this.restedReview;
-      if(!old||old.at!==at||old.angle!==angle||old.shake!==shake||this.view.needsDraw){
-        this.restedReview={at,angle,shake};this.playReplay(0);
+      const shake=this.shakeEnabled,at=this.replayT,angle=this.reviewAngle,marks=replayShowsMarks(useGame.getState().hud),old=this.restedReview;
+      if(!old||old.at!==at||old.angle!==angle||old.shake!==shake||old.marks!==marks||this.view.needsDraw){
+        this.restedReview={at,angle,shake,marks};this.playReplay(0);
       }
       return;
     }
@@ -544,9 +555,12 @@ export class GameController {
       const achieved=targetDrill?.hit??(readDrill?readDrill.result.verdict==='correct':success);
       f.progress=practiceAttempt(f.progress,achieved);
       f.paceStreak=achieved?f.paceStreak+1:0;
+      const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
+      f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;
+      if(record.records!==g.settings.practiceRecords)this.saveSettings({practiceRecords:record.records});
       if(f.tour)f.tour=recordTargetTour(f.tour,targetDrill?.hit===true);
     }
-    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:f.tour&&targetTourDone(f.tour)?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:f.tour&&targetTourDone(f.tour)?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push({ ...rec, reason });
@@ -841,7 +855,8 @@ export class GameController {
     this.angle = practice ? this.reviewAngle : this.replayT < 0.05 ? 'strike' : goal ? 'net' : 'front';
     view.pose(this.outS, this.outK, this.ball); if (view.keeper) view.keeper.opacity = 1;
     const cue = f.k < .5 ? f.a : f.b;
-    if ((practice || this.flow?.kind === 'tutorial') && this.role === 'shooter') {
+    if(practice&&!replayShowsMarks(useGame.getState().hud))view.clearMarks();
+    else if ((practice || this.flow?.kind === 'tutorial') && this.role === 'shooter') {
       const dir = cue.shift > 0 ? 1 : -1;
       view.mark('keeper',[{bone:'hips',mode:'arrow',on:cue.load,yaw:dir*Math.PI/2},{bone:dir>0?'footL':'footR',mode:'ground',on:cue.load,yaw:dir*Math.PI/2}]);
     } else if (this.replayT < .15) view.mark('shooter', [

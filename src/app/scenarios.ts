@@ -20,6 +20,8 @@ export interface Scenario {
   targetZone?: TargetZone;
   /** Clear all six physical zones, advancing only after a successful goal. */
   targetTour?: boolean;
+  /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
+  manualRecord?: true;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
 }

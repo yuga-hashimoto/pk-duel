@@ -41,3 +41,7 @@ export const nextPracticeReplayRate=(rate:PracticeReplayRate):PracticeReplayRate
 export function advancePracticeReplay(cursor:number,real:number,rate:PracticeReplayRate,paused:boolean,end:number):number {
   return paused?cursor:Math.min(end,cursor+real*rate);
 }
+
+/** A clean replay is genuinely clean, including the 3D cue markers.
+ * Revealing controls restores the player's explicit marker choice. */
+export const replayShowsMarks=(hud:{reviewHidden?:boolean;reviewMarks?:boolean}):boolean=>!hud.reviewHidden&&hud.reviewMarks!==false;

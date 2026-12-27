@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameplayFrameMeter } from '../render/frameMeter';
 import { GameController } from './controller';
-import { useGame } from './store';
+import { emptyHud, useGame } from './store';
 
 function setup(kind: 'match' | 'duel' | 'practice' = 'match', stage: 'live' | 'replay' = 'live') {
   const view = { needsDraw: false };
@@ -12,7 +12,7 @@ function setup(kind: 'match' | 'duel' | 'practice' = 'match', stage: 'live' | 'r
   useGame.getState().set({ paused: true, screen: 'play' });
   return { controller, frame, view, render, playReplay, duelFrame, hub };
 }
-afterEach(() => useGame.getState().set({ paused: false, screen: 'title' }));
+afterEach(() => useGame.getState().set({ paused: false, screen: 'title',hud:emptyHud }));
 
 describe('paused rendering', () => {
   it('keeps the last displayed frame and polls controls, without rendering or advancing time', () => {
@@ -59,5 +59,15 @@ describe('paused rendering', () => {
     c.reviewPaused=false;frame(192);expect(playReplay).toHaveBeenCalledTimes(6);expect(playReplay.mock.lastCall?.[0]).toBeGreaterThan(0);
     c.reviewPaused=true;frame(208);frame(224);expect(playReplay).toHaveBeenCalledTimes(7);
   });
-
+  it('redraws a frozen replay only when effective marker visibility changes',()=>{
+    const {frame,controller,playReplay}=setup('practice','replay');
+    Object.assign(controller,{reviewPaused:true,replayT:-.25,reviewAngle:'strike',shakeEnabled:true,restedReview:null});
+    useGame.getState().set({paused:false,screen:'play',hud:{...emptyHud,reviewMarks:true,reviewHidden:false}});
+    frame(16);frame(32);expect(playReplay).toHaveBeenCalledTimes(1);
+    useGame.getState().patchHud({reviewHidden:true});frame(48);frame(64);expect(playReplay).toHaveBeenCalledTimes(2);
+    useGame.getState().patchHud({reviewMarks:false});frame(80);expect(playReplay).toHaveBeenCalledTimes(2);
+    useGame.getState().patchHud({reviewHidden:false});frame(96);expect(playReplay).toHaveBeenCalledTimes(2);
+    useGame.getState().patchHud({reviewMarks:true});frame(112);frame(128);expect(playReplay).toHaveBeenCalledTimes(3);
+    expect(playReplay.mock.calls.every(([t])=>t===0)).toBe(true);
+  });
 });
