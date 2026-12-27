@@ -2,6 +2,7 @@ import {cardOf,membersOf,type Card,type Squad} from '../core/cards';
 import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
 import type {Difficulty} from '../core/types';
 import type {PracticeSetup} from '../storage/practiceSetup';
+import type {Key} from '../i18n';
 import type {Scenario} from './scenarios';
 
 /** One translation of a manual practice setup, used by both the editor and
@@ -37,4 +38,9 @@ export function rivalPracticeScenario(card:Card,difficulty:Difficulty,squad:Squa
   return {human,view:human,shooter:human==='keeper'?card.id:squad.takers[0]!,keeper:human==='shooter'?card.id:squad.keeper,
     difficulty,patch:{},scale:.75,marks:human==='keeper'?'shooter':'keeper',gaze:true,choose:true,
     ...(origin==='setup'?{returnToSetup:true}:{returnToStats:true})};
+}
+
+/** The selected objective label; saved shortcuts and the editor describe exactly the same drill. */
+export function practiceSetupObjectiveKey(p:PracticeSetup):Key{
+  return p.role==='keeper'?(p.keeperObjective==='bait'?'t10':p.keeperObjective==='read'?'readDrillT':'saves'):p.targetZone==='timing'?'releaseReportT':p.targetZone==='tour'?'targetTourT':p.targetZone==='free'?'targetDrillFree':`z${p.targetZone}`;
 }

@@ -3,7 +3,7 @@ import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
 import { opponentPage, OPPONENT_PAGE_SIZE, recentRivals } from '../app/rivals';
 import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
-import { lastPracticeScenario,scenarioForPractice,rivalPracticeScenario } from '../app/practiceScenario';
+import { lastPracticeScenario,scenarioForPractice,rivalPracticeScenario,practiceSetupObjectiveKey } from '../app/practiceScenario';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
@@ -13,7 +13,7 @@ import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, RunUp, Technique } from '../core/types';
 import type { PracticeLength, PracticeSpeed, PracticeSetup, PracticePresets } from '../storage/practiceSetup';
-import { PracticePresetPanel } from './PracticePresetPanel';
+import { PracticePresetPanel,PracticePresetQuickEntry } from './PracticePresetPanel';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
 import { OpponentScout } from './OpponentScout';
@@ -122,9 +122,9 @@ export function Solo() {
   const last=useGame(s=>s.settings.practice),started=useGame(s=>s.settings.practiceStarted),lang=useGame(s=>s.lang),squad=useClub(s=>s.profile.squad);
   const repeat=lastPracticeScenario(started,last,squad),rival=repeat?cardOf(last.opponents[last.role]):null;
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
-  const lastObjective=last.role==='keeper'?t(last.keeperObjective==='bait'?'t10':last.keeperObjective==='read'?'readDrillT':'saves'):t(last.targetZone==='timing'?'releaseReportT':last.targetZone==='tour'?'targetTourT':last.targetZone==='free'?'targetDrillFree':`z${last.targetZone}`);
+  const lastObjective=t(practiceSetupObjectiveKey(last));
   const modeGrid=<div className="modes" role="group" aria-label={t('practice')}>{modes.map(([k,f])=><button key={k} onClick={f}><b>{t(k)}</b></button>)}</div>;
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rival&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{cardText(lang,rival.profile,'name')} · {lastObjective}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rival&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{cardText(lang,rival.profile,'name')} · {lastObjective}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<PracticePresetQuickEntry/><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
