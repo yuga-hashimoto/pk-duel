@@ -14,7 +14,7 @@ const frames = (page: Page, count: number) => page.evaluate(async count => {
 async function sceneWeight(page: Page): Promise<number> {
   const style = await page.addStyleTag({ content: '#root, #hud { visibility: hidden !important }' });
   try { return (await page.locator('#gl').screenshot({ type: 'jpeg', quality: 40 })).length; }
-  finally { await style.evaluate(e => e.remove()); }
+  finally { await style.evaluate(e => { e.parentNode?.removeChild(e); }); }
 }
 
 test('a CPU pause stops 3D submissions, redraws on resize, then resumes on both desktop and phone', async ({ page }) => {
