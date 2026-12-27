@@ -15,7 +15,8 @@ test('graphics choice shows actual tier and applies only after a safe restart wi
   await page.waitForSelector('.title');
   await page.evaluate(()=>{
     const {controller:c}=window.__pk as unknown as Pk;
-    c.saveSettings({language:'ja',tutorialDone:true,quality:'low'});
+    // Leave the persisted preference unchanged; the diagnostic URL is the effective tier, not a settings edit.
+    c.saveSettings({language:'ja',tutorialDone:true});
     c.startMatch({mode:'shooter',difficulty:'beginner',opponent:'mizuno'});
     const s=c.sim;
     for(let i=0;i<1600 && !s.result;i++) s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
@@ -55,4 +56,9 @@ test('a diagnostic URL quality override does not look like an unapplied settings
   await expect(card).toContainText('現在の画質: 低');
   await expect(card.locator('.quality-apply')).toHaveCount(0);
   expect(await page.evaluate(()=> (window.__pk as unknown as Pk).store.getState().settings.quality)).toBe('auto');
+  // Choosing the overridden tier is still an explicit preference change. Returning to the boot preference cancels it.
+  await card.getByRole('button',{name:'低',exact:true}).click();
+  await expect(card.locator('.quality-apply')).toBeVisible();
+  await card.getByRole('button',{name:'自動',exact:true}).click();
+  await expect(card.locator('.quality-apply')).toHaveCount(0);
 });
