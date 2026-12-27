@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NEWCOMER, useClub } from '../app/club';
 import type { GameController } from '../app/controller';
 import { useGame } from '../app/store';
-import { cardOf, figuresOf, strengthOf, STARTERS, TAKERS, type Squad } from '../core/cards';
+import { cardOf, figuresOf, strengthOf, squadStrength, STARTERS, TAKERS, type Squad } from '../core/cards';
 import { DEFAULTS } from '../storage/db';
 import { Ctl } from './hooks';
 import { Team } from './Team';
@@ -43,8 +43,31 @@ describe('lineup comparison before confirming a card replacement', () => {
     confirm();
     expect(squad).toHaveBeenCalledWith({ ...STARTERS, takers: ['aoi', ...STARTERS.takers.slice(1)] });
   });
+  it('previews the implicit weakest slot before adding a taker from the album', () => {
+    pickCard('aoi');
+    const {owned,squad:before}=useClub.getState().profile;
+    const at=before.takers.reduce((best,id,i)=>strengthOf(cardOf(id)!,owned[id]??1)<strengthOf(cardOf(before.takers[best]!)!,owned[before.takers[best]!]??1)?i:best,0);
+    const after={...before,takers:before.takers.map((id,i)=>i===at?'aoi':id)};
+    const preview=host.querySelector('.lineup-compare');
+    expect(preview?.textContent).toContain('#'+(at+1));
+    expect(preview?.querySelector('.lineup-team-strength')?.textContent).toContain(`${squadStrength(before,owned)} → ${squadStrength(after,owned)}`);
+    expect(squad).not.toHaveBeenCalled();
+    confirm();
+    expect(squad).toHaveBeenCalledWith(after);
+  });
+  it('previews the existing keeper when adding a keeper without selecting a slot',()=>{
+    const tabs=[...host.querySelectorAll('.tabs button')];
+    click(tabs[1]!);
+    pickCard('silva');
+    expect(host.querySelector('.lineup-compare')?.textContent).toContain('GK');
+    expect(squad).not.toHaveBeenCalled();
+    confirm();
+    expect(squad).toHaveBeenCalledWith({...STARTERS,keeper:'silva'});
+  });
   it('allows swapping two selected starters rather than replacing the weakest', () => {
     pickSlot(1); pickCard(STARTERS.takers[1]!);
+    const strength=squadStrength(STARTERS,useClub.getState().profile.owned);
+    expect(host.querySelector('.lineup-team-strength')?.textContent).toContain(`${strength} → ${strength}`);
     expect(squad).not.toHaveBeenCalled();
     confirm();
     expect(squad).toHaveBeenCalledWith({ ...STARTERS, takers: [STARTERS.takers[1], STARTERS.takers[0], ...STARTERS.takers.slice(2)] });

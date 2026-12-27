@@ -58,7 +58,7 @@ function CardRecentForm({card,level}:{card:Card;level:number}){
   </div>;
 }
 
-interface LineupComparison { card: Card; level: number; slot: Slot }
+interface LineupComparison { card: Card; level: number; slot: Slot; teamBefore: number; teamAfter: number }
 export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: (pay: Pay) => void }
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
 export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison;onTrial?:()=>void }) {
@@ -72,7 +72,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         <h2>{cardText(lang, p, 'name')}</h2><p className="tag"><Stars n={card.rarity} /> {cardText(lang, p, 'tag')}</p>
         {level ? <p className="lvl" key={level}><b>{t('levelN', { n: level })}</b>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}<strong>{strengthOf(card, level)}</strong></p> : <p className="lvl">{t('notOwned')}</p>}
         {offer && <div className="training"><button className="big" data-primary disabled={offer.busy || coins < offer.price} onClick={() => offer.onBuy('coins')}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{gemsToo && <button className="line" disabled={offer.busy || gems < offer.price} onClick={() => offer.onBuy('gems')}><b>{t('buyGems')}</b><em className="gem">{offer.price.toLocaleString()}</em></button>}{offer.why && <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p>}</div>}
-        {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b></div>}
+        {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b><small className="lineup-team-strength">{t('inTeam')} · {t('strength')} {compare.teamBefore} → {compare.teamAfter}</small></div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         {onTrial&&level&&<button className="line card-trial" onClick={onTrial}><b>{t('cardTrial')}</b><small>{t('cardTrialD')}</small></button>}
@@ -91,13 +91,18 @@ export function Team() {
   const assign = (c: Card, at: Slot) => { void ctl.club.squad(place(squad, at, c.id)); setSlot(null); };
   if (open) {
     const at = slot !== null && (open.kind === 'keeper') === (slot < 0) ? slot : null;
-    const current = at === null ? null : cardOf(slotCard(squad, at));
-    const compare = current && current.id !== open.id && owned[open.id] && at !== null
-      ? { card: current, level: owned[current.id] ?? 1, slot: at } : undefined;
+    // An album selection without an explicit position still has an actual
+    // replacement target. Preview that exact target before committing it.
+    const target = at ?? (open.kind === 'keeper' ? -1 : weakest(squad, owned));
+    const current = cardOf(slotCard(squad, target));
+    const using = at === null ? mine.includes(open.id) : current?.id === open.id;
+    const compare = current && !using && owned[open.id]
+      ? { card:current, level:owned[current.id]??1, slot:target,
+          teamBefore:squadStrength(squad,owned),teamAfter:squadStrength(place(squad,target,open.id),owned) } : undefined;
     return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
-      using={at === null ? mine.includes(open.id) : current?.id === open.id}
+      using={using}
       onTrial={owned[open.id]?()=>ctl.startCardTrial(open.id):undefined}
-      onUse={owned[open.id] ? () => { assign(open, at ?? (open.kind === 'keeper' ? -1 : weakest(squad, owned))); setOpen(null); } : undefined} />;
+      onUse={owned[open.id] ? () => { assign(open,target); setOpen(null); } : undefined} />;
   }
   return (
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>

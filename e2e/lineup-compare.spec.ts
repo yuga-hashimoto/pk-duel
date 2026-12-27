@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import {cardOf,squadStrength,strengthOf} from '../src/core/cards';
+import type {useClub} from '../src/app/club';
 
 test('selecting a squad slot previews player tradeoffs and allows a confirmed swap only', async ({ page, isMobile }) => {
   await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 800, height: 450 });
@@ -26,4 +28,28 @@ test('selecting a squad slot previews player tradeoffs and allows a confirmed sw
   await page.getByRole('button', { name: 'チームに入れる' }).click();
   await expect(squad.nth(1).locator('img')).toHaveAttribute('src', initial[2]!);
   expect(await players()).toEqual([initial[0], initial[2], initial[1], ...initial.slice(3)]);
+});
+
+test('album additions preview the exact default slot and complete team strength on a small screen',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const before=await page.evaluate(()=>{
+    window.__pk.controller.saveSettings({language:'en',tutorialDone:true});
+    const club=(window.__pk as unknown as {club:typeof useClub}).club,p=club.getState().profile,owned:Record<string,number>={...p.owned,aoi:3};
+    club.getState().set({profile:{...p,owned}});
+    window.__pk.store.getState().set({screen:'team'});
+    return {squad:p.squad,owned};
+  });
+  const at=before.squad.takers.reduce((best,id,i)=>strengthOf(cardOf(id)!,before.owned[id]??1)<strengthOf(cardOf(before.squad.takers[best]!)!,before.owned[before.squad.takers[best]!]??1)?i:best,0);
+  const after={...before.squad,takers:before.squad.takers.map((id,i)=>i===at?'aoi':id)};
+  await page.locator('.album-filters input[type="search"]').fill(cardOf('aoi')!.profile.name.en);
+  await page.locator('.album button:has(img[src*="/aoi.webp"])').click();
+  const preview=page.locator('.lineup-compare');
+  await expect(preview).toContainText('#'+(at+1));
+  await expect(preview.locator('.lineup-team-strength')).toContainText(`${squadStrength(before.squad,before.owned)} → ${squadStrength(after,before.owned)}`);
+  expect(await page.locator('.detail section').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  const actual=()=>page.evaluate(()=>(window.__pk as unknown as {club:typeof useClub}).club.getState().profile.squad);
+  expect(await actual()).toEqual(before.squad);
+  await page.getByRole('button',{name:'Add to the team'}).click();
+  expect(await actual()).toEqual(after);
 });
