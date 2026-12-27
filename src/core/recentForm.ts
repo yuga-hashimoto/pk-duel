@@ -1,5 +1,6 @@
 import type { Difficulty, KickRecord, Role } from './types';
 import { DIFFICULTY_ORDER } from './difficulty';
+import {recentMatching} from './recentMatching';
 
 export type FormKick = Pick<KickRecord, 'mode' | 'role' | 'difficulty' | 'outcome' | 'success'>;
 export interface FormWindow { attempts: number; success: number }
@@ -10,7 +11,7 @@ export const comparableFormKick=(k:FormKick,role:Role,difficulty:Difficulty)=>k.
 
 /** Only comparable, counted CPU attempts. Goalkeepers cannot save an off-target shot. */
 export function recentForm(records: readonly FormKick[], role: Role, difficulty: Difficulty): RecentForm {
-  const recent = records.filter(k=>comparableFormKick(k,role,difficulty)).slice(-20);
+  const recent = recentMatching(records,20,k=>comparableFormKick(k,role,difficulty));
   const window = (kicks: readonly FormKick[]): FormWindow => ({
     attempts: kicks.length, success: kicks.filter(k => k.success).length,
   });
@@ -20,7 +21,8 @@ export function recentForm(records: readonly FormKick[], role: Role, difficulty:
 export type RivalKick = FormKick & Pick<KickRecord,'opponentId'>;
 /** Same counted CPU scope as recent form, narrowed to the selected rival. */
 export function rivalForm(records:readonly RivalKick[],opponentId:string,role:Role,difficulty:Difficulty):FormWindow {
-  return recentForm(records.filter(k=>k.opponentId===opponentId),role,difficulty).latest;
+  const recent=recentMatching(records,10,k=>k.opponentId===opponentId&&comparableFormKick(k,role,difficulty));
+  return {attempts:recent.length,success:recent.filter(k=>k.success).length};
 }
 
 

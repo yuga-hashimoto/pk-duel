@@ -1,4 +1,5 @@
 import { IDEAL_RELEASE } from './constants';
+import {recentMatching} from './recentMatching';
 import { TECHNIQUE_ORDER } from './kick';
 import { clamp } from './mathx';
 import type { TargetZone } from './targetDrill';
@@ -12,20 +13,25 @@ export const zoneIndex = (p: Vec2) => (p.y > ZONE_HEIGHT ? 3 : 0) + (p.x < -ZONE
 export interface ZoneStat { attempts: number; success: number }
 export interface Summary { kicks: number; success: number; rate: number | null; reactionMs: number | null; bestReactionMs: number | null; /** how long before the strike you decided */ leadMs: number | null }
 
-const mean = (v: readonly number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
-
 /** Practice and tutorial kicks never count. */
 export const counted = (r: readonly KickRecord[]) => r.filter((k) => k.mode !== 'practice' && k.mode !== 'tutorial');
 
+/** Stream counters in chronological order without allocating one reaction array per report
+ * or spreading an arbitrarily large retained history onto the JavaScript call stack. */
 export function summarize(records: readonly KickRecord[], by: { role?: Role; difficulty?: Difficulty } = {}): Summary {
-  const r = records.filter((k) => (!by.role || k.role === by.role) && (!by.difficulty || k.difficulty === by.difficulty));
-  const success = r.filter((k) => k.success).length;
-  const reactions = r.flatMap((k) => (k.reactionMs !== null && Number.isFinite(k.reactionMs) && k.reactionMs > 0 ? [k.reactionMs] : []));
-  return {
-    kicks: r.length, success, rate: r.length ? success / r.length : null, reactionMs: mean(reactions),
-    bestReactionMs: reactions.length ? Math.min(...reactions) : null,
-    leadMs: mean(r.flatMap((k) => (k.timingErrorMs !== null && Number.isFinite(k.timingErrorMs) ? [Math.max(0, -IDEAL_RELEASE * 1000 - k.timingErrorMs)] : []))),
-  };
+  let kicks=0,success=0,reactionCount=0,reactionTotal=0,reactionBest=Infinity,leadCount=0,leadTotal=0;
+  for(const k of records){
+    if((by.role&&k.role!==by.role)||(by.difficulty&&k.difficulty!==by.difficulty))continue;
+    kicks++;if(k.success)success++;
+    const reaction=k.reactionMs;
+    if(reaction!==null&&Number.isFinite(reaction)&&reaction>0){
+      reactionCount++;reactionTotal+=reaction;reactionBest=Math.min(reactionBest,reaction);
+    }
+    const timing=k.timingErrorMs;
+    if(timing!==null&&Number.isFinite(timing)){leadCount++;leadTotal+=Math.max(0,-IDEAL_RELEASE*1000-timing);}
+  }
+  return {kicks,success,rate:kicks?success/kicks:null,reactionMs:reactionCount?reactionTotal/reactionCount:null,
+    bestReactionMs:reactionCount?reactionBest:null,leadMs:leadCount?leadTotal/leadCount:null};
 }
 
 /** Diagnostic breakdowns have a narrower denominator than the match score itself. */
@@ -63,9 +69,9 @@ export function techniqueStats(records: readonly KickRecord[], role: Role): Part
  * conceded before calling a technique a weakness; ignore old/online/training records.
  */
 export function keeperFocus(records: readonly KickRecord[], difficulty: Difficulty): (ZoneStat & { technique: Technique }) | null {
-  const recent = records.filter((k) => k.role === 'keeper' && k.difficulty === difficulty
+  const recent = recentMatching(records,60,(k) => k.role === 'keeper' && k.difficulty === difficulty
     && (k.mode === 'keeper' || k.mode === 'shootout')
-    && (k.outcome === 'goal' || k.outcome === 'saved')).slice(-60)
+    && (k.outcome === 'goal' || k.outcome === 'saved'))
     .filter((k) => k.technique && TECHNIQUE_ORDER.includes(k.technique));
   const by = techniqueStats(recent, 'keeper');
   const list = TECHNIQUE_ORDER.flatMap((technique) => by[technique] ? [{ technique, ...by[technique] }] : [])
@@ -79,10 +85,10 @@ export function keeperFocus(records: readonly KickRecord[], difficulty: Difficul
  * at the selected difficulty. No-input defaults are not meaningful aiming attempts.
  */
 export function shooterFocus(records: readonly KickRecord[], difficulty: Difficulty): (ZoneStat & { zone: TargetZone }) | null {
-  const recent = records.filter((k) => k.role === 'shooter' && k.difficulty === difficulty
+  const recent = recentMatching(records,60,(k) => k.role === 'shooter' && k.difficulty === difficulty
     && (k.mode === 'shooter' || k.mode === 'shootout')
     && k.timingErrorMs !== null && Number.isFinite(k.timingErrorMs)
-    && Number.isFinite(k.target.x) && Number.isFinite(k.target.y)).slice(-60);
+    && Number.isFinite(k.target.x) && Number.isFinite(k.target.y));
   const ranked = zoneStats(recent, 'shooter').map((s, zone) => ({ ...s, zone: zone as TargetZone }))
     .filter((s) => s.attempts >= 5 && s.attempts - s.success >= 3 && s.success / s.attempts < 0.6)
     .sort((a, b) => a.success / a.attempts - b.success / b.attempts || b.attempts - a.attempts || a.zone - b.zone);

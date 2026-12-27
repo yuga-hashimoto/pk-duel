@@ -1,3 +1,4 @@
+import {recentMatching} from './recentMatching';
 import type { Difficulty, KickRecord, KickResult } from './types';
 
 /** The keeper faces the shooter. World +x is the keeper's screen left. */
@@ -19,9 +20,9 @@ export interface KeeperReadForm extends Record<ReadVerdict,number> {attempts:num
 /** Latest twenty tracked regular CPU kicks at one difficulty, including CPU misses.
  * Older records cannot establish the accepted phase and are deliberately excluded. */
 export function keeperReadForm(records:readonly KickRecord[],difficulty:Difficulty):KeeperReadForm {
-  const recent=records.filter(r=>r.role==='keeper'&&r.difficulty===difficulty&&(r.mode==='keeper'||r.mode==='shootout')
+  const recent=recentMatching(records,20,r=>r.role==='keeper'&&r.difficulty===difficulty&&(r.mode==='keeper'||r.mode==='shootout')
     &&Number.isFinite(r.target.x)&&(r.keeperBeforeContact===null?r.keeperTarget===null&&r.keeperCommitAt===null:
-      typeof r.keeperBeforeContact==='boolean'&&!!r.keeperTarget&&Number.isFinite(r.keeperTarget.x)&&Number.isFinite(r.keeperCommitAt))).slice(-20);
+      typeof r.keeperBeforeContact==='boolean'&&!!r.keeperTarget&&Number.isFinite(r.keeperTarget.x)&&Number.isFinite(r.keeperCommitAt)));
   const form:KeeperReadForm={attempts:recent.length,correct:0,wrong:0,late:0,noCommit:0};
   for(const r of recent)form[readDrillVerdict(r,r.keeperBeforeContact!).verdict]++;
   return form;
