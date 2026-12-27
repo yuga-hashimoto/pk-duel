@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"Obě poslední série po 10 kopech byly silné. Zkuste vyšší obtížnost.",
+"formAdviceDown":"Obě poslední série po 10 kopech byly obtížné. Zkuste o úroveň níž.",
+"formTryLevel":"Zkusit 5 kopů na {d}",
+
 "scoutPractice":"Trénovat proti tomuto soupeři",
 "scoutReturn":"Zpět k nastavení zápasu",
 

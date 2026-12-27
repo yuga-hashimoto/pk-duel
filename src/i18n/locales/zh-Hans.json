@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"最近两组各10次的表现都不错。试试更高难度。",
+"formAdviceDown":"最近两组各10次都比较吃力。降低一级找回节奏。",
+"formTryLevel":"挑战{d}难度的5次射门",
+
 "scoutPractice":"与此对手练习",
 "scoutReturn":"返回比赛设置",
 

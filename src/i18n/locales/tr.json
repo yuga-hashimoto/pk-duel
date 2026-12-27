@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"Son iki 10 vuruşluk seri güçlüydü. Bir sonraki zorluğu dene.",
+"formAdviceDown":"Son iki 10 vuruşluk seri zordu. Ritmini bulmak için bir alt seviyeyi dene.",
+"formTryLevel":"{d} seviyesinde 5 vuruş dene",
+
 "scoutPractice":"Bu rakiple antrenman yap",
 "scoutReturn":"Maç ayarlarına dön",
 

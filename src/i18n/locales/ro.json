@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"Ambele serii recente de 10 șuturi au fost bune. Încearcă dificultatea următoare.",
+"formAdviceDown":"Ambele serii recente de 10 șuturi au fost dificile. Încearcă un nivel mai jos.",
+"formTryLevel":"Încearcă 5 șuturi la {d}",
+
 "scoutPractice":"Antrenează-te cu acest adversar",
 "scoutReturn":"Înapoi la configurarea meciului",
 

@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"Begge seneste 10-sparksserier gik godt. Prøv næste sværhedsgrad.",
+"formAdviceDown":"Begge seneste 10-sparksserier var svære. Prøv et niveau lavere for at finde rytmen.",
+"formTryLevel":"Prøv 5 spark på {d}",
+
 "scoutPractice":"Træn mod denne modstander",
 "scoutReturn":"Tilbage til kampopsætning",
 

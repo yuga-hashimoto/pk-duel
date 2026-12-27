@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"Kedua rangkaian 10 tendangan terakhir kuat. Coba tingkat berikutnya.",
+"formAdviceDown":"Kedua rangkaian 10 tendangan terakhir sulit. Coba satu tingkat lebih rendah untuk menemukan ritme.",
+"formTryLevel":"Coba 5 tendangan pada {d}",
+
 "scoutPractice":"Berlatih melawan lawan ini",
 "scoutReturn":"Kembali ke pengaturan pertandingan",
 

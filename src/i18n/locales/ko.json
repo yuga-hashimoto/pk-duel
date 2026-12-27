@@ -1,5 +1,9 @@
 {
 "ui":{
+"formAdviceUp":"최근 10개씩 두 구간 모두 좋은 성적입니다. 다음 난이도에 도전해 보세요.",
+"formAdviceDown":"최근 10개씩 두 구간 모두 어려웠습니다. 한 단계 낮춰 감각을 익혀 보세요.",
+"formTryLevel":"{d}에서 5개 킥 도전",
+
 "scoutPractice":"이 상대와 연습",
 "scoutReturn":"경기 설정으로 돌아가기",
 

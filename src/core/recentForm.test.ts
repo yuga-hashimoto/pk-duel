@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recentForm, rivalForm, type FormKick, type RivalKick } from './recentForm';
+import { recentForm, rivalForm, suggestDifficulty, type FormKick, type RivalKick } from './recentForm';
 
 const shot = (success: boolean, changes: Partial<FormKick> = {}): FormKick => ({
   mode: 'shooter', role: 'shooter', difficulty: 'pro', outcome: success ? 'goal' : 'saved', success, ...changes,
@@ -38,5 +38,27 @@ describe('rival form',()=>{
     const keep=(success:boolean,extra:Partial<RivalKick>={})=>rival(success,{opponentId:'vega',mode:'keeper',role:'keeper',outcome:success?'saved':'goal',...extra});
     expect(rivalForm([keep(true,{mode:'shootout'}),keep(false),keep(false,{outcome:'miss'}),keep(false,{outcome:'post'}),keep(true,{mode:'tutorial'})],'vega','keeper','pro')).toEqual({attempts:2,success:1});
     expect(rivalForm([keep(true)],'brandt','keeper','pro')).toEqual({attempts:0,success:0});
+  });
+});
+
+describe('difficulty progression from two comparable recent windows',()=>{
+  const form=(a:number,b:number)=>({previous:{attempts:10,success:a},latest:{attempts:10,success:b},sample:20});
+  it('suggests one step up only after two independently strong windows',()=>{
+    expect(suggestDifficulty('shooter','pro',form(8,9))).toEqual({difficulty:'world',direction:'up'});
+    expect(suggestDifficulty('keeper','amateur',form(5,6))).toEqual({difficulty:'pro',direction:'up'});
+    expect(suggestDifficulty('shooter','pro',form(6,10))).toBeNull();
+    expect(suggestDifficulty('keeper','pro',form(4,7))).toBeNull();
+    expect(suggestDifficulty('shooter','legend',form(10,10))).toBeNull();
+  });
+  it('offers a gentler level only for two persistently low windows, never below beginner',()=>{
+    expect(suggestDifficulty('shooter','world',form(4,3))).toEqual({difficulty:'pro',direction:'down'});
+    expect(suggestDifficulty('keeper','pro',form(1,0))).toEqual({difficulty:'amateur',direction:'down'});
+    expect(suggestDifficulty('keeper','pro',form(0,3))).toBeNull();
+    expect(suggestDifficulty('shooter','beginner',form(0,0))).toBeNull();
+  });
+  it('does not recommend from a small sample or incomparable keeper misses',()=>{
+    expect(suggestDifficulty('shooter','pro',recentForm(series(19,19),'shooter','pro'))).toBeNull();
+    const records=series(20,0,{mode:'keeper',role:'keeper',outcome:'miss'});
+    expect(suggestDifficulty('keeper','pro',recentForm(records,'keeper','pro'))).toBeNull();
   });
 });
