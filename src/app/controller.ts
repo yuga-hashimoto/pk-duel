@@ -32,7 +32,7 @@ import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyBall, lerpVec, ReplayBuffer } from './replay';
-import { COURSES, type Course, type Scenario } from './scenarios';
+import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './store';
 
 import { CUP, cupResult } from '../core/cup';
@@ -40,7 +40,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -124,8 +124,26 @@ export class GameController {
   startTutorial(course: Course, step = 0): void { this.flow = { kind: 'tutorial', course, step }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
   tutorialNext(): void {
     if (this.flow?.kind !== 'tutorial') return;
+    const h = useGame.getState().hud; if (!h.tutorial || h.replay || (!h.tutorial.watch && !h.tutorial.done)) return;
     const { course, step } = this.flow; if (step < COURSES[course].length - 1) { this.startTutorial(course, step + 1); return; }
-    this.quit(); if (course === 'first') this.play();
+    this.quit();
+    if (course === 'first') {
+      // Match the home action: authentication must not block a new player.
+      if (useClub.getState().net !== 'online') this.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
+      else this.play();
+    }
+  }
+  tutorialRetry(): void {
+    const f = this.flow, h = useGame.getState().hud;
+    if (f?.kind !== 'tutorial' || h.tutorial?.watch || !this.sim?.result || h.replay) return;
+    f.retry = { ...this.sim.o, runUp: this.sim.runUp }; this.nextKick();
+  }
+  tutorialReview(): void {
+    const f = this.flow, h = useGame.getState().hud;
+    if (f?.kind !== 'tutorial' || h.tutorial?.watch || !this.sim?.result || h.replay) return;
+    this.stage = 'replay'; this.stageT = 0; this.replayT = Math.max(this.buffer.start, -0.8);
+    this.angle = 'strike'; this.follow = 0; this.audio.setSlow(true, 2600); this.view.resetBall();
+    useGame.getState().patchHud({ replay: true });
   }
   startCup(): void {
     const stage = useGame.getState().settings.cup.stage, c = CUP[stage]!;
@@ -231,7 +249,9 @@ export class GameController {
     const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter ? shooter.foot : settings.foot,
       ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal' } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
     const practice = this.flow?.kind === 'practice';
-    this.sim = new KickSim(practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options);
+    const tutorial = this.flow?.kind === 'tutorial' ? this.flow : null;
+    this.sim = new KickSim(tutorial?.retry ?? (practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options));
+    if (tutorial) delete tutorial.retry;
     if (practice) this.practiceOptions = this.sim.o; this.retryPractice = false;
     this.lead = null; this.merge = 1; this.dressed(this.sim.o.shooter, this.sim.o.keeper, human);
     this.snap(); this.snap();
@@ -398,7 +418,10 @@ export class GameController {
         g.patchHud({ you: kicksOf(f.shootout, 'you'), cpu: kicksOf(f.shootout, 'cpu') });
       } else g.patchHud({ you: f.kicks.map((k) => k.success) });
     }
-    if (f?.kind === 'tutorial') { const passed = COURSES[f.course][f.step]!.passed; g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: passed ? passed(s) : true } }); }
+    if (f?.kind === 'tutorial') {
+      const step = COURSES[f.course][f.step]!;
+      g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: step.passed ? step.passed(s) : true, ...(step.readDirection ? { readSide: readSide(r.target.x) } : {}) } });
+    }
   }
 
   /** The home end cheers for the person playing; a goal for the others is a groan here and a cheer from the far corner. */
@@ -429,7 +452,11 @@ export class GameController {
 
   private advance(): void {
     const f = this.flow, g = useGame.getState(); this.audio.setSlow(false);
-    if (f?.kind === 'tutorial') { if (g.hud.tutorial?.done && !g.hud.tutorial.watch) { this.stage = 'after'; this.stageT = -1e6; return; } this.nextKick(); return; }
+    if (f?.kind === 'tutorial') {
+      // Interactive steps wait for a deliberate decision even on failure; the seed stays available for review/retry.
+      if (!g.hud.tutorial?.watch) { this.stage = 'after'; this.stageT = -1e6; g.patchHud({ replay: false }); return; }
+      this.nextKick(); return;
+    }
     if (f?.kind === 'match') {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
       if (winner || (!f.shootout && f.kicks.length >= SERIES)) {
@@ -657,7 +684,7 @@ export class GameController {
     this.angle = practice ? this.reviewAngle : this.replayT < 0.05 ? 'strike' : goal ? 'net' : 'front';
     view.pose(this.outS, this.outK, this.ball); if (view.keeper) view.keeper.opacity = 1;
     const cue = f.k < .5 ? f.a : f.b;
-    if (practice && this.role === 'shooter') {
+    if ((practice || this.flow?.kind === 'tutorial') && this.role === 'shooter') {
       const dir = cue.shift > 0 ? 1 : -1;
       view.mark('keeper',[{bone:'hips',mode:'arrow',on:cue.load,yaw:dir*Math.PI/2},{bone:dir>0?'footL':'footR',mode:'ground',on:cue.load,yaw:dir*Math.PI/2}]);
     } else if (this.replayT < .15) view.mark('shooter', [

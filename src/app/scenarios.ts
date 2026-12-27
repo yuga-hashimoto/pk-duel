@@ -12,23 +12,26 @@ export interface Scenario {
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
 }
-export interface TutorialStep extends Scenario { title: Key; body: Key; passed: ((s: KickSim) => boolean) | null }
+export interface TutorialStep extends Scenario { title: Key; body: Key; passed: ((s: KickSim) => boolean) | null; readDirection?: true }
 
 const base = { shooter: 'aoi', keeper: 'mizuno', difficulty: 'beginner', gaze: false, marks: null } as const;
-const rightSide = (s: KickSim) => { const d = s.keeper.dive, end = s.result?.crossing?.x ?? s.result?.target.x ?? 0; return !!d && (Math.abs(end) < 0.9 ? d.dir === 0 : d.dir === Math.sign(end)); };
+// Assess the choice encoded in the body, not scatter or an automatic block after contact.
+export const readSide = (x: number): -1 | 0 | 1 => Math.abs(x) < 0.9 ? 0 : x > 0 ? -1 : 1; // keeper's screen, not world x
+const rightSide = (s: KickSim) => { const r = s.result; return !!r?.keeperTarget && readSide(r.target.x) === readSide(r.keeperTarget.x); };
+const readPatch = { feintRate: 0, bait: 0, punish: 0 } as const;
 const goal = (s: KickSim) => s.result?.outcome === 'goal';
 
 /** The first visit: kick once, save once, and off to a match. */
 const FIRST: readonly TutorialStep[] = [
   { ...base, title: 'first1', body: 'first1b', human: 'shooter', view: 'shooter', patch: { feintRate: 0 }, scale: 0.7, passed: (s) => s.result?.timingErrorMs != null && !s.reasons.includes('noRelease') },
-  { ...base, title: 't3', body: 'first2b', human: 'keeper', view: 'keeper', patch: { feintRate: 0 }, scale: 0.55, marks: 'shooter', passed: rightSide },
+  { ...base, title: 't3', body: 'first2b', human: 'keeper', view: 'keeper', patch: readPatch, scale: 0.55, marks: 'shooter', passed: rightSide, readDirection: true },
 ];
 /** Everything there is to know, for whoever wants it. */
 const FULL: readonly TutorialStep[] = [
   { ...base, title: 't1', body: 't1b', human: null, view: 'keeper', patch: { feintRate: 0 }, scale: 0.42, marks: 'shooter', passed: null },
   { ...base, title: 't2', body: 't2b', human: null, view: 'keeper', shooter: 'okoro', patch: { feintRate: 5, feintStrength: 1 }, scale: 0.42, marks: 'shooter', gaze: true, passed: null },
-  { ...base, title: 't3', body: 't3b', human: 'keeper', view: 'keeper', patch: { feintRate: 0 }, scale: 0.55, marks: 'shooter', passed: rightSide },
-  { ...base, title: 't4', body: 't4b', human: 'keeper', view: 'keeper', patch: { feintRate: 0 }, scale: 0.8, passed: rightSide },
+  { ...base, title: 't3', body: 'first2b', human: 'keeper', view: 'keeper', patch: readPatch, scale: 0.55, marks: 'shooter', passed: rightSide, readDirection: true },
+  { ...base, title: 't4', body: 't4b', human: 'keeper', view: 'keeper', patch: readPatch, scale: 0.8, passed: rightSide, readDirection: true },
   { ...base, title: 't5', body: 't5b', human: 'shooter', view: 'shooter', patch: { feintRate: 0 }, scale: 0.7, passed: (s) => s.result?.timingErrorMs != null && !s.reasons.includes('noRelease') },
   { ...base, title: 't6', body: 't6b', human: null, view: 'shooter', keeper: 'silva', patch: { feintRate: 5, feintStrength: 1, keeperLoad: 0.36 }, scale: 0.5, marks: 'keeper', passed: null },
   { ...base, title: 't7', body: 't7b', human: 'shooter', view: 'shooter', keeper: 'brandt', patch: { feintRate: 0, keeperLoad: 0.36 }, scale: 0.6, marks: 'keeper', passed: goal },

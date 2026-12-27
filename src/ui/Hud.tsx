@@ -45,14 +45,21 @@ function Banner() {
   );
 }
 
-function TutorialCard() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), tu = h.tutorial;
-  if (!tu) return null;
-  const course = COURSES[tu.course], s = course[tu.step]!, last = tu.step === course.length - 1, over = h.outcome !== null;
+export function TutorialCard() {
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), tu = h.tutorial, paused = useGame((s) => s.paused), lang = useGame((s) => s.lang);
+  const interactiveResult = !!tu && !tu.watch && h.outcome !== null && !h.replay;
+  useMenuNav(interactiveResult && !paused);
+  if (!tu || h.replay) return null;
+  const course = COURSES[tu.course], s = course[tu.step]!, last = tu.step === course.length - 1;
   return (
     <aside className="tut" data-menu>
       <small>{tu.step + 1} / {course.length}</small><h3>{t(s.title)}</h3><p>{t(s.body)}</p>
-      <div>{(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}{over && !tu.watch && !tu.done && <span>{t('tryAgain')}</span>}<button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button></div>
+      {interactiveResult && tu.readSide !== undefined && <p className="tut-read">{t('trueTell')}: <b>{t(tu.readSide < 0 ? 'left' : tu.readSide > 0 ? 'right' : 'readCenter')}</b> · {tu.done ? reasonText(lang, 'goodRead') : t('tryAgain')}</p>}
+      <div className="tut-actions">
+        {(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}
+        {interactiveResult && <><button data-primary={!tu.done ? '' : undefined} className={tu.done ? 'secondary' : undefined} onClick={() => ctl.tutorialRetry()}>{t('rvRetry')}</button><button className="secondary" onClick={() => ctl.tutorialReview()}>{t('rvReview')}</button></>}
+        <button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button>
+      </div>
     </aside>
   );
 }
