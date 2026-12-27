@@ -38,7 +38,7 @@ test('first-visit instructions follow mouse, touch, keyboard and controller with
   await page.evaluate(() => (window.__pk.controller as unknown as TutorialController).startTutorial('first', 1));
   await expect(page.locator('.tut small')).toHaveText('2 / 2');
   await expect(body).toContainText(/plant foot|軸足/);
-  await expect(body).toContainText(/Stick \+ A|スティック＋A/);
+  await expect(body).toContainText(/Stick or D-pad \+ A|スティック／十字キー＋A/);
 
   await page.waitForFunction(() => window.__pk.controller.hub.enabled);
   await page.evaluate(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true }));

@@ -37,3 +37,16 @@ test('actual active gamepad receives a goal feedback pulse only when vibration i
   expect(result.pulse?.params.duration).toBeGreaterThan(0);
   expect(result.pulse?.params.strongMagnitude).toBeLessThanOrEqual(1);
 });
+
+test('a browser gamepad D-pad steers the keeper when the analogue stick is neutral',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const result=await page.evaluate(()=>{
+    const {controller:c}=window.__pk as unknown as Pk;
+    const pad={connected:true,index:0,id:'dpad-only',axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+    c.startPractice({human:'keeper',view:'keeper',difficulty:'amateur',shooter:'aoi',keeper:'mizuno',patch:{},scale:1,marks:null,gaze:false});
+    c.hub.enabled=true;c.hub.poll(100);pad.buttons[12]!.pressed=true;pad.buttons[14]!.pressed=true;pad.buttons[0]!.pressed=true;c.hub.poll(120);
+    return {dive:c.hub.sample(121).dive,device:c.hub.device};
+  });
+  expect(result).toEqual({dive:{x:3,y:1.85},device:'gamepad'});
+});

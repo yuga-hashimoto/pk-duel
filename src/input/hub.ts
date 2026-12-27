@@ -322,7 +322,14 @@ export class InputHub {
     if (!pad) return;
     if (pad) {
       if(!this.padPresent){if(this.padEverSeen)this.syncPad(pad);else{this.padPresent=true;this.padEverSeen=true;this.padIdentity=padIdentity(pad);}}
-      const px = dead(pad.axes[0] ?? 0), py = -dead(pad.axes[1] ?? 0), a = !!pad.buttons[0]?.pressed || (pad.buttons[7]?.value ?? 0) > 0.4;
+      let px=dead(pad.axes[0]??0),py=-dead(pad.axes[1]??0);
+      // Compact controllers may have only a D-pad. Keep analogue aiming when
+      // it is deflected; otherwise use the standard directional buttons.
+      if(px===0&&py===0){
+        px=Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed);
+        py=Number(!!pad.buttons[12]?.pressed)-Number(!!pad.buttons[13]?.pressed);
+      }
+      const a = !!pad.buttons[0]?.pressed || (pad.buttons[7]?.value ?? 0) > 0.4;
       if (px || py || a) this.device = 'gamepad';
       this.stick = [px, py];
       if (a !== this.padWas) { this.padWas = a; if (this.role === 'shooter') this.button(a, now,'gamepad'); else if (this.role === 'keeper' && a) this.dive(directionDive(px, py), now); }

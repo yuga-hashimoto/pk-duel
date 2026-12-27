@@ -95,5 +95,22 @@ describe('InputHub', () => {
     const a = pad.buttons[0]!; hub.reset('shooter'); a.pressed = true; hub.poll(5); expect(hub.sample(6).start).toBe(true); a.pressed = false; hub.poll(50); a.pressed = true; hub.poll(1000); a.pressed = false; hub.poll(1200);
     expect(hub.sample(1201).shot!.aim.x).toBeGreaterThan(2); vi.unstubAllGlobals();
   });
+  it('uses the D-pad for a high shot or a mirrored keeper dive when the stick is neutral',()=>{
+    const pad={connected:true,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    const a=pad.buttons[0]!,up=pad.buttons[12]!,right=pad.buttons[15]!,left=pad.buttons[14]!;
+    hub.reset('shooter');a.pressed=true;hub.poll(5);expect(hub.sample(6).start).toBe(true);
+    a.pressed=false;hub.poll(50);up.pressed=true;right.pressed=true;a.pressed=true;hub.poll(1000);
+    expect(hub.sample(1100).pending?.()?.aim).toEqual({x:2.8,y:1.85});
+    a.pressed=false;hub.poll(1200);expect(hub.sample(1201).shot?.aim).toEqual({x:2.8,y:1.85});
+    hub.reset('keeper');right.pressed=false;left.pressed=true;a.pressed=true;hub.poll(1300);
+    expect(hub.sample(1301).dive).toEqual(directionDive(-1,1));vi.unstubAllGlobals();
+  });
+  it('keeps a deflected analogue stick authoritative if a direction button is also held',()=>{
+    const pad={connected:true,axes:[-.8,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    pad.buttons[15]!.pressed=true;pad.buttons[12]!.pressed=true;hub.reset('keeper');pad.buttons[0]!.pressed=true;hub.poll(5);
+    const dive=hub.sample(6).dive!;expect(dive.x).toBeGreaterThan(2);expect(dive.y).toBe(.85);vi.unstubAllGlobals();
+  });
   it('while disabled a tap only skips', () => { const skip = vi.fn(); hub.reset('shooter'); hub.enabled = false; hub.onSkip = skip; fire('pointerdown', 1, 1, 1); expect(skip).toHaveBeenCalledOnce(); expect(hub.sample(9).start).toBe(false); });
 });
