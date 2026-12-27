@@ -18,8 +18,10 @@ export function scoreMarkKey(metric: ScoreMetric, result: boolean | undefined): 
 }
 
 /** Preserve the existing rolling sudden-death window and label absolute kick indices. */
-export function visibleScoreKicks(kicks: readonly boolean[], slots: number): { n: number; result: boolean | undefined }[] {
-  const n = Math.max(slots, kicks.length);
-  const from = n > 10 ? n - 5 : slots === KICKS_EACH && n > KICKS_EACH ? n - KICKS_EACH : 0;
-  return Array.from({ length: n - from }, (_, i) => ({ n: i + from + 1, result: kicks[i + from] }));
+export function visibleScoreKicks(kicks: readonly boolean[], slots: number, active=false): { n: number; result: boolean | undefined; current?:true }[] {
+  const current=active?kicks.length+1:0;
+  const n=Math.max(slots,kicks.length,current);
+  const from=n>10?n-5:slots===KICKS_EACH&&n>KICKS_EACH?n-KICKS_EACH:0;
+  // The live kick is the first unrecorded attempt, including extra rounds.
+  return Array.from({length:n-from},(_,i)=>({n:i+from+1,result:kicks[i+from],...(i+from+1===current?{current:true as const}:{})}));
 }

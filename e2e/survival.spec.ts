@@ -44,6 +44,8 @@ test('the goal streak arcade run continues until a miss, records a completed bes
   await expect(page.locator('.survival-best')).toHaveText('Best 6');
   await page.locator('.res-foot .big').click();
   expect(await play(7,false)).toMatchObject({screen:'play',records:0,best:6,coins:balance});
+  await expect(page.locator('.score .dots i')).toHaveCount(5);
+  await expect(page.locator('.score .dots [aria-current="step"]')).toHaveAttribute('aria-label','Kick 8: Not taken');
   await page.evaluate(()=>(window.__pk as unknown as SurvivalPage).controller.quit());
   await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
   await expect(entry).toContainText('Best 6');

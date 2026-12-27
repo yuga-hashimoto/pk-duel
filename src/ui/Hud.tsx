@@ -21,10 +21,10 @@ import { Feints, kickKey, KickPicker } from './Kicks';
 import { DuelBits, Matchup, Stamps, useTeamName, Versus } from './Online';
 import { scoreMarkKey, scoreMetric, visibleScoreKicks, type ScoreMetric } from './scoreSemantics';
 
-function Dots({ kicks, slots, metric }: { kicks: readonly boolean[]; slots: number; metric: ScoreMetric }) {
+function Dots({ kicks, slots, metric, active }: { kicks: readonly boolean[]; slots: number; metric: ScoreMetric;active:boolean }) {
   const t = useT();
-  return <span className="dots" role="list" aria-label={`${t(metric)}: ${kicks.filter(Boolean).length}/${Math.max(slots,kicks.length)}`}>
-    {visibleScoreKicks(kicks, slots).map(k => <i key={k.n} role="listitem" aria-label={`${t('kickN', { n: k.n })}: ${t(scoreMarkKey(metric, k.result))}`} data-k={k.result === undefined ? '' : k.result ? 'in' : 'out'} />)}
+  return <span className="dots" role="list" aria-label={`${t(metric)}: ${kicks.filter(Boolean).length}/${Math.max(slots,kicks.length+(active?1:0))}`}>
+    {visibleScoreKicks(kicks, slots,active).map(k => <i key={k.n} role="listitem" aria-current={k.current?'step':undefined} aria-label={`${t('kickN', { n: k.n })}: ${t(scoreMarkKey(metric, k.result))}`} data-k={k.result === undefined ? '' : k.result ? 'in' : 'out'} />)}
   </span>;
 }
 function Score() {
@@ -37,10 +37,11 @@ function Score() {
     {h.mode === 'practice' && h.practice && <div className="practice-progress">{h.practiceLimit&&<span className="practice-set-progress">{t('kicks')} <strong>{h.practice.attempts}/{h.practiceLimit}</strong></span>}<span>{t(h.baitDrill?'rvFeintBaited':h.releaseDrill?'releaseWithin':h.targetDrill ? 'targetDrillHits' : h.readDrill ? 'readDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span>{h.outcome&&!h.replay&&h.practiceRecord!=null&&<span className="practice-personal-best">{t('practicePersonalBest',{n:h.practiceRecord})}{h.practiceRecordNew&&<strong role="status"> · {t('survivalNewBest')}</strong>}</span>}{h.targetTour&&<span className="target-tour-progress">{t('targetTourT')} <strong>{targetTourCompleted(h.targetTour)}/{TARGET_TOUR_ORDER.length}</strong></span>}{h.outcome&&!h.replay&&h.tourRecord&&(h.tourRecord.best>0||!h.tourRecord.eligible)&&<span className="tour-personal-best">{h.tourRecord.best>0&&t('tourPersonalBest',{n:h.tourRecord.best})}{h.tourRecord.newBest&&<strong role="status"> · {t('survivalNewBest')}</strong>}{!h.tourRecord.eligible&&<span className="tour-ineligible"> {t('tourRecordIneligible')}</span>}</span>}{h.practicePace&&<span className="practice-pace">{t('gameSpeed')} <strong>{Math.round(h.practicePace.current*100)}%</strong></span>}</div>}
   </div>;
   const slots=so ? (h.mode==='shootout'&&h.suddenOnly?Math.min(KICKS_EACH,Math.max(1,h.kick)):KICKS_EACH) : h.total;
+  const live=!h.outcome&&!h.replay;
   return (
     <div className="score">
-      <div className={`side you${so ? '' : ' solo-score'}`}>{m && face(m.seat)}<b className={so ? undefined : 'score-unit'}>{m ? m.players[m.seat].name : t(so ? 'you' : metric)}</b><Dots kicks={h.you} slots={slots} metric={metric} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={slots} metric="goals" /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
+      <div className={`side you${so ? '' : ' solo-score'}`}>{m && face(m.seat)}<b className={so ? undefined : 'score-unit'}>{m ? m.players[m.seat].name : t(so ? 'you' : metric)}</b><Dots kicks={h.you} slots={slots} metric={metric} active={live&&(!so||h.role==='shooter')} /><strong>{count(h.you)}</strong></div>
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={slots} metric="goals" active={live&&h.role==='keeper'} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
   );
