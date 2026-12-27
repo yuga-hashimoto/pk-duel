@@ -13,7 +13,8 @@ import type { KeeperSkill, ShooterSkill } from '../core/cards/skills';
 import type { ApiError } from '../core/account';
 import { takerAt, type ServerMsg } from '../core/duel/protocol';
 import { paceAt } from '../core/duel/timeline';
-import { affordable } from '../core/economy';
+import { affordable, dayOf } from '../core/economy';
+import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess } from '../core/daily';
 import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
@@ -27,20 +28,21 @@ import { pickAmbience } from '../render/ambience';
 import type { CharacterSpec } from '../render/character';
 import { followShot, heroShot, keeperShot, showShot, menuShot, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
 import type { GameView, Marker } from '../render/gameView';
-import type { Storage } from '../storage/db';
+import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyBall, lerpVec, ReplayBuffer } from './replay';
-import { COURSES, type Course, type Scenario } from './scenarios';
+import { COURSES, readSide, type Course, type Scenario } from './scenarios';
+import { emptyPractice, practiceAttempt, type PracticeProgress } from './practiceProgress';
 import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './store';
 
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
 
-export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number }
+export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -86,7 +88,7 @@ export class GameController {
   /** what each side is acting out (your own, then the opponent's), and what the CPU is about to send */
   private readonly gestures: [Gesture | null, Gesture | null] = [null, null]; private reply: { i: number; due: number } | null = null; private stamped = -STAMP_GAP; private readonly acted = createPose();
 
-  constructor(readonly view: GameView, private readonly audio: GameAudio, private readonly storage: Storage, readonly hub: InputHub, private readonly hud: HudCanvas, private readonly world: PkWorld, readonly club: Club) {
+  constructor(readonly view: GameView, private readonly audio: GameAudio, private readonly storage: Storage, readonly hub: InputHub, private readonly hud: HudCanvas, private readonly world: PkWorld, readonly club: Club, readonly qualityAtBoot: Settings['quality'] = useGame.getState().settings.quality) {
     hub.onSkip = () => this.skip(); hub.onPause = () => { const s = useGame.getState(); if (s.screen === 'play') { if (s.paused) this.resume(); else this.pause(); } };
     hub.onKick = (i, step) => { const h = useGame.getState().hud, n = TECHNIQUE_ORDER.length; this.choose(TECHNIQUE_ORDER[i ?? (TECHNIQUE_ORDER.indexOf(h.technique) + step + n) % n]!, h.runUp); };
     hub.onRunUp = (step) => { const h = useGame.getState().hud, n = RUN_UP_ORDER.length; this.choose(h.technique, RUN_UP_ORDER[(RUN_UP_ORDER.indexOf(h.runUp) + step + n) % n]!); };
@@ -117,6 +119,7 @@ export class GameController {
   /** The CPU's people for this match, in the order in which they come. The cup names its own, unless they play for you. */
   private lineUp(cfg: MatchConfig): { keepers: readonly string[]; takers: readonly string[] } {
     const mine = useClub.getState().profile.squad;
+    if (cfg.daily !== undefined) { const {keepers,takers}=dailyChallenge(cfg.daily); return {keepers,takers}; }
     if (cfg.cup !== undefined) { const taken = new Set(membersOf(mine)), c = CUP[cfg.cup]!; return { keepers: [standIn(c.keeper, taken)], takers: [standIn(c.shooter, taken)] }; }
     return { keepers: this.shuffle(cpuPool('keeper', cfg.difficulty, mine)), takers: this.shuffle(cpuPool('taker', cfg.difficulty, mine)) };
   }
@@ -124,8 +127,30 @@ export class GameController {
   startTutorial(course: Course, step = 0): void { this.flow = { kind: 'tutorial', course, step }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
   tutorialNext(): void {
     if (this.flow?.kind !== 'tutorial') return;
+    const h = useGame.getState().hud; if (!h.tutorial || h.replay || (!h.tutorial.watch && !h.tutorial.done)) return;
     const { course, step } = this.flow; if (step < COURSES[course].length - 1) { this.startTutorial(course, step + 1); return; }
-    this.quit(); if (course === 'first') this.play();
+    this.quit();
+    if (course === 'first') {
+      // Match the home action: authentication must not block a new player.
+      if (useClub.getState().net !== 'online') this.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
+      else this.play();
+    }
+  }
+  tutorialRetry(): void {
+    const f = this.flow, h = useGame.getState().hud;
+    if (f?.kind !== 'tutorial' || h.tutorial?.watch || !this.sim?.result || h.replay) return;
+    f.retry = { ...this.sim.o, runUp: this.sim.runUp }; this.nextKick();
+  }
+  tutorialReview(): void {
+    const f = this.flow, h = useGame.getState().hud;
+    if (f?.kind !== 'tutorial' || h.tutorial?.watch || !this.sim?.result || h.replay) return;
+    this.stage = 'replay'; this.stageT = 0; this.replayT = Math.max(this.buffer.start, -0.8);
+    this.angle = 'strike'; this.follow = 0; this.audio.setSlow(true, 2600); this.view.resetBall();
+    useGame.getState().patchHud({ replay: true });
+  }
+  startDaily(): void {
+    const c = dailyChallenge(dayOf(Date.now()));
+    this.startMatch({ mode:c.role, difficulty:'pro', opponent:null, daily:c.day });
   }
   startCup(): void {
     const stage = useGame.getState().settings.cup.stage, c = CUP[stage]!;
@@ -152,7 +177,7 @@ export class GameController {
   }
   startPractice(s: Scenario, setup: KickOptions | null = null): void {
     this.practiceOptions = setup; this.retryPractice = !!setup;
-    this.flow = { kind: 'practice', s };
+    this.flow = { kind: 'practice', s, progress: emptyPractice() };
     useGame.getState().set({ screen: 'play', paused: false, result: null });
     this.nextKick();
   }
@@ -170,6 +195,17 @@ export class GameController {
   saveSettings(p: Partial<ReturnType<typeof useGame.getState>['settings']>): void {
     const g = useGame.getState(), s = { ...g.settings, ...p }; g.set({ settings: s }); void this.storage.saveSettings(s);
     this.audio.volumes(s); this.hub.sensitivity = s.sensitivity;
+  }
+  /** The renderer's quality tier is fixed when it is constructed. Only reload from settings, once writes are safe. */
+  async restartWithQuality(): Promise<boolean> {
+    const safe = () => { const g = useGame.getState(); return g.screen === 'settings' && (!g.duel || g.duel.phase === 'over' || g.duel.phase === 'failed'); };
+    const snapshot = useGame.getState().settings;
+    if (!safe() || snapshot.quality === this.qualityAtBoot || !await this.storage.flushForRestart(snapshot)) return false;
+    if (!safe() || useGame.getState().settings !== snapshot) return false;
+    const url = new URL(location.href);
+    url.searchParams.delete('quality'); // don't let the diagnostic URL override a deliberate selection
+    if (url.href === location.href) location.reload(); else location.replace(url.href);
+    return true;
   }
   async clearRecords(): Promise<void> { await this.storage.clearKicks(); useGame.getState().set({ records: [] }); }
   setSeed(n: number): void { this.seed = n >>> 0; }
@@ -199,7 +235,7 @@ export class GameController {
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
     const met = f.kind === 'match' && s.hud.opponent !== this.metId; this.metId = s.hud.opponent ?? ''; this.introFor = met ? CARD : INTRO;
     this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
-    g.patchHud({ outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -210,11 +246,13 @@ export class GameController {
     const keeper = goalieProfile(fixed && cfg.mode !== 'keeper' ? fixed : at(f.keepers, n0)), shooter = takerProfile(so ? at(f.takers, Math.floor(so.kicks.length / 2)) : fixed && cfg.mode === 'keeper' ? fixed : at(f.takers, n0));
     const stake = so ? stakes(so) : null, pressure = stake === 'must' ? 1 : stake === 'win' ? 0.7 : so && isSuddenDeath(so) ? 0.8 : 0;
     this.scenario = null; this.scale = 1;
-    const { squad, owned } = useClub.getState().profile, mineId = human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length), mine = cardOf(mineId)!, level = owned[mineId] ?? 1;
-    this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) });
+    const { squad, owned } = useClub.getState().profile, daily = cfg.daily === undefined ? null : dailyChallenge(cfg.daily);
+    const mineId = daily ? (human === 'keeper' ? 'mizuno' : 'aoi') : human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length);
+    const mine = cardOf(mineId)!, level = daily ? 1 : owned[mineId] ?? 1;
+    this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) }, daily?.seeds[n0]);
     const youK = so ? kicksOf(so, 'you') : f.kicks.map((k) => k.success), n = so ? Math.floor(so.kicks.length / 2) + 1 : f.kicks.length + 1;
     const label: Key | null = !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
-    return { human, pressure, hud: { mode: cfg.mode, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(KICKS_EACH, n) : SERIES, stake: label, tutorial: null, notice: null } };
+    return { human, pressure, hud: { mode: cfg.mode, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(KICKS_EACH, n) : daily ? DAILY_KICKS : SERIES, stake: label, tutorial: null, notice: null } };
   }
 
   private stagedKick(s: Scenario, at: { course: Course; step: number } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
@@ -224,14 +262,18 @@ export class GameController {
     return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null } } };
   }
 
-  private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}): void {
+  private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}, fixedSeed?: number): void {
     const { settings } = useGame.getState();
     const past = counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter ? shooter.foot : settings.foot,
-      ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal' } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
+      ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal', cpuRunUp: this.scenario.cpuRunUp } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
     const practice = this.flow?.kind === 'practice';
-    this.sim = new KickSim(practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options);
+    // Daily challenges use identical seeds and no history-driven adaptation on every attempt.
+    if (fixedSeed !== undefined) { options.seed = fixedSeed; options.habits = habits([]); }
+    const tutorial = this.flow?.kind === 'tutorial' ? this.flow : null;
+    this.sim = new KickSim(tutorial?.retry ?? (practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options));
+    if (tutorial) delete tutorial.retry;
     if (practice) this.practiceOptions = this.sim.o; this.retryPractice = false;
     this.lead = null; this.merge = 1; this.dressed(this.sim.o.shooter, this.sim.o.keeper, human);
     this.snap(); this.snap();
@@ -375,7 +417,8 @@ export class GameController {
     const s = this.sim!, r = s.result!, goal = r.outcome === 'goal';
     if (r.outcome === 'saved' && this.stage !== 'menu') { const k = cardOf(s.o.keeper.id); if (k && k.fx !== 'none' && this.role) this.view.sparks.burst(k.fx, this.world.ball.pos, 70, 3.2); }
     if (this.stage === 'menu') { this.stageT = 0; return; }
-    const human = this.role, success = human === 'keeper' ? r.outcome === 'saved' : goal;
+    const human = this.role, daily = human && this.flow?.kind === 'match' && this.flow.cfg.daily !== undefined;
+    const success = daily ? dailySuccess(human, r.outcome) : human === 'keeper' ? r.outcome === 'saved' : goal;
     this.answer(r.outcome, gladFor(human, r.outcome));
     if (human && this.opposite === 'cpu') this.answerLater(cpuMood(!success, Math.random));
     this.view.cheer(goal ? 'taker' : r.outcome === 'saved' ? 'keeper' : null); this.view.excite(success || goal ? 1 : 0.35); this.audio.setTension(success ? 0.9 : 0.35);
@@ -383,14 +426,15 @@ export class GameController {
     if (goal) { if (useGame.getState().settings.shake) this.view.shake(0.022); this.buzz(70); }
     const g = useGame.getState();
     const reason = human ? s.explain(human)[0] ?? null : null;
-    g.patchHud({ outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     const f = this.flow;
+    if (f?.kind === 'practice' && human && g.hud.outcome === null) f.progress = practiceAttempt(f.progress, success);
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push({ ...rec, reason });
       // The shooter may change their run-up after the original options were built.
       f.setups.push({ ...s.o, runUp: s.runUp });
-      if (f.cfg.cup === undefined) { void this.storage.addKick(rec); g.set({ records: this.storage.all() }); }
+      if (f.cfg.cup === undefined && f.cfg.daily === undefined) { void this.storage.addKick(rec); g.set({ records: this.storage.all() }); }
       if (f.shootout) {
         f.shootout = recordKick(f.shootout, goal);
         const winner = winnerOf(f.shootout);
@@ -398,7 +442,10 @@ export class GameController {
         g.patchHud({ you: kicksOf(f.shootout, 'you'), cpu: kicksOf(f.shootout, 'cpu') });
       } else g.patchHud({ you: f.kicks.map((k) => k.success) });
     }
-    if (f?.kind === 'tutorial') { const passed = COURSES[f.course][f.step]!.passed; g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: passed ? passed(s) : true } }); }
+    if (f?.kind === 'tutorial') {
+      const step = COURSES[f.course][f.step]!;
+      g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: step.passed ? step.passed(s) : true, ...(step.readDirection ? { readSide: readSide(r.target.x) } : {}) } });
+    }
   }
 
   /** The home end cheers for the person playing; a goal for the others is a groan here and a cheer from the far corner. */
@@ -429,11 +476,21 @@ export class GameController {
 
   private advance(): void {
     const f = this.flow, g = useGame.getState(); this.audio.setSlow(false);
-    if (f?.kind === 'tutorial') { if (g.hud.tutorial?.done && !g.hud.tutorial.watch) { this.stage = 'after'; this.stageT = -1e6; return; } this.nextKick(); return; }
+    if (f?.kind === 'tutorial') {
+      // Interactive steps wait for a deliberate decision even on failure; the seed stays available for review/retry.
+      if (!g.hud.tutorial?.watch) { this.stage = 'after'; this.stageT = -1e6; g.patchHud({ replay: false }); return; }
+      this.nextKick(); return;
+    }
     if (f?.kind === 'match') {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
-      if (winner || (!f.shootout && f.kicks.length >= SERIES)) {
-        g.set({ screen: 'result', result: { cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined) void this.club.cpuMatch();
+      if (winner || (!f.shootout && f.kicks.length >= (f.cfg.daily === undefined ? SERIES : DAILY_KICKS))) {
+        let daily: {day:number;best:number}|undefined;
+        if (f.cfg.daily !== undefined) {
+          const updated = dailyBestAfter(g.settings.daily, f.cfg.daily, f.kicks.map(k=>k.success));
+          this.saveSettings({daily:updated});
+          daily = {day:f.cfg.daily,best:updated.day===f.cfg.daily?updated.best:f.kicks.filter(k=>k.success).length};
+        }
+        g.set({ screen: 'result', result: { daily, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined) void this.club.cpuMatch();
         this.finalWhistle(winner === 'cpu'); this.demo(); return;
       }
     }
@@ -657,7 +714,7 @@ export class GameController {
     this.angle = practice ? this.reviewAngle : this.replayT < 0.05 ? 'strike' : goal ? 'net' : 'front';
     view.pose(this.outS, this.outK, this.ball); if (view.keeper) view.keeper.opacity = 1;
     const cue = f.k < .5 ? f.a : f.b;
-    if (practice && this.role === 'shooter') {
+    if ((practice || this.flow?.kind === 'tutorial') && this.role === 'shooter') {
       const dir = cue.shift > 0 ? 1 : -1;
       view.mark('keeper',[{bone:'hips',mode:'arrow',on:cue.load,yaw:dir*Math.PI/2},{bone:dir>0?'footL':'footR',mode:'ground',on:cue.load,yaw:dir*Math.PI/2}]);
     } else if (this.replayT < .15) view.mark('shooter', [

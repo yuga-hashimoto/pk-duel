@@ -7,16 +7,18 @@ import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Tech
 import type { Key, Lang } from '../i18n';
 import { DEFAULTS, type Settings } from '../storage/db';
 import type { Course } from './scenarios';
+import type { PracticeProgress } from './practiceProgress';
 
 export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
+  practice?: PracticeProgress | null;
   /** kicks so far: true = good for that side */
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;
   outcome: Outcome | null; success: boolean; reason: ReasonCode | null; speed: number | null; reaction: number | null; timing: number | null;
   replay: boolean; reviewPaused?: boolean; reviewInfo?: {time:string;input:string;mine:string;opponent:string}; notice: Key | null;
-  tutorial: { course: Course; step: number; done: boolean; watch: boolean } | null;
+  tutorial: { course: Course; step: number; done: boolean; watch: boolean; readSide?: -1 | 0 | 1 } | null;
   /** the kick can still be chosen */
   choosing: boolean; technique: Technique; runUp: RunUp;
   /** keys or a gamepad are used: kicks are picked from the list instead of being flicked */
@@ -41,7 +43,7 @@ export interface Duel {
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
-export interface MatchResult { cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface MatchResult { daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 

@@ -2,8 +2,30 @@ import { useState } from 'react';
 import { scoreText, shareScore, type ShareStatus } from '../app/shareScore';
 import { useGame, type ReviewedKick } from '../app/store';
 import { reasonText } from '../i18n';
+import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
 import { kickKey } from './Kicks';
+
+const SHOOT_MISTAKES: readonly ReasonCode[] = ['releasedEarly', 'releasedLate', 'noRelease', 'overpowered', 'tooWeak', 'keeperRead', 'tooCentral', 'frame'];
+const KEEP_MISTAKES: readonly ReasonCode[] = ['divedEarly', 'fooled', 'wrongWay', 'tooLate', 'justShort', 'stayed'];
+
+/** Prefer a recurring actionable mistake, with the latest matching kick as the practice setup. */
+function MatchCoach({ kicks }: { kicks: readonly ReviewedKick[] }) {
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang);
+  const groups = new Map<ReasonCode, { index: number; count: number; reason: ReasonCode }>();
+  kicks.forEach((k, index) => {
+    if (k.success || !k.reason || !(k.role === 'shooter' ? SHOOT_MISTAKES.includes(k.reason)
+      : k.outcome === 'goal' && KEEP_MISTAKES.includes(k.reason))) return;
+    groups.set(k.reason, { index, count: (groups.get(k.reason)?.count ?? 0) + 1, reason: k.reason });
+  });
+  const focus = [...groups.values()].sort((a, b) => b.count - a.count || b.index - a.index)[0];
+  if (!focus) return null;
+  return <aside className="res-coach">
+    <h3>{t('drill')} · {t('kickN', { n: focus.index + 1 })} · {t(kicks[focus.index]!.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</h3>
+    <p>{focus.count > 1 && <b>{focus.count}× </b>}{reasonText(lang, focus.reason)}</p>
+    <button onClick={() => ctl.practiceFromResult(focus.index)}>{t('rvRetry')}</button>
+  </aside>;
+}
 
 function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang);
@@ -45,6 +67,7 @@ export function ResultActions({ kicks, score }: {
       {!!kicks?.length && <button aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
       {score && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
     </div>
+    {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
     {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'))} />}
   </section>;

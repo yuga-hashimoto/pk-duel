@@ -1,0 +1,46 @@
+import { expect, test } from '@playwright/test';
+import type { GameController } from '../src/app/controller';
+import type { useGame } from '../src/app/store';
+import type { KickSim } from '../src/core/session';
+
+interface Pk {
+  controller: Pick<GameController,'saveSettings'|'startMatch'|'quit'> & {sim:KickSim;onResult():void};
+  store: typeof useGame;
+  view: {tier:string};
+}
+
+test('graphics choice shows actual tier and applies only after a safe restart with history preserved', async ({page,isMobile})=>{
+  await page.setViewportSize(isMobile ? {width:320,height:568} : {width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');
+  await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const {controller:c}=window.__pk as unknown as Pk;
+    c.saveSettings({language:'ja',tutorialDone:true,quality:'low'});
+    c.startMatch({mode:'shooter',difficulty:'beginner',opponent:'mizuno'});
+    const s=c.sim;
+    for(let i=0;i<1600 && !s.result;i++) s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+    if(!s.result) throw Error('Kick did not finish');
+    c.onResult();c.quit();
+  });
+  await expect(page.locator('.title')).toBeVisible();
+  await page.locator('.title header .back').click();
+  const card=page.locator('.graphics-choice');
+  await expect(card).toContainText('現在の画質: 低');
+  await expect(card.locator('.quality-apply')).toHaveCount(0);
+  await card.getByRole('button',{name:'中',exact:true}).click();
+  await expect(card).toContainText('現在の画質: 低');
+  await expect(card).toContainText('再起動後に反映');
+  expect(await page.evaluate(()=> (window.__pk as unknown as Pk).store.getState().records.length)).toBe(1);
+  const href=page.waitForURL(url=>!url.searchParams.has('quality'));
+  await card.locator('.quality-apply').click();
+  await href;
+  await expect(page.locator('.title')).toBeVisible({timeout:45000});
+  const after=await page.evaluate(()=>{
+    const {store,view}=window.__pk as unknown as Pk;
+    return {quality:store.getState().settings.quality,tier:view.tier,records:store.getState().records.length};
+  });
+  expect(after).toEqual({quality:'medium',tier:'medium',records:1});
+  await page.locator('.title header .back').click();
+  await expect(card).toContainText('現在の画質: 中');
+  await expect(card.locator('.quality-apply')).toHaveCount(0);
+});
