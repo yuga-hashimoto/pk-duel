@@ -53,13 +53,21 @@ export class DuelTable {
   private close(why?: 'left' | 'coins'): void { if (!this.asking || this.closed) return; this.closed = true; this.closeWhy = why; this.open = false; this.tell(why); this.stop?.(); this.stop = null; this.cpuStop?.(); this.cpuStop = null; this.io.closed(); }
 
   join(seat: Seat): void { this.here[seat] = true; this.room.join(seat); if (this.asking) this.tell(this.closeWhy); }
-  drop(seat: Seat): void { this.here[seat] = false; if(this.asking)this.chatting=false; if (this.asking && this.open && !this.renewing) { this.close('left'); } this.room.drop(seat); }
+  private leftTable():void {
+    if(!this.asking)return;
+    const wasChatting=this.chatting;this.chatting=false;
+    if(this.open&&!this.renewing)this.close('left');
+    // A timed-out rematch may still allow farewells. Tell the other
+    // person when that connection actually leaves, without closing twice.
+    else if(this.closed&&wasChatting&&this.o.cpu===null){this.closeWhy='left';this.tell('left');}
+  }
+  drop(seat: Seat): void { this.here[seat] = false; this.leftTable(); this.room.drop(seat); }
   message(seat: Seat, text: unknown): void {
     if (!this.asking) { this.room.message(seat, text); return; }
     const m = parseClient(text); if (!m || !this.here[seat] || seat === this.o.cpu) return;
     if (m.k === 'ping') this.io.send(seat, { k: 'pong', c: m.c, s: this.io.now() });
     if (m.k === 'emote' && this.chatting && (m.preset!=='rematch'||this.open) && (this.o.cpu===other(seat)||this.here[other(seat)]) && this.io.now() - this.lastEmote[seat] >= EMOTE_GAP) { this.lastEmote[seat] = this.io.now(); for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, {...m, seat}); }
-    if (m.k === 'leave') {this.chatting=false;if(this.open&&!this.renewing)this.close('left');}
+    if (m.k === 'leave') this.leftTable();
     if (m.k === 'again' && this.open && !this.wants[seat]) { this.maxStake[seat] = m.maxStake ?? 0; this.wants[seat] = true; this.tell(); void this.deal2(); }
   }
   /** Both said yes: the one who kicked second begins. */

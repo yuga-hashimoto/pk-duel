@@ -214,6 +214,17 @@ describe('another match', () => {
     expect(messages(n,0,'emote')).toHaveLength(1);
     a.want();await on(n,300);expect(n.booked).toEqual([0]);expect(a.end).not.toBeNull();
   },30000);
+  it('closes the farewell chat for the remaining person when their opponent leaves after rematch expiry',async()=>{
+    const n=new Net({seed:6,stake:50}),a=n.connect(0);n.connect(1);n.run(400000,people(n));await on(n,400);
+    expect(a.end?.reason).toBe('score');await on(n,AGAIN.wait+300);
+    expect(a.again).toMatchObject({open:false});expect(a.again?.why).toBeUndefined();
+    n.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));await on(n,100);
+    expect(messages(n,0,'emote')).toHaveLength(1);
+    n.drop(1);await on(n,100);
+    expect(a.again).toMatchObject({open:false,why:'left'});
+    await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4}));await on(n,100);
+    expect(messages(n,0,'emote')).toHaveLength(1);a.want();await on(n,300);expect(n.booked).toEqual([0]);
+  },30000);
   it('does not come when somebody left, waited too long or cannot pay', async () => {
     const left = new Net(); left.connect(0); const b = left.connect(1); left.run(9000); left.room.message(0, '{"k":"leave"}'); await on(left, 100); expect(b.again).toMatchObject({ open: false, why: 'left' }); b.want(); await on(left, AGAIN.wait + 100); expect(left.booked).toEqual([0]); expect(left.closed).toBe(true);
     const end = () => { const n = new Net({ cpu: 1, seed: 5, again: true }); n.connect(0); n.run(400_000, people(n, 0)); return n; };
