@@ -12,13 +12,14 @@ import {PracticeSummaryScreen} from './PracticeSummaryScreen';
 it('celebrates the training objective, repeats the final settings and offers the original match setup when applicable',()=>{
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   const c={startPractice:vi.fn()} as unknown as GameController;
-  const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},releaseDrill:true,returnToSetup:true};
-  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2},{scale:.75,attempts:1,successes:0}],undefined,[{attempt:1,achieved:true,outcome:'saved',scale:.5},{attempt:2,achieved:false,outcome:'goal',scale:.5,failure:{kind:'label',key:'releasePenalty'}},{attempt:3,achieved:true,outcome:'saved',scale:.5},{attempt:4,achieved:false,outcome:'goal',scale:.75,failure:{kind:'label',key:'releasePenalty'}}])!;
+  const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},releaseDrill:true,manualRecord:true,returnToSetup:true};
+  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2},{scale:.75,attempts:1,successes:0}],undefined,[{attempt:1,achieved:true,outcome:'saved',scale:.5},{attempt:2,achieved:false,outcome:'goal',scale:.5,failure:{kind:'label',key:'releasePenalty'}},{attempt:3,achieved:true,outcome:'saved',scale:.5},{attempt:4,achieved:false,outcome:'goal',scale:.75,failure:{kind:'label',key:'releasePenalty'}}],true)!;
   useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary,opponent:'brandt'});
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try{
     act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
     expect(host.querySelector('.practice-summary-score')?.textContent).toContain('2/4');
+    expect(host.querySelector('.practice-new-best')?.textContent).toContain('New personal best!');
     const rows=host.querySelectorAll('.practice-pace-breakdown li');
     expect(rows).toHaveLength(2);expect(rows[0]?.textContent).toContain('50%2/367%');expect(rows[1]?.textContent).toContain('75%0/10%');
     expect(host.querySelector('.practice-summary')?.textContent).toContain('Within timing band');
@@ -73,6 +74,7 @@ it('shows only a comparable previous set and passes the fresh reference when rep
   try{
     act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
     expect(host.querySelector('.practice-set-comparison')?.textContent).toContain('Previous 2/5 → 4/5');
+    expect(host.querySelector('.practice-new-best')).toBeNull();
     act(()=>host.querySelector<HTMLButtonElement>('.practice-summary-repeat')!.click());
     expect(c.startPractice).toHaveBeenCalledWith(summary.scenario,null,summary.reference);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}

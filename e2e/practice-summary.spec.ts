@@ -39,6 +39,7 @@ test('a finished drill summarizes completed objective attempts and can start a f
   await expect(page.locator('.panel h2')).toHaveText('Practice summary');
   await expect(summary).toContainText('Within timing band');await expect(summary.locator('.practice-summary-score b')).toHaveText('3/5');
   await expect(summary.locator('.practice-summary-score strong')).toHaveText('60%');
+  await expect(summary.locator('.practice-new-best')).toContainText('New personal best!');
   await expect(summary.locator('.practice-pace-breakdown li')).toHaveCount(2);
   await expect(summary.locator('.practice-pace-breakdown [data-pace="0.75"] b')).toHaveText('3/3');
   await expect(summary.locator('.practice-pace-breakdown [data-pace="1"] b')).toHaveText('0/2');
@@ -98,6 +99,7 @@ test('a five-kick practice set retains the final replay and ends with exactly fi
   await expect(page.locator('.practice-summary .practice-set-complete')).toBeVisible();
   const first=await page.locator('.practice-summary-score b').textContent();
   await expect(page.locator('.practice-set-comparison')).toHaveCount(0);
+  await expect(page.locator('.practice-new-best')).toBeVisible();
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
   await page.locator('.practice-summary-repeat').click();
   await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
@@ -108,6 +110,7 @@ test('a five-kick practice set retains the final replay and ends with exactly fi
   await page.locator('.drill-controls .practice-finish').click();
   const second=await page.locator('.practice-summary-score b').textContent();
   await expect(page.locator('.practice-set-comparison')).toHaveText('Previous '+first+' → '+second);
+  await expect(page.locator('.practice-new-best')).toHaveCount(0);
 });
 
 test('manual keeper bait practice measures the real CPU response and remembers the objective',async({page,isMobile})=>{

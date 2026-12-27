@@ -28,13 +28,13 @@ it('distinguishes real drill objectives rather than every outcome as a goal',()=
 it('can finish only a session with a completed practice kick, and never records a new scored match',()=>{
   const c=Object.create(GameController.prototype) as GameController;
   const quit=vi.fn(()=>useGame.getState().set({screen:'title',paused:false}));
-  const flow={kind:'practice',s:scenario,progress:{attempts:2,successes:1,best:1,streak:0},tour:null,byPace:[{scale:.5,attempts:1,successes:1},{scale:.75,attempts:1,successes:0}]};
+  const flow={kind:'practice',s:scenario,progress:{attempts:2,successes:1,best:1,streak:0},tour:null,recordImproved:true,byPace:[{scale:.5,attempts:1,successes:1},{scale:.75,attempts:1,successes:0}]};
   Object.assign(c,{quit,flow});
   const records=useGame.getState().records,settings=useGame.getState().settings;
   useGame.getState().set({screen:'play',paused:true,practiceSummary:null});
   expect(c.canFinishPractice).toBe(true);c.finishPractice();
   expect(quit).toHaveBeenCalledTimes(1);
-  expect(useGame.getState()).toMatchObject({screen:'practiceSummary',paused:false,records,settings,practiceSummary:{progress:flow.progress,byPace:flow.byPace}});
+  expect(useGame.getState()).toMatchObject({screen:'practiceSummary',paused:false,records,settings,practiceSummary:{progress:flow.progress,byPace:flow.byPace,recordImproved:true}});
   for(const f of [{kind:'practice',s:scenario,progress:{attempts:0,successes:0,best:0,streak:0},tour:null},{kind:'match'},{kind:'duel'},null]){
     Object.assign(c,{flow:f});expect(c.canFinishPractice).toBe(false);c.finishPractice();expect(quit).toHaveBeenCalledTimes(1);
   }
@@ -46,10 +46,10 @@ it('clears actual pace counts when a completed target tour begins a fresh lap',(
   let done=beginTargetTour();
   for(let i=0;i<TARGET_TOUR_ORDER.length;i++){done=recordTargetTour(done,true);if(i<TARGET_TOUR_ORDER.length-1)done=nextTargetTour(done);}
   expect(targetTourDone(done)).toBe(true);
-  const flow={kind:'practice',s:{...scenario,targetTour:true,targetZone:4},progress:{attempts:8,successes:6,streak:1,best:5},paceStreak:1,tour:done,byPace:[{scale:.75,attempts:8,successes:6}],recentResults:[{attempt:8,achieved:true,outcome:'goal',scale:.75}]};
+  const flow={kind:'practice',s:{...scenario,targetTour:true,targetZone:4},progress:{attempts:8,successes:6,streak:1,best:5},paceStreak:1,tour:done,recordImproved:true,byPace:[{scale:.75,attempts:8,successes:6}],recentResults:[{attempt:8,achieved:true,outcome:'goal',scale:.75}]};
   Object.assign(c,{nextKick,flow});
   c.practiceNext();
-  expect(flow.byPace).toEqual([]);expect(flow.recentResults).toEqual([]);
+  expect(flow.byPace).toEqual([]);expect(flow.recentResults).toEqual([]);expect(flow.recordImproved).toBe(false);
   expect(flow.progress.attempts).toBe(0);expect(nextKick).toHaveBeenCalledTimes(1);
 });
 

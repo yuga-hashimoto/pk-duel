@@ -26,6 +26,7 @@ export function PracticeSummaryScreen(){
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>
+      {summary.recordImproved&&<p className="practice-new-best" role="status">{t('survivalNewBest')}</p>}
       {summary.previous&&<p className="res-rematch-comparison practice-set-comparison">{t('rematchPrevious',{n:summary.previous.successes,m:summary.previous.attempts})} → {p.successes}/{p.attempts}</p>}
       <dl className="stats">
         <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}{s.limit&&!tour?`/${s.limit}`:''}</dd></div>

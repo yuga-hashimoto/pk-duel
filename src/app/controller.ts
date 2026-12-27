@@ -61,7 +61,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; dailyArchive?:true; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch;playerCard?:{id:string;level:number}; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; recentResults:readonly PracticeResult[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch;playerCard?:{id:string;level:number}; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; recentResults:readonly PracticeResult[]; paceStreak: number; recordImproved:boolean; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -228,7 +228,7 @@ export class GameController {
     if(this.practiceSetComplete){this.finishPractice();return;}
     if(f.setTrack&&!this.sim?.result)f.setTrack.eligible=false;
     if(f.tour){
-      if(targetTourDone(f.tour)){f.progress=emptyPractice();f.byPace=[];f.recentResults=[];f.paceStreak=0;f.tourLap=beginTourLap();}
+      if(targetTourDone(f.tour)){f.progress=emptyPractice();f.byPace=[];f.recentResults=[];f.paceStreak=0;f.recordImproved=false;f.tourLap=beginTourLap();}
       else if(!this.sim?.result&&f.tourLap)f.tourLap.eligible=false;
       f.tour=nextTargetTour(f.tour);
       f.s={...f.s,targetZone:targetTourZone(f.tour)};
@@ -302,7 +302,7 @@ export class GameController {
     if(!s.returnToResult)this.reviewedMatch=null;
     this.practiceOptions = setup; this.retryPractice = !!setup;
     const tour=s.human==='shooter'&&s.targetTour&&!s.releaseDrill?beginTargetTour():null;
-    this.flow = { kind: 'practice', s:tour?{...s,targetZone:targetTourZone(tour)}:s, progress: emptyPractice(), byPace:[],recentResults:[], paceStreak: 0,tour,recordKey:null,previousRecordKey:null,recordStreak:0,tourLap:tour?beginTourLap():null,setTrack:beginSetComparison(s),priorSet };
+    this.flow = { kind: 'practice', s:tour?{...s,targetZone:targetTourZone(tour)}:s, progress: emptyPractice(), byPace:[],recentResults:[], paceStreak: 0,recordImproved:false,tour,recordKey:null,previousRecordKey:null,recordStreak:0,tourLap:tour?beginTourLap():null,setTrack:beginSetComparison(s),priorSet };
     useGame.getState().set({ screen: 'play', paused: false,pauseReason:null, result: null,practiceSummary:null });
     this.nextKick();
   }
@@ -310,7 +310,7 @@ export class GameController {
   get canFinishPractice():boolean {const f=this.flow;return f?.kind==='practice'&&f.progress.attempts>0;}
   finishPractice():void {
     const f=this.flow;if(f?.kind!=='practice')return;
-    const summary=createPracticeSummary(f.s,f.progress,f.tour,f.byPace,{track:f.setTrack??null,prior:f.priorSet},f.recentResults);if(!summary)return;
+    const summary=createPracticeSummary(f.s,f.progress,f.tour,f.byPace,{track:f.setTrack??null,prior:f.priorSet},f.recentResults,!!f.recordImproved);if(!summary)return;
     const previous=f.s.returnToResult?this.reviewedMatch:null;
     this.quit();this.reviewedMatch=previous;useGame.getState().set({screen:'practiceSummary',practiceSummary:summary});
   }
@@ -690,13 +690,13 @@ export class GameController {
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;
       recordNew=record.records!==g.settings.practiceRecords;
-      if(recordNew)this.saveSettings({practiceRecords:record.records});
+      if(recordNew){f.recordImproved=true;this.saveSettings({practiceRecords:record.records});}
       if(f.tour){
         const wasDone=targetTourDone(f.tour);
         f.tour=recordTargetTour(f.tour,targetDrill?.hit===true);
         if(!wasDone&&targetTourDone(f.tour)&&f.tourLap){
           const previous=useGame.getState().settings.practiceRecords,next=recordTourBest(previous,f.tourLap,f.progress.attempts);
-          tourNew=next!==previous;if(tourNew)this.saveSettings({practiceRecords:next});
+          tourNew=next!==previous;if(tourNew){f.recordImproved=true;this.saveSettings({practiceRecords:next});}
         }
       }
     }

@@ -28,3 +28,5 @@
 
 .practice-recent-detail { margin-top:8px; padding:9px; background:#0c1524; border-radius:6px; font-size:13px; overflow-wrap:anywhere; }
 .practice-recent-detail .practice-recent-feedback { color:#ffceba; margin-top:4px; }
+
+.practice-summary .practice-new-best { color:var(--lime); text-align:center; font-weight:800; border:1px solid var(--lime); border-radius:8px; padding:9px; background:#142337; }
