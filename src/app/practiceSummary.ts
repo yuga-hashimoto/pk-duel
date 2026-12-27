@@ -3,7 +3,7 @@ import type {Key} from '../i18n';
 import {cardOf,membersOf,type Squad} from '../core/cards';
 import type {RunUp} from '../core/types';
 import type {Scenario} from './scenarios';
-import {clonePracticeSetup,type PaceProgress,type PracticeProgress,type PracticeResult,type RunUpProgress,type OpponentProgress,type PracticeRetrySetup} from './practiceProgress';
+import {clonePracticeSetup,commonPracticeFailure,type PaceProgress,type PracticeProgress,type PracticeResult,type RunUpProgress,type OpponentProgress,type PracticeRetrySetup,type PracticeFailure} from './practiceProgress';
 
 export interface SetComparison {key:string|null;eligible:boolean}
 export interface SetReference {key:string;attempts:number;successes:number}
@@ -68,6 +68,25 @@ export function retryPracticeScenario(summary:PracticeSessionSummary,attempt:num
   if(row.retryTargetZone!==undefined)scenario.targetZone=row.retryTargetZone;
   else delete scenario.targetZone;
   return {scenario,setup};
+}
+
+/** Recommend a distinct, measurable lesson only from repeated recorded
+ * feedback at the current pace. Unexplained or off-target CPU attempts
+ * must never be turned into a diagnosed skill problem. */
+export function recommendPracticeFollowUp(summary:PracticeSessionSummary):{scenario:Scenario;objective:Key;feedback:PracticeFailure;count:number}|null{
+  const s=summary.scenario;
+  if(!s.human||s.replaySetup||s.trialCard)return null;
+  const focus=commonPracticeFailure(summary.recentResults.filter(r=>r.scale===s.scale));
+  if(!focus||focus.failure.kind!=='reason')return null;
+  const timing=s.human==='shooter'&&!s.releaseDrill&&['releasedEarly','releasedLate','noRelease'].includes(focus.failure.key);
+  const read=s.human==='keeper'&&!s.readDrill&&['divedEarly','fooled','wrongWay','tooLate','stayed'].includes(focus.failure.key);
+  if(!timing&&!read)return null;
+  const scenario:Scenario={...s,patch:{...s.patch}};
+  delete scenario.manualRecord;delete scenario.targetTour;delete scenario.targetZone;delete scenario.keeperZone;
+  delete scenario.releaseDrill;delete scenario.baitDrill;delete scenario.readDrill;
+  if(timing){scenario.releaseDrill=true;scenario.choose=true;}
+  else {scenario.readDrill=true;scenario.marks='shooter';}
+  return {scenario,objective:timing?'releaseReportT':'readDrillT',feedback:focus.failure,count:focus.count};
 }
 
 /** The success count is the selected training objective, not always a goal or save. */

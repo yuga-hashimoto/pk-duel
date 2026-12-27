@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
 import type {Scenario} from './scenarios';
-import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison,focusedRunUpScenario,focusedOpponentScenario} from './practiceSummary';
+import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison,focusedRunUpScenario,focusedOpponentScenario,recommendPracticeFollowUp} from './practiceSummary';
 import {GameController} from './controller';
 import {appendPracticeResult,practiceFailure,commonPracticeFailure,runUpAttempt,opponentAttempt} from './practiceProgress';
 import {STARTERS} from '../core/cards';
@@ -154,4 +154,21 @@ it('keeps mixed-opponent results per actual pace and starts only still-eligible 
   expect(focusedOpponentScenario(summary,'vega',.5,{keeper:STARTERS.keeper,takers:['vega',...STARTERS.takers.slice(1)]})).toBeNull();
   expect(focusedOpponentScenario(summary,'vega',.75,STARTERS)).toBeNull();
   rows[0]!.attempts=100;expect(summary.byOpponent[0]!.attempts).not.toBe(100);
+});
+
+
+it('offers a skill-specific lesson only for repeated actual feedback at the same current pace',()=>{
+  const s:Scenario={...scenario,releaseDrill:undefined,targetZone:5,scale:.75};
+  const failure=(attempt:number,key:'releasedLate'|'tooCentral'|'fooled'|'theyMissed',scale:number=.75)=>({attempt,achieved:false,outcome:(key==='releasedLate'||key==='theyMissed'?'miss':key==='tooCentral'?'saved':'goal') as import('../core/types').Outcome,scale,failure:{kind:'reason' as const,key}});
+  const make=(s:Scenario,rows:import('./practiceProgress').PracticeResult[])=>createPracticeSummary(s,{attempts:rows.length,successes:0,best:0,streak:0},null,[],undefined,rows)!;
+  expect(recommendPracticeFollowUp(make(s,[failure(1,'releasedLate'),failure(2,'releasedLate',.5)]))).toBeNull();
+  const timing=recommendPracticeFollowUp(make({...s,targetZone:undefined},[failure(1,'releasedLate'),failure(2,'releasedLate')]))!;
+  expect(timing.objective).toBe('releaseReportT');expect(timing.scenario).toMatchObject({human:'shooter',releaseDrill:true,scale:.75});
+  expect(timing.scenario.manualRecord).toBeUndefined();expect(timing.scenario.targetZone).toBeUndefined();
+  const keeper={...s,human:'keeper' as const,view:'keeper' as const,targetZone:undefined,mixedRunUp:true as const};
+  const read=recommendPracticeFollowUp(make(keeper,[failure(1,'fooled'),failure(2,'fooled')]))!;
+  expect(read.objective).toBe('readDrillT');expect(read.scenario).toMatchObject({human:'keeper',readDrill:true,marks:'shooter',mixedRunUp:true,scale:.75});
+  expect(recommendPracticeFollowUp(make({...keeper,readDrill:true},[failure(1,'fooled'),failure(2,'fooled')]))).toBeNull();
+  expect(recommendPracticeFollowUp(make(keeper,[failure(1,'theyMissed'),failure(2,'theyMissed')]))).toBeNull();
+  expect(recommendPracticeFollowUp(make(s,[failure(1,'tooCentral'),failure(2,'tooCentral')]))).toBeNull();
 });

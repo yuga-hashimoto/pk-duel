@@ -164,3 +164,25 @@ it('shows opponent-specific counts from mixed practice and offers a focus drill 
     expect(focusPracticeFromSummary.mock.calls[0]![0].mixedOpponent).toBeUndefined();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+
+it('offers targeted timing practice from repeated observed timing misses and keeps the original summary',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const focusPracticeFromSummary=vi.fn(),c={focusPracticeFromSummary} as unknown as GameController;
+  const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},manualRecord:true};
+  const summary=createPracticeSummary(s,{attempts:3,successes:0,best:0,streak:0},null,[],undefined,[
+    {attempt:1,achieved:false,outcome:'miss',scale:.75,failure:{kind:'reason',key:'releasedLate'}},
+    {attempt:2,achieved:false,outcome:'miss',scale:.75,failure:{kind:'reason',key:'releasedLate'}},
+    {attempt:3,achieved:false,outcome:'saved',scale:.75,failure:{kind:'reason',key:'keeperRead'}}
+  ])!;
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  try{
+    useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary});
+    act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
+    const button=host.querySelector<HTMLButtonElement>('.practice-remedial-drill')!;
+    expect(button.textContent).toContain('Release timing');
+    act(()=>button.click());
+    expect(focusPracticeFromSummary).toHaveBeenCalledWith(expect.objectContaining({human:'shooter',releaseDrill:true,scale:.75}));
+    expect(useGame.getState().practiceSummary).toBe(summary);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});
