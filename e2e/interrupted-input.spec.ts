@@ -40,3 +40,33 @@ test('browser pointer cancellation and gamepad reconnect never commit a stale sh
   });
   expect(result).toEqual({hadSwipe:true,cancelled:true,started:true,charging:true,disconnected:true,reconnect:true,next:true});
 });
+
+test('resizing the actual viewport clears an unfinished touch gesture before release',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:640}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
+  const begun=await page.evaluate(()=>{
+    const {hub}=window.__pk.controller as unknown as {hub:InputHub};
+    const stage=document.getElementById('stage')!,r=stage.getBoundingClientRect(),t=performance.now();
+    hub.reset('shooter');hub.enabled=true;hub.patient=true;
+    const send=(type:string,x:number,y:number,at:number)=>{
+      const e=new PointerEvent(type,{pointerId:6,pointerType:'touch',clientX:r.left+x,clientY:r.top+y,bubbles:true,cancelable:true});
+      Object.defineProperty(e,'timeStamp',{value:at});stage.dispatchEvent(e);
+    };
+    send('pointerdown',r.width*.4,r.height*.8,t);
+    send('pointermove',r.width*.5,r.height*.55,t+35);
+    return hub.drawing;
+  });
+  expect(begun).toBe(true);
+  await page.setViewportSize(isMobile?{width:640,height:320}:{width:450,height:800});
+  await expect.poll(()=>page.evaluate(()=>(window.__pk.controller as unknown as {hub:InputHub}).hub.touching)).toBe(false);
+  const released=await page.evaluate(()=>{
+    const {hub}=window.__pk.controller as unknown as {hub:InputHub};
+    const stage=document.getElementById('stage')!,r=stage.getBoundingClientRect();
+    stage.dispatchEvent(new PointerEvent('pointerup',{pointerId:6,pointerType:'touch',clientX:r.left+r.width*.8,clientY:r.top+r.height*.2,bubbles:true,cancelable:true}));
+    const input=hub.sample(performance.now()+100);
+    const result={shot:input.shot,start:input.start,dive:input.dive,swipe:hub.swipe.length};
+    hub.reset('none');hub.enabled=false;
+    return result;
+  });
+  expect(released).toEqual({shot:null,start:false,dive:null,swipe:0});
+});

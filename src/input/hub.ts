@@ -134,7 +134,17 @@ export class InputHub {
   get drawing(): boolean { return !!this.touch && !this.touch.spent && moved(this.touch) > TAP; }
 
   private get short(): number { return Math.min(this.w, this.h); }
-  private bounds(): DOMRect {const r=this.el.getBoundingClientRect();this.w=r.width;this.h=r.height;return r;}
+  /** A changed coordinate system invalidates an unfinished pointer gesture,
+   * not a shot/dive already queued or a keyboard/gamepad charge. */
+  resize(w:number,h:number):void {
+    const width=Math.max(1,w),height=Math.max(1,h);
+    if(Math.abs(width-this.w)>1||Math.abs(height-this.h)>1){
+      if(this.touch)this.cancelPointer(this.touch.id);
+      this.cursor=null;
+    }
+    this.w=width;this.h=height;
+  }
+  private bounds(): DOMRect {const r=this.el.getBoundingClientRect();this.resize(r.width,r.height);return r;}
   private local(e: PointerEvent,r=this.bounds()): Vec2 { return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   private down(e: PointerEvent): void {
@@ -163,6 +173,8 @@ export class InputHub {
     // Coalesced hardware samples share one synchronous browser event. Read layout
     // once, preserve every sample/timestamp, and refresh on the next native event.
     rect??=this.bounds();
+    // Geometry can change before the ResizeObserver callback is delivered.
+    if(e.pointerId!==this.touch?.id)return;
     for (const c of list.length ? list : [e]) this.touchMove(this.local(c,rect), c.timeStamp);
   }
 
@@ -199,6 +211,7 @@ export class InputHub {
     // A fast swipe can end before a move event delivers its final position.
     if (this.enabled && !g.spent) {
       const p = this.local(e);
+      if(this.touch!==g)return;
       if (p.x !== g.last.x || p.y !== g.last.y) this.touchMove(p, t);
     }
     this.touch = null;

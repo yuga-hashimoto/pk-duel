@@ -57,7 +57,7 @@ async function boot(): Promise<void> {
   try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(quality)); } catch (error) { console.error(error);g.set({ screen: 'error',bootFailure:'graphics' }); return; }
   const stage = $('stage'), audio = new GameAudio(), hub = new InputHub(stage), hud = new HudCanvas($<HTMLCanvasElement>('hud'));
   audio.volumes(settings);
-  const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); };
+  const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); hub.resize(w,h); };
   size(); new ResizeObserver(size).observe(stage);
   const c = new GameController(view, audio, storage, hub, hud, new PkWorld(), club, savedQuality);
   view.onContextChange=lost=>c.graphicsChanged(lost);

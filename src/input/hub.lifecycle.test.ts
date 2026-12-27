@@ -82,6 +82,38 @@ describe('input interruption and pause', () => {
     expect(rect).toHaveBeenCalledTimes(1);expect(hub.swipe.at(-1)).toEqual({x:210,y:520,t:150});
   });
 
+
+  it('cancels an in-progress swipe across a viewport resize without firing it on release',()=>{
+    ptr('pointerdown',180,600,100);ptr('pointermove',250,520,140);
+    expect(hub.drawing).toBe(true);
+    stage.getBoundingClientRect=()=>new DOMRect(0,0,844,390);
+    hub.resize(844,390);
+    expect(hub.touching).toBe(false);expect(hub.swipe).toEqual([]);
+    ptr('pointerup',530,180,175);
+    expect(hub.sample(200)).toMatchObject({start:false,shot:null,dive:null});
+    // A new gesture in the new coordinate system still works.
+    ptr('pointerdown',420,300,250);ptr('pointermove',500,180,300);ptr('pointerup',540,100,340);
+    expect(hub.sample(350).shot).not.toBeNull();
+  });
+
+  it('also rejects a gesture that ends after geometry changes before the resize observer fires',()=>{
+    ptr('pointerdown',180,600,100);ptr('pointermove',250,520,140);
+    stage.getBoundingClientRect=()=>new DOMRect(0,0,844,390);
+    ptr('pointerup',530,180,175);
+    expect(hub.sample(200)).toMatchObject({start:false,shot:null,dive:null});
+    expect(hub.touching).toBe(false);expect(hub.swipe).toEqual([]);
+  });
+
+  it('does not erase a committed dive or keyboard charge when the viewport resizes',()=>{
+    hub.reset('keeper');hub.enabled=true;
+    ptr('pointerdown',180,600,100);ptr('pointermove',340,400,145);
+    hub.resize(844,390);
+    expect(hub.sample(150).dive).not.toBeNull();ptr('pointerup',350,390,160);
+    expect(hub.sample(170).dive).toBeNull();
+    hub.reset('shooter');hub.enabled=true;start();key('keydown','ArrowRight',90);key('keydown','Space',100);
+    hub.resize(390,844);key('keyup','Space',200);expect(hub.sample(201).shot?.aim.x).toBeGreaterThan(2);
+  });
+
   it('ignores new keyboard and touch gameplay actions while the pause menu is open',()=>{
     start(); hub.suspended=true;
     key('keydown','ArrowRight',100); key('keydown','Space',110); key('keyup','Space',150);
