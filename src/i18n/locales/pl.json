@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"Filtry zaawansowane",
+"albumSignature":"Firmowy strzał",
 "readFormScope":"Do 20 zarejestrowanych strzałów CPU, także niecelnych. Ocenia odczyt zamierzonego kierunku przed kontaktem z piłką, niezależnie od obron.",
 "practiceHistoryT":"Osobiste rekordy treningowe",
 "practiceHistoryD":"Przejrzyj rekordy i ponownie spróbuj tych samych ćwiczeń.",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"Filtros avançados",
+"albumSignature":"Remate característico",
 "readFormScope":"Até 20 remates registados contra a CPU, incluindo falhados. Mede a leitura da direção pretendida antes do contacto com a bola, independentemente das defesas.",
 "practiceHistoryT":"Recordes pessoais de treino",
 "practiceHistoryD":"Revê os recordes e repete os mesmos exercícios.",

@@ -1,8 +1,10 @@
-import { CARDS, strengthOf, type Card, type Owned } from '../core/cards';
+import { CARDS, strengthOf, type Card, type Owned, type Rarity } from '../core/cards';
 import { cardText, type Lang } from '../i18n';
+import type { FormId } from '../core/motion/forms';
+import type { Technique } from '../core/types';
 
-export interface AlbumOptions { filter: 'all' | 'owned' | 'missing'; order: 'rarity' | 'strength'; query: string }
-export const ALBUM_DEFAULT: AlbumOptions = {filter:'all',order:'rarity',query:''};
+export interface AlbumOptions { filter: 'all' | 'owned' | 'missing'; order: 'rarity' | 'strength'; query: string; rarity: Rarity | 'all'; signature: Technique | 'any'; form: FormId | 'any' }
+export const ALBUM_DEFAULT: AlbumOptions = {filter:'all',order:'rarity',query:'',rarity:'all',signature:'any',form:'any'};
 const normalized = (s: string) => s.normalize('NFKC').trim().toLowerCase();
 
 /** The album is a local view. Never change ownership, squad or the ordering of the underlying catalog. */
@@ -11,6 +13,12 @@ export function albumCards(kind: Card['kind'], owned: Owned, lang: Lang, options
   const strength = (c: Card) => strengthOf(c,owned[c.id] ?? 1);
   return CARDS.filter(c => {
     if (c.kind !== kind || (options.filter === 'owned' && !has(c)) || (options.filter === 'missing' && has(c))) return false;
+    // Rarity is already visible on the silhouette. The kick/form are not.
+    if (options.rarity !== 'all' && c.rarity !== options.rarity) return false;
+    if (c.kind === 'taker' && (options.signature !== 'any' || options.form !== 'any')) {
+      if (!has(c) || (options.signature !== 'any' && c.signature !== options.signature)
+        || (options.form !== 'any' && c.profile.form !== options.form)) return false;
+    }
     // Locked cards are silhouettes; searches must not disclose their names.
     return !query || (has(c) && [cardText(lang,c.profile,'name'),c.profile.name.en,c.profile.name.ja].some(name=>normalized(name).includes(query)));
   }).sort((a,b) =>

@@ -37,3 +37,35 @@ describe('player album',()=>{
     expect(result.every(x=>!!STARTER_CARDS[x.id])).toBe(true);
   });
 });
+
+describe('album filters for the expanded player catalog',()=>{
+  it('filters exact visible rarity without changing acquisition or current-level ordering',()=>{
+    for(const rarity of [1,2,3,4,5] as const){
+      const result=albumCards('taker',STARTER_CARDS,'ja',{...ALBUM_DEFAULT,rarity});
+      expect(result.map(c=>c.id)).toEqual(albumCards('taker',STARTER_CARDS,'ja',ALBUM_DEFAULT).filter(c=>c.rarity===rarity).map(c=>c.id));
+    }
+  });
+  it('combines form, signature, rarity and search using only signed takers',()=>{
+    const first=takers.find(c=>c.kind==='taker'&&STARTER_CARDS[c.id])!;
+    if(first.kind!=='taker')throw Error('Expected a taker');
+    const all:Owned=Object.fromEntries(takers.map(c=>[c.id,1]));
+    const options={...ALBUM_DEFAULT,filter:'owned' as const,rarity:first.rarity,signature:first.signature,form:first.profile.form};
+    const expected=albumCards('taker',all,'ja',ALBUM_DEFAULT).filter(c=>c.kind==='taker'&&c.rarity===first.rarity&&c.signature===first.signature&&c.profile.form===first.profile.form);
+    expect(albumCards('taker',all,'ja',options).map(c=>c.id)).toEqual(expected.map(c=>c.id));
+    expect(albumCards('taker',all,'ja',{...options,query:first.profile.name.en}).map(c=>c.id)).toEqual([first.id]);
+    expect(albumCards('taker',all,'ja',{...options,query:'nonexistent'})).toEqual([]);
+  });
+  it('does not expose locked players through a signature or form even if called outside the owned filter',()=>{
+    const locked=takers.find(c=>c.kind==='taker'&&!STARTER_CARDS[c.id])!;
+    if(locked.kind!=='taker')throw Error('Expected a taker');
+    for(const filter of ['all','owned','missing'] as const){
+      const result=albumCards('taker',STARTER_CARDS,'en',{...ALBUM_DEFAULT,filter,signature:locked.signature,form:locked.profile.form});
+      expect(result.every(c=>!!STARTER_CARDS[c.id])).toBe(true);
+      expect(result.some(c=>c.id===locked.id)).toBe(false);
+    }
+  });
+  it('never applies taker-only form and signature restrictions to the goalkeeper collection',()=>{
+    const baseline=albumCards('keeper',STARTER_CARDS,'ja',{...ALBUM_DEFAULT,filter:'owned'});
+    expect(albumCards('keeper',STARTER_CARDS,'ja',{...ALBUM_DEFAULT,filter:'owned',signature:'curl',form:'robot'})).toEqual(baseline);
+  });
+});
