@@ -1,5 +1,6 @@
 import { DAILY_KICKS } from '../core/daily';
 import { KICKS_EACH } from '../core/match';
+import {SOLO_LENGTHS} from '../core/soloSeries';
 import {SURVIVAL_LIMIT,survivalFinished,survivalScore} from '../core/survival';
 
 /** Accept only kick outcomes and generic translated labels. Never serialize a player or match. */
@@ -19,6 +20,16 @@ export function dailyScoreModel(kicks:readonly boolean[],date:string,challenge:s
 
 export function dailyScoreText(model:DailyScoreModel,title='PK Stars'):string {
   return `${title} · ${model.challenge} · ${model.date}\n${model.role} · ${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
+}
+
+export interface SoloScoreModel {role:string;metric:string;difficulty:string;score:number;kicks:readonly boolean[]}
+/** A completed normal CPU series, with no account, opponent score or personal best. */
+export function soloScoreModel(kicks:readonly boolean[],role:string,metric:string,difficulty:string):SoloScoreModel|null {
+  if(!SOLO_LENGTHS.some(n=>n===kicks.length)||kicks.some(k=>typeof k!=='boolean'))return null;
+  return {role,metric,difficulty,score:kicks.filter(Boolean).length,kicks:[...kicks]};
+}
+export function soloScoreText(model:SoloScoreModel,title='PK Stars'):string{
+  return `${title} · ${model.role} · ${model.difficulty}\n${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
 }
 
 export interface SurvivalScoreModel {challenge:string;role:string;metric:string;difficulty:string;kicksLabel:string;score:number;attempts:number}

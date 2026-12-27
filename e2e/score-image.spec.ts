@@ -42,3 +42,33 @@ test('a completed shootout creates a real anonymous 1080px PNG with correct goal
   await page.getByRole('button',{name:'画像を保存'}).click();
   const file=await download;expect(file.suggestedFilename()).toBe('pk-score.png');expect(await file.failure()).toBeNull();
 });
+
+test('a normal three-kick keeper result shares the actual saves and played difficulty as an anonymous PNG',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as Pk&{controller:{startMatch:(cfg:{mode:'keeper';difficulty:'legend';soloLength:3;opponent:null})=>void}};
+    c.saveSettings({language:'en',difficulty:'pro',tutorialDone:true});
+    c.startMatch({mode:'keeper',difficulty:'legend',soloLength:3,opponent:null});
+    for(const outcome of ['saved','miss','goal'] as const){
+      const s=c.sim;
+      for(let i=0;i<1600&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      if(!s.result)throw Error('Kick did not finish');
+      s.result.outcome=outcome;c.onResult();c.advance();
+    }
+    if(store.getState().screen!=='result')throw Error('Series did not finish');
+  });
+  await page.getByRole('button',{name:'Share score'}).first().click();
+  const text=page.locator('.res-preview textarea');
+  await expect(text).toHaveValue(/Goalkeeper · Legend\nSaves 1\/3\n●○○$/);
+  const preview=page.locator('.score-image img');await expect(preview).toBeVisible();
+  const info=await preview.evaluate(async(el:HTMLImageElement)=>{
+    const blob=await fetch(el.src).then(r=>r.blob()),bitmap=await createImageBitmap(blob),canvas=document.createElement('canvas');
+    canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d')!;ctx.drawImage(bitmap,0,0);
+    const pixel=(x:number,y:number)=>Array.from(ctx.getImageData(x,y,1,1).data);
+    bitmap.close();return {width:canvas.width,height:canvas.height,type:blob.type,save:pixel(360,774),miss:pixel(540,774)};
+  });
+  expect(info).toEqual({width:1080,height:1080,type:'image/png',save:[213,255,66,255],miss:[20,35,57,255]});
+  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Save image'}).click();
+  expect((await download).suggestedFilename()).toBe('pk-solo.png');
+});

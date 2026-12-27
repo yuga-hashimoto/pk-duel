@@ -42,3 +42,21 @@ it('keeps shooting and goalkeeping reaction times separate on a completed PK due
     expect(stat(solo,'No-goal kicks')).toBe('2/3');
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('offers sharing for a complete ordinary goalkeeper series, but not an unfinished or archive attempt',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  const kicks=[kick({mode:'keeper',role:'keeper',difficulty:'legend',outcome:'saved'}),kick({mode:'keeper',role:'keeper',difficulty:'legend',outcome:'miss',success:false}),kick({mode:'keeper',role:'keeper',difficulty:'legend',outcome:'goal',success:false})];
+  const result={mode:'keeper' as const,won:null,kicks,you:[true,false,false],cpu:[]};
+  useGame.getState().set({lang:'en',result,screen:'result'});
+  const share=()=>host.querySelector('.res-actions button[aria-label="Share score"]');
+  try{
+    act(()=>root.render(<Ctl.Provider value={{} as GameController}><Result/></Ctl.Provider>));
+    expect(share()).not.toBeNull();
+    act(()=>useGame.getState().set({result:{...result,kicks:kicks.slice(0,2),you:[true,false]}}));
+    expect(share()).toBeNull();
+    act(()=>useGame.getState().set({result:{...result,daily:{day:20815,best:3,archive:true}}}));
+    expect(share()).toBeNull();
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

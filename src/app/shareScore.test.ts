@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText } from './shareScore';
+import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText, soloScoreModel, soloScoreText } from './shareScore';
 
 const text = scoreText([true, false, true, true, false, true], [false, true, true, true, false, false], 'You', 'CPU');
 
@@ -48,4 +48,14 @@ it('shares the actual completed survival streak without account data or saved pe
 });
 it('refuses to share unfinished or malformed survival runs',()=>{
   for(const kicks of [[],[true], [false,true],Array(101).fill(true),[1,false]])expect(survivalScoreModel(kicks as boolean[],'Challenge','Role','Metric','Pro','Kicks')).toBeNull();
+});
+
+it('shares completed 3, 5 and 10 kick solo scores with the actual metric and level',()=>{
+  for(const count of [3,5,10]){
+    const kicks=Array.from({length:count},(_,i)=>i%2===0);
+    const m=soloScoreModel(kicks,'Goalkeeper','Saves','Legend')!;
+    expect(m).toEqual({role:'Goalkeeper',metric:'Saves',difficulty:'Legend',kicks,score:Math.ceil(count/2)});
+    expect(soloScoreText(m,'PK Stars')).toBe(`PK Stars · Goalkeeper · Legend\nSaves ${Math.ceil(count/2)}/${count}\n${kicks.map(x=>x?'●':'○').join('')}`);
+  }
+  for(const kicks of [[],[true],[true,false],[true,false,true,false],Array(11).fill(true),[true,1,false]])expect(soloScoreModel(kicks as boolean[],'Shooter','Goals','Pro')).toBeNull();
 });

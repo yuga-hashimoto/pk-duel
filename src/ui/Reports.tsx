@@ -1,5 +1,5 @@
 import {recordsCsv,saveRecordsCsv} from '../app/recordExport';
-import { dailyScoreModel,survivalScoreModel } from '../app/shareScore';
+import { dailyScoreModel,survivalScoreModel,soloScoreModel } from '../app/shareScore';
 import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
@@ -161,6 +161,12 @@ export function Result() {
   const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
   const dailyShare=useMemo(()=>r?.daily&&!r.daily.archive&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
   const survivalShare=useMemo(()=>r?.survival&&(r.mode==='shooter'||r.mode==='keeper')?survivalScoreModel(r.you,t(r.mode==='keeper'?'survivalKeeperT':'survivalT'),t(r.mode),t(scoreMetric(r.mode,true)),t('pro'),t('kicks')):null,[r,t]);
+  const soloShare=useMemo(()=>{
+    if(!r||r.won!==null||r.daily||r.survival||r.suddenOnly||r.cupStage!==undefined||(r.mode!=='shooter'&&r.mode!=='keeper'))return null;
+    const difficulty=r.kicks[0]?.difficulty;
+    if(!difficulty||r.kicks.length!==r.you.length||r.kicks.some((k,i)=>k.mode!==r.mode||k.role!==r.mode||k.difficulty!==difficulty||k.success!==r.you[i]))return null;
+    return soloScoreModel(r.you,t(r.mode),t(scoreMetric(r.mode,false)),t(difficulty));
+  },[r,t]);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const metric = scoreMetric(r.mode, !!r.daily||!!r.survival);
@@ -205,7 +211,7 @@ export function Result() {
             </dl>}
           </div>
           {ctl.canRematchSolo&&<button className="line res-rematch" onClick={()=>ctl.rematchSolo()}><b>{t('rematchSame')}</b></button>}
-          <ResultActions kicks={r.kicks} daily={dailyShare} survival={survivalShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
+          <ResultActions kicks={r.kicks} daily={dailyShare} survival={survivalShare} solo={soloShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
         </div>
       </div>
       <footer className="res-foot">
