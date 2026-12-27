@@ -9,18 +9,24 @@ import type { KeeperCues, ShooterCues } from '../types';
  */
 export class CueBuffer<C extends ShooterCues | KeeperCues> {
   private readonly frames: { t: number; cues: C }[] = [];
+  private next=0;
   /** time of the newest frame ever handed out */
   newest = -Infinity;
   constructor(private readonly delay: number) {}
   push(t: number, cues: C): void {
-    this.frames.push({ t, cues: { ...cues } });
-    if (this.frames.length > 120) this.frames.shift();
+    const frame={t,cues:{...cues}};
+    // A fixed circular history avoids moving 120 entries on every physics tick.
+    if(this.frames.length<120)this.frames.push(frame);
+    else{this.frames[this.next]=frame;this.next=(this.next+1)%120;}
   }
   at(now: number): { t: number; cues: C } | null {
     const limit = now - this.delay + 1e-9;
-    for (let i = this.frames.length - 1; i >= 0; i--) {
-      const f = this.frames[i]!;
+    const length=this.frames.length;
+    let index=this.next===0?length-1:this.next-1;
+    for (let i=0;i<length;i++) {
+      const f = this.frames[index]!;
       if (f.t <= limit) { this.newest = Math.max(this.newest, f.t); return f; }
+      index=index===0?length-1:index-1;
     }
     return null;
   }
