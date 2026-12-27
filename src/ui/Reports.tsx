@@ -47,7 +47,7 @@ function Goal({ zones, label, onPractice }: { zones: readonly ZoneStat[]; label:
 
 const placementScenario=(difficulty:Difficulty,targetZone:TargetZone):Scenario=>({
   human:'shooter',view:'shooter',difficulty,shooter:'aoi',keeper:'mizuno',
-  patch:{feintRate:0},scale:.75,marks:'keeper',gaze:false,choose:true,targetZone,
+  patch:{feintRate:0},scale:.75,marks:'keeper',gaze:false,choose:true,targetZone,returnToStats:true,
 });
 
 /** Turn the report into an actionable, local practice session. */
@@ -58,7 +58,7 @@ function KeeperFocus() {
   return <button className="line coach-drill" onClick={() => ctl.startPractice({
     human: 'keeper', view: 'keeper', difficulty, shooter: 'aoi', keeper: 'mizuno',
     patch: { feintRate: 0, punish: 0, bait: 0 }, scale: 0.75, marks: 'shooter',
-    gaze: false, technique: focus.technique,
+    gaze: false, technique: focus.technique,returnToStats:true,
   })}>
     <b>{t('drill')} · {t(kickKey(focus.technique))}</b>
     <span>{t('weak', { z: t(kickKey(focus.technique)) })} · {t(difficulty)}<br />{t('saves')} {focus.success}/{focus.attempts}</span>
@@ -99,10 +99,10 @@ function RoleReport({ role }: { role: Role }) {
 }
 
 export function Stats() {
-  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), [role, setRole] = useState<Role>('shooter'), [sure, setSure] = useState(false);
+  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), role=useGame(s=>s.statsRole), [sure, setSure] = useState(false);
   return (
     <Panel title={t('stats')}>
-      <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => setRole(k)}>{t(k)}</button>)}</div>
+      <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => useGame.getState().set({statsRole:k})}>{t(k)}</button>)}</div>
       <PracticeHistory role={role} key={`training-${role}`} />
       <FormReport role={role} key={role} onTry={difficulty=>ctl.startMatch({mode:role,difficulty,opponent:null,soloLength:5})} />
       {role==='keeper'?<KeeperReadForm/>:<ShooterReleaseForm/>}
@@ -150,7 +150,7 @@ export function Result() {
       </div>
       <footer className="res-foot">
         <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(action)}</b></button>
-        <div className="res-alt">{nextRole&&<button className="res-switch" onClick={()=>ctl.switchSoloRole()}>{t('switchSoloRole',{role:t(nextRole)})}</button>}<button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
+        <div className="res-alt">{nextRole&&<button className="res-switch" onClick={()=>ctl.switchSoloRole()}>{t('switchSoloRole',{role:t(nextRole)})}</button>}<button onClick={() => useGame.getState().set({ screen: 'stats',...(r.mode==='shooter'||r.mode==='keeper'?{statsRole:r.mode}:{}) })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
       </footer>
     </main>
   );

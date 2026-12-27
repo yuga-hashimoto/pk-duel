@@ -21,7 +21,7 @@ export function PracticeHistory({role}:{role:Role}){
   const repeat=(r:PracticeRecordDetails)=>{
     const s=useGame.getState().settings;
     const scenario=repeatPracticeRecord(r,{squad:useClub.getState().profile.squad,foot:s.foot,aid:s.aid});
-    if(scenario)ctl.startPractice(scenario);
+    if(scenario)ctl.startPractice({...scenario,returnToStats:true});
   };
   return <section className="practice-history" aria-label={t('practiceHistoryT')}>
     <header><h3>{t('practiceHistoryT')}</h3><b>{history.length}</b></header>

@@ -49,4 +49,10 @@ test('actual CPU keeper commitment phases survive reload and show an independent
   await report.locator('.read-form-drill').click();
   await expect(page.locator('.practice-progress')).toContainText('Correct reads 0/0');
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(3);
+  await page.locator('.pause').click();
+  await expect(page.locator('.veil .stats-return')).toBeVisible();
+  await page.locator('.veil .stats-return').click();
+  await expect(page.locator('.tabs').getByRole('button',{name:'Goalkeeper',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(report).toBeVisible();
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(3);
 });

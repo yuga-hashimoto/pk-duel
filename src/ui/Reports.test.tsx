@@ -27,7 +27,7 @@ describe('personal keeper drill from the stats screen', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
-    useGame.getState().set({ screen: 'stats', lang: 'ja', settings: { ...DEFAULTS, difficulty: 'amateur' }, records: [] });
+    useGame.getState().set({ screen: 'stats', statsRole:'shooter', lang: 'ja', settings: { ...DEFAULTS, difficulty: 'amateur' }, records: [] });
     host = document.createElement('div'); document.body.append(host); root = createRoot(host);
     act(() => root.render(<Ctl.Provider value={ctl}><Stats /></Ctl.Provider>));
     act(() => host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
@@ -39,7 +39,7 @@ describe('personal keeper drill from the stats screen', () => {
     expect(drill()?.textContent).toContain('1/5');
     act(() => drill()!.click());
     expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({
-      human: 'keeper', view: 'keeper', technique: 'instep', difficulty: 'amateur',
+      returnToStats:true, human: 'keeper', view: 'keeper', technique: 'instep', difficulty: 'amateur',
       scale: 0.75, marks: 'shooter', patch: { feintRate: 0, punish: 0, bait: 0 },
     }));
     expect(useGame.getState().records).toHaveLength(10);
@@ -70,7 +70,7 @@ describe('personal shooter placement drill from the stats screen', () => {
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.clearAllMocks();
-    useGame.getState().set({ screen:'stats',lang:'ja',settings:{...DEFAULTS,difficulty:'pro'},records:[] });
+    useGame.getState().set({ screen:'stats',statsRole:'shooter',lang:'ja',settings:{...DEFAULTS,difficulty:'pro'},records:[] });
     host=document.createElement('div');document.body.append(host);root=createRoot(host);
     act(()=>root.render(<Ctl.Provider value={ctl}><Stats/></Ctl.Provider>));
   });
@@ -83,7 +83,7 @@ describe('personal shooter placement drill from the stats screen', () => {
     expect(drill()?.textContent).toContain('0/5');
     act(()=>drill()!.click());
     expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({
-      human:'shooter',view:'shooter',targetZone:5,difficulty:'pro',scale:.75,marks:'keeper',gaze:false,choose:true,
+      returnToStats:true,human:'shooter',view:'shooter',targetZone:5,difficulty:'pro',scale:.75,marks:'keeper',gaze:false,choose:true,
     }));
     expect(useGame.getState().settings.practice).toEqual(before);
     expect(useGame.getState().records).toEqual(records);
@@ -98,7 +98,7 @@ describe('personal shooter placement drill from the stats screen', () => {
     expect([...cells].map(c=>c.dataset.practiceZone)).toEqual(['3','4','5','0','1','2']);
     expect(cells[3]!.textContent).toContain('0/0');
     act(()=>cells[3]!.click());
-    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({human:'shooter',view:'shooter',targetZone:0,difficulty:'pro',scale:.75,choose:true,marks:'keeper'}));
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({returnToStats:true,human:'shooter',view:'shooter',targetZone:0,difficulty:'pro',scale:.75,choose:true,marks:'keeper'}));
     expect(useGame.getState().settings.practice).toEqual(old);
     expect(useGame.getState().records).toEqual(records);
     act(()=>useGame.getState().set({records:[...records,kick()]}));

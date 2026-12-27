@@ -24,6 +24,8 @@ export interface Scenario {
   manualRecord?: true;
   /** A scout-launched drill may return to the unchanged match setup. */
   returnToSetup?: true;
+  /** A training drill launched from reports may return to its role tab. */
+  returnToStats?: true;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
   /** Count actual within-band shooter releases, regardless of goal or save. */

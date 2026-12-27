@@ -29,3 +29,17 @@ it('celebrates the training objective, repeats the final settings and offers the
     expect(useGame.getState()).toMatchObject({screen:'setup',opponent:'brandt',practiceSummary:null});
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('returns a report drill to the same goalkeeper statistics tab after its summary',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const c={startPractice:vi.fn()} as unknown as GameController;
+  const s:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',scale:.75,marks:'shooter',gaze:false,patch:{},returnToStats:true};
+  useGame.getState().set({lang:'en',screen:'practiceSummary',statsRole:'shooter',practiceSummary:createPracticeSummary(s,{attempts:1,successes:1,best:1,streak:1},null)});
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  try{
+    act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
+    expect(host.querySelector('.practice-summary-back')?.textContent).toContain('Records');
+    act(()=>host.querySelector<HTMLButtonElement>('.practice-summary-back')!.click());
+    expect(useGame.getState()).toMatchObject({screen:'stats',statsRole:'keeper',practiceSummary:null});
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

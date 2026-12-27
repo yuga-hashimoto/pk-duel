@@ -11,9 +11,9 @@ export function PracticeSummaryScreen(){
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
-  const back=()=>useGame.getState().set({screen:s.returnToSetup?'setup':'solo',practiceSummary:null});
+  const back=()=>useGame.getState().set({screen:s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});
   const rate=Math.round(100*p.successes/p.attempts);
-  const backText=t(s.returnToSetup?'scoutReturn':'practice');
+  const backText=s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
   return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>

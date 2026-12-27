@@ -28,6 +28,6 @@ export function KeeperReadForm(){
       <p className="read-form-rate"><span>{t('readDrillHits')}</span><b data-read-rate>{percent}%</b></p>
       <dl className="read-form-counts">{(Object.keys(LABELS) as ReadVerdict[]).map(k=><div key={k} data-read-count={k}><dt>{t(LABELS[k])}</dt><dd>{form[k]}/{form.attempts}</dd></div>)}</dl>
     </>}
-    <button className="line read-form-drill" onClick={()=>ctl.startPractice({human:'keeper',view:'keeper',difficulty:active,shooter:'aoi',keeper:'mizuno',patch:{feintRate:0,punish:0,bait:0},scale:.75,marks:'shooter',gaze:false,readDrill:true})}><b>{t('drill')} · {t('readDrillT')}</b><span>{t(active)} · 75%</span></button>
+    <button className="line read-form-drill" onClick={()=>ctl.startPractice({human:'keeper',view:'keeper',difficulty:active,shooter:'aoi',keeper:'mizuno',patch:{feintRate:0,punish:0,bait:0},scale:.75,marks:'shooter',gaze:false,readDrill:true,returnToStats:true})}><b>{t('drill')} · {t('readDrillT')}</b><span>{t(active)} · 75%</span></button>
   </section>;
 }
