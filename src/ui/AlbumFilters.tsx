@@ -8,11 +8,19 @@ import { formKey, kickKey } from './Kicks';
 import { useT } from './hooks';
 import { Choice } from './Menus';
 
+export const ALBUM_PAGE_SIZE=36;
+
 export function useAlbum(kind: Card['kind'], owned: Owned, lang: Lang) {
   const [saved,setOptions] = useState(ALBUM_DEFAULT);
   // Preserve the taker shortlist when browsing keepers, but never apply hidden style filters to them.
   const options=useMemo(()=>kind==='keeper'?{...saved,signature:'any' as const,form:'any' as const}:saved,[kind,saved]);
   const list = useMemo(()=>albumCards(kind,owned,lang,options),[kind,owned,lang,options]);
+  // A page belongs to one filtered/sorted result, so changes start at the first page.
+  const [page,setPage]=useState<{list:Card[];limit:number}|null>(null);
+  const limit=page?.list===list?page.limit:ALBUM_PAGE_SIZE;
+  const visible=useMemo(()=>list.slice(0,limit),[list,limit]);
+  const remaining=list.length-visible.length;
+  const showMore=()=>setPage(prev=>({list,limit:(prev?.list===list?prev.limit:ALBUM_PAGE_SIZE)+ALBUM_PAGE_SIZE}));
   const styles=useMemo(()=>{
     const signed=TAKERS.filter(c=>!!owned[c.id]);
     const signatures=new Set(signed.map(c=>c.signature)),forms=new Set(signed.map(c=>c.profile.form));
@@ -25,11 +33,11 @@ export function useAlbum(kind: Card['kind'], owned: Owned, lang: Lang) {
   const signature=(signature:AlbumOptions['signature'])=>setOptions(prev=>({...prev,signature}));
   const form=(form:AlbumOptions['form'])=>setOptions(prev=>({...prev,form}));
   const reset=()=>setOptions(ALBUM_DEFAULT);
-  return {kind,options,list,filter,order,query,rarity,signature,form,styles,reset};
+  return {kind,options,list,visible,remaining,showMore,filter,order,query,rarity,signature,form,styles,reset};
 }
 
 export function AlbumFilters({album}:{album:ReturnType<typeof useAlbum>}) {
-  const t=useT(),{kind,options,list,filter,order,query,rarity,signature,form,styles,reset}=album;
+  const t=useT(),{kind,options,list,visible,filter,order,query,rarity,signature,form,styles,reset}=album;
   const active=Number(options.rarity!=='all')+Number(options.signature!=='any')+Number(options.form!=='any');
   const [expanded,setExpanded]=useState(active>0),id=useId();
   const styleFilters=kind==='taker'&&options.filter==='owned';
@@ -45,7 +53,7 @@ export function AlbumFilters({album}:{album:ReturnType<typeof useAlbum>}) {
         <Choice label={t('form')} value={options.form} options={[[ 'any',t('albumAll')] as const,...styles.forms.map(f=>[f,t(formKey(f))] as const)]} onPick={form} grid/>
       </>}
     </div>}
-    <div className="album-count" role="status"><span>{t('albumShown',{n:list.length})}</span>
+    <div className="album-count" role="status"><span>{t('albumShown',{n:visible.length<list.length?`${visible.length} / ${list.length}`:list.length})}</span>
       {(options.filter!=='all'||options.order!=='rarity'||options.query||active>0) && <button className="album-reset" onClick={reset}>{t('albumReset')}</button>}
     </div>
     {!list.length && <p className="note">{t('albumEmpty')}</p>}

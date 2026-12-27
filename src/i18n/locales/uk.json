@@ -26,6 +26,7 @@
 "opponentSearch":"Пошук за ім’ям, стилем або номером",
 "opponentSelected":"Обраний суперник",
 "opponentMore":"Показати ще {n}",
+"albumMore":"Показати ще {n}",
 
 "albumRefine":"Розширені фільтри",
 "albumSignature":"Фірмовий удар",

@@ -5,7 +5,7 @@ import type { ApiError } from '../core/account';
 import { cardOf, CARDS, figuresOf, MAX_FIGURE, MAX_LEVEL, PER_LEVEL, squadStrength, strengthOf, type Card, type Squad } from '../core/cards';
 import { collected, trainPrice } from '../core/economy';
 import { CardFace, figureKeys, Stars } from './Card';
-import { AlbumFilters, useAlbum } from './AlbumFilters';
+import { ALBUM_PAGE_SIZE, AlbumFilters, useAlbum } from './AlbumFilters';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { formKey, KickIcon, kickKey } from './Kicks';
 import { trainable } from './Dock';
@@ -63,7 +63,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare }: { ca
 
 export function Team() {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), { squad, owned } = useClub((s) => s.profile), [slot, setSlot] = useState<Slot | null>(null), [kind, setKind] = useState<'taker' | 'keeper'>('taker'), [open, setOpen] = useState<Card | null>(null);
-  const album = useAlbum(kind, owned, lang), list = album.list, mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
+  const album = useAlbum(kind, owned, lang), list = album.visible, mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
   const assign = (c: Card, at: Slot) => { void ctl.club.squad(place(squad, at, c.id)); setSlot(null); };
   if (open) {
     const at = slot !== null && (open.kind === 'keeper') === (slot < 0) ? slot : null;
@@ -78,7 +78,8 @@ export function Team() {
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
       <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : null}</section>
       <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div><AlbumFilters album={album} />
-        <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => setOpen(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small aria-label={t('inTeam')}>✓</small>}</button>)}</div></section>
+        <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => setOpen(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small aria-label={t('inTeam')}>✓</small>}</button>)}</div>
+        {album.remaining>0&&<button className="line album-more" onClick={album.showMore}><b>{t('albumMore',{n:Math.min(ALBUM_PAGE_SIZE,album.remaining)})}</b></button>}</section>
     </Panel>
   );
 }

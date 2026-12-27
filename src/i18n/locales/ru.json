@@ -26,6 +26,7 @@
 "opponentSearch":"Поиск по имени, стилю или номеру",
 "opponentSelected":"Выбранный соперник",
 "opponentMore":"Показать ещё {n}",
+"albumMore":"Показать ещё {n}",
 
 "albumRefine":"Расширенные фильтры",
 "albumSignature":"Фирменный удар",

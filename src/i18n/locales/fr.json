@@ -26,6 +26,7 @@
 "opponentSearch":"Chercher un nom, un style ou un numéro",
 "opponentSelected":"Adversaire choisi",
 "opponentMore":"Afficher {n} de plus",
+"albumMore":"Afficher {n} de plus",
 
 "albumRefine":"Filtres avancés",
 "albumSignature":"Frappe signature",

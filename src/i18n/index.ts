@@ -12,7 +12,7 @@ const T = {
   stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
   shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'],
   difficulty: ['難易度', 'Difficulty'], opponent: ['対戦相手', 'Opponent'], random: ['おまかせ', 'Surprise me'], scouting: ['攻略メモ', 'Scouting note'],
-  opponentSearch:['名前・特徴・背番号で検索','Search name, style or number'],opponentSelected:['現在選択中','Selected opponent'],opponentMore:['さらに{n}人表示','Show {n} more'],
+  opponentSearch:['名前・特徴・背番号で検索','Search name, style or number'],opponentSelected:['現在選択中','Selected opponent'],opponentMore:['さらに{n}人表示','Show {n} more'],albumMore:['さらに{n}人表示','Show {n} more'],
   scoutPractice:['この相手で練習','Practice this opponent'],scoutReturn:['対戦設定に戻る','Back to match setup'],
   scoutBase: ['基本傾向。試合状況や練習設定で変化します。', 'Base tendencies; vary with play and drill settings.'], scoutEarly: ['早く飛ぶ', 'Dive early'], scoutRead: ['読んで飛ぶ', 'Read and dive'], scoutLate: ['遅く飛ぶ', 'Dive late'], scoutHold: ['中央に残る', 'Stay central'],
   difficultyShootD:['CPUの情報反映遅延 {r}ms','CPU cue delay {r} ms'],

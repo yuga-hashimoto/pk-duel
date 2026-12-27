@@ -153,3 +153,5 @@
 .album-advanced { display:grid; gap:8px; padding:8px; border:1px solid var(--line); min-width:0; }
 .album-advanced .choice { min-width:0; }
 .album-advanced .choice button { min-height:44px; }
+
+.album-more { min-height:48px; margin-top:14px; width:100%; }

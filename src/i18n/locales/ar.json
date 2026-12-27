@@ -26,6 +26,7 @@
 "opponentSearch":"ابحث بالاسم أو الأسلوب أو الرقم",
 "opponentSelected":"الخصم المحدد",
 "opponentMore":"عرض {n} آخرين",
+"albumMore":"عرض {n} آخرين",
 
 "albumRefine":"عوامل تصفية متقدمة",
 "albumSignature":"التسديدة المميزة",
