@@ -64,7 +64,8 @@ function Stage() {
   const big = (title: string, sub: string | null, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
   if (net === 'offline') return <>{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
-  if (net !== 'online') return <button className="big" data-primary disabled><b>{t('play')}</b><span>{t('connecting')}</span></button>;
+  // The cached team is already playable: a slow sign-in must not block a local match.
+  if (net !== 'online') return big(t('playCpu'), null, solo);
   return (
     <section className="stage">
       {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
