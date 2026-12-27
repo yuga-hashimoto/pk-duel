@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Prossima sfida tra {time} (h:mm)",
 "reviewAllKicks":"Tutti i tiri",
 "reviewFailed":"Errori e gol subiti",
 "lessonNext":"Prossima lezione da completare",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Další výzva za {time} (h:mm)",
 "reviewAllKicks":"Všechny kopy",
 "reviewFailed":"Minuté a inkasované góly",
 "lessonNext":"Další nedokončená lekce",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Neste utfordring om {time} (t:mm)",
 "reviewAllKicks":"Alle spark",
 "reviewFailed":"Bom og baklengsmål",
 "lessonNext":"Neste ufullførte leksjon",

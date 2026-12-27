@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Nächste Herausforderung in {time} (Std:Min)",
 "reviewAllKicks":"Alle Schüsse",
 "reviewFailed":"Fehlschüsse und Gegentore",
 "lessonNext":"Nächste offene Lektion",

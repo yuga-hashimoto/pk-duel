@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Volgende uitdaging over {time} (u:mm)",
 "reviewAllKicks":"Alle schoten",
 "reviewFailed":"Missers en tegendoelpunten",
 "lessonNext":"Volgende onvoltooide les",

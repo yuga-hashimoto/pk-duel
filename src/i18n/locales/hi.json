@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"अगली चुनौती {time} में (घं:मि)",
 "reviewAllKicks":"सभी किक",
 "reviewFailed":"चूके हुए शॉट और खाए गए गोल",
 "lessonNext":"अगला अधूरा पाठ",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"האתגר הבא בעוד {time} (שעות:דקות)",
 "reviewAllKicks":"כל הבעיטות",
 "reviewFailed":"החמצות ושערים שספגת",
 "lessonNext":"השיעור הבא שלא הושלם",

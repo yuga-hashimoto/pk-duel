@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Seuraava haaste {time} kuluttua (h:mm)",
 "reviewAllKicks":"Kaikki potkut",
 "reviewFailed":"Epäonnistuneet laukaukset ja päästetyt maalit",
 "lessonNext":"Seuraava keskeneräinen oppitunti",

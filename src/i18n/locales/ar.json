@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"التحدي التالي خلال {time} (س:د)",
 "reviewAllKicks":"كل الركلات",
 "reviewFailed":"الإهدار والأهداف المستقبلة",
 "lessonNext":"الدرس التالي غير المكتمل",

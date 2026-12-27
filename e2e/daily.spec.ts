@@ -17,6 +17,7 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','false');
   expect(await week.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(entry).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
+  await expect(entry.locator('[data-daily-reset]')).toContainText('15:00');
   expect(await entry.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   const scout=page.locator('.daily-scout');
   await entry.focus();await page.keyboard.press('ArrowDown');

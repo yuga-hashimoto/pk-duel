@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Próximo desafío en {time} (h:mm)",
 "reviewAllKicks":"Todos los tiros",
 "reviewFailed":"Fallos y goles encajados",
 "lessonNext":"Siguiente lección pendiente",

@@ -71,6 +71,7 @@ const T = {
   haptics: ['振動', 'Vibration'], shake: ['カメラの揺れ', 'Camera shake'], shakeAutoD: ['自動は端末の「動きを減らす」設定に合わせます。', 'Auto follows your device’s reduced motion preference.'], aid: ['蹴る直前のスロー', 'Slow motion before the kick'], on: ['オン', 'On'], off: ['オフ', 'Off'], sensitivity: ['操作感度', 'Sensitivity'], replays: ['リプレイ', 'Replays'], all: ['毎回', 'Always'], highlights: ['見せ場だけ', 'Highlights'],
   survivalT: ['連続ゴールチャレンジ', 'Goal streak challenge'], survivalD: ['1本外すまで · 最大100本 · 報酬なし', 'Until first non-goal · max 100 · no rewards'], survivalNewBest: ['自己ベスト更新！', 'New personal best!'], survivalKeeperT:['連続無失点チャレンジ','Clean-sheet streak challenge'], survivalKeeperD:['失点するまで · 最大100本 · 報酬なし','Until first goal conceded · max 100 · no rewards'],
   dailyChallenge: ['デイリーPKチャレンジ', 'Daily PK challenge'], dailyRules: ['5本勝負 · 相手固定 · 報酬なし', '5 kicks · fixed opponents · no rewards'], dailyBest: ['ベスト記録: {n}/5', 'Best score: {n}/5'], dailyKeeperRule: ['失点しなければ1点', 'One point for every goal prevented'],
+  dailyResetIn: ['次のチャレンジまで {time}（時:分）', 'Next challenge in {time} (h:mm)'],
   dailyStreakNow: ['連続日数：{n}', 'Day streak: {n}'], dailyStreakBest: ['最長日数：{n}', 'Best streak: {n}'],
   dailyWeek: ['過去7日間', 'Last 7 days'], dailyWeekProgress: ['{n}/7日完了', '{n}/7 days completed'], dailyNotPlayed: ['未プレイ', 'Not played'],
   switchSoloRole:['役割変更：{role}','Switch to {role}'],

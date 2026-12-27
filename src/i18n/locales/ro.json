@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Următoarea provocare peste {time} (h:mm)",
 "reviewAllKicks":"Toate șuturile",
 "reviewFailed":"Ratări și goluri primite",
 "lessonNext":"Următoarea lecție neterminată",

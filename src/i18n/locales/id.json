@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Tantangan berikutnya dalam {time} (j:mm)",
 "reviewAllKicks":"Semua tendangan",
 "reviewFailed":"Tendangan gagal dan kebobolan",
 "lessonNext":"Pelajaran berikutnya yang belum selesai",

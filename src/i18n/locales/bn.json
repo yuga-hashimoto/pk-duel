@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"পরবর্তী চ্যালেঞ্জ {time} পরে (ঘ:মি)",
 "reviewAllKicks":"সব কিক",
 "reviewFailed":"মিস ও গোল খাওয়া",
 "lessonNext":"পরবর্তী অসম্পূর্ণ পাঠ",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Következő kihívás {time} múlva (ó:pp)",
 "reviewAllKicks":"Minden rúgás",
 "reviewFailed":"Kihagyott lövések és kapott gólok",
 "lessonNext":"Következő befejezetlen lecke",

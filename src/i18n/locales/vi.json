@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"Thử thách tiếp theo sau {time} (giờ:phút)",
 "reviewAllKicks":"Tất cả cú sút",
 "reviewFailed":"Cú sút hỏng và bàn thua",
 "lessonNext":"Bài học chưa hoàn thành tiếp theo",

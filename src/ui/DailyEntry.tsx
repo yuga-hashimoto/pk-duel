@@ -3,26 +3,27 @@ import { useGame } from '../app/store';
 import { dailyChallenge, dailyRole, type DailyChallenge } from '../core/daily';
 import { dailyWeek } from '../core/dailyHistory';
 import { activeDailyStreak } from '../core/dailyStreak';
-import { dayOf } from '../core/economy';
+import { dayEnd,dayOf } from '../core/economy';
 import { goalieProfile,takerProfile } from '../core/cards';
 import { cardText } from '../i18n';
 import { useCtl, useT } from './hooks';
 
 export const dailyDate = (day:number) => new Date(day*86_400_000).toISOString().slice(0,10);
 
-function useDailyDay(): number {
-  const [day,setDay]=useState(()=>dayOf(Date.now()));
+const minuteOf=(now:number)=>Math.floor(now/60_000)*60_000;
+function useDailySnapshot(read:(now:number)=>number):number {
+  const [value,setValue]=useState(()=>read(Date.now()));
   useEffect(()=>{
-    const refresh=()=>setDay(dayOf(Date.now())),timer=setInterval(refresh,15_000);
+    const refresh=()=>setValue(read(Date.now())),timer=setInterval(refresh,15_000);
     document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);
     return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
-  },[]);
-  return day;
+  },[read]);
+  return value;
 }
 
 /** A one-tap, offline-capable entry for returning players, without a setup menu. */
 export function DailyQuickEntry() {
-  const t=useT(),ctl=useCtl(),day=useDailyDay(),latest=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak);
+  const t=useT(),ctl=useCtl(),day=useDailySnapshot(dayOf),latest=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak);
   const current=activeDailyStreak(streak,day);
   const best=latest.day===day?latest.best:history.find(d=>d.day===day)?.best??null;
   return <button className="line daily-home" onClick={()=>ctl.startDaily()}>
@@ -44,11 +45,14 @@ function DailyScout({challenge:c}:{challenge:DailyChallenge}) {
 }
 
 export function DailyEntry() {
-  const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak),day=useDailyDay();
+  const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak),now=useDailySnapshot(minuteOf),day=dayOf(now);
+  // Same JST boundary as actual challenge selection. Round up to a minute
+  // so the last seconds never show an already expired timer.
+  const left=Math.ceil((dayEnd(now)-now)/60_000),remaining=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;
   const c=dailyChallenge(day), week=dailyWeek(history,day), completed=week.filter(d=>d.best!==null).length;
   return <section className="daily-block"><button className="line daily-entry" onClick={()=>ctl.startDaily()}>
     <b>{t('dailyChallenge')}</b>
-    <span>{dailyDate(day)} · {t(c.role)} · {t('pro')}<br />{t('dailyRules')}{c.role==='keeper'&&<><br />{t('dailyKeeperRule')}</>}{best.day===day&&<><br />{t('dailyBest',{n:best.best})}</>}</span>
+    <span>{dailyDate(day)} · {t(c.role)} · {t('pro')}<br />{t('dailyRules')}{c.role==='keeper'&&<><br />{t('dailyKeeperRule')}</>}{best.day===day&&<><br />{t('dailyBest',{n:best.best})}</>}<br/><span data-daily-reset>{t('dailyResetIn',{time:remaining})}</span></span>
   </button>
     <DailyScout key={day} challenge={c}/>
     <div className="daily-week" role="group" aria-label={t('dailyWeek')}>

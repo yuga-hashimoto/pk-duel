@@ -1,5 +1,6 @@
 {
 "ui":{
+"dailyResetIn":"تا چالش بعدی {time} (ساعت:دقیقه)",
 "reviewAllKicks":"همه ضربه‌ها",
 "reviewFailed":"ضربه‌های ناموفق و گل‌های خورده",
 "lessonNext":"درس ناتمام بعدی",
