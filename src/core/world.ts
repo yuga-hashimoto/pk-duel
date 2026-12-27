@@ -198,8 +198,8 @@ export class PkWorld {
   private net(): void {
     const { pos, vel } = this.ball;
     if (!this.inside || pos.z > -BALL_R) return;
-    // The drawn net slopes from the ground (z=-1.1) up to the crossbar (z=-2.0).
-    const back = -1.1 - (NET_DEPTH - 1.1) * (Math.min(GOAL_H, Math.max(0, pos.y)) / GOAL_H) + BALL_R;
+    // The drawn net slopes from the ground (z=-2.0) up to the roof (z=-1.1).
+    const back = -NET_DEPTH + (NET_DEPTH - 1.1) * (Math.min(GOAL_H, Math.max(0, pos.y)) / GOAL_H) + BALL_R;
     const side = GOAL_HALF_W - BALL_R, roof = GOAL_H - BALL_R;
     const penZ = back - pos.z, penX = Math.abs(pos.x) - side, penY = pos.y - roof;
     if (penZ <= 0 && penX <= 0 && penY <= 0) return;

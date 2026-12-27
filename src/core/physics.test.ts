@@ -73,6 +73,17 @@ describe('goal, frame and net', () => {
       expect(world.outcome).toBe('goal');
     }
   });
+  it('stops low and high shots against the sloping net where it is drawn', () => {
+    for (const [target, minZ, maxZ] of [
+      [{ x: 0, y: 0.3 }, -NET_DEPTH, -1.5],
+      [{ x: 0, y: 2.2 }, -1.3, -0.9],
+    ] as const) {
+      world.reset(); world.kick(solveLaunch(BALL_SPOT, target, 31, still), still);
+      for (let i = 0; i < 300; i++) world.step();
+      expect(world.ball.pos.z, JSON.stringify(target)).toBeGreaterThan(minZ);
+      expect(world.ball.pos.z, JSON.stringify(target)).toBeLessThan(maxZ);
+    }
+  });
   it('keeps a rebound that flies back up the pitch on solid ground', () => {
     world.reset(); world.kick({ x: 0, y: 2, z: 30 }, still);
     for (let i = 0; i < 900; i++) world.step();

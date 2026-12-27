@@ -4,6 +4,7 @@ import { BALL_SPOT, launch, RUN_UP_ORDER, TECHNIQUE_ORDER } from './kick';
 import { REAL, zonesFor } from './realData';
 import { Rng } from './rng';
 import { KEEPERS, SHOOTERS } from './roster';
+import { DT, LAST_RELEASE } from './constants';
 import { idleInput, KickSim } from './session';
 import { zoneIndex } from './stats';
 import { DIFFICULTIES } from './difficulty';
@@ -105,8 +106,14 @@ describe('the flick', () => {
     const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true, pending: () => shot })); expect(r.target.x).toBeCloseTo(2.6); expect(r.timingErrorMs).toBeGreaterThan(70);
   });
   it('a flick made just before contact still counts instead of being called noRelease', () => {
-    const s = sim(3, 'shooter'), r = play(s, (x) => ({ ...idleInput(), start: true, shot: x.t >= -0.005 && !x.locked ? shot : null }));
+    const s = sim(3, 'shooter'), r = play(s, (x) => ({ ...idleInput(), start: true, shot: x.t > LAST_RELEASE && !x.locked ? shot : null }));
     expect(r.target.x).toBeCloseTo(2.6); expect(s.reasons).not.toContain('noRelease'); expect(r.timingErrorMs).toBeGreaterThan(80);
+  });
+  it('does not accept a flick that only arrives at or after contact', () => {
+    const s = sim(3, 'shooter'); s.step({ ...idleInput(), start: true }); s.t = -DT / 2;
+    s.step({ ...idleInput(), start: true, shot });
+    while (!s.result) s.step(idleInput());
+    expect(s.reasons).toContain('noRelease'); expect(s.result!.timingErrorMs).toBeNull(); expect(s.result!.target.x).not.toBeCloseTo(2.6);
   });
   it('only a late one costs accuracy, and easier levels keep it inside the frame', () => {
     expect(kick(-0.9).result!.timingErrorMs).toBeLessThan(-700);

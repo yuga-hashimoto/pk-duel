@@ -173,7 +173,7 @@ export class KickSim {
   private playerShoots(input: Input): void {
     if (this.locked || this.phase === 'flight' || this.phase === 'result') return;
     if (input.look && this.phase === 'runup' && this.t < LOOK_UNTIL && !this.shooter.plan.deception.gaze) this.shooter.plan.deception = { fakeX: input.look * 2.7, gaze: this.mine.tricks, shoulders: this.mine.tricks * 0.8 };
-    if (!this.armed) return;
+    if (!this.armed || this.t > 1e-6) return;
     if (input.shot) this.lock(input.shot, this.t);
     else if (this.t >= LAST_RELEASE) {
       // Wait for the foot to meet the ball before giving up on a swipe that a slow
