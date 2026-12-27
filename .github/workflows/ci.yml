@@ -55,40 +55,65 @@ jobs:
 
   # With more than 120 cases per screen, the single 30-minute desktop job
   # can time out before reaching the last tests. Run disjoint file shards.
-  e2e_shards:
-    name: Browser shard (${{ matrix.screen }}, ${{ matrix.shard }}/2)
+  e2e_desktop_shards:
+    name: Browser shard (desktop, ${{ matrix.shard }}/2)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { screen: [desktop, mobile], shard: [1, 2] }
+      matrix: { shard: [1, 2] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run e2e -- --project=${{ matrix.screen }} --shard=${{ matrix.shard }}/2
+      - run: npm run e2e -- --project=desktop --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         continue-on-error: true
-        with: { name: 'e2e-traces-${{ matrix.screen }}-shard-${{ matrix.shard }}', path: test-results, retention-days: 7 }
+        with: { name: 'e2e-traces-desktop-shard-${{ matrix.shard }}', path: test-results, retention-days: 7 }
 
-  # Preserve the existing required check names. Both checks depend on the
-  # complete matrix, not merely a successful individual shard. A failed,
-  # skipped or cancelled shard must not permit a release.
-  e2e:
-    name: Browser tests (${{ matrix.screen }})
-    needs: [e2e_shards]
+  e2e_mobile_shards:
+    name: Browser shard (mobile, ${{ matrix.shard }}/2)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
+      - run: npm ci
+      - run: npm run e2e -- --project=mobile --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        continue-on-error: true
+        with: { name: 'e2e-traces-mobile-shard-${{ matrix.shard }}', path: test-results, retention-days: 7 }
+
+  # Keep each existing required check truthful. A desktop failure must not
+  # falsely fail the mobile check (or vice versa); releases require both.
+  e2e_desktop:
+    name: Browser tests (desktop)
+    needs: [e2e_desktop_shards]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix: { screen: [desktop, mobile] }
     steps:
       - run: test "$SHARD_RESULT" = success
         env:
-          SHARD_RESULT: ${{ needs.e2e_shards.result }}
+          SHARD_RESULT: ${{ needs.e2e_desktop_shards.result }}
+
+  e2e_mobile:
+    name: Browser tests (mobile)
+    needs: [e2e_mobile_shards]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: test "$SHARD_RESULT" = success
+        env:
+          SHARD_RESULT: ${{ needs.e2e_mobile_shards.result }}
 
   android:
     name: Android APK
@@ -155,7 +180,7 @@ jobs:
   release:
     name: Publish the release
     if: needs.version.outputs.tag
-    needs: [version, check, e2e, android]
+    needs: [version, check, e2e_desktop, e2e_mobile, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -170,7 +195,7 @@ jobs:
   # The game in the browser and its server. Follows every release; "Run workflow" on main puts main online without one.
   web:
     name: Web version and server (Cloudflare)
-    needs: [version, check, e2e, android, release]
+    needs: [version, check, e2e_desktop, e2e_mobile, android, release]
     if: >-
       !failure() && !cancelled() &&
       (needs.release.result == 'success' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
