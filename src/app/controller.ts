@@ -474,10 +474,13 @@ export class GameController {
       return;
     }
     this.restedReview=null;
-    // Low quality prioritizes responsive menus and battery life. Keep the
-    // stadium visible, but stop spending physics/GPU time on the background
-    // demo behind menus. Title, card showcases, and all gameplay keep moving.
-    if (this.view.tier === 'low' && this.stage === 'menu' && screen !== 'title' && screen !== 'boot' && screen !== 'play') {
+    // Honor the system's motion preference for decorative scenes at every quality.
+    // Live play and purposeful replay never freeze. Low quality also rests menu
+    // backgrounds (except the animated title) for responsiveness and battery life.
+    const reduced=this.reducedMotion?.matches??false;
+    const restMenu=this.stage==='menu'&&screen!=='boot'&&screen!=='play'&&(reduced||(this.view.tier==='low'&&screen!=='title'));
+    const restShow=reduced&&this.stage==='show'&&screen!=='play';
+    if (restMenu||restShow) {
       this.hub.poll(now);
       const shake=this.shakeEnabled;
       // Apply camera preferences (including live OS reduced-motion changes)
@@ -834,9 +837,9 @@ export class GameController {
   /** Shows one character on the pitch behind the menus; null returns to the usual scene. */
   showcase(id: string | null): void {
     if (this.flow || this.showing === id) return; if (id === null) { if (this.stage === 'show') this.demo(); return; }
-    const c = cardOf(id); if (!c) return; this.showing = id; this.stage = 'show'; this.stageT = 0; this.world.reset(); this.view.resetBall(); this.merge = 1; this.lead = null; this.scenario = null;
+    const c = cardOf(id); if (!c) return; this.showing = id; this.stage = 'show'; this.stageT = 0; this.restedMenu=null; this.restedShake=null; this.world.reset(); this.view.resetBall(); this.merge = 1; this.lead = null; this.scenario = null;
     this.sim = new KickSim({ world: this.world, cfg: DIFFICULTIES.world, seed: 5, habits: habits([]), pressure: 0, shooter: c.kind === 'taker' ? c.profile : SHOOTERS[0]!, keeper: c.kind === 'keeper' ? c.profile : KEEPERS[0]!, human: null, playerFoot: 'right', hold: true });
-    this.dressed(this.sim.o.shooter, this.sim.o.keeper, null); this.view.only(c.kind === 'taker' ? 'shooter' : 'keeper'); this.snap(); this.snap(); if (c.fx !== 'none' && c.rarity >= 4) this.view.sparks.burst(c.fx, { x: 0, y: 1.1, z: c.kind === 'taker' ? 13 : 0.4 }, 90, 4);
+    this.dressed(this.sim.o.shooter, this.sim.o.keeper, null); this.view.only(c.kind === 'taker' ? 'shooter' : 'keeper'); this.snap(); this.snap(); if (!this.reducedMotion?.matches && c.fx !== 'none' && c.rarity >= 4) this.view.sparks.burst(c.fx, { x: 0, y: 1.1, z: c.kind === 'taker' ? 13 : 0.4 }, 90, 4);
   }
   private showFrame(real: number): void {
     const s = this.sim!, c = cardOf(this.showing ?? '') as TakerCard | KeeperCard | undefined; this.acc += real;

@@ -8,7 +8,7 @@ interface CameraView {
 }
 interface Pk {
   view: CameraView;
-  controller: { saveSettings(s: object): void };
+  controller: { saveSettings(s: object): void; stageT:number; startMatch(cfg:object):void };
   store: { getState(): { settings: { shake: 'auto' | boolean } } };
 }
 const preference = (page: Page) => page.evaluate(() => (window.__pk as unknown as Pk).store.getState().settings.shake);
@@ -31,15 +31,24 @@ test('auto camera shake follows live reduced-motion preference and clears leftov
   await page.waitForSelector('.title');
   expect(await preference(page)).toBe('auto');
   await watchMotion(page);
+  // The title is still under reduced motion; resize to request a new frame.
+  const size=page.viewportSize()!;await page.setViewportSize({width:size.width+1,height:size.height});
   await expect.poll(() => motion(page)).toEqual({ hand: 0, roll: 0, shake: 0 });
+  const stageTime=()=>page.evaluate(()=>(window.__pk as unknown as Pk).controller.stageT);
+  const still=await stageTime();await page.waitForTimeout(250);expect(await stageTime()).toBe(still);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(() => motion(page)).toMatchObject({ hand: 1 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Simulate a previous impact just as the OS preference changes. It must not linger.
+  // Simulate a previous impact immediately before the OS preference changes.
   await page.evaluate(() => (window.__pk as unknown as Pk).view.shake(.03));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(() => motion(page)).toEqual({ hand: 0, roll: 0, shake: 0 });
   expect(await preference(page)).toBe('auto');
+  // Decorative resting never disables actual game progression.
+  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.startMatch({mode:'shooter',difficulty:'pro',opponent:null,soloLength:3}));
+  await expect(page.locator('.pause')).toBeVisible();
+  const played=await stageTime();
+  await expect.poll(stageTime).not.toBe(played);
   expect(errors).toEqual([]);
 });
 
