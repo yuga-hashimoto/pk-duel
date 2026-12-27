@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InputHub } from './hub';
+
+describe('input interruption and pause', () => {
+  let stage: HTMLDivElement, hub: InputHub;
+  const key = (type: string, code: string, time: number, repeat = false) => {
+    const event = new KeyboardEvent(type, { code, repeat, bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'timeStamp', { value: time });
+    window.dispatchEvent(event);
+  };
+  const ptr = (type: string, x: number, y: number, time: number) => {
+    const event = new PointerEvent(type, { clientX:x, clientY:y, pointerId:1, pointerType:'touch', bubbles:true, cancelable:true });
+    Object.defineProperty(event,'timeStamp',{value:time});
+    stage.dispatchEvent(event);
+  };
+  const start = () => { key('keydown','Space',10); key('keyup','Space',20); expect(hub.sample(20).start).toBe(true); };
+  beforeEach(() => {
+    stage=document.createElement('div'); stage.getBoundingClientRect=()=>new DOMRect(0,0,390,844); document.body.append(stage);
+    hub=new InputHub(stage); hub.reset('shooter'); hub.enabled=true;
+  });
+  afterEach(()=>{hub.dispose();stage.remove();vi.unstubAllGlobals()});
+
+  it('does not remember a direction released while the next kick is disabled',()=>{
+    key('keydown','ArrowRight',1); hub.enabled=false; key('keyup','ArrowRight',2);
+    hub.enabled=true; start(); key('keydown','Space',100); key('keyup','Space',200);
+    expect(hub.sample(201).shot?.aim.x).toBe(0);
+  });
+
+  it('cancels a held shot and its direction on focus loss without producing a ghost shot',()=>{
+    start(); key('keydown','ArrowRight',90); key('keydown','Space',100);
+    expect(hub.sample(110).pending?.()?.aim.x).toBeGreaterThan(2);
+    window.dispatchEvent(new Event('blur'));
+    expect(hub.sample(120).pending?.()).toBeNull();
+    key('keyup','Space',130);
+    expect(hub.sample(130).shot).toBeNull();
+    key('keydown','Space',200); key('keyup','Space',300);
+    expect(hub.sample(300).shot?.aim.x).toBe(0);
+  });
+
+  it('does not shoot from a swipe interrupted by a window blur',()=>{
+    ptr('pointerdown',180,600,100); ptr('pointermove',250,530,140);
+    expect(hub.drawing).toBe(true);
+    window.dispatchEvent(new Event('blur'));
+    expect(hub.touching).toBe(false);
+    ptr('pointerup',280,500,175); expect(hub.sample(180)).toMatchObject({shot:null,start:false});
+  });
+
+  it('ignores new keyboard and touch gameplay actions while the pause menu is open',()=>{
+    start(); hub.suspended=true;
+    key('keydown','ArrowRight',100); key('keydown','Space',110); key('keyup','Space',150);
+    ptr('pointerdown',180,600,160);ptr('pointerup',260,520,190);
+    hub.poll(200); expect(hub.sample(200)).toMatchObject({shot:null,start:false,look:0});
+    hub.suspended=false; key('keydown','Space',300);key('keyup','Space',400);
+    expect(hub.sample(400).shot?.aim.x).toBe(0);
+  });
+
+  it('allows Escape to resume, but a held key does not immediately toggle back',()=>{
+    const pause=vi.fn();hub.onPause=pause;hub.suspended=true;
+    key('keydown','Escape',10);key('keydown','Escape',30,true);key('keyup','Escape',40);
+    expect(pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps gamepad A reserved for the menu and does not strike on release after resume',()=>{
+    start();
+    const pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});const a=pad.buttons[0]!,s=pad.buttons[9]!;
+    const pause=vi.fn(()=>{hub.suspended=false});hub.onPause=pause;hub.suspended=true;
+    a.pressed=true;hub.poll(100);expect(hub.sample(100).pending?.()).toBeNull();
+    s.pressed=true;hub.poll(120);expect(pause).toHaveBeenCalledTimes(1);
+    a.pressed=false;s.pressed=false;hub.poll(130);expect(hub.sample(130).shot).toBeNull();
+    a.pressed=true;hub.poll(200);a.pressed=false;hub.poll(350);expect(hub.sample(350).shot?.aim.x).toBeGreaterThan(2);
+  });
+});
