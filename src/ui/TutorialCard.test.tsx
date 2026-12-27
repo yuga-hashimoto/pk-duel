@@ -10,7 +10,7 @@ import { TutorialCard } from './Hud';
 describe('interactive tutorial feedback',()=>{
   let root:Root, host:HTMLDivElement;
   const retry=vi.fn(), review=vi.fn(), next=vi.fn(), quit=vi.fn();
-  const ctl={tutorialRetry:retry,tutorialReview:review,tutorialNext:next,quit} as unknown as GameController;
+  const ctl={tutorialRetry:retry,tutorialReview:review,tutorialNext:next,tutorialExit:quit} as unknown as GameController;
   const buttons=()=>Array.from(host.querySelectorAll('button'));
   beforeEach(()=>{
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();
@@ -30,6 +30,13 @@ describe('interactive tutorial feedback',()=>{
     expect(buttons().map(b=>b.textContent)).toContain('同じ条件で再挑戦');
     act(()=>host.querySelector<HTMLButtonElement>('[data-primary]')!.click());
     expect(next).toHaveBeenCalledOnce();
+  });
+  it('offers back to the lesson list instead of moving to the next full-course step',()=>{
+    act(()=>useGame.getState().patchHud({tutorial:{course:'full',step:8,done:true,watch:false,single:true},outcome:'saved'}));
+    expect(host.querySelector('[data-primary]')?.textContent).toBe('戻る');
+    act(()=>host.querySelector<HTMLButtonElement>('[data-primary]')!.click());
+    expect(next).toHaveBeenCalledOnce();
+    act(()=>buttons().at(-1)!.click());expect(quit).toHaveBeenCalledOnce();
   });
   it('does not show result actions while the replay is playing or while the kick is live',()=>{
     act(()=>useGame.getState().patchHud({replay:true}));

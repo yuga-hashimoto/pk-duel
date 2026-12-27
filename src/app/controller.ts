@@ -58,7 +58,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -152,10 +152,22 @@ export class GameController {
     return { keepers: this.shuffle(cpuPool('keeper', cfg.difficulty, mine)), takers: this.shuffle(cpuPool('taker', cfg.difficulty, mine)) };
   }
   private weather(): void { const now = pickAmbience(useGame.getState().settings.ambience, this.rand()); this.view.setAmbience(now); this.audio.setRain(now === 'rain'); }
-  startTutorial(course: Course, step = 0): void { this.flow = { kind: 'tutorial', course, step }; useGame.getState().set({ screen: 'play', paused: false,pauseReason:null }); this.nextKick(); }
+  startTutorial(course:Course,step=0,single=false):void{
+    if(!Number.isInteger(step)||step<0||step>=COURSES[course].length)return;
+    const chosen=single&&course==='full';
+    this.flow={kind:'tutorial',course,step,...(chosen?{single:true}:{})};
+    useGame.getState().set({screen:'play',paused:false,pauseReason:null,...(chosen?{tutorialPickerOpen:true}:{})});
+    this.nextKick();
+  }
+  tutorialExit():void{
+    const f=this.flow;if(f?.kind!=='tutorial')return;
+    const single=f.single;this.quit();
+    if(single)useGame.getState().set({screen:'solo',tutorialPickerOpen:true});
+  }
   tutorialNext(): void {
     if (this.flow?.kind !== 'tutorial') return;
     const h = useGame.getState().hud; if (!h.tutorial || h.replay || (!h.tutorial.watch && !h.tutorial.done)) return;
+    if(this.flow.single){this.tutorialExit();return;}
     const { course, step } = this.flow; if (step < COURSES[course].length - 1) { this.startTutorial(course, step + 1); return; }
     this.quit();
     if (course === 'first') {
@@ -315,7 +327,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
+  quit(): void { if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.
@@ -396,12 +408,12 @@ export class GameController {
     return { human, pressure, hud: { mode: cfg.mode, daily: !!daily, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(cfg.suddenOnly ? 1 : KICKS_EACH, n) : cfg.survival ? KICKS_EACH : daily ? DAILY_KICKS : soloLength(cfg.soloLength ?? SERIES), stake: label, tutorial: null, notice: null } };
   }
 
-  private stagedKick(s: Scenario, at: { course: Course; step: number } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
+  private stagedKick(s: Scenario, at: { course: Course; step: number; single?:true } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
     this.scenario = s; this.scale = s.scale;
     const shooter = s.human === 'shooter' ? takerProfile(useClub.getState().profile.squad.takers[0]!) : takerProfile(s.shooter), keeper = s.human === 'keeper' ? goalieProfile(useClub.getState().profile.squad.keeper) : goalieProfile(s.keeper);
     // Your own taker runs up and kicks as their card does, here too.
     this.build(s.human, shooter, keeper, { ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, 0, s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {});
-    return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null } } };
+    return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };
   }
 
   private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}, fixedSeed?: number): void {
@@ -655,7 +667,7 @@ export class GameController {
     }
     if (f?.kind === 'tutorial') {
       const step = COURSES[f.course][f.step]!;
-      g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: step.passed ? step.passed(s) : true, ...(step.readDirection ? { readSide: readSide(r.target.x) } : {}) } });
+      g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: step.passed ? step.passed(s) : true, ...(f.single?{single:true}:{}), ...(step.readDirection ? { readSide: readSide(r.target.x) } : {}) } });
     }
   }
 

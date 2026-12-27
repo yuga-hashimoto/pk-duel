@@ -11,7 +11,7 @@ import {Solo} from './Menus';
 it('keeps the full tutorial shortcut and lets a player jump straight to a real individual lesson',()=>{
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   const startTutorial=vi.fn(),c={startTutorial} as unknown as GameController;
-  useGame.getState().set({screen:'solo',lang:'en',hud:{...emptyHud,device:'keyboard'}});
+  useGame.getState().set({screen:'solo',tutorialPickerOpen:false,lang:'en',hud:{...emptyHud,device:'keyboard'}});
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try{
     act(()=>root.render(<Ctl.Provider value={c}><Solo/></Ctl.Provider>));
@@ -24,7 +24,7 @@ it('keeps the full tutorial shortcut and lets a player jump straight to a real i
     expect(lessons).toHaveLength(COURSES.full.length);
     expect(lessons[0]?.textContent).toContain('Demo');
     expect(lessons[4]?.textContent).toContain('Shooter');
-    act(()=>lessons[8]!.click());expect(startTutorial).toHaveBeenLastCalledWith('full',8);
+    act(()=>lessons[8]!.click());expect(startTutorial).toHaveBeenLastCalledWith('full',8,true);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     act(()=>toggle.click());expect(host.querySelector('[data-lesson-step]')).toBeNull();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}

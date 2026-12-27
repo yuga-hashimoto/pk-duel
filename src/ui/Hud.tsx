@@ -81,9 +81,9 @@ export function TutorialCard() {
       {instructions.otherControls && !interactiveResult && <span className="tut-other">{t('tOtherControls')}</span>}
       {interactiveResult && tu.readSide !== undefined && <p className="tut-read">{t('trueTell')}: <b>{t(tu.readSide < 0 ? 'left' : tu.readSide > 0 ? 'right' : 'readCenter')}</b> · {tu.done ? reasonText(lang, 'goodRead') : t('tryAgain')}</p>}
       <div className="tut-actions">
-        {(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}
+        {(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(tu.single?'back':!last?'next':tu.course==='first'?'toMatch':'tutDone')}</button>}
         {interactiveResult && <><button data-primary={!tu.done ? '' : undefined} className={tu.done ? 'secondary' : undefined} onClick={() => ctl.tutorialRetry()}>{t('rvRetry')}</button><button className="secondary" onClick={() => ctl.tutorialReview()}>{t('rvReview')}</button></>}
-        <button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button>
+        <button className="ghost" onClick={() => ctl.tutorialExit()}>{t('skip')}</button>
       </div>
     </aside>
   );

@@ -45,7 +45,7 @@ export interface Hud {
   hint: Key | null; stake: Key | null; intro: boolean;
   outcome: Outcome | null; success: boolean; reason: ReasonCode | null; speed: number | null; reaction: number | null; timing: number | null;
   replay: boolean; reviewPaused?: boolean; reviewHidden?: boolean; reviewMarks?: boolean; reviewAngle?: ReplayAngle; reviewRate?: PracticeReplayRate; reviewTimeline?: ReviewTimeline; reviewInfo?: {time:string;input:string;mine:string;opponent:string}; notice: Key | null;
-  tutorial: { course: Course; step: number; done: boolean; watch: boolean; readSide?: -1 | 0 | 1 } | null;
+  tutorial: { course: Course; step: number; done: boolean; watch: boolean; single?:true; readSide?: -1 | 0 | 1 } | null;
   /** the kick can still be chosen */
   choosing: boolean; technique: Technique; form: FormId;
   /** keys or a gamepad are used: kicks are picked from the list instead of being flicked */
@@ -80,14 +80,14 @@ interface State {
   bootFailure: 'engine' | 'graphics' | null;
   pauseReason:'controller'|'graphics'|null;
   graphicsLost:boolean;
-  screen: Screen; statsRole:Role; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; practiceSummary: PracticeSessionSummary | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
+  screen: Screen; statsRole:Role; tutorialPickerOpen:boolean; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; practiceSummary: PracticeSessionSummary | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
   /** latest stamp in the match being played: your own, then the opponent's */
   emotes: readonly [Stamp | null, Stamp | null];
   set: (p: Partial<Omit<State, 'set' | 'patchHud'>>) => void;
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
+  bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
 

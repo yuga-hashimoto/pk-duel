@@ -19,6 +19,13 @@ test('a returning player chooses an individual motion lesson without replaying t
   await expect(page.locator('.tut small')).toHaveText('9 / 10');
   expect(await page.evaluate(()=>{
     const g=(window.__pk.store as unknown as typeof useGame).getState();
-    return {course:g.hud.tutorial?.course,step:g.hud.tutorial?.step,role:g.hud.role,mode:g.hud.mode,records:g.records.length};
-  })).toEqual({course:'full',step:8,role:'keeper',mode:'tutorial',records:0});
+    return {course:g.hud.tutorial?.course,step:g.hud.tutorial?.step,role:g.hud.role,mode:g.hud.mode,single:g.hud.tutorial?.single,records:g.records.length};
+  })).toEqual({course:'full',step:8,role:'keeper',mode:'tutorial',single:true,records:0});
+  await page.locator('.tut-actions').getByRole('button',{name:'Skip',exact:true}).click();
+  await expect(page.locator('.lesson-select-toggle')).toHaveAttribute('aria-expanded','true');
+  await page.locator('[data-lesson-step="0"]').click();
+  await expect(page.locator('.tut h3')).toHaveText('Watch the plant foot and hips');
+  await page.locator('.tut-actions').getByRole('button',{name:'Back',exact:true}).click();
+  await expect(page.locator('.lesson-select-toggle')).toHaveAttribute('aria-expanded','true');
+  expect(await page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().records.length)).toBe(0);
 });
