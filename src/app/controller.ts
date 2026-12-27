@@ -483,7 +483,11 @@ export class GameController {
     const c = cardOf(s.o.shooter.id); if (c?.kind !== 'taker' || c.signature !== s.technique || this.stage === 'menu') return;
     useGame.getState().patchHud({ signature: true }); this.view.kickFx = c.fx; if (c.fx !== 'none') { this.view.sparks.burst(c.fx, this.world.ball.pos, 40, 2.4); this.audio.play('confirm', 0.5); }
   }
-  private buzz(ms: number): void { if (useGame.getState().settings.haptics && this.stage !== 'menu') onHaptic(ms); }
+  private buzz(ms:number):void {
+    const g=useGame.getState();
+    if(!g.settings.haptics||g.paused||this.stage==='menu'||(typeof document!=='undefined'&&document.hidden))return;
+    if(this.hub.device==='gamepad')this.hub.rumble(ms);else onHaptic(ms);
+  }
 
   private onResult(): void {
     const s = this.sim!, r = s.result!, goal = r.outcome === 'goal';

@@ -1,6 +1,7 @@
 import type { Foot, Shot, Technique, Vec2 } from '../core/types';
 import { idleInput, type Input } from '../core/session';
 import { directionShot, readDrag, readFlick, type PathPoint, type Sight } from './flick';
+import { rumbleGamepad } from './rumble';
 import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START, SWIPE_SURE } from './mapping';
 
 type Role = 'shooter' | 'keeper' | 'none';
@@ -71,6 +72,8 @@ export class InputHub {
     document.addEventListener('visibilitychange', hidden); this.off.push(() => document.removeEventListener('visibilitychange', hidden));
   }
   dispose(): void { this.off.forEach((f) => f()); }
+  /** Only the controller that the gameplay polls, and only while it owns input. */
+  rumble(ms:number):void { if(this.device==='gamepad'&&!this.suspended)rumbleGamepad(pads(),ms); }
 
   /** New kick: forget everything that happened before it. A finger that is still down may swipe in the new one. */
   reset(role: Role): void {
