@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { useT } from './hooks';
+import { scoreMarkKey, type ScoreMetric } from './scoreSemantics';
 
 /** Han, kana and Hangul are a whole letter wide; the rest of the alphabets about .62 of it in the condensed face. */
 const widthOf = (s: string) => [...s].reduce((w, c) => w + (/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/.test(c) ? 1 : 0.62), 0);
@@ -6,8 +8,9 @@ const widthOf = (s: string) => [...s].reduce((w, c) => w + (/[\u2e80-\u9fff\uac0
 export const Headline = ({ text }: { text: string }) => <div className="res-title"><h2 style={{ '--w': widthOf(text) } as CSSProperties}>{text}</h2></div>;
 
 /** Every kick of one side, five to a row. */
-export function KickRow({ kicks }: { kicks: readonly boolean[] }) {
-  return kicks.length ? <ol className="res-kicks" aria-label={`${kicks.filter(Boolean).length}/${kicks.length}`}>{kicks.map((goal, i) => <li key={i} data-goal={goal} />)}</ol> : null;
+export function KickRow({ kicks, metric = 'goals' }: { kicks: readonly boolean[]; metric?: ScoreMetric }) {
+  const t = useT();
+  return kicks.length ? <ol className="res-kicks" aria-label={`${t(metric)}: ${kicks.filter(Boolean).length}/${kicks.length}`}>{kicks.map((success, i) => <li key={i} aria-label={`${t('kickN', {n:i+1})}: ${t(scoreMarkKey(metric,success))}`} data-goal={success} />)}</ol> : null;
 }
 
 export interface Side { name: string; face: ReactNode; kicks: readonly boolean[] }

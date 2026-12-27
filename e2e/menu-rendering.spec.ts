@@ -1,0 +1,33 @@
+import {expect,test,type Page} from '@playwright/test';
+
+interface View {frame(...args:unknown[]):void; drawCalls?:number}
+const draws=(page:Page)=>page.evaluate(()=>(window.__pk as unknown as {view:View}).view.drawCalls!);
+const frames=(page:Page,count:number)=>page.evaluate(async n=>{
+  for(let i=0;i<n;i++)await new Promise<void>(r=>requestAnimationFrame(()=>r()));
+},count);
+
+test('low quality menus keep the picture and stop submitting 3D frames until resize or returning to play',async({page})=>{
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.goto('/?offline&quality=low&seed=7');
+  await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const {view}=window.__pk as unknown as {view:View},frame=view.frame.bind(view);
+    view.drawCalls=0;view.frame=(...args)=>{view.drawCalls!++;frame(...args)};
+  });
+  await expect.poll(()=>draws(page)).toBeGreaterThan(0); // title stays animated
+  await page.locator('.solo-line').click();
+  await expect(page.locator('.panel')).toBeVisible();
+  await frames(page,5);
+  const idle=await draws(page);await frames(page,12);
+  expect(await draws(page)).toBe(idle);
+  const size=page.viewportSize()!;
+  await page.setViewportSize({width:Math.max(320,size.width-20),height:size.height-20});
+  await expect.poll(()=>draws(page)).toBeGreaterThan(idle);
+  await frames(page,5);
+  const resized=await draws(page);await frames(page,12);
+  expect(await draws(page)).toBe(resized);
+  await page.evaluate(()=>window.__pk.controller.startMatch({mode:'shooter',difficulty:'beginner',opponent:'mizuno'}));
+  await expect.poll(()=>draws(page)).toBeGreaterThan(resized);
+  await page.waitForFunction(()=>window.__pk.controller.hub.enabled);
+  expect(errors).toEqual([]);
+});

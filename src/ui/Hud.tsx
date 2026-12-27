@@ -11,14 +11,17 @@ import { ReplayDecisionReview } from './DecisionReview';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Feints, kickKey, KickPicker } from './Kicks';
 import { DuelBits, Matchup, Stamps, useTeamName, Versus } from './Online';
+import { scoreMarkKey, scoreMetric, visibleScoreKicks, type ScoreMetric } from './scoreSemantics';
 
-function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
-  const n = Math.max(slots, kicks.length), from = n > 10 ? n - 5 : slots === KICKS_EACH && n > KICKS_EACH ? n - KICKS_EACH : 0;
-  return <span className="dots">{Array.from({ length: n - from }, (_, i) => { const k = kicks[i + from]; return <i key={i} data-k={k === undefined ? '' : k ? 'in' : 'out'} />; })}</span>;
+function Dots({ kicks, slots, metric }: { kicks: readonly boolean[]; slots: number; metric: ScoreMetric }) {
+  const t = useT();
+  return <span className="dots" role="list" aria-label={`${t(metric)}: ${kicks.filter(Boolean).length}/${Math.max(slots,kicks.length)}`}>
+    {visibleScoreKicks(kicks, slots).map(k => <i key={k.n} role="listitem" aria-label={`${t('kickN', { n: k.n })}: ${t(scoreMarkKey(metric, k.result))}`} data-k={k.result === undefined ? '' : k.result ? 'in' : 'out'} />)}
+  </span>;
 }
-
 function Score() {
   const t = useT(), named = useTeamName(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
+  const metric = scoreMetric(h.mode, h.daily);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span>
     {h.mode === 'practice' && h.targetDrill && <span className="target-drill-aim">{t('targetDrillAim',{z:t(`z${h.targetDrill.zone}`)})}</span>}
@@ -26,8 +29,8 @@ function Score() {
   </div>;
   return (
     <div className="score">
-      <div className="side you">{m && face(m.seat)}<b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : h.total} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
+      <div className={`side you${so ? '' : ' solo-score'}`}>{m && face(m.seat)}<b className={so ? undefined : 'score-unit'}>{m ? m.players[m.seat].name : t(so ? 'you' : metric)}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : h.total} metric={metric} /><strong>{count(h.you)}</strong></div>
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} metric="goals" /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
   );

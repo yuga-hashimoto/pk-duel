@@ -113,9 +113,9 @@ export function Title() {
 /** Everything that needs no opponent. */
 export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
-  const cup = useGame(s=>s.settings.cup);
+  const cup = useGame(s=>s.settings.cup), survivalBest = useGame(s=>s.settings.survivalBest);
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><div className="modes">{modes.map(([k, f]) => <button key={k} onClick={f}><b>{t(k)}</b></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><div className="modes">{modes.map(([k, f]) => <button key={k} onClick={f}><b>{t(k)}</b></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
