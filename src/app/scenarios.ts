@@ -1,5 +1,5 @@
 import type { DifficultyConfig } from '../core/difficulty';
-import type { KickSim } from '../core/session';
+import type { KickSim,KickOptions } from '../core/session';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
 import type { Key } from '../i18n';
@@ -24,6 +24,8 @@ export interface Scenario {
   limit?:5|10;
   /** A five-kick offline card test using a frozen owned level, not a lineup swap. */
   trialCard?:{id:string;level:number};
+  /** Result-launched practice keeps the original simulation conditions, but fresh kicks use a new seed. Never persisted. */
+  replaySetup?:Omit<KickOptions,'world'|'seed'>;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
   /** A scout-launched drill may return to the unchanged match setup. */

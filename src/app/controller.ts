@@ -281,9 +281,11 @@ export class GameController {
     if (f?.kind !== 'match' || useGame.getState().screen !== 'result') return;
     const kick = f.kicks[index], setup = f.setups[index];
     if (!kick || !setup) return;
+    const {world,seed,...replaySetup}=setup;
+    void world;void seed; // The live physics world and exact first seed belong only to the retry.
     this.startPractice({
       human: kick.role, view: kick.role, difficulty: kick.difficulty, patch: {},
-      shooter: setup.shooter.id, keeper: setup.keeper.id, scale: 1, choose: true,
+      shooter: setup.shooter.id, keeper: setup.keeper.id, scale: 1, choose: true,replaySetup,
       marks: kick.role === 'keeper' ? 'shooter' : 'keeper', gaze: false,
     }, setup);
   }
@@ -429,10 +431,10 @@ export class GameController {
 
   private stagedKick(s: Scenario, at: { course: Course; step: number; single?:true } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
     this.scenario = s; this.scale = s.scale;
-    const trial=trialSkill(s);
-    const shooter = s.human === 'shooter'&&!trial ? takerProfile(useClub.getState().profile.squad.takers[0]!) : takerProfile(s.shooter), keeper = s.human === 'keeper'&&!trial ? goalieProfile(useClub.getState().profile.squad.keeper) : goalieProfile(s.keeper);
+    const trial=trialSkill(s),baseline=s.replaySetup;
+    const shooter = baseline?.shooter??( s.human === 'shooter'&&!trial ? takerProfile(useClub.getState().profile.squad.takers[0]!) : takerProfile(s.shooter)), keeper = baseline?.keeper??(s.human === 'keeper'&&!trial ? goalieProfile(useClub.getState().profile.squad.keeper) : goalieProfile(s.keeper));
     // Standard drills isolate mechanics; a card trial uses the actual card skill.
-    this.build(s.human, shooter, keeper, { ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, 0, trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}));
+    this.build(s.human, shooter, keeper, baseline?.cfg??{ ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, baseline?.pressure??0, baseline?.skill??trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}));
     return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };
   }
 
@@ -445,7 +447,8 @@ export class GameController {
       : human === 'shooter' && this.flow?.kind === 'match' && this.flow.cfg.survival ? habits(this.flow.kicks)
       : habitsForDifficulty(this.storage.all(),difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
-    const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: learned, pressure, shooter, keeper, human, skill, playerFoot: skill.shooter && (!this.scenario||this.scenario.trialCard) ? shooter.foot : settings.foot,
+    const seed=Math.floor(this.rand()*4294967296);
+    const options: KickOptions = this.scenario?.replaySetup?{...this.scenario.replaySetup,world:this.world,seed}:{ world: this.world, cfg, seed, habits: learned, pressure, shooter, keeper, human, skill, playerFoot: skill.shooter && (!this.scenario||this.scenario.trialCard) ? shooter.foot : settings.foot,
       ...(this.scenario ? { technique: this.scenario.technique ?? null, ...(this.scenario.runUp ? { runUp: this.scenario.runUp } : {}), cpuRunUp: this.scenario.cpuRunUp } : {}) };
     const practice = this.flow?.kind === 'practice';
     // Daily challenges use identical seeds and no history-driven adaptation on every attempt.

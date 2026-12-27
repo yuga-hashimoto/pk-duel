@@ -4,7 +4,7 @@ import type { useGame } from '../src/app/store';
 
 interface MatchPage {
   controller: {
-    sim: KickSim; startCup(): void; onResult(): void; advance(): void;
+    sim: KickSim; startCup(): void; onResult(): void; advance(): void; practiceNext():void;
     saveSettings(changes: object): void;
   };
   store: typeof useGame;
@@ -26,7 +26,7 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
     while (store.getState().screen === 'play' && shots.length < 10) {
       const s = c.sim, o = s.o;
       shots.push({ seed: o.seed, shooter: o.shooter.id, keeper: o.keeper.id, skill: o.skill,
-        pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp });
+        pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp, cfg:o.cfg,foot:o.playerFoot });
       for (let i = 0; i < 1200 && !s.result; i++) s.step({ start: true, look: 0, feint: 0, shot: null, dive: null, pending: null });
       s.result!.outcome = o.human === 'shooter' ? 'goal' : 'miss';
       c.onResult(); c.advance();
@@ -57,8 +57,18 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
     for (let i = 0; i < 1200 && !s.result; i++) s.step({ start: true, look: 0, feint: 0, shot: null, dive: null, pending: null });
     c.onResult();
     return { setup: { seed: o.seed, shooter: o.shooter.id, keeper: o.keeper.id, skill: o.skill,
-      pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp },
+      pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp, cfg:o.cfg,foot:o.playerFoot },
       cup: store.getState().settings.cup, records: store.getState().records.length };
   });
   expect(actual).toEqual({ setup: setup.expected, cup: { stage: 0, best: 3, medals: 4 }, records: 0 });
+  const fresh=await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as MatchPage;
+    c.practiceNext();
+    const o=c.sim.o;
+    return {seed:o.seed,shooter:o.shooter.id,keeper:o.keeper.id,skill:o.skill,pressure:o.pressure,habits:o.habits,role:o.human,cfg:o.cfg,foot:o.playerFoot,records:store.getState().records.length};
+  });
+  const {seed,runUp,...conditions}=setup.expected!;
+  void runUp;
+  expect(fresh.seed).not.toBe(seed);
+  expect(fresh).toMatchObject({...conditions,records:0});
 });
