@@ -1,3 +1,4 @@
+import {DIFFICULTY_ORDER} from './difficulty';
 import { IDEAL_RELEASE } from './constants';
 import {recentMatching} from './recentMatching';
 import { TECHNIQUE_ORDER } from './kick';
@@ -16,22 +17,25 @@ export interface Summary { kicks: number; success: number; rate: number | null; 
 /** Practice and tutorial kicks never count. */
 export const counted = (r: readonly KickRecord[]) => r.filter((k) => k.mode !== 'practice' && k.mode !== 'tutorial');
 
-/** Stream counters in chronological order without allocating one reaction array per report
- * or spreading an arbitrarily large retained history onto the JavaScript call stack. */
-export function summarize(records: readonly KickRecord[], by: { role?: Role; difficulty?: Difficulty } = {}): Summary {
-  let kicks=0,success=0,reactionCount=0,reactionTotal=0,reactionBest=Infinity,leadCount=0,leadTotal=0;
-  for(const k of records){
-    if((by.role&&k.role!==by.role)||(by.difficulty&&k.difficulty!==by.difficulty))continue;
-    kicks++;if(k.success)success++;
-    const reaction=k.reactionMs;
-    if(reaction!==null&&Number.isFinite(reaction)&&reaction>0){
-      reactionCount++;reactionTotal+=reaction;reactionBest=Math.min(reactionBest,reaction);
-    }
-    const timing=k.timingErrorMs;
-    if(timing!==null&&Number.isFinite(timing)){leadCount++;leadTotal+=Math.max(0,-IDEAL_RELEASE*1000-timing);}
-  }
-  return {kicks,success,rate:kicks?success/kicks:null,reactionMs:reactionCount?reactionTotal/reactionCount:null,
-    bestReactionMs:reactionCount?reactionBest:null,leadMs:leadCount?leadTotal/leadCount:null};
+interface SummaryAccumulator {kicks:number;success:number;reactionCount:number;reactionTotal:number;reactionBest:number;leadCount:number;leadTotal:number}
+const newSummary=():SummaryAccumulator=>({kicks:0,success:0,reactionCount:0,reactionTotal:0,reactionBest:Infinity,leadCount:0,leadTotal:0});
+function addSummary(a:SummaryAccumulator,k:KickRecord):void{
+  a.kicks++;if(k.success)a.success++;
+  const reaction=k.reactionMs;
+  if(reaction!==null&&Number.isFinite(reaction)&&reaction>0){a.reactionCount++;a.reactionTotal+=reaction;a.reactionBest=Math.min(a.reactionBest,reaction);}
+  const timing=k.timingErrorMs;
+  if(timing!==null&&Number.isFinite(timing)){a.leadCount++;a.leadTotal+=Math.max(0,-IDEAL_RELEASE*1000-timing);}
+}
+function finishSummary(a:SummaryAccumulator):Summary{
+  return {kicks:a.kicks,success:a.success,rate:a.kicks?a.success/a.kicks:null,reactionMs:a.reactionCount?a.reactionTotal/a.reactionCount:null,
+    bestReactionMs:a.reactionCount?a.reactionBest:null,leadMs:a.leadCount?a.leadTotal/a.leadCount:null};
+}
+
+/** Stream counters in chronological order without allocating a reaction array. */
+export function summarize(records:readonly KickRecord[],by:{role?:Role;difficulty?:Difficulty}={}):Summary{
+  const a=newSummary();
+  for(const k of records){if((by.role&&k.role!==by.role)||(by.difficulty&&k.difficulty!==by.difficulty))continue;addSummary(a,k);}
+  return finishSummary(a);
 }
 
 /** Diagnostic breakdowns have a narrower denominator than the match score itself. */
@@ -96,7 +100,10 @@ export function shooterFocus(records: readonly KickRecord[], difficulty: Difficu
 }
 
 export function strengths(records: readonly KickRecord[], role: Role, min = 3): { best: number | null; worst: number | null } {
-  const z = zoneStats(records, role).map((s, i) => ({ i, n: s.attempts, r: s.attempts ? s.success / s.attempts : 0 })).filter((s) => s.n >= min);
+  return strengthsFromZones(zoneStats(records,role),min);
+}
+function strengthsFromZones(zones:readonly ZoneStat[],min=3):{best:number|null;worst:number|null}{
+  const z = zones.map((s, i) => ({ i, n: s.attempts, r: s.attempts ? s.success / s.attempts : 0 })).filter((s) => s.n >= min);
   if (z.length < 2) return { best: null, worst: null };
   const sorted = [...z].sort((a, b) => b.r - a.r || b.n - a.n), best = sorted[0]!, worst = sorted[sorted.length - 1]!;
   return best.r === worst.r ? { best: null, worst: null } : { best: best.i, worst: worst.i };
@@ -106,6 +113,30 @@ export function bestStreak(records: readonly KickRecord[], role: Role): number {
   let cur = 0, best = 0;
   for (const k of records) if (k.role === role) { cur = k.success ? cur + 1 : 0; best = Math.max(best, cur); }
   return best;
+}
+
+/** One chronological pass for the entire role report, including all five
+ * difficulty counters, diagnostic denominators and a bounded recent ring. */
+export function roleReportStats(records:readonly KickRecord[],role:Role){
+  const total=newSummary(),levels=Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,newSummary()])) as Record<Difficulty,SummaryAccumulator>;
+  const zones=ZONES.map(()=>({attempts:0,success:0})),techniques:Partial<Record<Technique,ZoneStat>>={};
+  const recent:KickRecord[]=[];let next=0,run=0,streak=0;
+  for(const k of records){
+    const mode=k.mode;if(k.role!==role||mode==='practice'||mode==='tutorial')continue;
+    addSummary(total,k);
+    if(Object.hasOwn(levels,k.difficulty))addSummary(levels[k.difficulty],k);
+    run=k.success?run+1:0;streak=Math.max(streak,run);
+    if(recent.length<20)recent.push(k);else{recent[next]=k;next=(next+1)%20;}
+    if(!analyzable(k,role))continue;
+    const point=role==='shooter'?k.target:(k.crossing??k.target);
+    if(Number.isFinite(point.x)&&Number.isFinite(point.y)){const z=zones[zoneIndex(point)]!;z.attempts++;if(k.success)z.success++;}
+    if(k.technique&&TECHNIQUE_ORDER.includes(k.technique)){
+      const t=techniques[k.technique]??(techniques[k.technique]={attempts:0,success:0});t.attempts++;if(k.success)t.success++;
+    }
+  }
+  return {summary:finishSummary(total),zones,strengths:strengthsFromZones(zones),techniques,streak,
+    recent:next?[...recent.slice(next),...recent.slice(0,next)]:recent,
+    byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,finishSummary(levels[d])])) as Record<Difficulty,Summary>};
 }
 
 /** Recency-weighted habits the CPU may use. Everything here comes from finished kicks. */

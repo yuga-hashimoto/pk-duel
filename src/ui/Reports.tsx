@@ -17,7 +17,7 @@ import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
 import { soloSeriesGood } from '../core/soloSeries';
-import { bestStreak, counted, keeperFocus, shooterFocus, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
+import { keeperFocus, shooterFocus, summarize, roleReportStats, type ZoneStat } from '../core/stats';
 import type { Difficulty, Role } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
 import type { Scenario } from '../app/scenarios';
@@ -94,12 +94,12 @@ function RivalCoach({role}:{role:Role}){
 }
 
 function RoleReport({ role }: { role: Role }) {
-  const t = useT(), ctl=useCtl(), difficulty=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
-  const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
+  const t = useT(), ctl=useCtl(), difficulty=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records);
+  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty}=useMemo(()=>roleReportStats(all,role),[all,role]);
   if (!s.kicks) return <p className="note">{t('noData')}</p>;
   return (
     <>
-      <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
+      <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={streak} /></dl>
       <RivalCoach role={role}/>
       {role === 'keeper' && <KeeperFocus />}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
@@ -109,7 +109,7 @@ function RoleReport({ role }: { role: Role }) {
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
       <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('recent')}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
-      <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = summarize(r, { role, difficulty: d }); return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
+      <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = byDifficulty[d]; return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
     </>
   );
 }

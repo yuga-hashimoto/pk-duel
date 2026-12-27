@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recentForm, rivalForm, suggestDifficulty, type FormKick, type RivalKick } from './recentForm';
+import { recentForm, recentForms, rivalForm, suggestDifficulty, type FormKick, type RivalKick } from './recentForm';
 
 const shot = (success: boolean, changes: Partial<FormKick> = {}): FormKick => ({
   mode: 'shooter', role: 'shooter', difficulty: 'pro', outcome: success ? 'goal' : 'saved', success, ...changes,
@@ -61,4 +61,17 @@ describe('difficulty progression from two comparable recent windows',()=>{
     const records=series(20,0,{mode:'keeper',role:'keeper',outcome:'miss'});
     expect(suggestDifficulty('keeper','pro',recentForm(records,'keeper','pro'))).toBeNull();
   });
+});
+
+it('builds the same recent windows for all difficulties in one backwards pass',()=>{
+  const levels=['beginner','amateur','pro','world','legend'] as const;
+  const mixed=Array.from({length:143},(_,i)=>shot(i%3!==0,{difficulty:levels[i%5]!,mode:i%9===0?'duel':'shootout',role:i%4===0?'keeper':'shooter',outcome:i%7===0?'miss':i%3===0?'goal':'saved'}));
+  for(const role of ['keeper','shooter'] as const){
+    const result=recentForms(mixed,role);
+    for(const d of levels)expect(result.byDifficulty[d]).toEqual(recentForm(mixed,role,d));
+  }
+  let reads=0;
+  const records=Array.from({length:100_000},()=>({...shot(true),get difficulty(){reads++;return 'pro' as const;}}));
+  const recent=recentForms(records,'shooter');
+  expect(recent.latestDifficulty).toBe('pro');expect(recent.byDifficulty.pro.latest.success).toBe(10);expect(reads).toBe(100_000);
 });
