@@ -113,3 +113,12 @@ it('summarizes recurring recent misses and prefers the most recent on a tie, not
   expect(commonPracticeFailure([row(1,a),row(2,a),row(3,b),row(4,b)])).toEqual({failure:b,count:2});
   expect(commonPracticeFailure([row(1,a),row(2,a),{...row(3,a),achieved:true},row(4,b)])).toEqual({failure:a,count:2});
 });
+
+it('accepts a voluntary slower pace without changing the objective, opponent or completed history',()=>{
+  const f={kind:'practice',s:{...scenario,scale:1},progress:{attempts:3,successes:0,best:0,streak:0},tour:null,paceStreak:-3};
+  const nextKick=vi.fn(),c=Object.assign(Object.create(GameController.prototype) as object,{flow:f,stage:'after',retryPractice:true,nextKick}) as unknown as GameController;
+  useGame.getState().set({paused:false});
+  c.practiceAdvanceSpeed();
+  expect(f.s).toEqual({...scenario,scale:.75});expect(f.progress.attempts).toBe(3);
+  expect(f.paceStreak).toBe(0);expect(nextKick).toHaveBeenCalledOnce();
+});

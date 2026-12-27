@@ -17,10 +17,16 @@ export function practiceAttempt(p: PracticeProgress, success: boolean): Practice
   return { attempts: p.attempts + 1, successes: p.successes + Number(success), streak, best: Math.max(p.best, streak) };
 }
 
-/** A voluntary speed step after three consecutive objective successes at the current pace. */
-export function nextPracticeSpeed(scale: number, streak: number): .75 | 1 | null {
-  if (streak < 3) return null;
-  return scale === .5 ? .75 : scale === .75 ? 1 : null;
+/** Signed objective streak at the current pace. Neutral results (e.g. a
+ * keeper's opponent hits the post) do not imply a skill failure. */
+export function practicePaceStreak(previous:number,outcome:'success'|'failure'|'neutral'):number{
+  return outcome==='success'?Math.max(0,previous)+1:outcome==='failure'?Math.min(0,previous)-1:0;
+}
+/** Offer, never force, a pace change after three actual successes or misses. */
+export function nextPracticeSpeed(scale: number, streak: number): .5 | .75 | 1 | null {
+  if(streak>=3)return scale===.5?.75:scale===.75?1:null;
+  if(streak<=-3)return scale===1?.75:scale===.75?.5:null;
+  return null;
 }
 
 export interface PaceProgress {scale:number;attempts:number;successes:number;reactionSamples?:number;reactionTotalMs?:number;bestReactionMs?:number}

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptyPractice, practiceAttempt, nextPracticeSpeed, paceAttempt } from './practiceProgress';
+import { emptyPractice, practiceAttempt, nextPracticeSpeed, paceAttempt, practicePaceStreak } from './practiceProgress';
 
 it('counts only completed attempts and retains the best streak after a miss', () => {
   const p = [true, true, false, true, false, true, true, true].reduce(practiceAttempt, emptyPractice());
@@ -44,4 +44,14 @@ it('counts only measured reactions at the played pace and does not mutate previo
     {scale:.75,attempts:2,successes:1,reactionSamples:1,reactionTotalMs:450,bestReactionMs:450},
   ]);
   expect(prior).toEqual([{scale:.5,attempts:1,successes:1,reactionSamples:1,reactionTotalMs:300,bestReactionMs:300}]);
+});
+
+it('offers slower practice only after three consecutive actionable misses at the same pace',()=>{
+  expect(nextPracticeSpeed(1,-2)).toBeNull();expect(nextPracticeSpeed(1,-3)).toBe(.75);
+  expect(nextPracticeSpeed(.75,-3)).toBe(.5);expect(nextPracticeSpeed(.5,-9)).toBeNull();
+  expect(['failure','failure','failure'].reduce((s,x)=>practicePaceStreak(s,x as 'failure'),0)).toBe(-3);
+  expect(practicePaceStreak(-2,'neutral')).toBe(0);
+  expect(practicePaceStreak(-2,'success')).toBe(1);
+  expect(practicePaceStreak(2,'failure')).toBe(-1);
+  expect(practicePaceStreak(2,'success')).toBe(3);
 });

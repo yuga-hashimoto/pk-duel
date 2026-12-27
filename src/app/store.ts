@@ -33,7 +33,7 @@ export interface Hud {
   practiceRecord?: number | null;
   practiceRecordNew?: boolean;
   /** Practice-only speed ladder; next appears after three successes at this pace. */
-  practicePace?: {current:number;next:.75|1|null}|null;
+  practicePace?: {current:number;next:.5|.75|1|null}|null;
   /** Only present for a placement drill; null hit while the kick is live. */
   targetDrill?: {zone: TargetZone; hit: boolean | null} | null;
   targetTour?: TargetTour|null;

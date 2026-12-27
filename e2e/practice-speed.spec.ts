@@ -59,3 +59,29 @@ test('practice speed advances only with three objective hits at each pace and pr
   })).toEqual({records:0,practice:initial});
   expect(await progress.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
 });
+
+test('keeper drill offers a voluntary slower pace after conceded goals, not after opponent misses',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&seed=17&quality=low');await page.waitForSelector('.title');
+  const scenario:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',patch:{},scale:1,marks:'shooter',gaze:false};
+  const prior=await page.evaluate(s=>{
+    const {controller:c,store}=window.__pk as unknown as Pk;c.saveSettings({language:'en',tutorialDone:true});c.startPractice(s);return store.getState().settings.practice;
+  },scenario);
+  const finish=(outcome:'miss'|'post'|'goal')=>page.evaluate(outcome=>{
+    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
+    for(let i=0;i<1600&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+    if(!s.result)throw Error('Kick did not finish');s.result.outcome=outcome;c.onResult();
+    return store.getState().hud.practicePace;
+  },outcome);
+  const next=()=>page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+  for(const outcome of ['miss','post','miss'] as const){expect(await finish(outcome)).toEqual({current:1,next:null});await next();}
+  for(let i=0;i<3;i++){
+    expect(await finish('goal')).toEqual({current:1,next:i===2?.75:null});
+    if(i!==2)await next();
+  }
+  const slower=page.locator('.practice-advance');await expect(slower).toContainText('100% → 75%');
+  await slower.click();
+  await expect(page.locator('.practice-pace')).toContainText('75%');
+  await expect(page.locator('.practice-progress')).toContainText('Saves 0/6');
+  expect(await page.evaluate(()=>{const s=(window.__pk as unknown as Pk).store.getState();return {records:s.records.length,practice:s.settings.practice};})).toEqual({records:0,practice:prior});
+});

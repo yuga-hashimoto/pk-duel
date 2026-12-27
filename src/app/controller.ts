@@ -49,7 +49,7 @@ import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPr
 import { mixedPracticeOpponent } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
-import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, appendPracticeResult, practiceFailure, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
+import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
 import { targetHit } from '../core/targetDrill';
 import { beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,targetTourZone,type TargetTour } from '../core/targetTour';
 import {baitDrillVerdict} from '../core/baitDrill';
@@ -214,10 +214,10 @@ export class GameController {
     this.startMatch({mode:'shootout',difficulty:c.difficulty,opponent:c.keeper,cup:stage});
   }
   practiceRetry(): void { if (this.flow?.kind !== 'practice' || this.practiceSetComplete || !this.practiceOptions) return; this.retryPractice = true; this.nextKick(); }
-  /** Increase only the presentation pace; retain the selected opponent, drill and session totals. */
+  /** Change only the presentation pace after explicit player confirmation; retain drill and session totals. */
   practiceAdvanceSpeed(): void {
     const f=this.flow;
-    if(f?.kind!=='practice'||this.practiceSetComplete||this.stage!=='after'||useGame.getState().paused||(f.tour&&targetTourDone(f.tour)))return;
+    if(f?.kind!=='practice'||this.practiceSetComplete||this.stage!=='after'||useGame.getState().paused||f.s.trialCard||(f.tour&&targetTourDone(f.tour)))return;
     const scale=nextPracticeSpeed(f.s.scale,f.paceStreak);
     if(scale===null)return;
     f.s={...f.s,scale};f.paceStreak=0;
@@ -699,7 +699,7 @@ export class GameController {
       f.byPace=paceAttempt(f.byPace,f.s.scale,achieved,reaction);
       const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
       f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
-      f.paceStreak=achieved?f.paceStreak+1:0;
+      f.paceStreak=practicePaceStreak(f.paceStreak,achieved?'success':human==='keeper'&&!readDrill&&!baitDrill&&r.outcome!=='goal'?'neutral':'failure');
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;
       recordNew=record.records!==g.settings.practiceRecords;
@@ -713,7 +713,7 @@ export class GameController {
         }
       }
     }
-    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecordNew:recordNew, tourRecord:f?.kind==='practice'&&f.tourLap?.key?{best:practiceBest(useGame.getState().settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:tourNew}:null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:this.practiceSetComplete||(f.tour&&targetTourDone(f.tour))?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, outcome: r.outcome, success, reason, speed: speedKmh, reaction, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique });
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecordNew:recordNew, tourRecord:f?.kind==='practice'&&f.tourLap?.key?{best:practiceBest(useGame.getState().settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:tourNew}:null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:this.practiceSetComplete||f.s.trialCard||(f.tour&&targetTourDone(f.tour))?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, outcome: r.outcome, success, reason, speed: speedKmh, reaction, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique });
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success, ...(f.playerCard&&f.playerCard.id===(human==='shooter'?s.o.shooter.id:s.o.keeper.id)?{playerCard:{...f.playerCard}}:{}), ...(human==='keeper'?{keeperBeforeContact:s.keeperBeforeContact}:{releaseGrade:gradeRelease(release)}) };
       f.kicks.push({ ...rec, reason });
