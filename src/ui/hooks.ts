@@ -16,11 +16,19 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
   useEffect(() => {
     if (!active) return;
     const modal = () => [...document.querySelectorAll<HTMLElement>('[data-menu-modal]')].filter(e=>e.offsetParent!==null||e.matches('dialog[open]')).at(-1);
-    const controls = 'button:not(:disabled), input:not(:disabled), select:not(:disabled)';
-    const visible = (el: HTMLElement) => el.offsetParent !== null && !el.closest('[inert]');
+    const controls = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), details > summary:first-of-type';
+    const menuControls=controls.split(', ').map(selector=>`[data-menu] ${selector}`).join(', ');
+    const visible = (el: HTMLElement) => {
+      if(el.offsetParent===null||el.closest('[inert]'))return false;
+      // A collapsed disclosure shows its own summary, never descendant controls.
+      for(let ancestor=el.parentElement;ancestor;ancestor=ancestor.parentElement){
+        if(ancestor.tagName==='DETAILS'&&!ancestor.hasAttribute('open')&&el!==ancestor.querySelector(':scope > summary:first-of-type'))return false;
+      }
+      return true;
+    };
     const items = () => {
       const scope = modal();
-      return [...(scope ?? document).querySelectorAll<HTMLElement>(scope ? controls : '[data-menu] button:not(:disabled), [data-menu] input:not(:disabled), [data-menu] select:not(:disabled)')].filter(visible);
+      return [...(scope ?? document).querySelectorAll<HTMLElement>(scope ? controls : menuControls)].filter(visible);
     };
     const primary = (list: HTMLElement[]) => (list.find(e=>e.dataset.primary!==undefined) ?? list[0])?.focus();
     const move = (dx: number, dy: number) => {

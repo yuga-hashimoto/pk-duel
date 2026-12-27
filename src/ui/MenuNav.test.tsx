@@ -4,10 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
 import { useMenuNav } from './hooks';
 
-function Menu({behind,resume,quit,modal=true}:{behind:()=>void;resume:()=>void;quit:()=>void;modal?:boolean}) {
+function Menu({behind,resume,quit,modal=true,disclosure=false}:{behind:()=>void;resume:()=>void;quit:()=>void;modal?:boolean;disclosure?:boolean}) {
   useMenuNav(true);
   return <><div data-menu><button id="behind" onClick={behind}>Behind</button></div>
-    <div data-menu data-menu-modal={modal?'':undefined}><button id="resume" data-primary onClick={resume}>Resume</button><button id="quit" onClick={quit}>Quit</button></div></>;
+    <div data-menu data-menu-modal={modal?'':undefined}><button id="resume" data-primary onClick={resume}>Resume</button>{disclosure&&<details id="disclosure"><summary id="summary">Scout</summary><button id="hidden">Rival</button></details>}<button id="quit" onClick={quit}>Quit</button></div></>;
 }
 
 describe('menu navigation',()=>{
@@ -16,7 +16,7 @@ describe('menu navigation',()=>{
   const button=(id:string)=>host.querySelector<HTMLButtonElement>('#'+id)!;
   const key=(code:string,shiftKey=false)=>{const e=new KeyboardEvent('keydown',{code,key:code,shiftKey,bubbles:true,cancelable:true});document.activeElement!.dispatchEvent(e);return e;};
   const frame=()=>{const next=raf;raf=null;act(()=>next?.(10));};
-  const render=(modal=true)=>act(()=>root.render(<Menu {...{behind,resume,quit,modal}}/>));
+  const render=(modal=true,disclosure=false)=>act(()=>root.render(<Menu {...{behind,resume,quit,modal,disclosure}}/>));
   beforeEach(()=>{
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;raf=null;
     vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{raf=f;return 1;});
@@ -24,7 +24,7 @@ describe('menu navigation',()=>{
     vi.stubGlobal('navigator',{getGamepads:()=>connected?[{connected:true,index:padIndex,id:'controller-'+padIndex,buttons:[{pressed}],axes:[0,0]}]:[]});
     vi.spyOn(HTMLElement.prototype,'offsetParent','get').mockReturnValue(document.body);
     vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(this:HTMLElement){
-      const y=this.id==='behind'?0:this.id==='resume'?100:200;return new DOMRect(0,y,60,30);
+      const y=this.id==='behind'?0:this.id==='resume'?100:this.id==='summary'?150:this.id==='hidden'?175:200;return new DOMRect(0,y,60,30);
     });
     host=document.createElement('div');document.body.append(host);root=createRoot(host);
   });
@@ -61,4 +61,16 @@ describe('menu navigation',()=>{
   it('keeps directional navigation across normal non-modal menus',()=>{
     render(false);button('resume').focus();key('ArrowUp');expect(document.activeElement).toBe(button('behind'));
   });
+  it('reaches native disclosure controls via arrows, opens with a gamepad and excludes collapsed children',()=>{
+    render(false,true);button('resume').focus();key('ArrowDown');
+    const summary=host.querySelector<HTMLElement>('#summary')!, details=host.querySelector<HTMLDetailsElement>('#disclosure')!;
+    expect(document.activeElement).toBe(summary);
+    key('ArrowDown');expect(document.activeElement).toBe(button('quit'));
+    key('ArrowUp');expect(document.activeElement).toBe(summary);
+    pressed=true;frame();expect(details.open).toBe(true);
+    key('ArrowDown');expect(document.activeElement).toBe(button('hidden'));
+    key('ArrowUp');expect(document.activeElement).toBe(summary);
+    pressed=false;frame();pressed=true;frame();expect(details.open).toBe(false);
+  });
+
 });
