@@ -275,7 +275,16 @@ export class GameController {
   frame(now: number): void {
     const real = Math.min(0.1, Math.max(0, (now - this.last) / 1000)); this.last = now;
     const { paused, screen } = useGame.getState(); this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
-    if (paused && this.flow?.kind !== 'duel') { this.hub.poll(now); this.render(0, 0); return; }
+    if (paused && this.flow?.kind !== 'duel') {
+      // Leave the last picture on the canvas. Menus and gamepad input stay
+      // responsive, without simulating or submitting the 3D scene every frame.
+      this.hub.poll(now);
+      if (this.view.needsDraw) {
+        if (this.stage === 'replay') this.playReplay(0);
+        else this.render(0, 0);
+      }
+      return;
+    }
     this.time += real; this.stageT += real; this.hub.poll(now);
     if (this.reply && this.time >= this.reply.due) { this.stamp(1, this.reply.i); this.reply = null; }
     if (this.flow?.kind === 'duel' && this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }
@@ -598,7 +607,7 @@ export class GameController {
     view.pose(this.outS, this.outK, this.ball);
     const settings = useGame.getState().settings, hand = settings.shake ? 1 : 0;
     const shot = this.shot(s); if (!settings.shake) shot.roll = 0; this.marks(s);
-    view.frame(shot, this.ball, dt, { netTouch: s.phase === 'flight' || s.phase === 'result', hand, real: real || 1 / 60 });
+    view.frame(shot, this.ball, dt, { netTouch: s.phase === 'flight' || s.phase === 'result', hand, real });
     if (this.stage === 'live') this.hud.draw(s, this.role, this.hub, view, { left: (LAST_RELEASE - s.t) / (LAST_RELEASE - FOCUS_FROM), aim: this.aim(s), time: this.time, coach: !keysOf(this.hub.device) }); else this.hud.clear();
     if (this.stage === 'menu' && s.phase === 'result' && this.stageT > 4.5) this.demo();
   }
