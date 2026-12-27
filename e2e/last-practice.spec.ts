@@ -10,9 +10,13 @@ test('a last-manual-practice shortcut appears only after starting, persists, and
   await page.locator('.solo-line').click();
   const repeat=page.locator('.last-practice');
   await expect(repeat).toHaveCount(0);
+  if(isMobile)for(const name of ['Shooter','Goalkeeper','Drills','Tutorial']){
+    const mode=page.locator('.modes button').filter({hasText:new RegExp('^'+name+'$')});
+    await expect(mode).toBeInViewport({ratio:1});
+  }
   await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
   const pick=(group:string,name:string)=>page.getByRole('group',{name:group,exact:true}).getByRole('button',{name,exact:true}).click();
-  await pick('Role','Goalkeeper');await pick('Drill objective','Read the direction');await pick('Speed','50%');
+  await pick('Kicks','5');await pick('Role','Goalkeeper');await pick('Drill objective','Read the direction');await pick('Speed','50%');
   await page.locator('.levels button').filter({hasText:/^Pro$/}).click();
   await page.locator('[data-opponent="vega"]').click();await page.locator('.panel footer .big').click();
   await expect(page.locator('.practice-progress')).toBeVisible();
@@ -20,11 +24,11 @@ test('a last-manual-practice shortcut appears only after starting, persists, and
   await page.reload();await page.waitForSelector('.title');
   await page.locator('.solo-line').click();
   await expect(repeat).toContainText('Repeat last drill');
-  await expect(repeat).toContainText('Pro');await expect(repeat).toContainText('50%');
+  await expect(repeat).toContainText('Pro');await expect(repeat).toContainText('50%');await expect(repeat).toContainText('Read the direction');await expect(repeat).toContainText('Kicks 5');
   await repeat.click();await expect(page.locator('.practice-progress')).toContainText('Correct reads 0/0');
   const state=await page.evaluate(()=>{
     const {controller,store}=window.__pk as unknown as Pk,g=store.getState();
     return {scenario:controller.scenario,started:g.settings.practiceStarted,difficulty:g.settings.difficulty,records:g.records.length};
   });
-  expect(state).toMatchObject({scenario:{human:'keeper',shooter:'vega',difficulty:'pro',scale:.5,readDrill:true,manualRecord:true},started:true,difficulty:'world',records:0});
+  expect(state).toMatchObject({scenario:{human:'keeper',shooter:'vega',difficulty:'pro',scale:.5,readDrill:true,manualRecord:true,limit:5},started:true,difficulty:'world',records:0});
 });
