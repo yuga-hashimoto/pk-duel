@@ -13,7 +13,7 @@ import { clamp01, lerp, smooth } from '../core/mathx';
 import { canGesture, reactionPose } from '../core/motion/reactionMotion';
 import { cpuAnswer, cpuMood, stepGesture, type Gesture } from '../core/reactions';
 import { copyPose, createPose, lerpPose } from '../core/pose';
-import { cardOf, goalieProfile, goalieSkill, membersOf, takerProfile, takerSkill, type KeeperCard, type TakerCard } from '../core/cards';
+import { cardOf, goalieProfile, goalieSkill, membersOf, takerProfile, takerSkill, type KeeperCard, type TakerCard, type Squad, type Owned } from '../core/cards';
 import type { KeeperSkill, ShooterSkill } from '../core/cards/skills';
 import type { ApiError } from '../core/account';
 import { takerAt, type ServerMsg } from '../core/duel/protocol';
@@ -62,7 +62,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; dailyArchive?:true; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch;playerCard?:{id:string;level:number}; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; byRunUp:readonly RunUpProgress[]; byOpponent:readonly OpponentProgress[]; recentResults:readonly PracticeResult[]; paceStreak: number; recordImproved:boolean; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch;playerCard?:{id:string;level:number}; playerLineup:{squad:Squad;owned:Owned}; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; byRunUp:readonly RunUpProgress[]; byOpponent:readonly OpponentProgress[]; recentResults:readonly PracticeResult[]; paceStreak: number; recordImproved:boolean; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -131,9 +131,12 @@ export class GameController {
     if (cfg.mode !== 'shootout') cfg = { ...cfg, soloLength: soloLength(cfg.soloLength ?? useGame.getState().settings.soloLength) };
     this.audio.play('confirm');
     const shootout=cfg.mode==='shootout'?(cfg.suddenOnly?createSuddenDeath:createShootout)(this.rand()<0.5?'you':'cpu'):null;
-    const lineup=this.lineUp(cfg);
+    // Account refresh/reconnect can replace the current club in the middle
+    // of a local match. Freeze the chosen players and their levels at kickoff.
+    const {squad,owned}=useClub.getState().profile,playerLineup={squad:{keeper:squad.keeper,takers:[...squad.takers]},owned:{...owned}};
+    const lineup=this.lineUp(cfg,playerLineup.squad);
     if(rematch){if(cfg.mode==='shooter')lineup.keepers=[...rematch.opponents];else if(cfg.mode==='keeper')lineup.takers=[...rematch.opponents];}
-    this.flow = { kind: 'match', cfg, rematch, shootout, kicks: [], setups: [], ...lineup };
+    this.flow = { kind: 'match', cfg, rematch, shootout, kicks: [], setups: [], playerLineup, ...lineup };
     this.metId = ''; this.weather();
     useGame.getState().set({ screen: 'play', paused: false,pauseReason:null, result: null });
     this.nextKick();
@@ -150,8 +153,7 @@ export class GameController {
     return o;
   }
   /** The CPU's people for this match, in the order in which they come. The cup names its own, unless they play for you. */
-  private lineUp(cfg: MatchConfig): { keepers: readonly string[]; takers: readonly string[] } {
-    const mine = useClub.getState().profile.squad;
+  private lineUp(cfg: MatchConfig,mine:Squad): { keepers: readonly string[]; takers: readonly string[] } {
     if (cfg.daily !== undefined) { const {keepers,takers}=dailyChallenge(cfg.daily); return {keepers,takers}; }
     if (cfg.survival) return cfg.mode==='keeper'?{keepers:['mizuno'],takers:this.shuffle(SHOOTERS.map(p=>p.id))}:{ keepers: this.shuffle(KEEPERS.map(k=>k.id)), takers: ['aoi'] };
     if (cfg.cup !== undefined) { const taken = new Set(membersOf(mine)), c = CUP[cfg.cup]!; return { keepers: [standIn(c.keeper, taken)], takers: [standIn(c.shooter, taken)] }; }
@@ -478,7 +480,7 @@ export class GameController {
     const keeper = goalieProfile(fixed && cfg.mode !== 'keeper' ? fixed : at(f.keepers, n0)), shooter = takerProfile(so ? at(f.takers, Math.floor(so.kicks.length / 2)) : fixed && cfg.mode === 'keeper' ? fixed : at(f.takers, n0));
     const stake = so ? stakes(so) : null, pressure = stake === 'must' ? 1 : stake === 'win' ? 0.7 : so && isSuddenDeath(so) ? 0.8 : 0;
     this.scenario = null; this.scale = 1;
-    const { squad, owned } = useClub.getState().profile, daily = cfg.daily === undefined ? null : dailyChallenge(cfg.daily);
+    const { squad, owned } = f.playerLineup, daily = cfg.daily === undefined ? null : dailyChallenge(cfg.daily);
     const mineId = daily || cfg.survival ? (human === 'keeper' ? 'mizuno' : 'aoi') : human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length);
     const mine = cardOf(mineId)!, level = daily || cfg.survival ? 1 : owned[mineId] ?? 1;
     f.playerCard={id:mineId,level};
