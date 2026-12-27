@@ -24,7 +24,7 @@
 .release-analysis h3 { margin:0 0 6px; font-size:14px; color:#d1f484; } .release-analysis dl { display:grid; gap:6px; }
 .release-analysis dl > div { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; } .release-analysis dt { color:#eef5fb; font-weight:700; } .release-analysis dd { margin:0; color:#a6b9ca; } .release-analysis dd[data-penalty=true] { color:#ff8c82; } .release-analysis dd[data-penalty=false] { color:#d1f484; }
 .course-target-box { fill:rgba(104,201,255,.15); stroke:#68c9ff; stroke-width:1.8; stroke-dasharray:5 3; }
-.course-target { color:#d4edff; font-size:13px; margin:8px 0 4px; overflow-wrap:anywhere; }
+.course-target,.course-keeper-target { color:#d4edff; font-size:13px; margin:8px 0 4px; overflow-wrap:anywhere; }
 .course-target[data-hit=true] b { color:#d1f484; } .course-target[data-hit=false] b { color:#ffb362; }
 .read-analysis { margin-top:10px; padding:10px; border:1px solid #43556b; border-radius:8px; background:#142236; overflow-wrap:anywhere; font-size:13px; }
 .read-analysis h3 { margin:0 0 8px; font-size:14px; color:#d1f484; } .read-analysis h3 span[data-correct=false] { color:#ffb362; }

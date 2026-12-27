@@ -26,6 +26,16 @@ test('a keeper perspective map cell launches an isolated real CPU zone drill wit
       const g=store.getState();return {aim,records:g.records.length,difficulty:g.settings.difficulty};
     });
     expect(zoneIndex(actual.aim)).toBe(2);expect(actual.records).toBe(1);expect(actual.difficulty).toBe('pro');
+    if(i===2){
+      await page.locator('.course-open').click();
+      const dialog=page.getByRole('dialog',{name:'Shot map'});
+      const rect=dialog.locator('svg [data-keeper-zone="2"]');
+      await expect(rect).toHaveCount(1);
+      expect(Number(await rect.getAttribute('x'))).toBeCloseTo(40.2);
+      await expect(dialog.locator('.course-keeper-target')).toContainText('low left');
+      await expect(dialog.locator('.course-target')).toHaveCount(0);
+      await dialog.getByRole('button',{name:'Close',exact:true}).click();
+    }
     if(i<2)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
   }
 });
