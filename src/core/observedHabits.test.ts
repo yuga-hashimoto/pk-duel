@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { habits,learnt,trait } from './stats';
+import { counted,habits,habitsForDifficulty,learnt,trait } from './stats';
 import type { KickRecord } from './types';
 
 const kick=(p:Partial<KickRecord>={}):KickRecord=>({
@@ -28,4 +28,21 @@ it('does not learn corrupted nonfinite target, input time or commit time',()=>{
   expect(habits([kick({target:{x:NaN,y:.5},timingErrorMs:0}),kick({timingErrorMs:NaN}),
     kick({role:'keeper',keeperTarget:{x:2,y:1},keeperCommitAt:NaN}),
     kick({role:'keeper',keeperTarget:{x:NaN,y:1},keeperCommitAt:0})])).toEqual(habits([]));
+});
+
+it('keeps identical difficulty-specific habits including missed inputs and duel slots',()=>{
+  const records=Array.from({length:180},(_,i)=>kick({
+    difficulty:i%3===0?'world':'pro',
+    mode:i%7===0?'practice':i%11===0?'tutorial':i%5===0?'duel':'shootout',
+    target:{x:i%2?2.5:-2.5,y:1.5},timingErrorMs:i%4===0?null:0,
+  }));
+  expect(habitsForDifficulty(records,'pro')).toEqual(habits(counted(records).filter(k=>k.difficulty==='pro')));
+  expect(habitsForDifficulty(records,'world')).toEqual(habits(counted(records).filter(k=>k.difficulty==='world')));
+  expect(habitsForDifficulty(records,'legend')).toEqual(habits([]));
+});
+it('does not inspect old history with sufficient recent matching kicks',()=>{
+  let reads=0;
+  const records=Array.from({length:100000},()=>({ ...kick({timingErrorMs:0}),get difficulty(){reads++;return 'pro' as const} }));
+  expect(habitsForDifficulty(records,'pro')).toEqual(habits(records.slice(-41)));
+  expect(reads).toBe(41);
 });

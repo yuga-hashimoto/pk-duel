@@ -26,7 +26,7 @@ import { flairOf } from '../core/motion/forms';
 import { PLAIN_SHOOTER } from '../core/cards/skills';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
-import { counted, habits } from '../core/stats';
+import { habits, habitsForDifficulty } from '../core/stats';
 import { switchSoloConfig, soloLength, soloRematch, type SoloRematch, type SoloLength } from '../core/soloSeries';
 import type { BallState, Difficulty, KickRecord, Outcome, Role, Technique, Vec3 } from '../core/types';
 import type { PkWorld } from '../core/world';
@@ -422,13 +422,16 @@ export class GameController {
     const { settings } = useGame.getState();
     // The first kick is built before the controller leaves the menu. Distinguish
     // a playable survival kick from the non-interactive background demo by role.
-    const past = human === 'shooter' && this.flow?.kind === 'match' && this.flow.cfg.survival ? this.flow.kicks : counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
+    // Guided drills and fixed-seed daily challenges never learn from player history.
+    const learned = this.scenario || fixedSeed !== undefined ? habits([])
+      : human === 'shooter' && this.flow?.kind === 'match' && this.flow.cfg.survival ? habits(this.flow.kicks)
+      : habitsForDifficulty(this.storage.all(),difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
-    const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter && !this.scenario ? shooter.foot : settings.foot,
+    const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: learned, pressure, shooter, keeper, human, skill, playerFoot: skill.shooter && !this.scenario ? shooter.foot : settings.foot,
       ...(this.scenario ? { technique: this.scenario.technique ?? null, ...(this.scenario.runUp ? { runUp: this.scenario.runUp } : {}), cpuRunUp: this.scenario.cpuRunUp } : {}) };
     const practice = this.flow?.kind === 'practice';
     // Daily challenges use identical seeds and no history-driven adaptation on every attempt.
-    if (fixedSeed !== undefined) { options.seed = fixedSeed; options.habits = habits([]); }
+    if (fixedSeed !== undefined) options.seed = fixedSeed;
     const tutorial = this.flow?.kind === 'tutorial' ? this.flow : null;
     this.sim = new KickSim(tutorial?.retry ?? (practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options));
     if (tutorial) delete tutorial.retry;

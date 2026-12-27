@@ -126,6 +126,9 @@ export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => 
     || !Number.isFinite(k.keeperCommitAt) || !Number.isFinite(k.shooterLockedAt)) return null;
   return trait(k);
 }), halfLife);
+/** The CPU only uses a short window of counted kicks at its own difficulty. */
+export const habitsForDifficulty = (records:readonly KickRecord[],difficulty:Difficulty):Habits =>
+  habits(recentMatching(records,41,k=>k.mode!=='practice'&&k.mode!=='tutorial'&&k.difficulty===difficulty));
 /** What one kick tells about you, as a small number that fits into a message: 0-5 the zone of your shot, 6-8 your dive to the left, centre or right, 9-11 the same when you went before the shooter had decided. */
 export function trait(k: Pick<KickRecord, 'role' | 'target' | 'keeperTarget' | 'keeperCommitAt' | 'shooterLockedAt'>): number {
   if (k.role === 'shooter') return zoneIndex(k.target);
