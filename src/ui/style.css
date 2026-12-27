@@ -106,3 +106,5 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 
 /* First-visit alternative inputs are discoverable without another button or dialog. */
 .tut .tut-other { display: block; margin-top: 6px; font-size: 12px; color: var(--dim); font-weight: 500; }
+
+.survival-entry > * { min-width: 0; overflow-wrap: anywhere; }

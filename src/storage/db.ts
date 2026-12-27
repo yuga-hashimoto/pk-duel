@@ -6,10 +6,13 @@ import { VENUES, type VenueId } from '../core/economy';
 import { soloLength, type SoloLength } from '../core/soloSeries';
 import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
 import { LANGS, type Lang } from '../i18n';
+import { sanitizeSurvivalBest } from '../core/survival';
 import { DEFAULT_PRACTICE, sanitizePractice, type PracticeSetup } from './practiceSetup';
 
 export interface Settings {
   daily: DailyBest;
+  /** Best completed unranked goal streak at the fixed survival rules. */
+  survivalBest: number;
   cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: boolean;
@@ -22,7 +25,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -33,7 +36,7 @@ export function sanitize(raw: unknown): Settings {
   const c = (r.cup && typeof r.cup === 'object' ? r.cup : {}) as Record<string,unknown>;
   const difficulty = oneOf(r.difficulty, ['beginner', 'amateur', 'pro', 'world', 'legend'], d.difficulty);
   return {
-    daily: sanitizeDailyBest(r.daily),
+    daily: sanitizeDailyBest(r.daily), survivalBest: sanitizeSurvivalBest(r.survivalBest),
     practice: sanitizePractice(r.practice, difficulty),
     cup: {stage: Math.floor(num(c.stage,0,2,0)),best:Math.floor(num(c.best,0,3,0)),medals:Math.floor(num(c.medals,0,1e6,0))},
     ballStyle: oneOf(r.ballStyle,['classic','ocean','sunset'],d.ballStyle), kitStyle:oneOf(r.kitStyle,['original','ice','ember'],d.kitStyle),

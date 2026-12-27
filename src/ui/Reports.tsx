@@ -88,6 +88,7 @@ export function Result() {
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
+          {r.survival && <p className="res-stage">{t('survivalT')} · {t('pro')}</p>}
           {r.daily && <p className="res-stage">{t('dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
@@ -95,6 +96,7 @@ export function Result() {
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
         </div>
         <div className="res-mid">
+          {r.survival && <p className="res-medal survival-best">{r.survival.newBest && <>{t('survivalNewBest')} · </>}{t('weeklyBest',{n:r.survival.best})}</p>}
           {r.daily && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}</p>}
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
