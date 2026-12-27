@@ -387,6 +387,8 @@
 "dailyChallenge":"দৈনিক পেনাল্টি চ্যালেঞ্জ",
 "dailyRules":"৫টি কিক · নির্দিষ্ট প্রতিপক্ষ · কোনো পুরস্কার নেই",
 "dailyKeeperRule":"গোল ঠেকাতে পারলে এক পয়েন্ট",
+"dailyStreakNow":"টানা দিনের সংখ্যা: {n}",
+"dailyStreakBest":"সর্বোচ্চ টানা দিন: {n}",
 "dailyWeek":"গত ৭ দিন",
 "dailyWeekProgress":"{n}/7 দিন সম্পন্ন",
 "dailyNotPlayed":"খেলা হয়নি",

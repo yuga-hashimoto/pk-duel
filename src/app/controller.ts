@@ -17,6 +17,7 @@ import { paceAt } from '../core/duel/timeline';
 import { affordable, dayOf } from '../core/economy';
 import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess } from '../core/daily';
 import { dailyHistoryAfter } from '../core/dailyHistory';
+import { dailyStreakAfter } from '../core/dailyStreak';
 import { survivalBestAfter, survivalFinished, survivalScore } from '../core/survival';
 import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
@@ -548,7 +549,8 @@ export class GameController {
         if (f.cfg.daily !== undefined) {
           const results = f.kicks.map(k=>k.success), updated = dailyBestAfter(g.settings.daily, f.cfg.daily, results);
           const history = dailyHistoryAfter(g.settings.dailyHistory, g.settings.daily, f.cfg.daily, results);
-          this.saveSettings({daily:updated,dailyHistory:history});
+          const dailyStreak=dailyStreakAfter(g.settings.dailyStreak,g.settings.daily,g.settings.dailyHistory,f.cfg.daily,results);
+          this.saveSettings({daily:updated,dailyHistory:history,dailyStreak});
           daily = {day:f.cfg.daily,best:updated.day===f.cfg.daily?updated.best:f.kicks.filter(k=>k.success).length};
         }
         let survival: {score:number;best:number;newBest:boolean}|undefined;

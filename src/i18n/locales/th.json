@@ -387,6 +387,8 @@
 "dailyChallenge":"ชาเลนจ์ยิงจุดโทษประจำวัน",
 "dailyRules":"5 ครั้ง · คู่แข่งคงที่ · ไม่มีรางวัล",
 "dailyKeeperRule":"หนึ่งคะแนนทุกครั้งที่ไม่เสียประตู",
+"dailyStreakNow":"จำนวนวันต่อเนื่อง: {n}",
+"dailyStreakBest":"สถิติวันต่อเนื่องสูงสุด: {n}",
 "dailyWeek":"7 วันที่ผ่านมา",
 "dailyWeekProgress":"เล่นครบ {n}/7 วัน",
 "dailyNotPlayed":"ยังไม่ได้เล่น",

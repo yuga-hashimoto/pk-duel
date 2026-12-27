@@ -387,6 +387,8 @@
 "dailyChallenge":"Défi de penalty du jour",
 "dailyRules":"5 tirs · adversaires fixes · sans récompense",
 "dailyKeeperRule":"Un point par but évité",
+"dailyStreakNow":"Jours consécutifs : {n}",
+"dailyStreakBest":"Meilleure série : {n} jours",
 "dailyWeek":"7 derniers jours",
 "dailyWeekProgress":"{n}/7 jours terminés",
 "dailyNotPlayed":"Non joué",

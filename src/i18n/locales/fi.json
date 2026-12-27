@@ -387,6 +387,8 @@
 "dailyChallenge":"Päivän rangaistuspotkuhaaste",
 "dailyRules":"5 potkua · samat vastustajat · ei palkintoja",
 "dailyKeeperRule":"Piste jokaisesta estetystä maalista",
+"dailyStreakNow":"Päiviä peräkkäin: {n}",
+"dailyStreakBest":"Pisin putki: {n} päivää",
 "dailyWeek":"Viimeiset 7 päivää",
 "dailyWeekProgress":"{n}/7 päivää suoritettu",
 "dailyNotPlayed":"Ei pelattu",

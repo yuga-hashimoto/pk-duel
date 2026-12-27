@@ -387,6 +387,8 @@
 "dailyChallenge":"Dagens straffesparkutfordring",
 "dailyRules":"5 spark · faste motstandere · ingen belønninger",
 "dailyKeeperRule":"Ett poeng for hvert mål du hindrer",
+"dailyStreakNow":"Dager på rad: {n}",
+"dailyStreakBest":"Lengste rekke: {n} dager",
 "dailyWeek":"Siste 7 dager",
 "dailyWeekProgress":"{n}/7 dager fullført",
 "dailyNotPlayed":"Ikke spilt",

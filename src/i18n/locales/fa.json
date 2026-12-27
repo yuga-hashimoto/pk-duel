@@ -387,6 +387,8 @@
 "dailyChallenge":"چالش روزانه پنالتی",
 "dailyRules":"۵ ضربه · حریفان ثابت · بدون پاداش",
 "dailyKeeperRule":"یک امتیاز برای هر گل جلوگیری‌شده",
+"dailyStreakNow":"روزهای پیاپی: {n}",
+"dailyStreakBest":"بیشترین روزهای پیاپی: {n}",
 "dailyWeek":"۷ روز گذشته",
 "dailyWeekProgress":"{n}/7 روز تکمیل شده",
 "dailyNotPlayed":"بازی نشده",

@@ -387,6 +387,8 @@
 "dailyChallenge":"אתגר הפנדלים היומי",
 "dailyRules":"5 בעיטות · יריבים קבועים · ללא פרסים",
 "dailyKeeperRule":"נקודה לכל שער שנמנע",
+"dailyStreakNow":"ימים ברצף: {n}",
+"dailyStreakBest":"שיא הרצף: {n} ימים",
 "dailyWeek":"7 הימים האחרונים",
 "dailyWeekProgress":"{n}/7 ימים הושלמו",
 "dailyNotPlayed":"לא שוחק",

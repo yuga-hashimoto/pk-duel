@@ -387,6 +387,8 @@
 "dailyChallenge":"每日点球挑战",
 "dailyRules":"5次 · 固定对手 · 无奖励",
 "dailyKeeperRule":"每次不失球得1分",
+"dailyStreakNow":"连续天数：{n}",
+"dailyStreakBest":"最长连续天数：{n}",
 "dailyWeek":"最近7天",
 "dailyWeekProgress":"已完成 {n}/7 天",
 "dailyNotPlayed":"未游玩",

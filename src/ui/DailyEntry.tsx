@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGame } from '../app/store';
 import { dailyChallenge, dailyRole } from '../core/daily';
 import { dailyWeek } from '../core/dailyHistory';
+import { activeDailyStreak } from '../core/dailyStreak';
 import { dayOf } from '../core/economy';
 import { useCtl, useT } from './hooks';
 
@@ -19,15 +20,16 @@ function useDailyDay(): number {
 
 /** A one-tap, offline-capable entry for returning players, without a setup menu. */
 export function DailyQuickEntry() {
-  const t=useT(),ctl=useCtl(),day=useDailyDay(),latest=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory);
+  const t=useT(),ctl=useCtl(),day=useDailyDay(),latest=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak);
+  const current=activeDailyStreak(streak,day);
   const best=latest.day===day?latest.best:history.find(d=>d.day===day)?.best??null;
   return <button className="line daily-home" onClick={()=>ctl.startDaily()}>
-    <b>{t('dailyChallenge')}</b><span>{t(dailyRole(day))} · {best===null?t('dailyNotPlayed'):t('dailyBest',{n:best})}</span>
+    <b>{t('dailyChallenge')}</b><span>{t(dailyRole(day))} · {best===null?t('dailyNotPlayed'):t('dailyBest',{n:best})}{current>0&&<><br />{t('dailyStreakNow',{n:current})}</>}</span>
   </button>;
 }
 
 export function DailyEntry() {
-  const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),day=useDailyDay();
+  const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak),day=useDailyDay();
   const c=dailyChallenge(day), week=dailyWeek(history,day), completed=week.filter(d=>d.best!==null).length;
   return <section className="daily-block"><button className="line daily-entry" onClick={()=>ctl.startDaily()}>
     <b>{t('dailyChallenge')}</b>
@@ -35,6 +37,7 @@ export function DailyEntry() {
   </button>
     <div className="daily-week" role="group" aria-label={t('dailyWeek')}>
       <header><b>{t('dailyWeek')}</b><span>{t('dailyWeekProgress',{n:completed})}</span></header>
+      <div className="daily-streak"><b data-current>{t('dailyStreakNow',{n:activeDailyStreak(streak,day)})}</b><span data-best>{t('dailyStreakBest',{n:streak.best})}</span></div>
       <ol>{week.map(d=><li key={d.day} data-day={d.day} data-today={d.day===day} data-complete={d.best!==null} aria-label={`${dailyDate(d.day)} · ${t(d.role)} · ${d.best===null?t('dailyNotPlayed'):t('dailyBest',{n:d.best})}`}>
         <small>{dailyDate(d.day).slice(5).replace('-', '/')}</small><span aria-hidden="true">{d.role==='shooter'?'⚽':'🧤'}</span><b>{d.best===null?'–':`${d.best}/5`}</b>
       </li>)}</ol>

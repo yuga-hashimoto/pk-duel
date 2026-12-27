@@ -387,6 +387,8 @@
 "dailyChallenge":"Tägliche Elfmeter-Challenge",
 "dailyRules":"5 Schüsse · feste Gegner · keine Belohnungen",
 "dailyKeeperRule":"Ein Punkt für jedes verhinderte Tor",
+"dailyStreakNow":"Tage in Folge: {n}",
+"dailyStreakBest":"Längste Serie: {n} Tage",
 "dailyWeek":"Letzte 7 Tage",
 "dailyWeekProgress":"{n}/7 Tage abgeschlossen",
 "dailyNotPlayed":"Noch nicht gespielt",

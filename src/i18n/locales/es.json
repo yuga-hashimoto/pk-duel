@@ -387,6 +387,8 @@
 "dailyChallenge":"Reto diario de penaltis",
 "dailyRules":"5 tiros · rivales fijos · sin recompensas",
 "dailyKeeperRule":"Un punto por cada gol evitado",
+"dailyStreakNow":"Días consecutivos: {n}",
+"dailyStreakBest":"Mejor racha: {n} días",
 "dailyWeek":"Últimos 7 días",
 "dailyWeekProgress":"{n}/7 días completados",
 "dailyNotPlayed":"Sin jugar",

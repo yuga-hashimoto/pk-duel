@@ -97,7 +97,7 @@ export function Stats() {
 
 export function Result() {
   const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), me = useClub((s) => s.profile); useMenuNav(true);
-  const medals = useGame((s) => s.settings.cup.medals);
+  const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const metric = scoreMetric(r.mode, !!r.daily);
@@ -117,7 +117,7 @@ export function Result() {
         </div>
         <div className="res-mid">
           {r.survival && <p className="res-medal survival-best">{r.survival.newBest && <>{t('survivalNewBest')} · </>}{t('weeklyBest',{n:r.survival.best})}</p>}
-          {r.daily && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}</p>}
+          {r.daily && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}{dailyStreak.day===r.daily.day&&<span className="daily-result-streak"> · {t('dailyStreakNow',{n:dailyStreak.current})}</span>}</p>}
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
             <dl className="stats">

@@ -32,22 +32,25 @@ test('the offline daily challenge has five deterministic kicks, a local best and
       c.onResult();c.advance();
     }
     const g=store.getState();
-    return {setups,records:g.records.length,best:g.settings.daily.best,result:g.result?.daily,score:g.result?.you.filter(Boolean).length,history:g.settings.dailyHistory};
+    return {setups,records:g.records.length,best:g.settings.daily.best,result:g.result?.daily,score:g.result?.you.filter(Boolean).length,history:g.settings.dailyHistory,streak:g.settings.dailyStreak};
   },wins);
   const first=await play(3);
   expect(first.setups.length).toBe(5); expect(first.records).toBe(0);
   expect(first.best).toBe(3);expect(first.score).toBe(3);
-  const day=first.result!.day; expect(first.history).toEqual([{day,best:3}]);
+  const day=first.result!.day; expect(first.history).toEqual([{day,best:3}]);expect(first.streak).toEqual({day,current:1,best:1});
   await expect(page.locator('.res-stage')).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
   await expect(page.locator('.res-medal')).toContainText('3/5');
+  await expect(page.locator('.daily-result-streak')).toContainText('1');
   await page.locator('.res-foot .big').click();
   const second=await play(1);
   expect(second.setups).toEqual(first.setups);expect(second.records).toBe(0);
-  expect(second.best).toBe(3);expect(second.score).toBe(1);expect(second.history).toEqual(first.history);
+  expect(second.best).toBe(3);expect(second.score).toBe(1);expect(second.history).toEqual(first.history);expect(second.streak).toEqual(first.streak);
   await expect(page.locator('.res-medal')).toContainText('3/5');
+  await expect(page.locator('.daily-result-streak')).toContainText('1');
   await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
   await expect(entry).toContainText('3/5');
   await expect(week.locator('[data-today=true] b')).toHaveText('3/5');
+  await expect(week.locator('.daily-streak [data-current]')).toContainText('1');
   // A new JST day rolls the calendar forward, but keeps the previous day's best.
   await page.clock.setFixedTime(new Date(startTime.getTime()+86_400_000));
   await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
@@ -56,12 +59,15 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','false');
   await entry.click();
   const third=await play(0);
-  expect(third.history).toEqual([{day,best:3},{day:day+1,best:0}]);
+  expect(third.history).toEqual([{day,best:3},{day:day+1,best:0}]);expect(third.streak).toEqual({day:day+1,current:2,best:2});
   expect(third.records).toBe(0);expect(third.score).toBe(0);
+  await expect(page.locator('.daily-result-streak')).toContainText('2');
   await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
   await expect(week.locator('[data-today=true] b')).toHaveText('0/5');
   await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','true');
   await expect(week.locator('[data-complete=true]')).toHaveCount(2);
+  await expect(week.locator('.daily-streak [data-current]')).toContainText('2');
+  await expect(week.locator('.daily-streak [data-best]')).toContainText('2');
   await expect(week.locator(`[data-day="${day}"] b`)).toHaveText('3/5');
   // Returning players can start the same five-kick daily directly from home.
   await page.locator('.panel header .back').click();

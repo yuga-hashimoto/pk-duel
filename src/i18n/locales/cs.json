@@ -387,6 +387,8 @@
 "dailyChallenge":"Denní penaltová výzva",
 "dailyRules":"5 kopů · stejní soupeři · bez odměn",
 "dailyKeeperRule":"Bod za každý neinkasovaný gól",
+"dailyStreakNow":"Dny v řadě: {n}",
+"dailyStreakBest":"Nejdelší série: {n} dní",
 "dailyWeek":"Posledních 7 dní",
 "dailyWeekProgress":"Splněno {n}/7 dní",
 "dailyNotPlayed":"Nehráno",

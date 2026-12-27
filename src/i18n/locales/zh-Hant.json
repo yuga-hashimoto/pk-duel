@@ -387,6 +387,8 @@
 "dailyChallenge":"每日十二碼挑戰",
 "dailyRules":"5次 · 固定對手 · 無獎勵",
 "dailyKeeperRule":"每次不失球得1分",
+"dailyStreakNow":"連續天數：{n}",
+"dailyStreakBest":"最長連續天數：{n}",
 "dailyWeek":"最近7天",
 "dailyWeekProgress":"已完成 {n}/7 天",
 "dailyNotPlayed":"未遊玩",

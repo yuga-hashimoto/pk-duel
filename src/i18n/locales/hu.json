@@ -387,6 +387,8 @@
 "dailyChallenge":"Napi tizenegyes kihívás",
 "dailyRules":"5 rúgás · rögzített ellenfelek · nincs jutalom",
 "dailyKeeperRule":"Egy pont minden megakadályozott gólért",
+"dailyStreakNow":"Egymást követő napok: {n}",
+"dailyStreakBest":"Leghosszabb sorozat: {n} nap",
 "dailyWeek":"Az elmúlt 7 nap",
 "dailyWeekProgress":"{n}/7 nap teljesítve",
 "dailyNotPlayed":"Még nem játszottál",

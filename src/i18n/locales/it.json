@@ -387,6 +387,8 @@
 "dailyChallenge":"Sfida rigori giornaliera",
 "dailyRules":"5 tiri · avversari fissi · nessuna ricompensa",
 "dailyKeeperRule":"Un punto per ogni gol evitato",
+"dailyStreakNow":"Giorni consecutivi: {n}",
+"dailyStreakBest":"Serie migliore: {n} giorni",
 "dailyWeek":"Ultimi 7 giorni",
 "dailyWeekProgress":"{n}/7 giorni completati",
 "dailyNotPlayed":"Non giocato",

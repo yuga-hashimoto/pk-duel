@@ -387,6 +387,8 @@
 "dailyChallenge":"Thử thách sút luân lưu hằng ngày",
 "dailyRules":"5 lượt · đối thủ cố định · không có thưởng",
 "dailyKeeperRule":"Một điểm cho mỗi lần không để thủng lưới",
+"dailyStreakNow":"Số ngày liên tiếp: {n}",
+"dailyStreakBest":"Chuỗi dài nhất: {n} ngày",
 "dailyWeek":"7 ngày qua",
 "dailyWeekProgress":"Hoàn thành {n}/7 ngày",
 "dailyNotPlayed":"Chưa chơi",

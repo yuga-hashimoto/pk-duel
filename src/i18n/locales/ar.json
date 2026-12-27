@@ -387,6 +387,8 @@
 "dailyChallenge":"تحدي ركلات الجزاء اليومي",
 "dailyRules":"5 ركلات · خصوم ثابتون · دون مكافآت",
 "dailyKeeperRule":"نقطة لكل هدف تمنعه",
+"dailyStreakNow":"أيام متتالية: {n}",
+"dailyStreakBest":"أفضل سلسلة أيام: {n}",
 "dailyWeek":"آخر 7 أيام",
 "dailyWeekProgress":"{n}/7 أيام مكتملة",
 "dailyNotPlayed":"لم تُلعب",

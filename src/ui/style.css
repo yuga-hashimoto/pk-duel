@@ -136,3 +136,5 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .read-drill-result { color: #ffdb6a; overflow-wrap: anywhere; } .read-drill-result[data-correct=true] { color: var(--lime); }
 
 .sudden-entry > * { min-width: 0; overflow-wrap: anywhere; }
+.daily-streak { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 8px; color:var(--dim); font-size:12px; margin-bottom:8px; overflow-wrap:anywhere; }
+.daily-streak b { color:var(--lime); }

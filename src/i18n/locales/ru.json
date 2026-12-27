@@ -387,6 +387,8 @@
 "dailyChallenge":"Ежедневное испытание пенальти",
 "dailyRules":"5 ударов · фиксированные соперники · без наград",
 "dailyKeeperRule":"Одно очко за каждый предотвращённый гол",
+"dailyStreakNow":"Дней подряд: {n}",
+"dailyStreakBest":"Лучшая серия: {n} дней",
 "dailyWeek":"Последние 7 дней",
 "dailyWeekProgress":"{n}/7 дней завершено",
 "dailyNotPlayed":"Не сыграно",

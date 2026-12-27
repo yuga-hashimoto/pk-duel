@@ -387,6 +387,8 @@
 "dailyChallenge":"Günlük penaltı mücadelesi",
 "dailyRules":"5 vuruş · sabit rakipler · ödül yok",
 "dailyKeeperRule":"Engellenen her gol için bir puan",
+"dailyStreakNow":"Ardı ardına gün: {n}",
+"dailyStreakBest":"En uzun seri: {n} gün",
 "dailyWeek":"Son 7 gün",
 "dailyWeekProgress":"{n}/7 gün tamamlandı",
 "dailyNotPlayed":"Oynanmadı",

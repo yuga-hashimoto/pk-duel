@@ -387,6 +387,8 @@
 "dailyChallenge":"Cabaran penalti harian",
 "dailyRules":"5 sepakan · lawan tetap · tiada ganjaran",
 "dailyKeeperRule":"Satu mata bagi setiap gol yang dihalang",
+"dailyStreakNow":"Hari berturut-turut: {n}",
+"dailyStreakBest":"Rentetan terbaik: {n} hari",
 "dailyWeek":"7 hari terakhir",
 "dailyWeekProgress":"{n}/7 hari selesai",
 "dailyNotPlayed":"Belum dimainkan",

@@ -387,6 +387,8 @@
 "dailyChallenge":"Codzienne wyzwanie karnych",
 "dailyRules":"5 strzałów · stali rywale · bez nagród",
 "dailyKeeperRule":"Punkt za każdą nieutraconą bramkę",
+"dailyStreakNow":"Dni z rzędu: {n}",
+"dailyStreakBest":"Najdłuższa seria: {n} dni",
 "dailyWeek":"Ostatnie 7 dni",
 "dailyWeekProgress":"Ukończono {n}/7 dni",
 "dailyNotPlayed":"Nie zagrano",

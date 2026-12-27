@@ -387,6 +387,8 @@
 "dailyChallenge":"Provocarea zilnică de penalty-uri",
 "dailyRules":"5 lovituri · adversari ficși · fără recompense",
 "dailyKeeperRule":"Un punct pentru fiecare gol evitat",
+"dailyStreakNow":"Zile consecutive: {n}",
+"dailyStreakBest":"Cea mai lungă serie: {n} zile",
 "dailyWeek":"Ultimele 7 zile",
 "dailyWeekProgress":"{n}/7 zile finalizate",
 "dailyNotPlayed":"Nejucat",
