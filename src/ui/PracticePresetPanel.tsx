@@ -4,7 +4,7 @@ import {cardText} from '../i18n';
 import {useGame} from '../app/store';
 import {useClub} from '../app/club';
 import {lastPracticeScenario,practiceSetupObjectiveKey} from '../app/practiceScenario';
-import type {PracticePresets,PracticeSetup} from '../storage/practiceSetup';
+import {RANDOM_PRACTICE_OPPONENT,type PracticePresets,type PracticeSetup} from '../storage/practiceSetup';
 import {useCtl,useT} from './hooks';
 import './practice-presets.css';
 
@@ -17,7 +17,7 @@ export function PracticePresetPanel({presets,save,load}:{presets:PracticePresets
       const objective=p&&t(practiceSetupObjectiveKey(p));
       return <li key={i} data-preset={i}>
         <div><b>#{i+1} {p?<>{t(p.role)} · {t(p.difficulty)} · {Math.round(p.speed*100)}%{p.length&&!(p.role==='shooter'&&p.targetZone==='tour')?` · ${t('kicks')} ${p.length}`:''}</>:'—'}</b>
-          {p&&<small>{objective}{opponent&&` · ${cardText(lang,opponent.profile,'name')}`}</small>}
+          {p&&<small>{objective}{p.opponents[p.role]===RANDOM_PRACTICE_OPPONENT?` · ${t('random')}`:opponent&&` · ${cardText(lang,opponent.profile,'name')}`}</small>}
         </div>
         <button type="button" className="preset-load" aria-label={`${t('presetLoad')} #${i+1}`} disabled={!p} onClick={()=>{if(p)load(p)}}>{t('presetLoad')}</button>
         <button type="button" className="preset-save" aria-label={`${t(p?'presetReplace':'save')} #${i+1}`} onClick={()=>save(i)}>{t(p?'presetReplace':'save')}</button>
@@ -45,7 +45,7 @@ export function PracticePresetQuickEntry(){
       const rival=cardOf(p.opponents[p.role]),scenario=lastPracticeScenario(true,p,squad);
       return [<li key={i} data-quick-preset={i}>
         <div><b>#{i+1} · {t(p.role)} · {t(p.difficulty)} · {Math.round(p.speed*100)}%{scenario?.limit?` · ${t('kicks')} ${scenario.limit}`:''}</b>
-          <small>{t(practiceSetupObjectiveKey(p))}{rival&&` · ${cardText(lang,rival.profile,'name')}`}</small>
+          <small>{t(practiceSetupObjectiveKey(p))}{p.opponents[p.role]===RANDOM_PRACTICE_OPPONENT?` · ${t('random')}`:rival&&` · ${cardText(lang,rival.profile,'name')}`}</small>
           {!scenario&&<small>{t('inTeam')}</small>}
         </div>
         <button className="preset-quick-start" disabled={!scenario} aria-label={`${t('start')} #${i+1}`} onClick={()=>start(p)}>{t('start')}</button>

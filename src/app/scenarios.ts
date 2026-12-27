@@ -28,6 +28,8 @@ export interface Scenario {
   replaySetup?:Omit<KickOptions,'world'|'seed'>;
   /** Return to the in-memory result and its other kicks after review practice. */
   returnToResult?:true;
+  /** A new eligible CPU opponent for each fresh attempt; not a fixed-record drill. */
+  mixedOpponent?:true;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
   /** A scout-launched drill may return to the unchanged match setup. */

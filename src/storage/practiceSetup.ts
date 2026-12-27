@@ -4,6 +4,7 @@ import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { isTargetZone, type TargetZone } from '../core/targetDrill';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
 
+export const RANDOM_PRACTICE_OPPONENT='random';
 export type PracticeLength = 0 | 5 | 10;
 export type PracticeSpeed = 0.5 | 0.75 | 1;
 export interface PracticeSetup {
@@ -21,7 +22,7 @@ export interface PracticeSetup {
   /** Keeper training can assess a save or a truthful pre-contact direction read. */
   keeperObjective: 'save' | 'read' | 'bait';
   difficulty: Difficulty;
-  /** Opponent ids indexed by the human player's role, not the opponent role. */
+  /** Opponent ids (or the explicit random choice), indexed by the human player role. */
   opponents: Readonly<Record<Role, string>>;
 }
 export const DEFAULT_PRACTICE: PracticeSetup = {
@@ -31,7 +32,7 @@ export const DEFAULT_PRACTICE: PracticeSetup = {
 
 const object = (v: unknown): Record<string, unknown> => v && typeof v === 'object' ? v as Record<string, unknown> : {};
 const oneOf = <T extends string | number>(v: unknown, all: readonly T[], fallback: T): T => all.includes(v as T) ? v as T : fallback;
-const opponent = (value: unknown, role: Role, fallback: string): string => typeof value === 'string' && cardOf(value)?.kind === (role === 'shooter' ? 'keeper' : 'taker') ? value : fallback;
+const opponent = (value: unknown, role: Role, fallback: string): string => value===RANDOM_PRACTICE_OPPONENT?value:typeof value === 'string' && cardOf(value)?.kind === (role === 'shooter' ? 'keeper' : 'taker') ? value : fallback;
 
 /** Missing preferences inherit the old match difficulty once. Later practices are independent. */
 export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): PracticeSetup {

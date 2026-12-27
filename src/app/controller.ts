@@ -46,6 +46,7 @@ import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyReplayStill } from './replayStill';
 import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
+import { mixedPracticeOpponent } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
 import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, appendPracticeResult, practiceFailure, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
@@ -449,8 +450,12 @@ export class GameController {
 
   private stagedKick(s: Scenario, at: { course: Course; step: number; single?:true } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
     this.scenario = s; this.scale = s.scale;
-    const trial=trialSkill(s),baseline=s.replaySetup;
-    const shooter = baseline?.shooter??( s.human === 'shooter'&&!trial ? takerProfile(useClub.getState().profile.squad.takers[0]!) : takerProfile(s.shooter)), keeper = baseline?.keeper??(s.human === 'keeper'&&!trial ? goalieProfile(useClub.getState().profile.squad.keeper) : goalieProfile(s.keeper));
+    const trial=trialSkill(s),baseline=s.replaySetup,squad=useClub.getState().profile.squad;
+    const previous=s.human==='keeper'?this.practiceOptions?.shooter.id:this.practiceOptions?.keeper.id;
+    const mixed=s.mixedOpponent&&s.human&&!trial&&!baseline
+      ?this.retryPractice&&previous?previous:mixedPracticeOpponent(s.human,s.difficulty,squad,previous??null,()=>this.rand()):null;
+    const shooter = baseline?.shooter??(s.human === 'shooter'&&!trial ? takerProfile(squad.takers[0]!) : takerProfile(s.human==='keeper'&&mixed?mixed:s.shooter)),
+      keeper = baseline?.keeper??(s.human === 'keeper'&&!trial ? goalieProfile(squad.keeper) : goalieProfile(s.human==='shooter'&&mixed?mixed:s.keeper));
     // Standard drills isolate mechanics; a card trial uses the actual card skill.
     this.build(s.human, shooter, keeper, baseline?.cfg??{ ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, baseline?.pressure??0, baseline?.skill??trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}));
     return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false,survival:false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };
@@ -691,7 +696,7 @@ export class GameController {
       f.progress=practiceAttempt(f.progress,achieved);
       f.byPace=paceAttempt(f.byPace,f.s.scale,achieved,reaction);
       const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
-      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
+      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
       f.paceStreak=achieved?f.paceStreak+1:0;
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;

@@ -38,7 +38,7 @@ export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:bo
 
 /** Actual completed objective results, never persistent or part of match rewards. */
 export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
-export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number}
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string}
 export const RECENT_PRACTICE_LIMIT=20;
 export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
   return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row,...(row.failure?{failure:{...row.failure}}:{})}];

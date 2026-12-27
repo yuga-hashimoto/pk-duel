@@ -12,7 +12,7 @@ import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Dra
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, RunUp, Technique } from '../core/types';
-import type { PracticeLength, PracticeSpeed, PracticeSetup, PracticePresets } from '../storage/practiceSetup';
+import { RANDOM_PRACTICE_OPPONENT,type PracticeLength,type PracticeSpeed,type PracticeSetup,type PracticePresets } from '../storage/practiceSetup';
 import { PracticePresetPanel,PracticePresetQuickEntry } from './PracticePresetPanel';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
@@ -120,11 +120,11 @@ export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
   const cup = useGame(s=>s.settings.cup), survivalBest = useGame(s=>s.settings.survivalBest),survivalKeeperBest=useGame(s=>s.settings.survivalKeeperBest), difficulty=useGame(s=>s.settings.difficulty);
   const last=useGame(s=>s.settings.practice),started=useGame(s=>s.settings.practiceStarted),lang=useGame(s=>s.lang),squad=useClub(s=>s.profile.squad);
-  const repeat=lastPracticeScenario(started,last,squad),rival=repeat?cardOf(last.opponents[last.role]):null;
+  const repeat=lastPracticeScenario(started,last,squad),rival=repeat?cardOf(last.opponents[last.role]):null,rivalLabel=repeat?.mixedOpponent?t('random'):rival?cardText(lang,rival.profile,'name'):null;
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
   const lastObjective=t(practiceSetupObjectiveKey(last));
   const modeGrid=<div className="modes" role="group" aria-label={t('practice')}>{modes.map(([k,f])=><button key={k} onClick={f}><b>{t(k)}</b></button>)}</div>;
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rival&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{cardText(lang,rival.profile,'name')} · {lastObjective}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<PracticePresetQuickEntry/><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><button className="line keeper-survival-entry" onClick={()=>ctl.startSurvival('keeper')}><b>{t('survivalKeeperT')}</b><span>{t('pro')} · {t('survivalKeeperD')}<br />{t('weeklyBest',{n:survivalKeeperBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rivalLabel&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{rivalLabel} · {lastObjective}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<PracticePresetQuickEntry/><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><button className="line keeper-survival-entry" onClick={()=>ctl.startSurvival('keeper')}><b>{t('survivalKeeperT')}</b><span>{t('pro')} · {t('survivalKeeperD')}<br />{t('weeklyBest',{n:survivalKeeperBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
@@ -216,7 +216,7 @@ export function Practice() {
   const [keeperObjective,setKeeperObjective]=useState(saved.keeperObjective);
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
-  const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
+  const chosen = (r: 'shooter' | 'keeper') => opp[r]===RANDOM_PRACTICE_OPPONENT?RANDOM_PRACTICE_OPPONENT:(rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const snapshot=():PracticeSetup=>({role,length,speed:scale,marks,feints,technique:kick,runUp,targetZone,keeperObjective,difficulty,opponents:{shooter:chosen('shooter'),keeper:chosen('keeper')}});
   const savePreset=(slot:0|1|2)=>{
     const next:[PracticeSetup|null,PracticeSetup|null,PracticeSetup|null]=[...presets];
@@ -257,7 +257,7 @@ export function Practice() {
       <Difficulties mode={role} value={difficulty} onPick={setDifficulty} />
       {recordKey&&<p className="note practice-personal-best">{t('practicePersonalBest',{n:best})}</p>}
       {tourBest>0&&<p className="note tour-personal-best">{t('tourPersonalBest',{n:tourBest})}</p>}
-      <Opponents key={role} difficulty={difficulty} role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
+      <Opponents key={role} difficulty={difficulty} role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)===RANDOM_PRACTICE_OPPONENT?null:chosen(role)} random onPick={(id) => setOpp({ ...opp, [role]: id??RANDOM_PRACTICE_OPPONENT })} />
     </Panel>
   );
 }

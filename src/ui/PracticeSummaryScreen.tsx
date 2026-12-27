@@ -13,7 +13,7 @@ export function PracticeSummaryScreen(){
   const persistent=useGame(s=>s.persistent);
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
-  const {scenario:s,progress:p,tour,byPace,recentResults}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
+  const {scenario:s,progress:p,tour,byPace,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
   const rate=Math.round(100*p.successes/p.attempts);
   const backText=s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
@@ -22,7 +22,7 @@ export function PracticeSummaryScreen(){
       {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
       {s.trialCard&&<p className="note trial-card-label">{t('cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}</p>}
-      <p className="note">{opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
+      <p className="note">{s.mixedOpponent?<>{t('opponent')}: {t('random')} · </>:opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>
@@ -49,7 +49,7 @@ function PracticeRecent({rows,objective}:{rows:readonly PracticeResult[];objecti
   const [selection,setSelection]=useState<{rows:readonly PracticeResult[];attempt:number}|null>(null);
   const selected=selection?.rows===rows?rows.find(r=>r.attempt===selection.attempt):rows.at(-1);
   if(!selected)return null;
-  const focus=commonPracticeFailure(rows);
+  const focus=commonPracticeFailure(rows),rival=selected.opponentId?cardOf(selected.opponentId):null;
   const feedback=(row:PracticeResult)=>row.failure?(row.failure.kind==='label'?t(row.failure.key):reasonText(lang,row.failure.key)):null;
   const label=(row:PracticeResult)=>`${t('kickN',{n:row.attempt})} · ${t(objective)} ${row.achieved?'1/1':'0/1'} · ${t(row.outcome)} · ${Math.round(row.scale*100)}%${feedback(row)?' · '+feedback(row):''}`;
   return <section className="practice-recent" aria-label={`${t('recent')} · ${t(objective)}`}>
@@ -62,6 +62,7 @@ function PracticeRecent({rows,objective}:{rows:readonly PracticeResult[];objecti
     <div id={id} className="practice-recent-detail" data-attempt={selected.attempt} aria-live="polite">
       <h4>{t('details')} · {t('kickN',{n:selected.attempt})}</h4>
       <p>{t(objective)} {selected.achieved?'1/1':'0/1'} · {t(selected.outcome)} · {Math.round(selected.scale*100)}%</p>
+      {rival&&<p className="practice-recent-opponent">{t('opponent')}: {cardText(lang,rival.profile,'name')}</p>}
       {(selected.reactionMs!=null||selected.releaseBeforeMs!==undefined||selected.speedKmh!==undefined)&&<p className="practice-recent-measurements">
         {selected.reactionMs!=null&&<span>{t('reaction',{n:selected.reactionMs})}</span>}
         {selected.releaseBeforeMs!==undefined&&<span>{selected.releaseBeforeMs===null?t('releaseNoInput'):t('releaseBefore',{n:selected.releaseBeforeMs})}</span>}

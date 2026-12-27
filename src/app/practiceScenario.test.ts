@@ -1,8 +1,10 @@
 import {expect,it} from 'vitest';
-import {STARTERS} from '../core/cards';
+import {STARTERS,cardOf,membersOf} from '../core/cards';
+import {cpuPool} from '../core/cpu';
+import {keyForPractice,keyForTour} from './practiceRecord';
 import {DEFAULT_PRACTICE} from '../storage/practiceSetup';
 import {sanitize} from '../storage/db';
-import {lastPracticeScenario,scenarioForPractice} from './practiceScenario';
+import {lastPracticeScenario,scenarioForPractice,mixedPracticeOpponent} from './practiceScenario';
 const setup={...DEFAULT_PRACTICE,opponents:{shooter:'brandt',keeper:'vega'}};
 it('builds a keeper drill from the saved settings, preserving the CPU style and read objective',()=>{
   expect(scenarioForPractice({...setup,role:'keeper',technique:'curl',runUp:'hop',keeperObjective:'read',targetZone:'tour'})).toMatchObject({manualRecord:true,human:'keeper',shooter:'vega',keeper:'brandt',technique:'curl',cpuRunUp:'hop',readDrill:true,scale:.75,marks:'shooter',patch:{feintRate:0}});
@@ -40,5 +42,27 @@ it('exposes a distinct keeper bait objective without leaking the training patch 
   expect(lastPracticeScenario(true,bait,STARTERS)).toEqual(scenario);
   for(const other of [scenarioForPractice({...bait,keeperObjective:'save'}),scenarioForPractice({...bait,role:'shooter'})]){
     expect(other.baitDrill).toBeUndefined();expect(other.patch.bait).toBeUndefined();expect(other.patch.punish).toBeUndefined();
+  }
+});
+
+it('remembers an explicit mixed-opponent drill without inventing a fixed personal record',()=>{
+  const prefs={...setup,role:'keeper' as const,opponents:{shooter:'brandt',keeper:'random'},length:5 as const};
+  const saved=sanitize({practice:prefs,practiceStarted:true,practicePresets:[prefs,null,null]});
+  expect(saved.practice).toEqual(prefs);expect(saved.practiceStarted).toBe(true);expect(saved.practicePresets[0]).toEqual(prefs);
+  const scenario=lastPracticeScenario(true,saved.practice,STARTERS)!;
+  expect(scenario).toMatchObject({human:'keeper',mixedOpponent:true,limit:5,manualRecord:true});
+  expect(keyForPractice(scenario,'vega',STARTERS.keeper,'right','auto')).toBeNull();
+  const tour=scenarioForPractice({...prefs,role:'shooter',opponents:{shooter:'random',keeper:'vega'},targetZone:'tour'});
+  expect(tour.mixedOpponent).toBe(true);expect(keyForTour(tour,STARTERS.takers[0]!,'brandt','right','auto')).toBeNull();
+  expect(scenarioForPractice({...prefs,role:'shooter'}).mixedOpponent).toBeUndefined();
+});
+
+it('draws eligible opponents for both roles from the difficulty pool without an immediate repeat',()=>{
+  for(const role of ['shooter','keeper'] as const){
+    const kind=role==='shooter'?'keeper':'taker',pool=cpuPool(kind,'legend',STARTERS);
+    const first=mixedPracticeOpponent(role,'legend',STARTERS,null,()=>0)!;
+    const next=mixedPracticeOpponent(role,'legend',STARTERS,first,()=>0)!;
+    expect(pool).toContain(first);expect(pool).toContain(next);expect(next).not.toBe(first);
+    expect(cardOf(next)?.kind).toBe(kind);expect(membersOf(STARTERS)).not.toContain(next);
   }
 });

@@ -1,16 +1,19 @@
-import {cardOf,membersOf,type Card,type Squad} from '../core/cards';
+import {cardOf,membersOf,GOALIES,TAKERS,type Card,type Squad} from '../core/cards';
 import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
-import type {Difficulty} from '../core/types';
-import type {PracticeSetup} from '../storage/practiceSetup';
+import type {Difficulty,Role} from '../core/types';
+import {cpuPool} from '../core/cpu';
+import {DEFAULT_PRACTICE,RANDOM_PRACTICE_OPPONENT,type PracticeSetup} from '../storage/practiceSetup';
 import type {Key} from '../i18n';
 import type {Scenario} from './scenarios';
 
 /** One translation of a manual practice setup, used by both the editor and
  * the last-setup shortcut; never force the other role's drill filters. */
 export function scenarioForPractice(p:PracticeSetup):Scenario{
-  const role=p.role,bait=role==='keeper'&&p.keeperObjective==='bait';
+  const role=p.role,bait=role==='keeper'&&p.keeperObjective==='bait',mixed=p.opponents[role]===RANDOM_PRACTICE_OPPONENT;
+  const fixed=(r:Role)=>p.opponents[r]===RANDOM_PRACTICE_OPPONENT?DEFAULT_PRACTICE.opponents[r]:p.opponents[r];
   return {
-    manualRecord:true,human:role,view:role,shooter:p.opponents.keeper,keeper:p.opponents.shooter,difficulty:p.difficulty,
+    manualRecord:true,human:role,view:role,shooter:fixed('keeper'),keeper:fixed('shooter'),difficulty:p.difficulty,
+    ...(mixed?{mixedOpponent:true}:{}),
     patch:{feintRate:p.feints==='off'?0:1.5,...(bait?BAIT_TRAINING_PATCH:{})},scale:p.speed,
     marks:p.marks==='on'?(role==='keeper'?'shooter':'keeper'):null,gaze:p.marks==='on'&&p.feints==='on',choose:true,
     ...(role==='keeper'&&p.technique!=='any'?{technique:p.technique}:{}),
@@ -26,9 +29,21 @@ export function scenarioForPractice(p:PracticeSetup):Scenario{
  * the squad. The normal drill editor remains available to choose a new rival. */
 export function lastPracticeScenario(started:boolean,p:PracticeSetup,squad:Squad):Scenario|null{
   if(!started)return null;
-  const id=p.opponents[p.role],card=cardOf(id);
+  const id=p.opponents[p.role];
+  if(id===RANDOM_PRACTICE_OPPONENT)return mixedPracticeOpponent(p.role,p.difficulty,squad,null,()=>0)?scenarioForPractice(p):null;
+  const card=cardOf(id);
   if(!card||card.kind!==(p.role==='keeper'?'taker':'keeper')||membersOf(squad).includes(id))return null;
   return scenarioForPractice(p);
+}
+
+/** A difficulty-appropriate, eligible CPU opponent; avoid immediate repetition
+ * whenever the pool has more than one. Existing fixed-opponent records stay separate. */
+export function mixedPracticeOpponent(role:Role,difficulty:Difficulty,squad:Squad,previous:string|null,random:()=>number):string|null{
+  const kind=role==='shooter'?'keeper':'taker',taken=new Set(membersOf(squad));
+  let pool=cpuPool(kind,difficulty,squad);
+  if(!pool.length)pool=(kind==='keeper'?GOALIES:TAKERS).filter(c=>!taken.has(c.id)).map(c=>c.id);
+  const fresh=pool.filter(id=>id!==previous),choices=fresh.length?fresh:pool;
+  return choices.length?choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))]??null:null;
 }
 
 /** The same isolated rival exercise from match setup or the records coach. */
