@@ -1,19 +1,30 @@
-import { useEffect,useMemo,useState } from 'react';
-import { createScoreImage,imageShareSupported,scoreImageModel,shareScoreImage,SCORE_IMAGE_SIZE } from '../app/scoreImage';
+import { useCallback,useEffect,useMemo,useState } from 'react';
+import { createDailyScoreImage,createScoreImage,imageShareSupported,scoreImageModel,shareScoreImage,SCORE_IMAGE_SIZE } from '../app/scoreImage';
 import { useT } from './hooks';
+import type { DailyScoreModel } from '../app/shareScore';
 import './score-image.css';
 
 export function ScoreImage({you,them,ownLabel,otherLabel}:{you:readonly boolean[];them:readonly boolean[];ownLabel:string;otherLabel:string}) {
+  const t=useT(),model=useMemo(()=>scoreImageModel(you,them,ownLabel,otherLabel),[you,them,ownLabel,otherLabel]),windowLabel=t('scoreImageFrom',{n:model.from+1});
+  const generate=useCallback(()=>createScoreImage(model,document.title,windowLabel),[model,windowLabel]);
+  return <GeneratedScoreImage generate={generate}/>;
+}
+
+export function DailyScoreImage({model}:{model:DailyScoreModel}) {
+  const generate=useCallback(()=>createDailyScoreImage(model,document.title),[model]);
+  return <GeneratedScoreImage generate={generate}/>;
+}
+
+function GeneratedScoreImage({generate}:{generate:()=>Promise<File>}) {
   const t=useT(),[image,setImage]=useState<{file:File;url:string}|null>(null),[failed,setFailed]=useState(false),[blocked,setBlocked]=useState(false);
-  const model=useMemo(()=>scoreImageModel(you,them,ownLabel,otherLabel),[you,them,ownLabel,otherLabel]),windowLabel=t('scoreImageFrom',{n:model.from+1});
   useEffect(()=>{
     let live=true,url:string|null=null;setImage(null);setFailed(false);setBlocked(false);
-    void createScoreImage(model,document.title,windowLabel).then(file=>{
+    void generate().then(file=>{
       if(!live)return;
       url=URL.createObjectURL(file);setImage({file,url});
     }).catch(()=>{if(live)setFailed(true);});
     return()=>{live=false;if(url)URL.revokeObjectURL(url);};
-  },[model,windowLabel]);
+  },[generate]);
   const save=()=>{
     if(!image)return;
     const link=document.createElement('a');link.href=image.url;link.download=image.file.name;link.style.display='none';document.body.append(link);link.click();link.remove();

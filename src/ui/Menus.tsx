@@ -144,13 +144,13 @@ function useRivals(role: 'shooter' | 'keeper'): readonly Card[] {
   return (role === 'shooter' ? TAKERS : GOALIES).filter((c) => !mine.has(c.id));
 }
 
-function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'; value: string | null; onPick: (id: string | null) => void; random: boolean }) {
+function Opponents({ role, value, onPick, random,difficulty }: { role: 'shooter' | 'keeper'; difficulty:Difficulty; value: string | null; onPick: (id: string | null) => void; random: boolean }) {
   const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role);
   return (
     <section><h3>{t('opponent')}</h3>
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {list.map((c) => { const o = c.profile, k = kitOf(c); return <Fragment key={o.id}><button data-opponent={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>{o.id === value && <OpponentScout card={c} />}</Fragment>; })}
+        {list.map((c) => { const o = c.profile, k = kitOf(c); return <Fragment key={o.id}><button data-opponent={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>{o.id === value && <OpponentScout card={c} difficulty={difficulty} />}</Fragment>; })}
       </div>
     </section>
   );
@@ -165,7 +165,7 @@ export function Setup() {
       <section className="setup-options"><Difficulties value={difficulty} onPick={(d) => ctl.saveSettings({ difficulty: d })} />
         {mode !== 'shootout' && <Choice label={t('kicks')} value={length} options={SOLO_LENGTHS.map(n=>[n,String(n)] as const)} onPick={soloLength=>ctl.saveSettings({soloLength})} />}
       </section>
-      <Opponents role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPick={(id) => useGame.getState().set({ opponent: id })} />
+      <Opponents difficulty={difficulty} role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPick={(id) => useGame.getState().set({ opponent: id })} />
     </Panel>
   );
 }
@@ -199,7 +199,7 @@ export function Practice() {
       {role === 'shooter' && <div className="practice-target-choice"><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const,['tour',t('targetTourT')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
         {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}</div>}
       <Difficulties value={difficulty} onPick={setDifficulty} />
-      <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
+      <Opponents difficulty={difficulty} role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>
   );
 }

@@ -18,3 +18,11 @@
 .pause-scout-actions { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
 .pause-scout-actions button { min-width:0;min-height:44px; }
 .pause-scout-actions .big b { font-size:18px; }
+
+.rival-history { display:grid; gap:6px; padding-top:9px; border-top:1px solid #43566d; min-width:0; }
+.rival-history h4 { color:var(--lime); }
+.rival-history > div { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:8px; font-size:12px; font-variant-numeric:tabular-nums; }
+.rival-history strong { color:var(--lime); }
+.rival-history > i { display:block; height:7px; border-radius:6px; background:#29384d; overflow:hidden; }
+.rival-history > i u { display:block; height:100%; border-radius:6px; background:var(--lime); }
+.rival-history small { color:var(--dim); }

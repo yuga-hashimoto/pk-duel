@@ -1,6 +1,7 @@
 import { targetTourCompleted,targetTourDone,TARGET_TOUR_ORDER } from '../core/targetTour';
 import {useState} from 'react';
 import {OpponentScout} from './OpponentScout';
+import { ReplayScrubber } from './ReplayScrubber';
 import { COURSES } from '../app/scenarios';
 import { tutorialInstructions } from '../app/tutorialInstructions';
 import { useGame } from '../app/store';
@@ -87,9 +88,12 @@ export function TutorialCard() {
 
 export function Play() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
-  if (versus) return <div className="hud"><Versus />{paused && <Pause />}</div>;
+  const [courseOpen,setCourseOpen]=useState(false);
+  useMenuNav(h.mode==='practice'&&h.outcome!==null&&!paused&&!courseOpen);
+  if (versus) return <div className="hud"><div className="hud-content" inert={paused}><Versus /></div>{paused && <Pause />}</div>;
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
+      <div className="hud-content" inert={paused}>
       <Score />
       {h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
@@ -97,9 +101,10 @@ export function Play() {
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits /><Stamps />
       <Banner />
-      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <><button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role} release={ctl.sim.releaseAnalysis} targetZone={h.targetDrill?.zone} read={h.readDrill?.result??undefined}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t(h.targetTour&&targetTourDone(h.targetTour)?'again':'next')}</button>{!h.replay&&h.practicePace?.next&&<button className="practice-advance" aria-label={`${t('next')} · ${t('gameSpeed')} ${Math.round(h.practicePace.next*100)}%`} onClick={()=>ctl.practiceAdvanceSpeed()}>{Math.round(h.practicePace.current*100)}% → {Math.round(h.practicePace.next*100)}%</button>}</div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}{h.reviewTimeline&&<ReplayScrubber timeline={h.reviewTimeline} seek={time=>ctl.practiceSeek(time)}/>}<button data-primary onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <><button data-primary onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role} release={ctl.sim.releaseAnalysis} targetZone={h.targetDrill?.zone} read={h.readDrill?.result??undefined} open={courseOpen} onOpenChange={setCourseOpen}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t(h.targetTour&&targetTourDone(h.targetTour)?'again':'next')}</button>{!h.replay&&h.practicePace?.next&&<button className="practice-advance" aria-label={`${t('next')} · ${t('gameSpeed')} ${Math.round(h.practicePace.next*100)}%`} onClick={()=>ctl.practiceAdvanceSpeed()}>{Math.round(h.practicePace.current*100)}% → {Math.round(h.practicePace.next*100)}%</button>}</div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
+      </div>
       {paused && <Pause />}
     </div>
   );
@@ -109,14 +114,14 @@ export function Pause() {
   const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null), h=useGame(s=>s.hud);
   const [scout,setScout]=useState(false);useMenuNav(true);
   const opponent=!duel&&h.mode!=='tutorial'&&h.mode!=='duel'?cardOf(h.opponent):null;
-  if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
-  if(scout&&opponent)return <div className="veil pause-scout" data-menu>
+  if (duel) return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('online')}><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
+  if(scout&&opponent)return <div className="veil pause-scout" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('scouting')}>
     <header><h2>{t('scouting')}</h2></header>
     <div className="pause-scout-body" role="region" aria-label={t('scouting')} tabIndex={0} onKeyDown={e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))e.stopPropagation();}}>
-      <OpponentScout card={opponent}/>
+      <OpponentScout card={opponent} difficulty={h.difficulty}/>
     </div>
     <div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
   </div>;
-  return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
+  return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('pause')}><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
 

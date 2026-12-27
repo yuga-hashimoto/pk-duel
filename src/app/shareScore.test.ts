@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { scoreText, shareScore } from './shareScore';
+import { scoreText, shareScore, dailyScoreModel, dailyScoreText } from './shareScore';
 
 const text = scoreText([true, false, true, true, false, true], [false, true, true, true, false, false], 'You', 'CPU');
 
@@ -27,4 +27,14 @@ it('copies when sharing is unsupported, with a manual fallback for unavailable o
   expect(writeText).toHaveBeenCalledWith(text);
   expect(await shareScore({ clipboard: { writeText } }, text)).toBe('manual');
   expect(await shareScore({}, text)).toBe('manual');
+});
+
+it('shares the exact current daily attempt with date, role and metric, without an invented opposing score',()=>{
+  const model=dailyScoreModel([true,false,false,false,false],'2026-12-27','Daily PK challenge','Goalkeeper','No-goal kicks');
+  expect(model).toEqual({date:'2026-12-27',challenge:'Daily PK challenge',role:'Goalkeeper',metric:'No-goal kicks',score:1,kicks:[true,false,false,false,false]});
+  expect(dailyScoreText(model!,'PK Stars')).toBe('PK Stars · Daily PK challenge · 2026-12-27\nGoalkeeper · No-goal kicks 1/5\n●○○○○');
+});
+it('does not generate sharing results from partial or malformed daily attempts',()=>{
+  expect(dailyScoreModel([true,false],'2026-12-27','Daily','Shooter','Goals')).toBeNull();
+  expect(dailyScoreModel([true,true,true,true,true],'bad-date','Daily','Shooter','Goals')).toBeNull();
 });

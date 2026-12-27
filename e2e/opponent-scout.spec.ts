@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { KickSim } from '../src/core/session';
+import type { KickSim,Input } from '../src/core/session';
 
 test('opponent selection shows authentic CPU tendencies beside either role on narrow mobile and desktop', async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({width:320,height:640});
@@ -26,4 +26,22 @@ test('opponent selection shows authentic CPU tendencies beside either role on na
   await brandt.click();
   await page.locator('.panel footer .big').click();
   await expect.poll(()=>page.evaluate(()=>(window.__pk.controller.sim as unknown as KickSim).o.keeper.id)).toBe('brandt');
+  const scored=await page.evaluate(()=>{
+    const c=window.__pk.controller as unknown as {sim:KickSim;tape(s:KickSim):void;onResult():void;quit():void},s=c.sim;
+    for(let i=0;i<1600&&!s.result;i++){
+      const input:Input={start:true,look:0,feint:0,shot:null,dive:null,pending:null};
+      if(s.armed&&!s.locked&&s.t>-.15)input.shot={technique:'inside',aim:{x:2.7,y:1},power:.8,curl:0};
+      s.step(input);c.tape(s);
+    }
+    if(!s.result)throw Error('Kick did not finish');
+    const goal=s.result.outcome==='goal';c.onResult();c.quit();return goal;
+  });
+  await page.locator('.solo-line').click();
+  await page.locator('.modes button').filter({hasText:/シューター|Shooter/}).click();
+  await brandt.click();
+  const history=scout.locator('.rival-history');
+  await expect(history).toContainText(scored?'1/1':'0/1');
+  await expect(history).toContainText(scored?'100%':'0%');
+  expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+
 });
