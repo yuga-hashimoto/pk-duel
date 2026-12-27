@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /* Cards, teams and a match between two browsers, with the real server. */
-interface Duel { phase: string; match: { seat: number; friendly: boolean; players: readonly { id: string }[] } | null; code: string | null; result: { won: boolean } | null }
+interface Duel { phase: string; match: { seat: number; friendly: boolean; players: readonly { id: string }[] } | null; code: string | null; result: { won: boolean } | null; again?: { wants: readonly [boolean, boolean]; open: boolean } | null }
 interface Online { controller: { seek(m: { mode: string; code?: string; venue?: string }): Promise<void>; saveSettings(s: object): void; sim: { t: number; phase: string; result: { outcome: string } | null }; hub: { role: string; enabled: boolean } }; store: { getState(): { duel: Duel | null; screen: string; hud: { you: boolean[]; cpu: boolean[]; outcome: string | null } } } }
 const pk = <T>(p: Page, f: (g: Online) => T) => p.evaluate(`(${f.toString()})(window.__pk)`) as Promise<T>;
 
@@ -114,7 +114,14 @@ test('when a match is over, one tap brings another one against the same team', a
   const errors = await open(page); await page.click('.stage .big'); await expect(page.locator('.versus .card')).toHaveCount(12, { timeout: 20_000 }); await playOn(page, false);
   const seen = () => pk(page, (g) => { const { duel: d, screen } = g.store.getState(); return { screen, phase: d?.phase, rival: d?.match?.players[d.match.seat ? 0 : 1]?.id, over: !!d?.result }; });
   const { rival } = await seen(); expect(rival).toBeTruthy(); await expect(page.locator('.final')).toBeVisible({ timeout: 150_000 }); await expect(page.locator('.final .gains')).toBeVisible();
-  await expect(page.locator('.final .big')).toContainText(/もう一度|Play again/); await page.click('.final .big'); await expect(page.locator('.versus')).toBeVisible(); expect(await seen()).toEqual({ screen: 'play', phase: 'versus', rival, over: false });
+  // A CPU sometimes asks for another match and sometimes leaves, like a person.
+  await expect.poll(() => pk(page, (g) => { const d = g.store.getState().duel; return d?.again ? (d.again.open ? 'asked' : 'left') : null; }), { timeout: 10_000 }).not.toBeNull();
+  const again = await pk(page, (g) => g.store.getState().duel!.again!);
+  if (again.open) {
+    await expect(page.locator('.final .big')).toContainText(/もう一度|Play again/); await page.click('.final .big'); await expect(page.locator('.versus')).toBeVisible(); expect(await seen()).toEqual({ screen: 'play', phase: 'versus', rival, over: false });
+  } else {
+    await expect(page.locator('.final .big')).toContainText(/別の相手|New opponent/); await page.click('.final .big'); await expect(page.locator('.versus')).toBeVisible(); expect(await seen()).toMatchObject({ screen: 'play', phase: 'versus', over: false });
+  }
   await expect(page.locator('.score')).toBeVisible(); await expect.poll(() => pk(page, (g) => { const h = g.store.getState().hud; return h.you.length + h.cpu.length; }), { timeout: 40_000 }).toBeGreaterThanOrEqual(1); expect(errors).toEqual([]);
 });
 
