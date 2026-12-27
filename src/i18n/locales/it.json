@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Prova questo giocatore",
+"cardTrialD":"Cinque tiri di allenamento a questo livello. Rosa, statistiche e premi restano invariati.",
 "dailyArchive":"Rigori passati (allenamento)",
 "dailyArchiveD":"Ripeti gli stessi cinque tiri dei giorni precedenti. Punteggi migliori, serie e statistiche restano invariati.",
 "practiceUnlimited":"Illimitato",

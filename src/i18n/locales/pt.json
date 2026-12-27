@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Experimentar este jogador",
+"cardTrialD":"Cinco remates de treino neste nível. A equipa, estatísticas e recompensas não mudam.",
 "dailyArchive":"Penáltis anteriores (treino)",
 "dailyArchiveD":"Repita os mesmos cinco remates de dias anteriores. As melhores pontuações, sequências e estatísticas não mudam.",
 "practiceUnlimited":"Sem limite",

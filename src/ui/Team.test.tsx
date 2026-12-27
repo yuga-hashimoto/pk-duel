@@ -13,7 +13,8 @@ import { Team } from './Team';
 describe('lineup comparison before confirming a card replacement', () => {
   let host: HTMLDivElement, root: Root;
   const squad = vi.fn(async (s: Squad) => { useClub.getState().set({ profile: { ...useClub.getState().profile, squad: s } }); });
-  const ctl = { showcase: vi.fn(), club: { squad } } as unknown as GameController;
+  const startCardTrial=vi.fn();
+  const ctl = { showcase: vi.fn(),startCardTrial, club: { squad } } as unknown as GameController;
   const click = (el: Element) => act(() => (el as HTMLElement).click());
   const pickSlot = (i: number) => click(host.querySelectorAll('.squad button')[i]!);
   const pickCard = (id: string) => {
@@ -65,6 +66,12 @@ describe('lineup comparison before confirming a card replacement', () => {
     expect(host.querySelector('.squad button[aria-pressed=true] small')?.textContent).toBe('GK');
     pickCard('silva'); confirm();
     expect(squad).toHaveBeenCalledWith({ ...STARTERS, keeper: 'silva' });
+  });
+  it('tests a newly acquired player without replacing a starter or spending anything',()=>{
+    pickCard('aoi');click(host.querySelector('.card-trial')!);
+    expect(startCardTrial).toHaveBeenCalledWith('aoi');expect(squad).not.toHaveBeenCalled();
+    click(host.querySelector('.detail .back')!);pickCard('nyberg');
+    expect(host.querySelector('.card-trial')).toBeNull();
   });
   it('renders a bounded first album page, grows on demand, and searches the full owned catalog',()=>{
     const cards=()=>host.querySelectorAll('.album > button');

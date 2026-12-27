@@ -27,6 +27,7 @@ export interface Hud {
   daily: boolean;
   practice?: PracticeProgress | null;
   practiceLimit?: 5|10|null;
+  trialCard?:{id:string;level:number}|null;
   /** Same-condition personal streak from fresh manual attempts only. */
   practiceRecord?: number | null;
   practiceRecordNew?: boolean;

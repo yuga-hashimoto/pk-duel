@@ -22,6 +22,8 @@ export interface Scenario {
   targetTour?: boolean;
   /** Optional completed-kick budget for short manual sessions; never applies to a tour. */
   limit?:5|10;
+  /** A five-kick offline card test using a frozen owned level, not a lineup swap. */
+  trialCard?:{id:string;level:number};
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
   /** A scout-launched drill may return to the unchanged match setup. */

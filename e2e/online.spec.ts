@@ -15,7 +15,7 @@ const go = (page: Page, name: RegExp) => page.locator('.dock button').filter({ h
 test('scouting: ten new players for free, then one goes into the team and stays there', async ({ page }) => {
   const errors = await open(page); await expect(page.locator('.me .coin')).toHaveText('600');
   await go(page, /ショップ|Shop/); await page.click('.draws .big'); await expect(page.locator('.pack')).toBeVisible();
-  await page.click('.pack'); await expect(page.locator('.reveal .card')).toBeVisible(); await page.click('.opening > footer button'); await expect(page.locator('.sum .card')).toHaveCount(10);
+  await page.click('.pack'); await expect(page.locator('.reveal .card')).toBeVisible(); await page.locator('.opening').getByRole('button',{name:/^(まとめて見る|Show all)$/}).click(); await expect(page.locator('.sum .card')).toHaveCount(10);
   const stars = await page.locator('.sum .card').evaluateAll((l) => l.map((c) => Number(/r(\d)/.exec(c.className)![1]))); expect(Math.max(...stars)).toBeGreaterThanOrEqual(3);
   await page.click('.sum .big'); await expect(page.locator('.draws .big')).toBeDisabled();
   await go(page, /カード|Cards/); const first = page.locator('.squad button').nth(1), before = await first.locator('.card').getAttribute('aria-label'); await first.click();

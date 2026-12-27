@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Test deze speler",
+"cardTrialD":"Vijf oefenschoten op dit niveau. Selectie, statistieken en beloningen blijven ongewijzigd.",
 "dailyArchive":"Eerdere strafschoppen (oefenen)",
 "dailyArchiveD":"Oefen dezelfde vijf schoten van eerdere dagen. Beste scores, reeksen en statistieken blijven ongewijzigd.",
 "practiceUnlimited":"Onbeperkt",

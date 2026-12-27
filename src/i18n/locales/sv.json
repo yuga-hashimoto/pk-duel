@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Testa den här spelaren",
+"cardTrialD":"Fem träningssparkar på denna nivå. Lag, statistik och belöningar förändras inte.",
 "dailyArchive":"Tidigare straffar (träning)",
 "dailyArchiveD":"Öva på samma fem sparkar från tidigare dagar. Bästa resultat, sviter och statistik ändras inte.",
 "practiceUnlimited":"Obegränsat",

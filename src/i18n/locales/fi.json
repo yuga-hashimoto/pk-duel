@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Kokeile tätä pelaajaa",
+"cardTrialD":"Viisi harjoituspotkua tällä tasolla. Kokoonpano, tilastot ja palkinnot eivät muutu.",
 "dailyArchive":"Aiemmat rankkarit (harjoitus)",
 "dailyArchiveD":"Harjoittele aiempien päivien samoja viittä potkua. Ennätystulokset, putket ja tilastot eivät muutu.",
 "practiceUnlimited":"Rajaton",

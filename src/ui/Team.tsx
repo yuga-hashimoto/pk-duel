@@ -39,7 +39,7 @@ function Training({ card, level, main }: { card: Card; level: number; main: bool
 interface LineupComparison { card: Card; level: number; slot: Slot }
 export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: (pay: Pay) => void }
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
-export function CardDetail({ card, onClose, onUse, using, offer, compare }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison }) {
+export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison;onTrial?:()=>void }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1), [told, setTold] = useState<Key | null>(null); useMenuNav(true, onClose);
   useEffect(() => { ctl.showcase(card.id); return () => ctl.showcase(null); }, [ctl, card.id]);
   const previous = compare && figuresOf(compare.card, compare.level);
@@ -53,6 +53,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare }: { ca
         {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b></div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
+        {onTrial&&level&&<button className="line card-trial" onClick={onTrial}><b>{t('cardTrial')}</b><small>{t('cardTrialD')}</small></button>}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
         {card.kind === 'taker' && <p className="note">{t('formHow')}</p>}
@@ -72,6 +73,7 @@ export function Team() {
       ? { card: current, level: owned[current.id] ?? 1, slot: at } : undefined;
     return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
       using={at === null ? mine.includes(open.id) : current?.id === open.id}
+      onTrial={owned[open.id]?()=>ctl.startCardTrial(open.id):undefined}
       onUse={owned[open.id] ? () => { assign(open, at ?? (open.kind === 'keeper' ? -1 : weakest(squad, owned))); setOpen(null); } : undefined} />;
   }
   return (

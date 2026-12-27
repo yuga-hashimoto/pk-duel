@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Prøv denne spiller",
+"cardTrialD":"Fem træningsspark på dette niveau. Ingen ændringer af hold, statistik eller belønninger.",
 "dailyArchive":"Tidligere straffe (træning)",
 "dailyArchiveD":"Spil de samme fem spark fra en tidligere dag igen. Bedste resultater, stimer og statistikker ændres ikke.",
 "practiceUnlimited":"Ubegrænset",

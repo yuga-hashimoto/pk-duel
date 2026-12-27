@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Testează acest jucător",
+"cardTrialD":"Cinci lovituri de antrenament la acest nivel. Echipa, statisticile și recompensele nu se schimbă.",
 "dailyArchive":"Penalty-uri anterioare (antrenament)",
 "dailyArchiveD":"Repetă aceleași cinci lovituri din zilele trecute. Cele mai bune scoruri, seriile și statisticile rămân neschimbate.",
 "practiceUnlimited":"Nelimitat",

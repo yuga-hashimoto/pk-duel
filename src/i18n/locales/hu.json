@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Játékos kipróbálása",
+"cardTrialD":"Öt gyakorlórúgás ezen a szinten. A keret, statisztikák és jutalmak nem változnak.",
 "dailyArchive":"Korábbi büntetők (gyakorlás)",
 "dailyArchiveD":"Ismételd meg a korábbi napok azonos öt rúgását. A legjobb eredmények, sorozatok és statisztikák nem változnak.",
 "practiceUnlimited":"Korlátlan",

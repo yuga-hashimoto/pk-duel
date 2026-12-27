@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Vyzkoušet tohoto hráče",
+"cardTrialD":"Pět tréninkových kopů na této úrovni. Sestava, záznamy ani odměny se nezmění.",
 "dailyArchive":"Minulé penalty (trénink)",
 "dailyArchiveD":"Zopakujte stejných pět kopů z minulého dne. Nejlepší skóre, série a záznamy se nezmění.",
 "practiceUnlimited":"Bez omezení",

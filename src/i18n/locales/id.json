@@ -1,5 +1,7 @@
 {
 "ui":{
+"cardTrial":"Coba pemain ini",
+"cardTrialD":"Lima tendangan latihan pada level ini. Skuad, catatan, dan hadiah tidak berubah.",
 "dailyArchive":"Penalti sebelumnya (latihan)",
 "dailyArchiveD":"Ulangi lima tendangan yang sama dari hari sebelumnya untuk latihan. Skor terbaik, rentetan, dan catatan tidak berubah.",
 "practiceUnlimited":"Tanpa batas",
