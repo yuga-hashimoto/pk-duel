@@ -13,7 +13,7 @@ test('mixed-opponent practice changes the eligible CPU, retains exact retries an
   await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true}));
   await page.locator('.solo-line').click();await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
   await page.getByRole('group',{name:'Role',exact:true}).getByRole('button',{name:'Goalkeeper',exact:true}).click();
-  const random=page.locator('.players button').filter({hasText:'Random'});
+  const random=page.locator('.players button').filter({hasText:'Surprise me'});
   await random.click();await expect(random).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.practice-personal-best')).toHaveCount(0);
   await page.locator('.panel footer .big').click();
@@ -38,11 +38,11 @@ test('mixed-opponent practice changes the eligible CPU, retains exact retries an
   const second=await setup();expect(pool).toContain(second.id);expect(second.id).not.toBe(first.id);expect(second.seed).not.toBe(first.seed);
   await finish();await page.locator('.drill-controls .practice-finish').click();
   const summary=page.locator('.practice-summary');
-  await expect(summary).toContainText('Random');
+  await expect(summary).toContainText('Surprise me');
   await expect(summary.locator('.practice-recent-detail .practice-recent-opponent')).toContainText(cardOf(second.id)!.profile.name.en);
   await summary.locator('.practice-recent li button').first().click();
   await expect(summary.locator('.practice-recent-detail .practice-recent-opponent')).toContainText(cardOf(first.id)!.profile.name.en);
   expect(await page.evaluate(()=>{const s=(window.__pk as unknown as Pk).store.getState();return {records:s.records.length,bests:s.settings.practiceRecords.length};})).toEqual({records:0,bests:0});
   await summary.locator('.practice-summary-back').click();
-  await expect(page.locator('.last-practice')).toContainText('Random');
+  await expect(page.locator('.last-practice')).toContainText('Surprise me');
 });

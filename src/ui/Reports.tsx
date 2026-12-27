@@ -38,15 +38,19 @@ const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%
 const ms = (v: number | null) => (v === null ? '–' : `${Math.round(v)}ms`);
 const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="stat"><dt>{label}</dt><dd>{value}</dd></div>;
 
-/** Goal seen by the shooter; colour strength = success rate, number = successes / attempts. */
-function Goal({ zones, label, onPractice }: { zones: readonly ZoneStat[]; label: string; onPractice?: (zone:TargetZone)=>void }) {
+/** Stored zones use the shooter's world coordinates. The keeper faces
+ * the opposite direction (the transform is its own inverse). */
+const zoneForView=(zone:number,role:Role):TargetZone=>(role==='keeper'?Math.floor(zone/3)*3+2-zone%3:zone) as TargetZone;
+
+/** Goal seen by the active player; colour = success rate, number = successes / attempts. */
+function Goal({ zones, label, role,onPractice }: { zones: readonly ZoneStat[]; label: string; role:Role;onPractice?: (zone:TargetZone)=>void }) {
   const t=useT();
   return <figure className="goal"><figcaption>{label}{onPractice&&<small className="goal-practice-caption">{t('practice')} · {t('targetDrillT')}</small>}</figcaption>
     <div>{([3,4,5,0,1,2] as const).map(i=>{
-      const z=zones[i]!,r=z.attempts?z.success/z.attempts:0,area=t(`z${i}`),count=`${z.success}/${z.attempts}`;
+      const world=zoneForView(i,role),z=zones[world]!,r=z.attempts?z.success/z.attempts:0,area=t(`z${i}`),count=`${z.success}/${z.attempts}`;
       const style={background:z.attempts?`rgba(200,255,46,${0.1+r*.75})`:undefined,color:r>.45?'#0a1000':undefined};
       const content=<><b>{z.attempts?pct(r):'–'}</b>{count}</>;
-      return onPractice?<button key={i} type="button" data-practice-zone={i} aria-label={`${t('practice')} · ${area} ${count}`} style={style} onClick={()=>onPractice(i)}>{content}<i aria-hidden="true">›</i></button>:<span key={i} aria-label={`${area} ${count}`} style={style}>{content}</span>;
+      return onPractice?<button key={i} type="button" data-practice-zone={world} aria-label={`${t('practice')} · ${area} ${count}`} style={style} onClick={()=>onPractice(world)}>{content}<i aria-hidden="true">›</i></button>:<span key={i} aria-label={`${area} ${count}`} style={style}>{content}</span>;
     })}</div></figure>;
 }
 
@@ -121,9 +125,9 @@ function RoleReport({ role }: { role: Role }) {
       {keeperOutcomes&&<KeeperOutcomeReport outcomes={keeperOutcomes} />}
       <RivalCoach role={role} difficulty={difficulty}/>
       {role === 'keeper' && <KeeperFocus difficulty={difficulty}/>}
-      <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
+      <Goal zones={z} role={role} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
       {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}
-      {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
+      {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${zoneForView(best.best,role)}` as Key) })}</span><span>{t('weak', { z: t(`z${zoneForView(best.worst,role)}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       {role === 'shooter' && <ShooterFocus difficulty={difficulty}/>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}

@@ -65,6 +65,18 @@ describe('personal keeper drill from the stats screen', () => {
     expect(card().querySelector('[data-keeper-stat="no-goal"]')?.textContent).toContain('2/2');
   });
 
+  it('mirrors keeper goal-map cells and strength labels to the view actually used by the player',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    record([...shots(3,{...saved,target:{x:2.5,y:.5},crossing:{x:2.5,y:.5}}),
+      ...shots(3,{outcome:'goal',target:{x:-2.5,y:.5},crossing:{x:-2.5,y:.5}})]);
+    const cells=host.querySelectorAll('.goal div > span');
+    expect(cells[3]?.getAttribute('aria-label')).toBe('low left 3/3');
+    expect(cells[3]?.textContent).toContain('100%');
+    expect(cells[5]?.getAttribute('aria-label')).toBe('low right 0/3');
+    expect(host.querySelector('.verdict')?.textContent).toContain('Strong: low left');
+    expect(host.querySelector('.verdict')?.textContent).toContain('Weak: low right');
+  });
+
   it('offers a one-tap drill for a repeatedly conceded shot type at the selected difficulty', () => {
     record([...shots(4), kick(saved), ...shots(3, { technique: 'curl' }), ...shots(2, { ...saved, technique: 'curl' })]);
     expect(drill()?.textContent).toContain('強打');
