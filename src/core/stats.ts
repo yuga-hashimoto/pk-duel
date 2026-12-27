@@ -1,6 +1,7 @@
 import { IDEAL_RELEASE } from './constants';
 import { TECHNIQUE_ORDER } from './kick';
 import { clamp } from './mathx';
+import type { TargetZone } from './targetDrill';
 import type { Difficulty, KickRecord, Role, Technique, Vec2, Zone } from './types';
 
 /** Goal split: 3 columns x 2 rows, index = row*3 + col+1 (0 = low left as the shooter sees it). */
@@ -64,6 +65,21 @@ export function keeperFocus(records: readonly KickRecord[], difficulty: Difficul
     .filter((s) => s.attempts >= 5 && s.attempts - s.success >= 3 && s.success / s.attempts < 0.6)
     .sort((a, b) => a.success / a.attempts - b.success / b.attempts || b.attempts - a.attempts);
   return list[0] ?? null;
+}
+
+/**
+ * Coach a repeatedly unsuccessful intended shot area using recent, released CPU kicks
+ * at the selected difficulty. No-input defaults are not meaningful aiming attempts.
+ */
+export function shooterFocus(records: readonly KickRecord[], difficulty: Difficulty): (ZoneStat & { zone: TargetZone }) | null {
+  const recent = records.filter((k) => k.role === 'shooter' && k.difficulty === difficulty
+    && (k.mode === 'shooter' || k.mode === 'shootout')
+    && k.timingErrorMs !== null && Number.isFinite(k.timingErrorMs)
+    && Number.isFinite(k.target.x) && Number.isFinite(k.target.y)).slice(-60);
+  const ranked = zoneStats(recent, 'shooter').map((s, zone) => ({ ...s, zone: zone as TargetZone }))
+    .filter((s) => s.attempts >= 5 && s.attempts - s.success >= 3 && s.success / s.attempts < 0.6)
+    .sort((a, b) => a.success / a.attempts - b.success / b.attempts || b.attempts - a.attempts || a.zone - b.zone);
+  return ranked[0] ?? null;
 }
 
 export function strengths(records: readonly KickRecord[], role: Role, min = 3): { best: number | null; worst: number | null } {

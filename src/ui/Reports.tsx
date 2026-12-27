@@ -9,7 +9,7 @@ import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
 import { soloSeriesGood } from '../core/soloSeries';
-import { bestStreak, counted, keeperFocus, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
+import { bestStreak, counted, keeperFocus, shooterFocus, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
 import type { Role } from '../core/types';
 import { LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
@@ -48,6 +48,22 @@ function KeeperFocus() {
   </button>;
 }
 
+/** Convert the weakest recent aim area into an isolated placement exercise. */
+function ShooterFocus() {
+  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records), difficulty = useGame((s) => s.settings.difficulty);
+  const focus = shooterFocus(records, difficulty);
+  if (!focus) return null;
+  const label = t(`z${focus.zone}`), rate = `${focus.success}/${focus.attempts}`;
+  return <button className="line coach-drill" onClick={() => ctl.startPractice({
+    human: 'shooter', view: 'shooter', difficulty, shooter: 'aoi', keeper: 'mizuno',
+    patch: { feintRate: 0 }, scale: 0.75, marks: 'keeper', gaze: false, choose: true, targetZone: focus.zone,
+  })}>
+    <b>{t('drill')} · {t('targetDrillT')}</b>
+    <span>{t('weak', { z: label })} · {t(difficulty)}<br />{t('goals')} {rate}</span>
+    <small>{t('targetDrillD')}</small>
+  </button>;
+}
+
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
   const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
@@ -58,6 +74,7 @@ function RoleReport({ role }: { role: Role }) {
       {role === 'keeper' && <KeeperFocus />}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
+      {role === 'shooter' && <ShooterFocus />}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
       <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('recent')}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
