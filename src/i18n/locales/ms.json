@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Cabaran rentetan tanpa bolos",
+"survivalKeeperD":"Sehingga bolos gol pertama · maksimum 100 · tiada ganjaran",
 "clearFailed":"Rekod tidak dapat dipadamkan. Rekod asal dikekalkan.",
 "statsExport":"Eksport rekod sebagai CSV",
 "statsExportFailed":"CSV tidak dapat dieksport. Cuba lagi.",

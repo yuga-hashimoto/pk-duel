@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Sfida serie senza subire gol",
+"survivalKeeperD":"Fino al primo gol subito · max 100 · nessun premio",
 "clearFailed":"Impossibile eliminare i risultati. I dati originali sono stati conservati.",
 "statsExport":"Esporta statistiche in CSV",
 "statsExportFailed":"Impossibile esportare il CSV. Riprova.",

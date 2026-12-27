@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Výzva série bez inkasování",
+"survivalKeeperD":"Do prvního inkasovaného gólu · max. 100 · bez odměn",
 "clearFailed":"Záznamy se nepodařilo smazat. Původní záznamy byly zachovány.",
 "statsExport":"Exportovat záznamy do CSV",
 "statsExportFailed":"Export CSV se nezdařil. Zkuste to znovu.",

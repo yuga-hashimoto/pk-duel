@@ -2,11 +2,11 @@ import { KICKS_EACH } from '../core/match';
 import type { GameMode } from '../core/types';
 import type { Key } from '../i18n';
 
-/** A normal keeper series counts saves; a daily keeper series counts all no-goal attempts. */
+/** A normal keeper series counts saves; daily and survival keeper challenges count all no-goal attempts. */
 export type ScoreMetric = 'goals' | 'saves' | 'noGoalKicks';
 
-export function scoreMetric(mode: GameMode, daily: boolean): ScoreMetric {
-  return mode === 'keeper' ? daily ? 'noGoalKicks' : 'saves' : 'goals';
+export function scoreMetric(mode: GameMode, noGoalRule: boolean): ScoreMetric {
+  return mode === 'keeper' ? noGoalRule ? 'noGoalKicks' : 'saves' : 'goals';
 }
 
 /** The boolean is the tally's success, not always a goal or a save. */

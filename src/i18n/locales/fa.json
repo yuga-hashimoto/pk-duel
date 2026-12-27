@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"چالش رکورد گل نخوردن",
+"survivalKeeperD":"تا اولین گل خورده · حداکثر ۱۰۰ · بدون پاداش",
 "clearFailed":"حذف سوابق ممکن نبود. سوابق اصلی حفظ شده‌اند.",
 "statsExport":"خروجی CSV از سوابق",
 "statsExportFailed":"خروجی CSV انجام نشد. دوباره تلاش کنید.",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Provocare: serie fără gol primit",
+"survivalKeeperD":"Până la primul gol primit · max. 100 · fără recompense",
 "clearFailed":"Înregistrările nu au putut fi șterse. Datele originale au fost păstrate.",
 "statsExport":"Exportă statisticile ca CSV",
 "statsExportFailed":"Exportul CSV a eșuat. Încearcă din nou.",

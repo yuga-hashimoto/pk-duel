@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Nollapeliputki",
+"survivalKeeperD":"Ensimmäiseen päästettyyn maaliin asti · enintään 100 · ei palkintoja",
 "clearFailed":"Tietueita ei voitu poistaa. Alkuperäiset tietueet säilytettiin.",
 "statsExport":"Vie tilastot CSV-tiedostoksi",
 "statsExportFailed":"CSV-vienti epäonnistui. Yritä uudelleen.",

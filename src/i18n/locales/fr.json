@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Défi de série sans encaisser",
+"survivalKeeperD":"Jusqu’au premier but encaissé · max. 100 · sans récompense",
 "clearFailed":"Impossible de supprimer les résultats. Les données d’origine ont été conservées.",
 "statsExport":"Exporter les statistiques en CSV",
 "statsExportFailed":"Impossible d’exporter le CSV. Réessayez.",

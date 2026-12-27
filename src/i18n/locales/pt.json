@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Desafio de sequência sem sofrer gols",
+"survivalKeeperD":"Até o primeiro gol sofrido · máx. 100 · sem recompensas",
 "clearFailed":"Não foi possível apagar os registros. Os dados originais foram mantidos.",
 "statsExport":"Exportar registos como CSV",
 "statsExportFailed":"Não foi possível exportar o CSV. Tente novamente.",

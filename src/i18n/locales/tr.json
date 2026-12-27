@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Gol yememe serisi mücadelesi",
+"survivalKeeperD":"İlk golü yiyene kadar · en fazla 100 · ödül yok",
 "clearFailed":"Kayıtlar silinemedi. Orijinal kayıtlar korundu.",
 "statsExport":"Kayıtları CSV olarak dışa aktar",
 "statsExportFailed":"CSV dışa aktarılamadı. Tekrar deneyin.",

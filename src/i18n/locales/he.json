@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"אתגר רצף ללא ספיגה",
+"survivalKeeperD":"עד השער הראשון שסופגים · עד 100 · ללא פרסים",
 "clearFailed":"לא ניתן היה למחוק את הרשומות. הרשומות המקוריות נשמרו.",
 "statsExport":"ייצוא נתונים כ-CSV",
 "statsExportFailed":"לא ניתן לייצא CSV. נסו שוב.",

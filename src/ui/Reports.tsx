@@ -153,7 +153,7 @@ export function Result() {
   const dailyShare=useMemo(()=>r?.daily&&!r.daily.archive&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
-  const metric = scoreMetric(r.mode, !!r.daily);
+  const metric = scoreMetric(r.mode, !!r.daily||!!r.survival);
   const nextRole=ctl.nextSoloRole;
   const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? soloSeriesGood(r.you);
@@ -161,7 +161,7 @@ export function Result() {
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
-          {r.survival && <p className="res-stage">{t('survivalT')} · {t('pro')}</p>}
+          {r.survival && <p className="res-stage">{t(r.mode==='keeper'?'survivalKeeperT':'survivalT')} · {t('pro')}</p>}
           {r.suddenOnly && <p className="res-stage">{t('suddenChallengeT')}</p>}
           {r.daily && <p className="res-stage">{t(r.daily.archive?'dailyArchive':'dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}

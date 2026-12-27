@@ -25,6 +25,7 @@ export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
   /** Daily goalkeeper scoring credits all no-goal attempts, not only saves. */
   daily: boolean;
+  survival?:boolean;
   practice?: PracticeProgress | null;
   practiceLimit?: 5|10|null;
   trialCard?:{id:string;level:number}|null;

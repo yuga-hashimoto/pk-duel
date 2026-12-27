@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Racha de porterías a cero",
+"survivalKeeperD":"Hasta el primer gol encajado · máx. 100 · sin recompensas",
 "clearFailed":"No se pudieron borrar los registros. Se conservaron los registros originales.",
 "statsExport":"Exportar registros como CSV",
 "statsExportFailed":"No se pudo exportar el CSV. Inténtalo de nuevo.",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"연속 무실점 챌린지",
+"survivalKeeperD":"첫 실점까지 · 최대 100개 · 보상 없음",
 "clearFailed":"기록을 삭제하지 못했습니다. 기존 기록은 유지되었습니다.",
 "statsExport":"전적을 CSV로 내보내기",
 "statsExportFailed":"CSV를 내보내지 못했습니다. 다시 시도하세요.",

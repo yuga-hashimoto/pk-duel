@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Utmaning: svit utan insläppta mål",
+"survivalKeeperD":"Till första insläppta målet · max 100 · inga belöningar",
 "clearFailed":"Det gick inte att radera resultaten. De ursprungliga resultaten har behållits.",
 "statsExport":"Exportera statistik som CSV",
 "statsExportFailed":"Det gick inte att exportera CSV. Försök igen.",

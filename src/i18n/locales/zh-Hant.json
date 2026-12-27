@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"連續零封挑戰",
+"survivalKeeperD":"直到首次失球 · 最多100次 · 無獎勵",
 "clearFailed":"無法刪除戰績，原有紀錄已保留。",
 "statsExport":"將戰績匯出為CSV",
 "statsExportFailed":"無法匯出CSV，請重試。",

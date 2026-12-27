@@ -21,7 +21,7 @@ import { affordable, dayOf } from '../core/economy';
 import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess, isDailyArchiveDay } from '../core/daily';
 import { dailyHistoryAfter } from '../core/dailyHistory';
 import { dailyStreakAfter } from '../core/dailyStreak';
-import { survivalBestAfter, survivalFinished, survivalScore } from '../core/survival';
+import { survivalBestAfter, survivalFinished, survivalScore, survivalSuccess } from '../core/survival';
 import { cpuPool, standIn } from '../core/cpu';
 import { flairOf } from '../core/motion/forms';
 import { PLAIN_SHOOTER } from '../core/cards/skills';
@@ -150,7 +150,7 @@ export class GameController {
   private lineUp(cfg: MatchConfig): { keepers: readonly string[]; takers: readonly string[] } {
     const mine = useClub.getState().profile.squad;
     if (cfg.daily !== undefined) { const {keepers,takers}=dailyChallenge(cfg.daily); return {keepers,takers}; }
-    if (cfg.survival) return { keepers: this.shuffle(KEEPERS.map(k=>k.id)), takers: ['aoi'] };
+    if (cfg.survival) return cfg.mode==='keeper'?{keepers:['mizuno'],takers:this.shuffle(SHOOTERS.map(p=>p.id))}:{ keepers: this.shuffle(KEEPERS.map(k=>k.id)), takers: ['aoi'] };
     if (cfg.cup !== undefined) { const taken = new Set(membersOf(mine)), c = CUP[cfg.cup]!; return { keepers: [standIn(c.keeper, taken)], takers: [standIn(c.shooter, taken)] }; }
     return { keepers: this.shuffle(cpuPool('keeper', cfg.difficulty, mine)), takers: this.shuffle(cpuPool('taker', cfg.difficulty, mine)) };
   }
@@ -202,8 +202,8 @@ export class GameController {
     const c=dailyChallenge(day);
     this.startMatch({mode:c.role,difficulty:'pro',opponent:null,daily:day,dailyArchive:true});
   }
-  /** Fixed Pro, level-one taker: separate from coin matches and the regular series. */
-  startSurvival(): void { this.startMatch({mode:'shooter',difficulty:'pro',opponent:null,survival:true}); }
+  /** Fixed Pro, level-one card in either role: separate from rewards and the regular series. */
+  startSurvival(role:Role='shooter'): void { this.startMatch({mode:role,difficulty:'pro',opponent:null,survival:true}); }
   /** Quick pressure practice, no fabricated prior kicks, coins or normal records. */
   startSuddenDeath(): void { this.startMatch({mode:'shootout',difficulty:useGame.getState().settings.difficulty,opponent:null,suddenOnly:true}); }
   startCup(): void {
@@ -436,13 +436,13 @@ export class GameController {
     const stake = so ? stakes(so) : null, pressure = stake === 'must' ? 1 : stake === 'win' ? 0.7 : so && isSuddenDeath(so) ? 0.8 : 0;
     this.scenario = null; this.scale = 1;
     const { squad, owned } = useClub.getState().profile, daily = cfg.daily === undefined ? null : dailyChallenge(cfg.daily);
-    const mineId = daily ? (human === 'keeper' ? 'mizuno' : 'aoi') : cfg.survival ? 'aoi' : human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length);
+    const mineId = daily || cfg.survival ? (human === 'keeper' ? 'mizuno' : 'aoi') : human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length);
     const mine = cardOf(mineId)!, level = daily || cfg.survival ? 1 : owned[mineId] ?? 1;
     f.playerCard={id:mineId,level};
     this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) }, daily?.seeds[n0]);
     const youK = so ? kicksOf(so, 'you') : f.kicks.map((k) => k.success), n = so ? Math.floor(so.kicks.length / 2) + 1 : f.kicks.length + 1;
-    const label: Key | null = cfg.dailyArchive?'dailyArchive':cfg.survival ? 'survivalT' : !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
-    return { human, pressure, hud: { mode: cfg.mode, daily: !!daily, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(cfg.suddenOnly ? 1 : KICKS_EACH, n) : cfg.survival ? KICKS_EACH : daily ? DAILY_KICKS : soloLength(cfg.soloLength ?? SERIES), stake: label, tutorial: null, notice: null } };
+    const label: Key | null = cfg.dailyArchive?'dailyArchive':cfg.survival ? (human==='keeper'?'survivalKeeperT':'survivalT') : !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
+    return { human, pressure, hud: { mode: cfg.mode, daily: !!daily,survival:!!cfg.survival, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(cfg.suddenOnly ? 1 : KICKS_EACH, n) : cfg.survival ? KICKS_EACH : daily ? DAILY_KICKS : soloLength(cfg.soloLength ?? SERIES), stake: label, tutorial: null, notice: null } };
   }
 
   private stagedKick(s: Scenario, at: { course: Course; step: number; single?:true } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
@@ -451,7 +451,7 @@ export class GameController {
     const shooter = baseline?.shooter??( s.human === 'shooter'&&!trial ? takerProfile(useClub.getState().profile.squad.takers[0]!) : takerProfile(s.shooter)), keeper = baseline?.keeper??(s.human === 'keeper'&&!trial ? goalieProfile(useClub.getState().profile.squad.keeper) : goalieProfile(s.keeper));
     // Standard drills isolate mechanics; a card trial uses the actual card skill.
     this.build(s.human, shooter, keeper, baseline?.cfg??{ ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, baseline?.pressure??0, baseline?.skill??trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}));
-    return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };
+    return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false,survival:false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };
   }
 
   private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}, fixedSeed?: number): void {
@@ -460,7 +460,7 @@ export class GameController {
     // a playable survival kick from the non-interactive background demo by role.
     // Guided drills and fixed-seed daily challenges never learn from player history.
     const learned = this.scenario || fixedSeed !== undefined ? habits([])
-      : human === 'shooter' && this.flow?.kind === 'match' && this.flow.cfg.survival ? habits(this.flow.kicks)
+      : human !== null && this.flow?.kind === 'match' && this.flow.cfg.survival ? habits(this.flow.kicks)
       : habitsForDifficulty(this.storage.all(),difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const seed=Math.floor(this.rand()*4294967296);
@@ -663,7 +663,8 @@ export class GameController {
     if (r.outcome === 'saved' && this.stage !== 'menu') { const k = cardOf(s.o.keeper.id); if (k && k.fx !== 'none' && this.role) this.view.sparks.burst(k.fx, this.world.ball.pos, 70, 3.2); }
     if (this.stage === 'menu') { this.stageT = 0; return; }
     const human = this.role, daily = human && this.flow?.kind === 'match' && this.flow.cfg.daily !== undefined;
-    const success = daily ? dailySuccess(human, r.outcome) : human === 'keeper' ? r.outcome === 'saved' : goal;
+    const survival=human&&this.flow?.kind==='match'&&this.flow.cfg.survival;
+    const success = survival?survivalSuccess(human,r.outcome):daily ? dailySuccess(human, r.outcome) : human === 'keeper' ? r.outcome === 'saved' : goal;
     this.answer(r.outcome, gladFor(human, r.outcome));
     if (human && this.opposite === 'cpu') this.answerLater(cpuMood(!success, Math.random));
     this.view.cheer(goal ? 'taker' : r.outcome === 'saved' ? 'keeper' : null); this.view.excite(success || goal ? 1 : 0.35); this.audio.setTension(success ? 0.9 : 0.35);
@@ -766,9 +767,10 @@ export class GameController {
         }
         let survival: {score:number;best:number;newBest:boolean}|undefined;
         if (streak) {
-          const best = survivalBestAfter(g.settings.survivalBest, streak);
-          survival = {score:survivalScore(streak),best,newBest:best>g.settings.survivalBest};
-          this.saveSettings({survivalBest:best});
+          const key=f.cfg.mode==='keeper'?'survivalKeeperBest':'survivalBest';
+          const best = survivalBestAfter(g.settings[key], streak);
+          survival = {score:survivalScore(streak),best,newBest:best>g.settings[key]};
+          this.saveSettings({[key]:best});
         }
         g.set({ screen: 'result', result: { daily, survival, ...(f.rematch?{rematchPrevious:f.rematch.previous}:{}), suddenOnly:f.cfg.suddenOnly, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) void this.club.cpuMatch();
         this.finalWhistle(winner === 'cpu'); this.demo(); return;

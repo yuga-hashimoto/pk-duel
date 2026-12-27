@@ -36,3 +36,17 @@ it('does not read match history for isolated guided practice or fixed seed daily
   expect(build('keeper','intro',[],{fixedSeed:99,readHistory})).toEqual(habits([]));
   expect(readHistory).not.toHaveBeenCalled();
 });
+
+it('isolates the keeper streak from ordinary history and learns only this run',()=>{
+  const readHistory=vi.fn(()=>{throw Error('keeper survival read ordinary history')});
+  const dive:KickRecord={...kick(2),mode:'keeper',role:'keeper',outcome:'saved',keeperTarget:{x:-2,y:1},keeperCommitAt:-.2};
+  expect(build('keeper','menu',[],{readHistory})).toEqual(habits([]));
+  expect(build('keeper','intro',[dive],{readHistory})).toEqual(habits([dive]));
+  expect(readHistory).not.toHaveBeenCalled();
+});
+it('starts both streak roles as fixed Pro without changing ordinary preferences',()=>{
+  const c=Object.create(GameController.prototype) as GameController,startMatch=vi.fn();
+  Object.assign(c,{startMatch});
+  c.startSurvival();c.startSurvival('keeper');
+  expect(startMatch.mock.calls).toEqual([[{mode:'shooter',difficulty:'pro',opponent:null,survival:true}],[{mode:'keeper',difficulty:'pro',opponent:null,survival:true}]]);
+});

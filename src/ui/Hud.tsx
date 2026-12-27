@@ -28,7 +28,7 @@ function Dots({ kicks, slots, metric }: { kicks: readonly boolean[]; slots: numb
 }
 function Score() {
   const t = useT(), named = useTeamName(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
-  const metric = scoreMetric(h.mode, h.daily);
+  const metric = scoreMetric(h.mode, h.daily||!!h.survival);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.trialCard?'cardTrial':h.mode)}</b>{h.trialCard&&<span className="trial-card-label">{cardText(lang,cardOf(h.trialCard.id)!.profile,'name')} · {t('levelN',{n:h.trialCard.level})}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span>
     {h.mode === 'practice' && h.targetDrill && <span className="target-drill-aim">{t('targetDrillAim',{z:t(`z${h.targetDrill.zone}`)})}</span>}

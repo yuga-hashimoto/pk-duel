@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Zu-null-Serie",
+"survivalKeeperD":"Bis zum ersten Gegentor · max. 100 · keine Belohnungen",
 "clearFailed":"Die Statistiken konnten nicht gelöscht werden. Die bisherigen Daten wurden beibehalten.",
 "statsExport":"Statistiken als CSV exportieren",
 "statsExportFailed":"CSV konnte nicht exportiert werden. Bitte erneut versuchen.",

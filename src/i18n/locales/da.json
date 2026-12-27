@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Udfordring: ingen indkasserede mål",
+"survivalKeeperD":"Indtil første indkasserede mål · maks. 100 · ingen belønninger",
 "clearFailed":"Kunne ikke slette resultaterne. De oprindelige resultater er bevaret.",
 "statsExport":"Eksportér resultater som CSV",
 "statsExportFailed":"CSV kunne ikke eksporteres. Prøv igen.",

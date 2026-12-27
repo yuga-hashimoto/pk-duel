@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Utfordring: serie uten baklengsmål",
+"survivalKeeperD":"Til første baklengsmål · maks 100 · ingen belønning",
 "clearFailed":"Kunne ikke slette resultatene. De opprinnelige resultatene er beholdt.",
 "statsExport":"Eksporter statistikk som CSV",
 "statsExportFailed":"Kunne ikke eksportere CSV. Prøv igjen.",

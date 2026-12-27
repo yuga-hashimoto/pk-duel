@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Reeks zonder tegendoelpunten",
+"survivalKeeperD":"Tot het eerste tegendoelpunt · max. 100 · geen beloningen",
 "clearFailed":"De resultaten konden niet worden verwijderd. De oorspronkelijke gegevens zijn behouden.",
 "statsExport":"Statistieken exporteren als CSV",
 "statsExportFailed":"CSV exporteren is mislukt. Probeer opnieuw.",

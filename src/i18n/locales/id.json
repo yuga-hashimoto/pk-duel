@@ -1,5 +1,7 @@
 {
 "ui":{
+"survivalKeeperT":"Tantangan rentetan tanpa kebobolan",
+"survivalKeeperD":"Sampai gol pertama kebobolan · maks. 100 · tanpa hadiah",
 "clearFailed":"Catatan tidak dapat dihapus. Catatan asli tetap tersimpan.",
 "statsExport":"Ekspor catatan sebagai CSV",
 "statsExportFailed":"Tidak dapat mengekspor CSV. Silakan coba lagi.",
