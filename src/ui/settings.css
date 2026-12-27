@@ -1,0 +1,8 @@
+/* Cosmetic changes are optional: keep essential play and accessibility settings visible. */
+.settings-appearance { min-width:0; border:1px solid var(--line); background:#111a2d; }
+.settings-appearance > summary { min-height:44px; padding:12px; cursor:pointer; font-size:14px; font-weight:700; overflow-wrap:anywhere; color:var(--text); }
+.settings-appearance > summary:focus-visible { outline:2px solid var(--lime); outline-offset:-3px; }
+.settings-appearance[open] > summary { border-bottom:1px solid var(--line); color:var(--lime); }
+.settings-appearance-content { padding:12px; display:grid; gap:12px; min-width:0; }
+.settings-appearance .choice > div { max-width:100%; min-width:0; }
+.settings-appearance .choice button { max-width:100%; overflow-wrap:anywhere; white-space:normal; line-height:1.25; }
