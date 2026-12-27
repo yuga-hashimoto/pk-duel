@@ -1,8 +1,8 @@
 import {expect,it,vi} from 'vitest';
 import type {Scenario} from './scenarios';
-import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison} from './practiceSummary';
+import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison,focusedRunUpScenario} from './practiceSummary';
 import {GameController} from './controller';
-import {appendPracticeResult,practiceFailure,commonPracticeFailure} from './practiceProgress';
+import {appendPracticeResult,practiceFailure,commonPracticeFailure,runUpAttempt} from './practiceProgress';
 import {useGame} from './store';
 import {beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,TARGET_TOUR_ORDER} from '../core/targetTour';
 
@@ -121,4 +121,21 @@ it('accepts a voluntary slower pace without changing the objective, opponent or 
   c.practiceAdvanceSpeed();
   expect(f.s).toEqual({...scenario,scale:.75});expect(f.progress.attempts).toBe(3);
   expect(f.paceStreak).toBe(0);expect(nextKick).toHaveBeenCalledOnce();
+});
+
+
+it('stores the full mixed-approach results by actual approach and pace, then isolates a chosen condition',()=>{
+  const s:Scenario={...scenario,human:'keeper',view:'keeper',releaseDrill:undefined,readDrill:true,mixedRunUp:true,mixedOpponent:true,scale:1,limit:5};
+  const rows=Array.from({length:25},(_,i)=>i).reduce((a,i)=>runUpAttempt(a,i%2?'hop':'stop',i<10?.5:1,i%3===0),[] as import('./practiceProgress').RunUpProgress[]);
+  expect(rows.reduce((n,r)=>n+r.attempts,0)).toBe(25);
+  expect(rows.find(r=>r.runUp==='hop'&&r.scale===.5)).toMatchObject({attempts:5,successes:2});
+  const summary=createPracticeSummary(s,{attempts:25,successes:9,best:1,streak:0},null,[],undefined,[],false,rows)!;
+  expect(summary.byRunUp).toEqual(rows);
+  const chosen=focusedRunUpScenario(summary,'hop',.5)!;
+  expect(chosen).toMatchObject({human:'keeper',cpuRunUp:'hop',mixedOpponent:true,readDrill:true,scale:.5,limit:5});
+  expect(chosen.manualRecord).toBeUndefined();expect(chosen.mixedRunUp).toBeUndefined();
+  expect(summary.scenario.mixedRunUp).toBe(true);
+  expect(focusedRunUpScenario(summary,'long',.5)).toBeNull();
+  expect(focusedRunUpScenario({...summary,scenario:{...s,human:'shooter'}},'hop',.5)).toBeNull();
+  rows[0]!.attempts=99;expect(summary.byRunUp[0]!.attempts).not.toBe(99);
 });

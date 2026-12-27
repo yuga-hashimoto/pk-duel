@@ -1,11 +1,12 @@
 import type {TargetTour} from '../core/targetTour';
 import type {Key} from '../i18n';
+import type {RunUp} from '../core/types';
 import type {Scenario} from './scenarios';
-import type {PaceProgress,PracticeProgress,PracticeResult} from './practiceProgress';
+import type {PaceProgress,PracticeProgress,PracticeResult,RunUpProgress} from './practiceProgress';
 
 export interface SetComparison {key:string|null;eligible:boolean}
 export interface SetReference {key:string;attempts:number;successes:number}
-export interface PracticeSessionSummary {scenario:Scenario;progress:PracticeProgress;tour:TargetTour|null;byPace:readonly PaceProgress[];recentResults:readonly PracticeResult[];recordImproved?:true;reference?:SetReference;previous?:SetReference}
+export interface PracticeSessionSummary {scenario:Scenario;progress:PracticeProgress;tour:TargetTour|null;byPace:readonly PaceProgress[];byRunUp:readonly RunUpProgress[];recentResults:readonly PracticeResult[];recordImproved?:true;reference?:SetReference;previous?:SetReference}
 
 /** Only full, fresh, single-condition manual sets are comparable. Reuse the
  * same key as personal records to include actual players, pace, aim and aids. */
@@ -18,13 +19,23 @@ export function observeSetComparison(track:SetComparison,key:string|null,repeate
 
 /** Freeze a completed session's counters and final settings before leaving the pitch.
  * An unfinished kick is never added here. */
-export function createPracticeSummary(scenario:Scenario,progress:PracticeProgress,tour:TargetTour|null,byPace:readonly PaceProgress[]=[],comparison?:{track:SetComparison|null;prior?:SetReference},recentResults:readonly PracticeResult[]=[],recordImproved=false):PracticeSessionSummary|null{
+export function createPracticeSummary(scenario:Scenario,progress:PracticeProgress,tour:TargetTour|null,byPace:readonly PaceProgress[]=[],comparison?:{track:SetComparison|null;prior?:SetReference},recentResults:readonly PracticeResult[]=[],recordImproved=false,byRunUp:readonly RunUpProgress[]=[]):PracticeSessionSummary|null{
   if(!scenario.human||progress.attempts<=0)return null;
   const track=comparison?.track,prior=comparison?.prior;
   const reference=scenario.manualRecord&&!tour&&scenario.limit===progress.attempts&&track?.eligible&&track.key
     ?{key:track.key,attempts:progress.attempts,successes:progress.successes}:undefined;
   const previous=reference&&prior&&prior.key===reference.key&&prior.attempts===reference.attempts?{...prior}:undefined;
-  return {...(recordImproved&&scenario.manualRecord?{recordImproved:true as const}:{}),...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row,...(row.keeperOutcomes?{keeperOutcomes:{...row.keeperOutcomes}}:{})})),recentResults:recentResults.map(row=>({...row,...(row.failure?{failure:{...row.failure}}:{})}))};
+  return {...(recordImproved&&scenario.manualRecord?{recordImproved:true as const}:{}),...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row,...(row.keeperOutcomes?{keeperOutcomes:{...row.keeperOutcomes}}:{})})),byRunUp:byRunUp.map(row=>({...row})),recentResults:recentResults.map(row=>({...row,...(row.failure?{failure:{...row.failure}}:{})}))};
+}
+
+/** Isolate an observed approach at its actual played pace without silently
+ * overwriting the user's mixed drill preset or starting a fixed-record set. */
+export function focusedRunUpScenario(summary:PracticeSessionSummary,runUp:RunUp,scale:number):Scenario|null{
+  const s=summary.scenario;
+  if(s.human!=='keeper'||!s.mixedRunUp||!summary.byRunUp.some(r=>r.runUp===runUp&&r.scale===scale&&r.attempts>0))return null;
+  const next:Scenario={...s,patch:{...s.patch},scale,cpuRunUp:runUp};
+  delete next.mixedRunUp;delete next.manualRecord;
+  return next;
 }
 
 /** The success count is the selected training objective, not always a goal or save. */

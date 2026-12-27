@@ -1,9 +1,10 @@
+import {RUN_UP_ORDER} from '../core/kick';
 import {runKey} from './Kicks';
 import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {useId,useState} from 'react';
 import {useGame} from '../app/store';
 import {commonPracticeFailure,practiceKeeperOutcomes,type PracticeResult} from '../app/practiceProgress';
-import {practiceObjectiveKey} from '../app/practiceSummary';
+import {practiceObjectiveKey,focusedRunUpScenario} from '../app/practiceSummary';
 import {zoneForView} from '../core/targetDrill';
 import {cardOf} from '../core/cards';
 import {TARGET_TOUR_ORDER,targetTourCompleted} from '../core/targetTour';
@@ -16,7 +17,7 @@ export function PracticeSummaryScreen(){
   const persistent=useGame(s=>s.persistent);
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
-  const {scenario:s,progress:p,tour,byPace,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
+  const {scenario:s,progress:p,tour,byPace,byRunUp,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
   const rate=Math.round(100*p.successes/p.attempts),keeperOutcomes=s.human==='keeper'?practiceKeeperOutcomes(byPace):null;
   const backText=s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
@@ -39,6 +40,7 @@ export function PracticeSummaryScreen(){
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
       </dl>
       {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong>{!!row.reactionSamples&&row.reactionTotalMs!==undefined&&row.bestReactionMs!==undefined&&<small className="practice-pace-reaction">{t('avgReaction')} {Math.round(row.reactionTotalMs/row.reactionSamples)}ms ({t('kicks')} {row.reactionSamples}) · {t('bestReaction')} {Math.round(row.bestReactionMs)}ms</small>}</li>)}</ul></section>}
+      {s.mixedRunUp&&byRunUp?.length>0&&<section className="practice-runup-breakdown" aria-label={t('runUpT')}><h4>{t('runUpT')} · {t(practiceObjectiveKey(s))}</h4><ul>{[...byRunUp].sort((a,b)=>a.scale-b.scale||RUN_UP_ORDER.indexOf(a.runUp)-RUN_UP_ORDER.indexOf(b.runUp)).map(row=><li key={row.runUp+row.scale} data-run-up={row.runUp} data-pace={row.scale}><span>{t(runKey(row.runUp))} · {Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><button aria-label={t('practice')+' · '+t(runKey(row.runUp))+' · '+Math.round(row.scale*100)+'%'} onClick={()=>{const next=focusedRunUpScenario(summary,row.runUp,row.scale);if(next)ctl.startPractice(next);}}>{t('practice')}</button></li>)}</ul></section>}
       <PracticeRecent rows={recentResults} objective={practiceObjectiveKey(s)}/>
       {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
       {s.limit&&!tour&&p.attempts>=s.limit&&<p className="note practice-set-complete">{t('practiceSetComplete')}</p>}

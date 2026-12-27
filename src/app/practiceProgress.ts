@@ -63,6 +63,14 @@ export function practiceKeeperOutcomes(rows:readonly PaceProgress[]):KeeperOutco
   return total;
 }
 
+export interface RunUpProgress {runUp:RunUp;scale:number;attempts:number;successes:number}
+/** Keep the actual difficulty in time separate, even after changing pace. */
+export function runUpAttempt(rows:readonly RunUpProgress[],runUp:RunUp,scale:number,achieved:boolean):RunUpProgress[]{
+  const prior=rows.find(r=>r.runUp===runUp&&r.scale===scale);
+  const row={runUp,scale,attempts:(prior?.attempts??0)+1,successes:(prior?.successes??0)+Number(achieved)};
+  return prior?rows.map(r=>r===prior?row:r):[...rows,row];
+}
+
 /** Actual completed objective results, never persistent or part of match rewards. */
 export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
 export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string;runUp?:RunUp}
