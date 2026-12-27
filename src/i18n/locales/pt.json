@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Treinar contra este adversário",
+"scoutReturn":"Voltar à configuração da partida",
+
 "releaseWithin":"Dentro do intervalo de tempo",
 "releaseFormScope":"Até 20 remates registados contra a CPU. Decidir cedo pode ser tático e não reduz por si só a precisão. As penalizações de tempo e os golos são contabilizados separadamente.",
 

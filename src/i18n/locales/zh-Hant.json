@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"與此對手練習",
+"scoutReturn":"返回比賽設定",
+
 "releaseWithin":"處於基準時機範圍內",
 "releaseFormScope":"最近最多20次已記錄的電腦對戰射門。提前決策可以是戰術，本身不會降低精度。時機精度懲罰與進球結果分開統計。",
 

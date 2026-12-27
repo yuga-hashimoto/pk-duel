@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Berlatih melawan lawan ini",
+"scoutReturn":"Kembali ke pengaturan pertandingan",
+
 "releaseWithin":"Dalam rentang waktu",
 "releaseFormScope":"Hingga 20 tendangan tercatat melawan CPU. Keputusan awal bisa taktis dan tidak otomatis menurunkan akurasi. Penalti waktu dan gol dihitung terpisah.",
 

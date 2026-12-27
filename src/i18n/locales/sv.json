@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Träna mot den här motståndaren",
+"scoutReturn":"Tillbaka till matchinställningar",
+
 "releaseWithin":"Inom timingområdet",
 "releaseFormScope":"Upp till 20 registrerade CPU-skott. Tidiga val kan vara taktiska och minskar inte i sig precisionen. Timingstraff och mål räknas separat.",
 

@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Bu rakiple antrenman yap",
+"scoutReturn":"Maç ayarlarına dön",
+
 "releaseWithin":"Zamanlama aralığında",
 "releaseFormScope":"CPU’ya karşı en fazla 20 kayıtlı vuruş. Erken karar taktik olabilir ve tek başına isabeti azaltmaz. Zamanlama cezaları ve goller ayrı sayılır.",
 

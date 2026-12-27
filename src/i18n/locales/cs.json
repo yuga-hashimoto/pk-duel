@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Trénovat proti tomuto soupeři",
+"scoutReturn":"Zpět k nastavení zápasu",
+
 "releaseWithin":"V časovém pásmu",
 "releaseFormScope":"Až 20 zaznamenaných kopů proti CPU. Včasné rozhodnutí může být taktické a samo nesnižuje přesnost. Časová penalizace a góly se počítají zvlášť.",
 

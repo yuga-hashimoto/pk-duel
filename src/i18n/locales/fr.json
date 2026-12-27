@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"S’entraîner contre cet adversaire",
+"scoutReturn":"Retour aux réglages du match",
+
 "releaseWithin":"Dans la plage de timing",
 "releaseFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA. Décider tôt peut être tactique et ne réduit pas en soi la précision. Les pénalités de timing et les buts sont comptés séparément.",
 

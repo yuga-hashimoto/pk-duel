@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Harjoittele tätä vastustajaa vastaan",
+"scoutReturn":"Takaisin otteluasetuksiin",
+
 "releaseWithin":"Ajoitusalueella",
 "releaseFormScope":"Enintään 20 kirjattua CPU-potkua. Aikainen päätös voi olla taktinen eikä yksin heikennä tarkkuutta. Ajoitusrangaistukset ja maalit kirjataan erikseen.",
 

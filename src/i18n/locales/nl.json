@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Oefen tegen deze tegenstander",
+"scoutReturn":"Terug naar wedstrijdinstellingen",
+
 "releaseWithin":"Binnen het timingbereik",
 "releaseFormScope":"Tot 20 vastgelegde CPU-schoten. Vroeg kiezen kan tactisch zijn en vermindert op zichzelf de nauwkeurigheid niet. Timingstraffen en doelpunten worden apart geteld.",
 

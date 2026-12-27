@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Trenuj z tym przeciwnikiem",
+"scoutReturn":"Wróć do ustawień meczu",
+
 "releaseWithin":"W zakresie czasowym",
 "releaseFormScope":"Do 20 zarejestrowanych strzałów przeciwko CPU. Wczesna decyzja może być taktyką i sama nie obniża celności. Karę za czas i gole liczymy osobno.",
 

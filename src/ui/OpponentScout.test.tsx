@@ -12,8 +12,8 @@ import { Setup } from './Menus';
 
 describe('opponent scouting', () => {
   let root: Root, host: HTMLDivElement;
-  const startMatch = vi.fn();
-  const ctl = { startMatch, saveSettings: vi.fn() } as unknown as GameController;
+  const startMatch = vi.fn(),startPractice=vi.fn();
+  const ctl = { startMatch,startPractice,saveSettings: vi.fn() } as unknown as GameController;
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true); vi.clearAllMocks();
     useGame.getState().set({lang:'en',settings:DEFAULTS,screen:'setup',setupMode:'keeper',opponent:null,records:[]});
@@ -73,6 +73,21 @@ describe('opponent scouting', () => {
     act(()=>useGame.getState().set({setupMode:'shooter'}));
     expect(host.querySelector<HTMLInputElement>('.opponent-search input')?.value).toBe('');
     expect(host.querySelector('[data-opponent="vega"]')).toBeNull();
+  });
+
+  it('opens a guided drill against the selected rival at the same difficulty without starting or changing a match',()=>{
+    const before=useGame.getState().settings;
+    pick('vega');
+    const button=scout()!.querySelector<HTMLButtonElement>('.scout-practice')!;
+    expect(button).not.toBeNull();
+    act(()=>button.click());
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({human:'keeper',view:'keeper',shooter:'vega',keeper:NEWCOMER.squad.keeper,difficulty:before.difficulty,scale:.75,marks:'shooter',patch:{},returnToSetup:true}));
+    expect(startMatch).not.toHaveBeenCalled();
+    expect(useGame.getState().settings).toEqual(before);
+    expect(useGame.getState().opponent).toBe('vega');
+    act(()=>useGame.getState().set({setupMode:'shooter',opponent:null}));
+    pick('brandt');act(()=>scout()!.querySelector<HTMLButtonElement>('.scout-practice')!.click());
+    expect(startPractice).toHaveBeenLastCalledWith(expect.objectContaining({human:'shooter',view:'shooter',keeper:'brandt',shooter:NEWCOMER.squad.takers[0],marks:'keeper',returnToSetup:true}));
   });
 
 });

@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Practicar contra este rival",
+"scoutReturn":"Volver a configurar el partido",
+
 "releaseWithin":"Dentro del margen de tiempo",
 "releaseFormScope":"Hasta 20 tiros registrados contra la CPU. Decidir pronto puede ser táctico y por sí solo no reduce la precisión. Las penalizaciones de tiempo y los goles se cuentan por separado.",
 

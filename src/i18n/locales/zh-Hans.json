@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"与此对手练习",
+"scoutReturn":"返回比赛设置",
+
 "releaseWithin":"处于基准时机范围内",
 "releaseFormScope":"最近最多20次已记录的电脑对战射门。提前决策可以是战术，本身不会降低精度。时机精度惩罚与进球结果分开统计。",
 

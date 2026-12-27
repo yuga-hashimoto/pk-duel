@@ -22,6 +22,8 @@ export interface Scenario {
   targetTour?: boolean;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
+  /** A scout-launched drill may return to the unchanged match setup. */
+  returnToSetup?: true;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
 }

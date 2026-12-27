@@ -153,7 +153,7 @@ function useRivals(role: 'shooter' | 'keeper'): readonly Card[] {
   return useMemo(()=>{const mine=new Set(membersOf(squad));return (role==='shooter'?TAKERS:GOALIES).filter(c=>!mine.has(c.id));},[role,squad]);
 }
 
-function Opponents({ role, value, onPick, random,difficulty }: { role: 'shooter' | 'keeper'; difficulty:Difficulty; value: string | null; onPick: (id: string | null) => void; random: boolean }) {
+function Opponents({ role, value, onPick, random,difficulty,onPractice }: { role: 'shooter' | 'keeper'; difficulty:Difficulty; value: string | null; onPick: (id: string | null) => void; random: boolean;onPractice?: (card:Card)=>void }) {
   const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role);
   const [query,setQuery]=useState(''),[limit,setLimit]=useState(OPPONENT_PAGE_SIZE);
   const page=useMemo(()=>opponentPage(list,lang,query,value,limit),[list,lang,query,value,limit]);
@@ -168,7 +168,7 @@ function Opponents({ role, value, onPick, random,difficulty }: { role: 'shooter'
       {page.total===0&&<p className="note">{t('albumEmpty')}</p>}
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {page.cards.map((c) => { const o = c.profile, k = kitOf(c); return <Fragment key={o.id}><button data-opponent={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small>{page.pinned===o.id&&<small className="opponent-pinned">{t('opponentSelected')}</small>}</span></button>{o.id === value && <OpponentScout card={c} difficulty={difficulty} />}</Fragment>; })}
+        {page.cards.map((c) => { const o = c.profile, k = kitOf(c); return <Fragment key={o.id}><button data-opponent={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small>{page.pinned===o.id&&<small className="opponent-pinned">{t('opponentSelected')}</small>}</span></button>{o.id === value && <OpponentScout card={c} difficulty={difficulty} onPractice={onPractice?()=>onPractice(c):undefined} />}</Fragment>; })}
       </div>
       {page.remaining>0&&<button className="line opponent-more" onClick={()=>setLimit(n=>n+OPPONENT_PAGE_SIZE)}><b>{t('opponentMore',{n:Math.min(page.remaining,OPPONENT_PAGE_SIZE)})}</b></button>}
     </section>
@@ -179,12 +179,16 @@ export function Setup() {
   const t = useT(), ctl = useCtl(), mode = useGame((s) => s.setupMode), chosen = useGame((s) => s.opponent), difficulty = useGame((s) => s.settings.difficulty), length = useGame(s => s.settings.soloLength);
   // A choice made for the other role, or a card that has joined your team since, counts as no choice.
   const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
+  const practice=(card:Card)=>{
+    const human=card.kind==='taker'?'keeper':'shooter',squad=useClub.getState().profile.squad;
+    ctl.startPractice({human,view:human,shooter:human==='keeper'?card.id:squad.takers[0]!,keeper:human==='shooter'?card.id:squad.keeper,difficulty,patch:{},scale:.75,marks:human==='keeper'?'shooter':'keeper',gaze:true,choose:true,returnToSetup:true});
+  };
   return (
     <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>
       <section className="setup-options"><Difficulties mode={mode} value={difficulty} onPick={(d) => ctl.saveSettings({ difficulty: d })} />
         {mode !== 'shootout' && <Choice label={t('kicks')} value={length} options={SOLO_LENGTHS.map(n=>[n,String(n)] as const)} onPick={soloLength=>ctl.saveSettings({soloLength})} />}
       </section>
-      <Opponents key={mode} difficulty={difficulty} role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPick={(id) => useGame.getState().set({ opponent: id })} />
+      <Opponents key={mode} difficulty={difficulty} role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPractice={practice} onPick={(id) => useGame.getState().set({ opponent: id })} />
     </Panel>
   );
 }

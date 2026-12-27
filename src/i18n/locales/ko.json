@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"이 상대와 연습",
+"scoutReturn":"경기 설정으로 돌아가기",
+
 "releaseWithin":"타이밍 기준 범위 내",
 "releaseFormScope":"기록된 CPU전 킥 최대 20개. 일찍 결정하는 것은 전술일 수 있으며 그 자체로 정확도를 낮추지 않습니다. 타이밍 페널티와 골은 별도로 집계합니다.",
 

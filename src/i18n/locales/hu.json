@@ -1,5 +1,8 @@
 {
 "ui":{
+"scoutPractice":"Edzés ez ellen az ellenfél ellen",
+"scoutReturn":"Vissza a meccsbeállításhoz",
+
 "releaseWithin":"Az időzítési tartományban",
 "releaseFormScope":"Legfeljebb 20 rögzített CPU-rúgás. A korai döntés taktikai lehet, és önmagában nem csökkenti a pontosságot. Az időzítési büntetést és a gólokat külön számoljuk.",
 
