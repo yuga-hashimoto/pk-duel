@@ -50,6 +50,7 @@ const T = {
   dailyStreakNow: ['連続日数：{n}', 'Day streak: {n}'], dailyStreakBest: ['最長日数：{n}', 'Best streak: {n}'],
   dailyWeek: ['過去7日間', 'Last 7 days'], dailyWeekProgress: ['{n}/7日完了', '{n}/7 days completed'], dailyNotPlayed: ['未プレイ', 'Not played'],
   switchSoloRole:['役割変更：{role}','Switch to {role}'],
+  practicePresets:['お気に入り練習','Saved drills'],presetLoad:['読み込む','Load'],presetReplace:['上書き','Replace'],
   role: ['役割', 'Role'], gameSpeed: ['速度', 'Speed'], marks: ['合図を表示', 'Show signs'], feints: ['フェイント', 'Feints'],
   installT: ['ホーム画面に追加すると、オフラインでも遊べます。', 'Add to your home screen to play offline.'], install: ['追加', 'Install'], installIos: ['共有ボタンから「ホーム画面に追加」を選んでください。', 'Use Share, then “Add to Home Screen”.'],
   noGl: ['3D表示を開始できませんでした。ブラウザのハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。', '3D graphics could not start. Turn on hardware acceleration or try another browser.'], notSaved: ['この環境では記録を保存できません。閉じると消えます。', 'Records cannot be saved here and will be lost on closing.'],
