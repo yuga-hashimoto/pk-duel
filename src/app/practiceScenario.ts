@@ -1,4 +1,5 @@
-import {cardOf,membersOf,type Squad} from '../core/cards';
+import {cardOf,membersOf,type Card,type Squad} from '../core/cards';
+import type {Difficulty} from '../core/types';
 import type {PracticeSetup} from '../storage/practiceSetup';
 import type {Scenario} from './scenarios';
 
@@ -25,4 +26,13 @@ export function lastPracticeScenario(started:boolean,p:PracticeSetup,squad:Squad
   const id=p.opponents[p.role],card=cardOf(id);
   if(!card||card.kind!==(p.role==='keeper'?'taker':'keeper')||membersOf(squad).includes(id))return null;
   return scenarioForPractice(p);
+}
+
+/** The same isolated rival exercise from match setup or the records coach. */
+export function rivalPracticeScenario(card:Card,difficulty:Difficulty,squad:Squad,origin:'setup'|'stats'):Scenario|null{
+  if(membersOf(squad).includes(card.id))return null;
+  const human=card.kind==='taker'?'keeper':'shooter';
+  return {human,view:human,shooter:human==='keeper'?card.id:squad.takers[0]!,keeper:human==='shooter'?card.id:squad.keeper,
+    difficulty,patch:{},scale:.75,marks:human==='keeper'?'shooter':'keeper',gaze:true,choose:true,
+    ...(origin==='setup'?{returnToSetup:true}:{returnToStats:true})};
 }

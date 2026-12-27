@@ -2,6 +2,9 @@ import { dailyScoreModel } from '../app/shareScore';
 import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
+import {rivalFocus} from '../app/rivals';
+import {rivalPracticeScenario} from '../app/practiceScenario';
+import {GOALIES,TAKERS,membersOf} from '../core/cards';
 import { CUP, cupFinish } from '../core/cup';
 import { dailyDate } from './DailyEntry';
 import { ResultActions } from './ResultActions';
@@ -18,7 +21,7 @@ import { bestStreak, counted, keeperFocus, shooterFocus, strengths, summarize, t
 import type { Difficulty, Role } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
 import type { Scenario } from '../app/scenarios';
-import { LANGS, LANGUAGES, type Key } from '../i18n';
+import { cardText,LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
 import { Avatar } from './Avatar';
 import { useCtl, useMenuNav, useT } from './hooks';
@@ -79,6 +82,17 @@ function ShooterFocus() {
   </button>;
 }
 
+function RivalCoach({role}:{role:Role}){
+  const t=useT(),ctl=useCtl(),records=useGame(s=>s.records),lang=useGame(s=>s.lang),difficulty=useGame(s=>s.settings.difficulty),squad=useClub(s=>s.profile.squad);
+  const focus=useMemo(()=>{const mine=new Set(membersOf(squad)),rivals=(role==='keeper'?TAKERS:GOALIES).filter(c=>!mine.has(c.id));return rivalFocus(rivals,records,role,difficulty);},[squad,records,role,difficulty]);
+  if(!focus)return null;
+  const practice=()=>{const s=rivalPracticeScenario(focus.card,difficulty,useClub.getState().profile.squad,'stats');if(s)ctl.startPractice(s);};
+  return <button className="line rival-coach" data-rival={focus.card.id} onClick={practice}>
+    <b>{t('scoutPractice')}</b><span>{t('weak',{z:cardText(lang,focus.card.profile,'name')})} · {t(difficulty)}<br/>{t(role==='keeper'?'saves':'goals')} {focus.success}/{focus.attempts}</span>
+    <small>{t('rivalCoachScope')}{role==='keeper'&&<> · {t('formScope')}</>}</small>
+  </button>;
+}
+
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), ctl=useCtl(), difficulty=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
   const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
@@ -86,6 +100,7 @@ function RoleReport({ role }: { role: Role }) {
   return (
     <>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
+      <RivalCoach role={role}/>
       {role === 'keeper' && <KeeperFocus />}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
       {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}

@@ -5,6 +5,7 @@ import { PROFILE } from './profile';
 
 /** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
+  rivalCoachScope:['同じ難易度の直近60本のCPU戦で、5本以上対戦した相手を集計。','Based on at least five attempts against this rival within the last 60 CPU kicks at this difficulty.'],
   signatureT:['得意キック','Signature kick'],
   cardTrial:['この選手で試す','Test this player'],cardTrialD:['現在のレベルで5本練習。編成・戦績・報酬は変わりません。','Five practice kicks at this level. No changes to squad, records or rewards.'],
   dailyArchive:['過去のPK（練習）','Past PK (practice)'],dailyArchiveD:['過去の日付は同じ5本を練習できます。ベスト・連続日数・戦績は変わりません。','Past dates replay the same five kicks for practice. Best scores, streaks and records stay unchanged.'],

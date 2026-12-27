@@ -44,6 +44,16 @@ describe('personal keeper drill from the stats screen', () => {
     }));
     expect(useGame.getState().records).toHaveLength(10);
   });
+  it('offers targeted rival practice only after enough failures against that eligible CPU player',()=>{
+    record(shots(4,{opponentId:'aoi'}));
+    expect(host.querySelector('.rival-coach')).toBeNull();
+    record(shots(5,{opponentId:'aoi'}));
+    const rival=host.querySelector<HTMLButtonElement>('.rival-coach')!;
+    expect(rival.dataset.rival).toBe('aoi');expect(rival.textContent).toContain('0/5');
+    act(()=>rival.click());
+    expect(startPractice).toHaveBeenLastCalledWith(expect.objectContaining({human:'keeper',shooter:'aoi',returnToStats:true,scale:.75}));
+    expect(useGame.getState().records).toHaveLength(5);
+  });
   it('does not diagnose a weakness without five on-target CPU attempts', () => {
     record([...shots(4), ...shots(5, { outcome: 'miss' }), ...shots(5, { outcome: 'post' }), ...shots(5, { role: 'shooter' }), ...shots(5, { mode: 'practice' }), ...shots(5, { mode: 'tutorial' }), ...shots(5, { mode: 'duel' }), ...shots(5, { difficulty: 'pro' })]);
     expect(drill()).toBeNull();

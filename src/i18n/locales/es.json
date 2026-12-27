@@ -1,5 +1,6 @@
 {
 "ui":{
+"rivalCoachScope":"Al menos cinco intentos contra este rival entre los últimos 60 tiros contra la CPU en esta dificultad.",
 "signatureT":"Disparo especial",
 "cardTrial":"Probar este jugador",
 "cardTrialD":"Cinco tiros de práctica a este nivel. No cambian la plantilla, las estadísticas ni las recompensas.",

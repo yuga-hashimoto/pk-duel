@@ -1,5 +1,6 @@
 {
 "ui":{
+"rivalCoachScope":"Au moins cinq tentatives contre cet adversaire parmi les 60 derniers tirs face à l’IA à cette difficulté.",
 "signatureT":"Tir signature",
 "cardTrial":"Tester ce joueur",
 "cardTrialD":"Cinq tirs d’entraînement à ce niveau. Aucun changement dans l’équipe, les statistiques ou les récompenses.",

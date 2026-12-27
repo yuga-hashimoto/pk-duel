@@ -1,3 +1,4 @@
+import {recentMatching} from '../core/recentMatching';
 import type {Card} from '../core/cards';
 import {comparableFormKick,type RivalKick,type FormWindow} from '../core/recentForm';
 import type {Difficulty,Role} from '../core/types';
@@ -42,4 +43,19 @@ export function recentRivals(rivals:readonly Card[],records:readonly RivalKick[]
     if(out.size>=limit&&[...out.values()].every(r=>r.attempts===10))break;
   }
   return [...out.values()];
+}
+
+/** Suggest a specific CPU rival only from a meaningful recent sample, using
+ * role-appropriate thresholds. This is a training recommendation, not a rank. */
+export function rivalFocus(rivals:readonly Card[],records:readonly RivalKick[],human:Role,difficulty:Difficulty):RecentRival|null {
+  const eligible=new Map(rivals.filter(c=>c.kind===(human==='keeper'?'taker':'keeper')).map(c=>[c.id,c]));
+  const rows=new Map<string,RecentRival>();
+  for(const k of recentMatching(records,60,k=>comparableFormKick(k,human,difficulty))){
+    const card=eligible.get(k.opponentId);if(!card)continue;
+    const row=rows.get(k.opponentId)??{card,attempts:0,success:0};
+    row.attempts++;if(k.success)row.success++;
+    rows.set(k.opponentId,row);
+  }
+  return [...rows.values()].filter(r=>r.attempts>=5&&r.attempts-r.success>=3&&(human==='keeper'?r.success/r.attempts<=.2:r.success/r.attempts<.6))
+    .sort((a,b)=>a.success/a.attempts-b.success/b.attempts||b.attempts-a.attempts||a.card.id.localeCompare(b.card.id))[0]??null;
 }

@@ -1,5 +1,6 @@
 {
 "ui":{
+"rivalCoachScope":"Aynı zorlukta son 60 CPU vuruşunda bu rakibe karşı en az beş denemeye dayanır.",
 "signatureT":"İmza vuruşu",
 "cardTrial":"Bu oyuncuyu dene",
 "cardTrialD":"Bu seviyede beş antrenman vuruşu. Kadro, kayıtlar ve ödüller değişmez.",

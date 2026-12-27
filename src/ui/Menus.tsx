@@ -3,7 +3,7 @@ import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
 import { opponentPage, OPPONENT_PAGE_SIZE, recentRivals } from '../app/rivals';
 import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
-import { lastPracticeScenario,scenarioForPractice } from '../app/practiceScenario';
+import { lastPracticeScenario,scenarioForPractice,rivalPracticeScenario } from '../app/practiceScenario';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
@@ -193,8 +193,8 @@ export function Setup() {
   // A choice made for the other role, or a card that has joined your team since, counts as no choice.
   const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
   const practice=(card:Card)=>{
-    const human=card.kind==='taker'?'keeper':'shooter',squad=useClub.getState().profile.squad;
-    ctl.startPractice({human,view:human,shooter:human==='keeper'?card.id:squad.takers[0]!,keeper:human==='shooter'?card.id:squad.keeper,difficulty,patch:{},scale:.75,marks:human==='keeper'?'shooter':'keeper',gaze:true,choose:true,returnToSetup:true});
+    const scenario=rivalPracticeScenario(card,difficulty,useClub.getState().profile.squad,'setup');
+    if(scenario)ctl.startPractice(scenario);
   };
   return (
     <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>

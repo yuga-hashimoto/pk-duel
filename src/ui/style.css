@@ -102,8 +102,8 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 @keyframes calm-stamp { from { opacity: 1; } to { opacity: 0; } }
 
 /* Stack the coaching action on narrow screens and allow long localized kick names. */
-.coach-drill.line { display: grid; gap: 6px; border-color: var(--lime); overflow-wrap: anywhere; }
-.coach-drill b { color: var(--lime); }
+.coach-drill.line,.rival-coach.line { display: grid; gap: 6px; border-color: var(--lime); overflow-wrap: anywhere; }
+.coach-drill b,.rival-coach b { color: var(--lime); }
 
 /* Each completed tutorial attempt remains inspectable, including in narrow landscape. */
 .tut .tut-actions { flex-wrap: wrap; gap: 6px; } .tut .tut-actions button { padding: 0 10px; min-width: 0; white-space: normal; } .tut .secondary { background: #233045; color: var(--text); } .tut .tut-read { color: var(--lime); margin: 5px 0; }

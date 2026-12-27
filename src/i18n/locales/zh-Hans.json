@@ -1,5 +1,6 @@
 {
 "ui":{
+"rivalCoachScope":"基于相同难度下最近60次CPU对战中与该对手至少5次的记录。",
 "signatureT":"招牌射门",
 "cardTrial":"试用这名球员",
 "cardTrialD":"使用当前等级进行五次练习。阵容、战绩和奖励不变。",
