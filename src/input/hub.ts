@@ -50,9 +50,8 @@ export class InputHub {
   onPause: (() => void) | null = null;
   /** An actively used controller vanished or was replaced during gameplay. */
   onGamepadLost: (() => void) | null = null;
-  /** direct choice (index) or a step through the list of kicks; run-ups only step */
+  /** direct choice (index) or a step through the list of kicks */
   onKick: ((index: number | null, step: number) => void) | null = null;
-  onRunUp: ((step: number) => void) | null = null;
 
   /** where ball and goal are on the screen, for lines drawn from one to the other */
   sight: (() => Sight) | null = null;
@@ -62,7 +61,7 @@ export class InputHub {
   private events: Ev[] = []; private started = false; private held: {at:number;source:ChargeSource}|null = null;
   private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false; private paused = false;
   private padIdentity:string|null=null;
-  private padPresent = false; private padEverSeen = false; private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
+  private padPresent = false; private padEverSeen = false; private padWas = false; private padStart = false; private padSide = 0; private wheel = 0;
   private readonly keys = new Set<string>();
   private readonly off: (() => void)[] = [];
   private w = 1; private h = 1;
@@ -116,7 +115,6 @@ export class InputHub {
     this.padWas = !!pad?.buttons[0]?.pressed || (pad?.buttons[7]?.value ?? 0) > 0.4;
     this.padStart = !!pad?.buttons[9]?.pressed;
     this.padSide = (pad?.buttons[5]?.pressed ? 1 : 0) - (pad?.buttons[4]?.pressed ? 1 : 0);
-    this.padUp = (pad?.buttons[13]?.pressed ? 1 : 0) - (pad?.buttons[12]?.pressed ? 1 : 0);
   }
   private renew(): void {
     const g = this.touch; if (!g) return; const { x, y, t } = g.last;
@@ -233,7 +231,7 @@ export class InputHub {
   /** Kick selection and fake steps. True when the key was one of them. */
   private extra(e: KeyboardEvent, down: boolean): boolean {
     const n = /^(?:Digit|Numpad)([1-7])$/.exec(e.code);
-    if (this.role === 'shooter' && (n || e.code === 'KeyR')) { if (down && !e.repeat) { this.device = 'keyboard'; if (n) this.onKick?.(Number(n[1]) - 1, 0); else this.onRunUp?.(e.shiftKey ? -1 : 1); } return true; }
+    if (this.role === 'shooter' && n) { if (down && !e.repeat) { this.device = 'keyboard'; this.onKick?.(Number(n[1]) - 1, 0); } return true; }
     if (e.code === 'KeyZ' || e.code === 'KeyC') { if (down && !e.repeat) { const s = e.code === 'KeyZ' ? -1 : 1; this.device = 'keyboard'; if (this.role === 'keeper') this.feint(s, e.timeStamp); else if (this.started) this.look(s, e.timeStamp); } return true; }
     return false;
   }
@@ -294,10 +292,9 @@ export class InputHub {
       if (px || py || a) this.device = 'gamepad';
       this.stick = [px, py];
       if (a !== this.padWas) { this.padWas = a; if (this.role === 'shooter') this.button(a, now,'gamepad'); else if (this.role === 'keeper' && a) this.dive(directionDive(px, py), now); }
-      const side = (pad.buttons[5]?.pressed ? 1 : 0) - (pad.buttons[4]?.pressed ? 1 : 0), up = (pad.buttons[13]?.pressed ? 1 : 0) - (pad.buttons[12]?.pressed ? 1 : 0);
+      const side = (pad.buttons[5]?.pressed ? 1 : 0) - (pad.buttons[4]?.pressed ? 1 : 0);
       if (side && side !== this.padSide) { this.device = 'gamepad'; if (this.role === 'shooter') { if (this.started) this.look(side > 0 ? 1 : -1, now); else this.onKick?.(null, side); } else this.feint(side > 0 ? 1 : -1, now); }
-      if (up && up !== this.padUp && this.role === 'shooter') { this.device='gamepad';this.onRunUp?.(up); }
-      this.padSide = side; this.padUp = up;
+      this.padSide = side;
       const st = !!pad.buttons[9]?.pressed; if (st && !this.padStart) this.onPause?.(); this.padStart = st;
     }
   }

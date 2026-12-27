@@ -2,6 +2,7 @@ import { clamp01, lerp } from '../mathx';
 import type { KeeperCelebration, StanceName } from '../motion/keeperMotion';
 import type { Celebration } from '../motion/shooterMotion';
 import type { Technique } from '../types';
+import type { FormId } from '../motion/forms';
 
 /** What a card is good at, 50-99 as printed, more with training. The same six slots for everybody, named differently for takers and keepers. */
 export type Figures = readonly [number, number, number, number, number, number];
@@ -31,6 +32,8 @@ export interface ShooterSkill {
   nerve: number;
   signature: Technique | null;
   height: number; bounce: number; celebration: Celebration;
+  /** the card's way of running up and kicking, and how big it makes its movements */
+  form: FormId; flair?: number;
 }
 export interface KeeperSkill {
   /** seconds from the decision to the push-off */
@@ -46,7 +49,7 @@ export interface KeeperSkill {
   nerve: number;
   height: number; stance: StanceName; celebration: KeeperCelebration;
 }
-export const PLAIN_SHOOTER: ShooterSkill = { accuracy: 0.8, steady: 0, shotPower: 0.4, bend: 1, swerve: 0, tricks: 0.8, timing: 0, nerve: 1, signature: null, height: 1, bounce: 0.45, celebration: 'jump' };
+export const PLAIN_SHOOTER: ShooterSkill = { accuracy: 0.8, steady: 0, shotPower: 0.4, bend: 1, swerve: 0, tricks: 0.8, timing: 0, nerve: 1, signature: null, form: 'classic', height: 1, bounce: 0.45, celebration: 'jump' };
 export const PLAIN_KEEPER: KeeperSkill = { load: 0.13, spring: 1, reach: 0, hands: 0, tricks: 0.95, nerve: 1, height: 1.03, stance: 'classic', celebration: 'fists' };
 
 /** seconds from the decision to the push-off, at 50 and at 99 */
@@ -58,7 +61,7 @@ export const atLevel = (f: Figures, level: number): Figures => f.map((v) => v + 
 export function overall(f: Figures): number { const s = [...f].sort((a, b) => b - a); return Math.round((s[0]! * 1.5 + s[1]! * 1.4 + s[2]! * 1.2 + s[3]! + s[4]! * 0.8 + s[5]! * 0.6) / 6.5); }
 
 /** Every figure has to show on the pitch: `edge.test.ts` measures what they are worth together. */
-export const shooterSkill = (f: Figures, body: Pick<ShooterSkill, 'signature' | 'height' | 'bounce' | 'celebration'>): ShooterSkill => ({
+export const shooterSkill = (f: Figures, body: Pick<ShooterSkill, 'signature' | 'height' | 'bounce' | 'celebration' | 'form' | 'flair'>): ShooterSkill => ({
   ...body, shotPower: lerp(-0.3, 1.5, q(f[0])), accuracy: lerp(0.45, 1, q(f[1])), steady: clamp01(lerp(0, 0.75, q(f[1]))), bend: lerp(0.9, 1.3, q(f[2])), swerve: clamp01(lerp(0, 0.25, q(f[2]))), tricks: clamp01(lerp(0.55, 1, q(f[3]))), timing: lerp(-0.004, 0.014, q(f[4])), nerve: clamp01(q(f[5])),
 });
 export const keeperSkill = (f: Figures, body: Pick<KeeperSkill, 'height' | 'stance' | 'celebration'>): KeeperSkill => ({

@@ -10,7 +10,7 @@ beforeAll(async () => { await initPhysics(); world = new PkWorld(); });
 const EVEN = 66;
 /** Everything at 66 but the figures named, which are as high as training gets them. */
 const figures = (top: readonly number[], v = MAX_FIGURE) => Array.from({ length: 6 }, (_, i) => (top.includes(i) ? v : EVEN)) as unknown as Figures, ALL = [0, 1, 2, 3, 4, 5];
-const taker = (...top: number[]) => shooterSkill(figures(top), { signature: null, height: 1, bounce: 0.4, celebration: 'jump' }), keeper = (...top: number[]) => keeperSkill(figures(top), { height: 1.03, stance: 'classic', celebration: 'fists' });
+const taker = (...top: number[]) => shooterSkill(figures(top), { signature: null, form: 'classic', height: 1, bounce: 0.4, celebration: 'jump' }), keeper = (...top: number[]) => keeperSkill(figures(top), { height: 1.03, stance: 'classic', celebration: 'fists' });
 const rate = (s: ReturnType<typeof taker>, k: ReturnType<typeof keeper>, plans: readonly KeeperPlan[], n = 220, technique: Technique = 'inside') => plans.reduce((x, plan) => x + goalRate(world, 'watch', plan, n, { shooter: s, keeper: k, technique }), 0) / plans.length;
 
 it('the best trained cards are worth about a goal in ten kicks, on either side; the read still decides', () => {

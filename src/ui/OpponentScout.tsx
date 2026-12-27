@@ -3,12 +3,13 @@ import { rivalForm } from '../core/recentForm';
 import type { Difficulty } from '../core/types';
 import { useGame } from '../app/store';
 import type { Card } from '../core/cards';
-import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
+import { TECHNIQUE_ORDER } from '../core/kick';
+import { FORMS } from '../core/motion/forms';
 import type { Strategy } from '../core/roster';
 import { tendencies, type Tendency } from '../core/scouting';
 import { cardText, type Key } from '../i18n';
 import { useT } from './hooks';
-import { kickKey, runKey } from './Kicks';
+import { formKey, kickKey, runKey } from './Kicks';
 import './opponent-scout.css';
 
 const STRATEGIES = ['early', 'read', 'late', 'hold'] as const satisfies readonly Strategy[];
@@ -43,8 +44,9 @@ export function OpponentScout({ card,difficulty }: { card: Card;difficulty?:Diff
     <p>{cardText(lang,card.profile,'hint')}</p>
     {card.kind === 'taker' ? <>
       <p className="scout-foot">{t('foot')} <strong>{t(card.profile.foot)}</strong></p>
-      <div className="scout-charts"><Mix label={t('kicksT')} rows={tendencies(TECHNIQUE_ORDER,card.profile.kicks)} name={k=>t(kickKey(k))} />
-        <Mix label={t('runUpT')} rows={tendencies(RUN_UP_ORDER,card.profile.runUps)} name={r=>t(runKey(r))} /></div>
+      <p className="scout-foot">{t('form')} <strong>{t(formKey(card.profile.form))}</strong></p>
+      <p className="scout-foot">{t('runUpT')} <strong>{t(runKey(FORMS[card.profile.form].runUp))}</strong></p>
+      <div className="scout-charts"><Mix label={t('kicksT')} rows={tendencies(TECHNIQUE_ORDER,card.profile.kicks)} name={k=>t(kickKey(k))} /></div>
     </> : <Mix rows={tendencies(STRATEGIES,card.profile.strategy)} name={s=>t(STRATEGY_KEYS[s])} />}
     <small>{t('scoutBase')}</small>{difficulty&&<RivalHistory card={card} difficulty={difficulty}/>}
   </aside>;

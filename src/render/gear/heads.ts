@@ -1,6 +1,7 @@
+import { Color } from 'three';
 import type { GearKind } from '../../core/cards/art';
 import type { Forge, Put, V3 } from './forge';
-import { ramp } from './forge';
+import { HEAD, ramp } from './forge';
 import { H, type Make } from './hats';
 
 const L = [1, -1] as const, HB = 'head' as const;
@@ -54,11 +55,88 @@ function robot(f: Forge, a: string, b: string, c: string): void {
   f.add(HB, f.plate([[-0.012, 0], [0.012, 0], [0.018, 0.035], [0, 0.055], [-0.018, 0.035]], 0.012), '#ffd23f', { at: H(0, 0.06, 0.112), turn: [-0.2, 0, 0], mat: 'metal' });
 }
 
+const shade = (col: string, to: string, k: number) => `#${new Color(col).lerp(new Color(to), k).getHexString()}`;
+
+/** Big cat: open eyes with slit pupils under a heavy brow, stripes that lie on the fur, a ruff. Stripes in the coat colour make a panther. */
+function tiger(f: Forge, a: string, b: string, c: string): void {
+  const plain = a === b, pale = plain ? shade(a, '#ffffff', 0.16) : shade(a, '#ffffff', 0.82), fur: Put = { mat: 'fur' };
+  beast(f, a, pale, { size: [1.15, 1, 1.04], muzzle: [0.064, 0.044, 0.054], snoutAt: [0, -0.04, 0.113], ears: 'round', ear: 0.92, earAt: [0.105, 0.112, -0.012], earIn: plain ? '#7a5566' : '#f0b6ae', nose: plain ? '#2c2230' : '#d9707c', jaw: false });
+  /** depth of the surface of the skull */
+  const on = (x: number, y: number) => -0.005 + 0.1404 * Math.sqrt(Math.max(0.02, 1 - (x / 0.155) ** 2 - ((y - 0.01) / 0.135) ** 2));
+  const stripe = (pts: readonly (readonly [number, number])[], r: number) => { for (const s of L) f.add(HB, f.horn(pts.map(([x, y]) => H(s * x, y, on(x, y) - 0.001)), pts.map((_, i) => (i === 0 ? r : i === pts.length - 1 ? 0.0006 : r * 0.8)), 7, 12), b, fur); };
+  // Forehead.
+  f.add(HB, f.horn([0.14, 0.112, 0.082, 0.052].map((y) => H(0, y, on(0, y))), [0.002, 0.009, 0.007, 0.0006], 7, 10), b, fur);
+  for (const y of [0.116, 0.092]) f.add(HB, f.horn([-0.028, 0, 0.028].map((x) => H(x, y, on(x, y) + 0.001)), [0.0008, 0.0062, 0.0008], 6, 10), b, fur);
+  stripe([[0.044, 0.136], [0.042, 0.105], [0.026, 0.074]], 0.0085); stripe([[0.092, 0.11], [0.072, 0.09], [0.05, 0.072]], 0.0095); stripe([[0.135, 0.065], [0.11, 0.058], [0.088, 0.048]], 0.008);
+  // Cheeks and temples.
+  stripe([[0.152, 0.022], [0.122, 0.012], [0.09, 0.004]], 0.0095); stripe([[0.148, -0.016], [0.124, -0.022], [0.1, -0.02]], 0.008);
+  for (let i = 0; i < 4; i++) { const z = -0.035 - i * 0.026, k = Math.sqrt(1 - (z / 0.15) ** 2); f.add(HB, f.horn([-1.2, -0.55, 0, 0.55, 1.2].map((t) => H(Math.sin(t) * 0.155 * k, 0.01 + Math.cos(t) * 0.135 * k, z - 0.005)), [0.001, 0.008, 0.006, 0.008, 0.001], 6, 16), b, fur); }
+  // Eyes.
+  for (const s of L) {
+    const t: V3 = [0, s * 0.3, s * 0.22], z = on(0.052, 0.028);
+    f.add(HB, f.ball(0.025, 20), '#14100d', { at: H(s * 0.052, 0.028, z - 0.006), scale: [1.22, 0.86, 0.55], turn: t });
+    f.add(HB, f.ball(0.021, 20), c, { at: H(s * 0.052, 0.028, z + 0.001), scale: [1.18, 0.82, 0.55], turn: t, mat: 'glow' });
+    f.add(HB, f.ball(0.012, 14), '#06090c', { at: H(s * 0.054, 0.027, z + 0.0115), scale: [0.45, 1.25, 0.35], turn: [0, s * 0.3, 0] });
+    f.add(HB, f.ball(0.0036, 8), '#ffffff', { at: H(s * 0.048, 0.034, z + 0.0165), mat: 'glow' });
+    f.add(HB, f.horn([H(s * 0.018, 0.038, on(0.018, 0.04) + 0.006), H(s * 0.052, 0.054, z + 0.012), H(s * 0.09, 0.058, on(0.09, 0.058) + 0.003)], [0.006, 0.011, 0.002], 8, 10), a, fur);
+  }
+  // Ruff: tufts round the jaw, pale with a few stripes.
+  for (const s of L) for (let i = 0; i < 6; i++) { const y = 0.0 - i * 0.022; f.add(HB, f.horn([H(s * (0.105 - i * 0.008), y, 0.02), H(s * (0.17 - i * 0.012), y - 0.022, 0.012), H(s * (0.198 - i * 0.02), y - 0.062 - i * 0.004, -0.004)], [0.03, 0.024, 0.001], 8, 8), i === 1 || i === 3 ? b : pale, fur); }
+  // A chin, and a short collar of fur over the neck of the shirt.
+  f.add(HB, f.ball(0.04, 18), pale, { ...fur, at: H(0, -0.094, 0.104), scale: [1.15, 0.7, 0.9] });
+  for (let i = 0; i < 18; i++) { const t = (i / 18) * Math.PI * 2, x = Math.sin(t), q = Math.cos(t); f.add('chest', f.horn([[x * 0.056, 1.585, q * 0.055 - 0.012], [x * 0.092, 1.556, q * 0.082 - 0.008], [x * 0.11, 1.522 - (i % 2) * 0.012, q * 0.098 - 0.006]], [0.027, 0.023, 0.001], 8, 8), i % 6 === 3 ? a : pale, fur); }
+  whiskers(f, -0.04, 0.155, plain ? '#d8d4e2' : '#ffffff');
+  f.add(HB, f.horn([H(-0.03, -0.07, 0.148), H(-0.012, -0.08, 0.162), H(0, -0.066, 0.167), H(0.012, -0.08, 0.162), H(0.03, -0.07, 0.148)], [0.0026, 0.0034, 0.0034, 0.0034, 0.0026], 6, 14), '#1a0f0e');
+  for (const s of L) f.add(HB, f.cone(0.0075, 0.027, 8), '#fffdf2', { at: H(s * 0.02, -0.09, 0.154), turn: [Math.PI, 0, 0] });
+}
+
 export const HEADS: Partial<Record<GearKind, Make>> = {
+  tigerHead: tiger,
+  penguinHead: (f, a, b, c) => {
+    const face = (p: { x: number; y: number; z: number }) => { if (p.z < 0.04) return 0; const x = Math.abs(p.x), y = p.y - HEAD.y; return Math.hypot(x - 0.042, y - 0.028) < 0.05 || Math.hypot(x * 0.82, y + 0.042) < 0.072 ? 1 : 0; };
+    f.add(HB, f.ball(0.125, 96), a, { at: H(0, 0.008, -0.004), scale: [1.02, 1.08, 0.98], to: [b, face] });
+    f.add('neck', f.ball(0.098, 40), a, { at: [0, 1.585, -0.008], scale: [1, 0.95, 0.92], to: [b, (p) => (p.z > 0.03 && Math.hypot(p.x * 1.1, p.y - 1.57) < 0.082 ? 1 : 0)] });
+    for (const s of L) { f.add(HB, f.ball(0.0185, 16), '#0b0d12', { at: H(s * 0.044, 0.03, 0.111), scale: [0.95, 1.15, 0.65], turn: [0, s * 0.35, 0] }); f.add(HB, f.ball(0.0058, 8), '#ffffff', { at: H(s * 0.039, 0.039, 0.125), mat: 'glow' }); f.add(HB, f.ball(0.016, 12), '#f2a0a8', { at: H(s * 0.07, -0.018, 0.097), scale: [1, 0.65, 0.35], turn: [0, s * 0.62, 0] }); }
+    f.add(HB, f.horn([H(0, -0.006, 0.1), H(0, -0.012, 0.155), H(0, -0.026, 0.2)], [0.036, 0.022, 0.002], 14, 12), c, { scale: [1, 1, 1] });
+    f.add(HB, f.horn([H(0, -0.033, 0.098), H(0, -0.038, 0.14), H(0, -0.034, 0.175)], [0.022, 0.014, 0.002], 12, 8), shade(c, '#6b2a00', 0.4));
+    for (const k of [-1, 0, 1]) f.add(HB, f.horn([H(k * 0.012, 0.13, -0.01), H(k * 0.026, 0.165, -0.02), H(k * 0.048, 0.178, -0.045)], [0.01, 0.006, 0.001], 6, 6), a, { loose: 0.8 });
+  },
+  mouseHead: (f, a, b) => {
+    const fur: Put = { mat: 'fur' }, pale = shade(a, '#ffffff', 0.55);
+    f.add(HB, f.ball(0.116, 32), a, { ...fur, at: H(0, 0.01, -0.012) });
+    f.add(HB, f.horn([H(0, -0.02, 0.055), H(0, -0.034, 0.12), H(0, -0.038, 0.17), H(0, -0.036, 0.192)], [0.072, 0.045, 0.021, 0.008], 18, 14), pale, fur);
+    f.add(HB, f.horn([H(0, 0.03, 0.07), H(0, -0.006, 0.135), H(0, -0.024, 0.182)], [0.035, 0.026, 0.008], 12, 10), a, fur);
+    f.add(HB, f.ball(0.0165, 14), '#e2617a', { at: H(0, -0.03, 0.195), scale: [1.1, 0.9, 0.9] });
+    for (const s of L) {
+      f.add(HB, f.ball(0.082, 24), a, { ...fur, at: H(s * 0.122, 0.118, -0.028), scale: [1, 1, 0.26], turn: [0, s * 0.25, 0] });
+      f.add(HB, f.ball(0.06, 22), b, { at: H(s * 0.119, 0.115, -0.01), scale: [1, 1, 0.14], turn: [0, s * 0.25, 0] });
+      f.add(HB, f.ball(0.02, 16), '#130c0b', { at: H(s * 0.045, 0.027, 0.095), scale: [0.95, 1.15, 0.7], turn: [0, s * 0.4, 0] }); f.add(HB, f.ball(0.006, 8), '#ffffff', { at: H(s * 0.042, 0.037, 0.11), mat: 'glow' });
+      f.add(HB, f.box(0.01, 0.022, 0.006), '#fffdf2', { at: H(s * 0.0058, -0.076, 0.143) });
+      f.add(HB, f.ball(0.036, 14), pale, { ...fur, at: H(s * 0.034, -0.05, 0.11), scale: [1, 0.75, 0.9] });
+    }
+    whiskers(f, -0.035, 0.15, '#4a4440');
+  },
+  raccoonHead: (f, a, b) => {
+    const fur: Put = { mat: 'fur' }, pale = shade(a, '#ffffff', 0.78);
+    // The mask slants down and out from the nose; pale brows above it, a dark stripe between them.
+    const coat = (p: { x: number; y: number; z: number }) => { if (p.z < 0.02) return 0; const x = Math.abs(p.x), y = p.y - HEAD.y, v = y - 0.026 + x * 0.24; return x < 0.009 && y > 0.04 ? 0 : Math.hypot((x - 0.062) / 0.062, (v - 0.012) / 0.034) < 1 ? 0 : v > 0.032 && v < 0.072 && x < 0.11 ? 1 : y < -0.022 && x < 0.075 ? 1 : 0; };
+    const mask = (p: { x: number; y: number; z: number }) => { const x = Math.abs(p.x), y = p.y - HEAD.y; return p.z > 0.02 && (Math.hypot((x - 0.062) / 0.062, (y - 0.038 + x * 0.24) / 0.034) < 1 || (x < 0.011 && y > 0.04 && y < 0.12)) ? 1 : 0; };
+    f.add(HB, f.ball(0.128, 72), a, { ...fur, at: H(0, 0.008, -0.008), scale: [1.14, 0.96, 1], to: [pale, coat] });
+    f.add(HB, f.ball(0.1286, 72), a, { ...fur, at: H(0, 0.008, -0.008), scale: [1.14, 0.96, 1], to: [b, mask] });
+    f.add(HB, f.horn([H(0, -0.024, 0.075), H(0, -0.038, 0.13), H(0, -0.038, 0.172)], [0.056, 0.032, 0.014], 18, 12), pale, fur);
+    f.add(HB, f.ball(0.017, 14), '#141012', { at: H(0, -0.03, 0.184), scale: [1.2, 0.9, 0.9] });
+    f.add(HB, f.horn([H(-0.026, -0.062, 0.138), H(0, -0.055, 0.162), H(0.026, -0.062, 0.138)], [0.0024, 0.003, 0.0024], 6, 8), '#201416');
+    for (const s of L) {
+      f.add(HB, f.ball(0.0165, 16), '#f1b23a', { at: H(s * 0.05, 0.026, 0.117), scale: [1, 1, 0.6], turn: [0, s * 0.4, 0] }); f.add(HB, f.ball(0.0105, 14), '#0a0808', { at: H(s * 0.052, 0.025, 0.126), scale: [1, 1.1, 0.4], turn: [0, s * 0.4, 0] }); f.add(HB, f.ball(0.004, 8), '#ffffff', { at: H(s * 0.048, 0.031, 0.131), mat: 'glow' });
+      f.add(HB, f.cone(0.05, 0.092, 14), b, { ...fur, at: H(s * 0.098, 0.12, -0.02), scale: [1, 1, 0.5], turn: [0, s * 0.3, s * -0.42] }); f.add(HB, f.cone(0.036, 0.066, 12), pale, { at: H(s * 0.097, 0.112, -0.004), scale: [1, 1, 0.45], turn: [0, s * 0.3, s * -0.42] }); f.add(HB, f.cone(0.02, 0.04, 10), b, { at: H(s * 0.095, 0.104, 0.009), scale: [1, 1, 0.35], turn: [0, s * 0.3, s * -0.42] });
+      for (let i = 0; i < 3; i++) f.add(HB, f.horn([H(s * 0.11, -0.01 - i * 0.026, 0.025), H(s * 0.152, -0.032 - i * 0.028, 0.014), H(s * (0.17 - i * 0.018), -0.058 - i * 0.03, 0.0)], [0.028, 0.019, 0.001], 8, 8), a, fur);
+    }
+    whiskers(f, -0.04, 0.148, '#ffffff');
+  },
   dogHead: (f, a, b) => { beast(f, a, b, { muzzle: [0.052, 0.042, 0.062], snoutAt: [0, -0.038, 0.115], ears: 'point', earAt: [0.082, 0.11, -0.01] }); eyes(f, 0.05, 0.028, 0.108, 0.017, { iris: '#3a2010', white: '#1d110a' }); for (const s of L) f.add(HB, f.ball(0.013, 10), b, { at: H(s * 0.045, 0.066, 0.109), scale: [1.2, 0.7, 0.5], mat: 'fur' }); f.add(HB, f.plate([[-0.014, 0], [0.014, 0], [0.013, -0.032], [0, -0.042], [-0.013, -0.032]], 0.005), '#ee7f86', { at: H(0, -0.064, 0.166), turn: [-0.25, 0, 0] }); f.add('neck', f.ring(0.078, 0.013, 24), '#d7263d', { at: [0, 1.572, 0], turn: [Math.PI / 2, 0, 0] }); f.add('neck', f.ball(0.02, 14), '#f0c14b', { at: [0, 1.55, 0.09], mat: 'metal' }); },
   bearHead: (f, a, b) => { beast(f, a, b, { size: [1.12, 1, 1.05], muzzle: [0.062, 0.048, 0.062], snoutAt: [0, -0.034, 0.118], ears: 'round', ear: 1.05, earAt: [0.105, 0.108, -0.015], earIn: b }); eyes(f, 0.048, 0.032, 0.117, 0.013, { iris: '#1a0f08', white: '#1a0f08' }); for (const s of L) f.add(HB, f.horn([H(s * 0.025, 0.055, 0.13), H(s * 0.066, 0.068, 0.112)], [0.007, 0.003], 7, 5), '#3a2213'); f.add('chest', f.plate([[-0.085, 0.03], [0, -0.045], [0.085, 0.03], [0.075, 0.052], [0, -0.012], [-0.075, 0.052]], 0.01), '#f3e3c3', { at: [0, 1.45, 0.126], turn: [-0.18, 0, 0], mat: 'fur' }); },
   pandaHead: (f, a, b) => { beast(f, a, a, { size: [1.12, 1, 1.03], muzzle: [0.05, 0.038, 0.048], snoutAt: [0, -0.036, 0.115], ears: 'none' }); for (const s of L) { f.add(HB, f.ball(0.05, 18), b, { at: H(s * 0.102, 0.108, -0.015), scale: [1, 1, 0.6], mat: 'fur' }); f.add(HB, f.ball(0.036, 18), b, { at: H(s * 0.054, 0.018, 0.106), scale: [0.95, 1.22, 0.5], turn: [0, s * 0.45, s * 0.45], mat: 'fur' }); } eyes(f, 0.05, 0.024, 0.12, 0.013, { iris: '#0c0c0d', white: '#f7f7f7', turn: 0.4 }); f.add(HB, f.horn([H(0.03, -0.06, 0.15), H(0.12, -0.03, 0.16), H(0.17, 0.01, 0.15)], [0.006, 0.006, 0.005], 7, 6), '#5fae3f'); for (const k of [0, 1, 2]) f.add(HB, f.plate([[0, 0], [0.018, 0.012], [0.055, 0], [0.018, -0.01]], 0.002, 0), '#7cc653', { at: H(0.12 + k * 0.022, -0.03 + k * 0.018, 0.158), turn: [0, 0, 1.2 - k * 1.1] }); },
-  catHead: (f, a, b, c) => { beast(f, a, a, { size: [1.1, 0.98, 1], muzzle: [0.046, 0.032, 0.04], snoutAt: [0, -0.036, 0.112], ears: 'point', ear: 1, earAt: [0.09, 0.108, -0.005], earIn: '#ff8fa3', nose: '#ff7f9a' }); for (const s of L) f.add(HB, f.horn([H(s * 0.026, 0.02, 0.128), H(s * 0.05, 0.04, 0.12), H(s * 0.076, 0.018, 0.106)], [0.004, 0.0055, 0.004], 7, 9), '#1c1410'); whiskers(f, -0.035, 0.13, '#3a302a'); f.add(HB, f.ball(0.055, 18), b, { at: H(0.068, 0.095, 0.045), scale: [1, 0.8, 0.8], mat: 'fur' }); f.add('neck', f.ring(0.084, 0.015, 26), c, { at: [0, 1.568, 0], turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.ball(0.03, 16), '#e9b93a', { at: [0, 1.53, 0.1], mat: 'metal' }); f.add('chest', f.ball(0.075, 22), '#f1c84b', { at: [0, 1.32, 0.16], scale: [0.72, 1.1, 0.16], mat: 'metal' }); f.add('chest', f.box(0.012, 0.085, 0.006), '#8a5d10', { at: [0, 1.32, 0.174] }); f.add('chest', f.box(0.042, 0.008, 0.006), '#8a5d10', { at: [0, 1.335, 0.174] }); },
+  catHead: (f, a, b, c) => { if (c === 'plain') { beast(f, a, a, { size: [1.1, 0.98, 1], muzzle: [0.046, 0.032, 0.04], snoutAt: [0, -0.036, 0.112], ears: 'point', ear: 1.1, earAt: [0.088, 0.108, -0.005], earIn: '#c56f86', nose: '#ff7f9a' }); eyes(f, 0.052, 0.022, 0.116, 0.027, { white: b, iris: '#0d0b10' }); whiskers(f, -0.035, 0.13, '#e8e4ee'); return; } beast(f, a, a, { size: [1.1, 0.98, 1], muzzle: [0.046, 0.032, 0.04], snoutAt: [0, -0.036, 0.112], ears: 'point', ear: 1, earAt: [0.09, 0.108, -0.005], earIn: '#ff8fa3', nose: '#ff7f9a' }); for (const s of L) f.add(HB, f.horn([H(s * 0.026, 0.02, 0.128), H(s * 0.05, 0.04, 0.12), H(s * 0.076, 0.018, 0.106)], [0.004, 0.0055, 0.004], 7, 9), '#1c1410'); whiskers(f, -0.035, 0.13, '#3a302a'); f.add(HB, f.ball(0.055, 18), b, { at: H(0.068, 0.095, 0.045), scale: [1, 0.8, 0.8], mat: 'fur' }); f.add('neck', f.ring(0.084, 0.015, 26), c, { at: [0, 1.568, 0], turn: [Math.PI / 2, 0, 0] }); f.add('chest', f.ball(0.03, 16), '#e9b93a', { at: [0, 1.53, 0.1], mat: 'metal' }); f.add('chest', f.ball(0.075, 22), '#f1c84b', { at: [0, 1.32, 0.16], scale: [0.72, 1.1, 0.16], mat: 'metal' }); f.add('chest', f.box(0.012, 0.085, 0.006), '#8a5d10', { at: [0, 1.32, 0.174] }); f.add('chest', f.box(0.042, 0.008, 0.006), '#8a5d10', { at: [0, 1.335, 0.174] }); },
   wolfHead: (f, a, b) => { beast(f, a, b, { size: [0.98, 1, 1.05], muzzle: [0.045, 0.04, 0.09], snoutAt: [0, -0.03, 0.135], ears: 'point', ear: 1.25, earAt: [0.075, 0.115, -0.02], earIn: '#2d3038', jaw: false }); f.add(HB, f.horn([H(0, 0.05, 0.08), H(0, 0.012, 0.15), H(0, -0.005, 0.215)], [0.04, 0.032, 0.02], 12, 10), a, { mat: 'fur' }); eyes(f, 0.05, 0.036, 0.121, 0.017, { glow: '#ffc93c' }); teeth(f, -0.058, 0.2, 0.028, 5, 0.026); f.add(HB, f.horn([H(0, -0.075, 0.07), H(0, -0.085, 0.13), H(0, -0.078, 0.18)], [0.04, 0.032, 0.014], 12, 8), b, { mat: 'fur' }); for (const s of L) for (let i = 0; i < 5; i++) f.add(HB, f.horn([H(s * 0.1, 0.03 - i * 0.03, 0.02), H(s * 0.145, 0.0 - i * 0.034, -0.01), H(s * 0.165, -0.055 - i * 0.034, -0.03)], [0.026, 0.024, 0.001], 8, 8), i % 2 ? b : a, { mat: 'fur' }); },
   rabbitHead: (f, a, b) => { beast(f, a, a, { size: [0.96, 0.95, 0.95], muzzle: [0.045, 0.034, 0.042], snoutAt: [0, -0.034, 0.105], ears: 'none', nose: b }); for (const s of L) { f.add(HB, f.horn([H(s * 0.045, 0.1, -0.01), H(s * 0.065, 0.2, -0.015), H(s * 0.078, 0.3, -0.03), H(s * 0.1, 0.36, -0.06)], [0.026, 0.038, 0.034, 0.006], 14, 16), a, { scale: [1, 1, 1], mat: 'fur', loose: (p) => ramp(1.86, 2.1, p.y) * 1.6 }); f.add(HB, f.horn([H(s * 0.05, 0.13, 0.016), H(s * 0.066, 0.21, 0.02), H(s * 0.078, 0.29, 0.0)], [0.012, 0.022, 0.006], 10, 10), b, { loose: (p) => ramp(1.86, 2.1, p.y) * 1.6 }); } eyes(f, 0.05, 0.02, 0.1, 0.018, { iris: '#c22b45', white: '#ffffff' }); for (const s of L) f.add(HB, f.box(0.0085, 0.02, 0.006), '#ffffff', { at: H(s * 0.005, -0.068, 0.139) }); whiskers(f, -0.03, 0.12, '#cfc7c2'); },
   frogHead: (f, a, b) => { f.add(HB, f.ball(0.14, 32), a, { at: H(0, -0.01, 0), scale: [1.12, 0.8, 1], to: [b, (p) => ramp(1.70, 1.675, p.y) * ramp(0, 0.05, p.z)] }); for (const s of L) { f.add(HB, f.ball(0.046, 20), a, { at: H(s * 0.072, 0.088, 0.03) }); f.add(HB, f.ball(0.035, 18), '#fffdf0', { at: H(s * 0.076, 0.094, 0.052), scale: [1, 1, 0.75] }); f.add(HB, f.ball(0.018, 14), '#0c0c0c', { at: H(s * 0.076, 0.094, 0.072), scale: [1.5, 0.8, 0.5] }); f.add(HB, f.ball(0.006, 8), '#ffffff', { at: H(s * 0.07, 0.101, 0.081), mat: 'glow' }); f.add(HB, f.ball(0.02, 12), '#f59aa5', { at: H(s * 0.108, -0.028, 0.085), scale: [1, 0.7, 0.4], turn: [0, s * 0.8, 0] }); f.add(HB, f.ball(0.004, 7), '#234d1c', { at: H(s * 0.014, 0.018, 0.137) }); } f.add(HB, f.horn([H(-0.115, -0.012, 0.075), H(-0.06, -0.04, 0.122), H(0, -0.046, 0.136), H(0.06, -0.04, 0.122), H(0.115, -0.012, 0.075)], [0.003, 0.0042, 0.0045, 0.0042, 0.003], 7, 20), '#1f4418'); },

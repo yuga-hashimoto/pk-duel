@@ -1,6 +1,7 @@
 import type { KeeperCelebration, StanceName } from './motion/keeperMotion';
+import type { FormId } from './motion/forms';
 import type { Celebration } from './motion/shooterMotion';
-import type { Foot, RunUp, Technique } from './types';
+import type { Foot, Technique } from './types';
 import type { Art } from './cards/art';
 
 export interface Text { readonly ja: string; readonly en: string }
@@ -16,7 +17,9 @@ export interface ShooterProfile {
   power: number; accuracy: number; composure: number; trickery: number;
   /** six zone weights in the order of REAL.zones: natural side first */
   zones: readonly [number, number, number, number, number, number];
-  kicks: KickMix; runUps: Readonly<Partial<Record<RunUp, number>>>;
+  kicks: KickMix;
+  /** how this player runs up and swings; fixed */
+  form: FormId;
   /** 0..1 how often the choice waits for the keeper's first move */
   waits: number;
   duration: number; angle: number; bounce: number; celebration: Celebration;
@@ -70,42 +73,42 @@ const look = (skin: string, hair: string, style: HairStyle, beard: number, build
 const cm = (h: number) => h / 183;
 export const SHOOTERS: readonly ShooterProfile[] = [
   { id: 'aoi', name: { ja: '蒼井 凌', en: 'Ryo Aoi' }, club: 'kaze', number: 10, look: look('#e6b48c', '#17120f', 'crop', 0, 0.45), foot: 'right', height: cm(178),
-    power: 0.55, accuracy: 0.85, composure: 0.9, trickery: 0.3, zones: [0.42, 0.03, 0.31, 0.11, 0.03, 0.1], kicks: { inside: 0.8, curl: 0.12, low: 0.08 }, runUps: { normal: 0.85, long: 0.15 }, waits: 0.1,
+    power: 0.55, accuracy: 0.85, composure: 0.9, trickery: 0.3, zones: [0.42, 0.03, 0.31, 0.11, 0.03, 0.1], kicks: { inside: 0.8, curl: 0.12, low: 0.08 }, form: 'classic', waits: 0.1,
     duration: 2, angle: 0.5, bounce: 0.4, celebration: 'pump',
     tag: { ja: '精密インサイド', en: 'Side-foot precision' }, note: { ja: '精密機械。両サイドの低いコースを丁寧に突く。', en: 'A precision machine who paints both low corners.' },
     hint: { ja: 'フェイントは少ない。腰を素直に見よう。', en: 'Rarely feints. Simply trust the hips.' } },
   { id: 'vega', name: { ja: 'ルカス・ヴェガ', en: 'Lucas Vega' }, club: 'norte', number: 9, look: look('#a8714a', '#0f0c0a', 'fade', 0.7, 0.85), foot: 'right', height: cm(188),
-    power: 1, accuracy: 0.5, composure: 0.6, trickery: 0.15, zones: [0.3, 0.06, 0.16, 0.24, 0.12, 0.12], kicks: { instep: 0.88, knuckle: 0.12 }, runUps: { long: 0.75, normal: 0.25 }, waits: 0,
+    power: 1, accuracy: 0.5, composure: 0.6, trickery: 0.15, zones: [0.3, 0.06, 0.16, 0.24, 0.12, 0.12], kicks: { instep: 0.88, knuckle: 0.12 }, form: 'sprint', waits: 0,
     duration: 2.4, angle: 0.38, bounce: 0.7, celebration: 'jump',
     tag: { ja: '強打一筋', en: 'Pure power' }, note: { ja: '長い助走から力でねじ伏せる。枠を外すことも。', en: 'Long run, brute force. Sometimes he misses the goal.' },
     hint: { ja: '球が速い。軸足が着く前に動き始めよう。', en: 'It is fast: start moving just before the plant foot lands.' } },
   { id: 'nyberg', name: { ja: 'エリク・ニーベリ', en: 'Erik Nyberg' }, club: 'fjell', number: 7, look: look('#f1cba9', '#c9a15a', 'long', 0.25, 0.5), foot: 'left', height: cm(184),
-    power: 0.5, accuracy: 0.75, composure: 0.85, trickery: 0.7, zones: [0.4, 0.05, 0.38, 0.07, 0.03, 0.07], kicks: { inside: 0.8, low: 0.15, panenka: 0.05 }, runUps: { stop: 0.85, normal: 0.15 }, waits: 0.9,
+    power: 0.5, accuracy: 0.75, composure: 0.85, trickery: 0.7, zones: [0.4, 0.05, 0.38, 0.07, 0.03, 0.07], kicks: { inside: 0.8, low: 0.15, panenka: 0.05 }, form: 'freeze', waits: 0.9,
     duration: 2.3, angle: 0.52, bounce: 0.3, celebration: 'calm',
     tag: { ja: '止まる助走', en: 'Stops his run-up' }, note: { ja: '助走を止め、先に動いたキーパーの逆へ流し込む左利き。', en: 'Left-footed. Halts, waits for you to move, rolls it the other way.' },
     hint: { ja: '止まっても飛ぶな。こちらから誘えば、逆へ蹴ってくる。', en: 'Do not go when he stops. Fake a side and he goes for the other.' } },
   { id: 'okoro', name: { ja: 'タリク・オコロ', en: 'Tariq Okoro' }, club: 'savan', number: 11, look: look('#5b3822', '#0b0908', 'mohawk', 0, 0.5), foot: 'right', height: cm(174),
-    power: 0.65, accuracy: 0.65, composure: 0.7, trickery: 0.95, zones: [0.3, 0.1, 0.28, 0.12, 0.08, 0.12], kicks: { outside: 0.45, panenka: 0.2, inside: 0.25, curl: 0.1 }, runUps: { hop: 0.45, stop: 0.25, normal: 0.3 }, waits: 0.45,
+    power: 0.65, accuracy: 0.65, composure: 0.7, trickery: 0.95, zones: [0.3, 0.1, 0.28, 0.12, 0.08, 0.12], kicks: { outside: 0.45, panenka: 0.2, inside: 0.25, curl: 0.1 }, form: 'dancer', waits: 0.45,
     duration: 2.2, angle: 0.4, bounce: 0.9, celebration: 'wings',
     tag: { ja: 'アウトとチップ', en: 'Outside foot and chips' }, note: { ja: '視線と肩で欺き、足の外側やチップで外す奇術師。', en: 'A trickster: lying eyes, the outside of the boot, and chips.' },
     hint: { ja: '目と肩は嘘。本当のことは腰と軸足だけ。', en: 'Eyes and shoulders lie. Hips and plant foot do not.' } },
   { id: 'moreau', name: { ja: 'ジュール・モロー', en: 'Jules Moreau' }, club: 'fjell', number: 8, look: look('#8a5a3a', '#1a1210', 'curly', 0.3, 0.4), foot: 'left', height: cm(180),
-    power: 0.55, accuracy: 0.92, composure: 1, trickery: 0.45, zones: [0.36, 0.02, 0.24, 0.22, 0.02, 0.14], kicks: { curl: 0.85, inside: 0.15 }, runUps: { normal: 0.9, hop: 0.1 }, waits: 0.1,
+    power: 0.55, accuracy: 0.92, composure: 1, trickery: 0.45, zones: [0.36, 0.02, 0.24, 0.22, 0.02, 0.14], kicks: { curl: 0.85, inside: 0.15 }, form: 'sidewinder', waits: 0.1,
     duration: 2.1, angle: 0.74, bounce: 0.35, celebration: 'calm',
     tag: { ja: '巻いて隅へ', en: 'Curls it in' }, note: { ja: '大きく回り込む助走から、曲げて隅を射抜く左足。', en: 'A wide run-up, then a left foot that bends it into the corner.' },
     hint: { ja: '球は途中で外へ曲がる。見えた線より遠くへ伸ばせ。', en: 'The ball bends away late. Reach past the line you see.' } },
   { id: 'draven', name: { ja: 'マテオ・ドラヴェン', en: 'Mateo Draven' }, club: 'norte', number: 14, look: look('#d9a47a', '#5a2d16', 'shaved', 1, 0.9), foot: 'right', height: cm(182),
-    power: 0.85, accuracy: 0.65, composure: 0.35, trickery: 0.2, zones: [0.55, 0.05, 0.3, 0.05, 0.01, 0.04], kicks: { low: 0.85, instep: 0.15 }, runUps: { short: 0.9, normal: 0.1 }, waits: 0,
+    power: 0.85, accuracy: 0.65, composure: 0.35, trickery: 0.2, zones: [0.55, 0.05, 0.3, 0.05, 0.01, 0.04], kicks: { low: 0.85, instep: 0.15 }, form: 'toePoke', waits: 0,
     duration: 1.8, angle: 0.34, bounce: 0.6, celebration: 'pump',
     tag: { ja: '短い助走と低い弾道', en: 'Short run, low drive' }, note: { ja: '短い助走から地面を這う速い球。土壇場で乱れる。', en: 'Two steps and a drive along the grass. Shaky when it matters.' },
     hint: { ja: '助走が短い。最初から集中し、低く飛ぼう。', en: 'There is little time. Be ready at once and dive low.' } },
   { id: 'sorel', name: { ja: 'ティモ・ソレル', en: 'Timo Sorel' }, club: 'savan', number: 23, look: look('#efc7a4', '#3a2415', 'curly', 0.15, 0.6), foot: 'right', height: cm(186),
-    power: 0.8, accuracy: 0.6, composure: 0.75, trickery: 0.25, zones: [0.3, 0.07, 0.24, 0.17, 0.08, 0.14], kicks: { knuckle: 0.85, instep: 0.15 }, runUps: { normal: 0.8, long: 0.2 }, waits: 0,
+    power: 0.8, accuracy: 0.6, composure: 0.75, trickery: 0.25, zones: [0.3, 0.07, 0.24, 0.17, 0.08, 0.14], kicks: { knuckle: 0.85, instep: 0.15 }, form: 'straight', waits: 0,
     duration: 2.2, angle: 0.32, bounce: 0.5, celebration: 'wings',
     tag: { ja: '無回転', en: 'Knuckleball' }, note: { ja: 'ほぼ真っすぐ走り込み、揺れる無回転を打つ。', en: 'Runs in almost straight and hits a ball that wobbles.' },
     hint: { ja: 'つかめない球。体ごと面で弾き出そう。', en: 'It cannot be held. Get your whole body behind it.' } },
   { id: 'han', name: { ja: 'ハン・ジウ', en: 'Han Jiwoo' }, club: 'kaze', number: 19, look: look('#ecbf97', '#14100e', 'fade', 0, 0.42), foot: 'right', height: cm(176),
-    power: 0.6, accuracy: 0.72, composure: 0.8, trickery: 0.8, zones: [0.38, 0.07, 0.3, 0.1, 0.05, 0.1], kicks: { inside: 0.62, low: 0.2, panenka: 0.1, curl: 0.08 }, runUps: { hop: 0.9, normal: 0.1 }, waits: 0.7,
+    power: 0.6, accuracy: 0.72, composure: 0.8, trickery: 0.8, zones: [0.38, 0.07, 0.3, 0.1, 0.05, 0.1], kicks: { inside: 0.62, low: 0.2, panenka: 0.1, curl: 0.08 }, form: 'floater', waits: 0.7,
     duration: 2.2, angle: 0.46, bounce: 0.6, celebration: 'jump',
     tag: { ja: '跳ねてから蹴る', en: 'Hops before the strike' }, note: { ja: '最後にふわりと跳び、宙でキーパーの動きを見る。', en: 'Floats on the last stride and watches you from the air.' },
     hint: { ja: '跳んでいる間は我慢。着地してからが本当の合図。', en: 'Hold still while he is in the air. The truth comes after he lands.' } },

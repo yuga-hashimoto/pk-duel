@@ -7,13 +7,12 @@ import { collected, trainPrice } from '../core/economy';
 import { CardFace, figureKeys, Stars } from './Card';
 import { AlbumFilters, useAlbum } from './AlbumFilters';
 import { useCtl, useMenuNav, useT } from './hooks';
-import { KickIcon, kickKey, runKey } from './Kicks';
+import { formKey, KickIcon, kickKey } from './Kicks';
 import { trainable } from './Dock';
 import { useGemsToo } from './Store';
 import type { Pay } from '../core/shop';
 import { Panel, Purse } from './Menus';
 import { cardText, type Key } from '../i18n';
-import type { RunUp } from '../core/types';
 
 /** A place in the team: -1 is the goal, 0 to 4 the order of the kicks. */
 type Slot = number;
@@ -44,7 +43,6 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare }: { ca
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1), [told, setTold] = useState<Key | null>(null); useMenuNav(true, onClose);
   useEffect(() => { ctl.showcase(card.id); return () => ctl.showcase(null); }, [ctl, card.id]);
   const previous = compare && figuresOf(compare.card, compare.level);
-  const run = card.kind === 'taker' ? (Object.entries(card.profile.runUps) as [RunUp, number][]).sort((a, b) => b[1] - a[1])[0]![0] : null;
   return (
     <main className={`detail r${card.rarity}`} data-menu>
       <button className="back" onClick={onClose}>{t('back')}</button><span className="purse"><Purse /></span>
@@ -56,7 +54,8 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare }: { ca
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
-        {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t(runKey(run!))}</span></p>}
+        {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
+        {card.kind === 'taker' && <p className="note">{t('formHow')}</p>}
       </section>
     </main>
   );

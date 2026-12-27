@@ -10,12 +10,12 @@ let world: PkWorld;
 beforeAll(async () => { await initPhysics(); world = new PkWorld(); });
 const setup = (seed: number, extra: Partial<KickOptions> = {}): KickOptions => ({
   world, cfg: DIFFICULTIES.pro, seed, habits: noHabits, pressure: 0,
-  shooter: { ...SHOOTERS[0]!, runUps: { normal: 1 } }, keeper: KEEPERS[0]!,
+  shooter: { ...SHOOTERS[0]!, form: 'classic' }, keeper: KEEPERS[0]!,
   human: 'keeper', playerFoot: 'right', ...extra,
 });
 
 describe('goalkeeper run-up drills', () => {
-  it.each(RUN_UP_ORDER)('uses %s in the actual animation and finished kick, even outside the CPU repertoire', (runUp) => {
+  it.each(RUN_UP_ORDER)('uses %s in the actual animation and finished kick, whatever the form of the CPU', (runUp) => {
     const s = new KickSim(setup(7, { cpuRunUp: runUp }));
     expect(s.runUp).toBe(runUp);
     expect(s.shooter.plan.stutters).toEqual(RUN_UPS[runUp].stutters);

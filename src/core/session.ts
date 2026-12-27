@@ -5,9 +5,9 @@ import { LOAD, PLAIN_KEEPER, PLAIN_SHOOTER, type KeeperSkill, type ShooterSkill 
 import { readKeeper } from './ai/perception';
 import { ShooterAI, SHOOTER_LOCK } from './ai/shooterAI';
 import type { DifficultyConfig } from './difficulty';
+import { FORMS, flairOf, type FormId } from './motion/forms';
 import { launch, RUN_UPS, strike, TECHNIQUES, type KickTuning, type Launch } from './kick';
 import { clamp, smooth } from './mathx';
-import { copyPose, createPose, lerpPose } from './pose';
 import { HANDS_Z, KeeperMotion, STANCES } from './motion/keeperMotion';
 import { ShooterMotion, type ShooterPlan } from './motion/shooterMotion';
 import { Rng } from './rng';
@@ -28,7 +28,9 @@ export interface KickOptions {
   heavy?: number;
   playerFoot: Foot;
   /** the kick a CPU shooter must use (practice) */
-  technique?: Technique | null; runUp?: RunUp;
+  technique?: Technique | null;
+  /** instead of the run-up of the taker's form; only for staged practice and for replaying what the server decided */
+  runUp?: RunUp;
   /** Force a CPU run-up only for a drill, independent of a human shooter’s choice. */
   cpuRunUp?: RunUp;
   /** nobody starts by themselves; the run-up begins with `begin()` */
@@ -73,8 +75,11 @@ const SKIED = { speed: 22, y: 3.7, x: 1.8 } as const;
 
 /** One penalty from the whistle to the outcome, advanced in fixed 1/120 s steps. */
 export class KickSim {
-  shooter: ShooterMotion;
-  technique: Technique = 'inside'; runUp: RunUp = 'normal';
+  readonly shooter: ShooterMotion;
+  technique: Technique = 'inside';
+  readonly runUp: RunUp;
+  /** the taker's own way of kicking */
+  readonly form: FormId;
   readonly keeper: KeeperMotion;
   readonly events: SimEvent[] = [];
   phase: 'ready' | 'runup' | 'flight' | 'result' = 'ready';
@@ -101,7 +106,6 @@ export class KickSim {
   private keeperCommitBeforeContact: boolean | null = null;
   /** Actual simulation phase of the accepted commitment, not rounded kick time. */
   get keeperBeforeContact(): boolean | null { return this.keeperCommitBeforeContact; }
-  private readonly from = createPose(); private readonly shown = createPose(); private blend = 1;
   private stepIndex = 0; private landed = false;
 
   constructor(readonly o: KickOptions) {
@@ -109,10 +113,12 @@ export class KickSim {
     const { cfg, human } = o;
     this.mine = o.skill?.shooter ?? PLAIN_SHOOTER; this.gloves = o.skill?.keeper ?? PLAIN_KEEPER;
     const shoots = human === 'shooter' || human === 'both', keeps = human === 'keeper' || human === 'both';
-    this.shooterAI = shoots ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null, o.cpuRunUp);
+    this.shooterAI = shoots ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null, o.cpuRunUp ?? o.runUp);
     const place = keeps ? 0 : o.keeper.offset * (this.rng.chance(0.5) ? 1 : -1);
     this.keeperAI = keeps ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter');
-    if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else this.runUp = o.runUp ?? 'normal';
+    this.form = this.shooterAI ? o.shooter.form : this.mine.form;
+    if (this.shooterAI) this.technique = this.shooterAI.technique;
+    this.runUp = this.shooterAI?.runUp ?? o.runUp ?? FORMS[this.form].runUp;
     this.shooter = this.makeShooter();
     const k = o.keeper;
     this.keeper = new KeeperMotion(keeps ? { stance: STANCES[this.gloves.stance], scale: this.gloves.height, spring: 1.1, quick: this.gloves.spring, readsBend: 1, fooled: shoots ? this.mine.swerve : 0 } : { reach: k.reach, spring: k.spring, scale: k.height, stance: STANCES[k.stance], offset: place }, this.rng.range(0, 6), keeps ? this.gloves.celebration : k.celebration);
@@ -123,25 +129,15 @@ export class KickSim {
   }
 
   private makeShooter(): ShooterMotion {
-    const { shooterAI: ai, o, mine: me } = this, run = RUN_UPS[this.runUp];
-    const mine: ShooterPlan = { foot: o.playerFoot, duration: run.duration, angle: TECHNIQUES.inside.angle, stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: me.bounce, scale: me.height, tell: 1, tellLead: 0.44 - run.hide, deception: { fakeX: 0, gaze: 0, shoulders: 0 } };
+    const { shooterAI: ai, o, mine: me } = this, run = RUN_UPS[this.runUp], form = FORMS[this.form];
+    const mine: ShooterPlan = { foot: o.playerFoot, duration: run.duration, angle: form.angle ?? TECHNIQUES.inside.angle, form: this.form, flair: me.flair ?? flairOf(o.shooter.id), stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: me.bounce, scale: me.height, tell: 1, tellLead: 0.44 - run.hide, deception: { fakeX: 0, gaze: 0, shoulders: 0 } };
     return new ShooterMotion(ai?.plan ?? mine, this.technique, ai ? o.shooter.celebration : me.celebration);
   }
 
   /** Starts the run-up at once, without anybody standing around first. */
   begin(): void { if (this.phase === 'ready') { this.phase = 'runup'; this.emit('start', 1); } }
 
-  /** Picks your run-up. Only possible before the first step; the kick itself is decided by the flick. */
-  choose(runUp: RunUp): boolean {
-    if (this.shooterAI || this.phase !== 'ready') return false;
-    if (runUp === this.runUp) return true;
-    copyPose(this.shooterPose, this.from); this.blend = 0;
-    this.runUp = runUp;
-    this.shooter = this.makeShooter(); this.t = this.shooter.start; this.stepIndex = 0;
-    return true;
-  }
-
-  get shooterPose(): Pose { return this.blend < 1 ? this.shown : this.shooter.pose; }
+  get shooterPose(): Pose { return this.shooter.pose; }
   get keeperPose(): Pose { return this.keeper.pose; }
   /** A flick made now counts. */
   /** the taker chose this kick, it was not skied for want of a choice */
@@ -209,7 +205,6 @@ export class KickSim {
     if (ai) this.technique = ai.technique;
     const input = ai ? { aim: ai.aim, power: ai.power, technique: ai.technique } : { aim: this.aim, power: this.command?.power ?? 0.6, technique: this.technique };
     this.shooter.step(DT, input, this.phase === 'ready');
-    if (this.blend < 1) { this.blend = Math.min(1, this.blend + DT / 0.35); lerpPose(this.from, this.shooter.pose, smooth(0, 1, this.blend), this.shown); }
     const f = this.shooter.footfalls;
     if (this.phase !== 'ready' && this.stepIndex < f.length && this.t >= f[this.stepIndex]!) { this.stepIndex++; this.emit('step', this.stepIndex / f.length); }
   }
