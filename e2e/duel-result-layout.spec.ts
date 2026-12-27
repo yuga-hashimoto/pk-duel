@@ -50,13 +50,15 @@ test('online result fits the score, rewards, communication and next match withou
       result: { won: true, reason: 'score', reward: { coins: 1400, rating: 1252, delta: 8,
         streak: 3, bonus: 400, card: { id: 'sato', level: 2, coins: 0, isNew: false }, rookie: null, piggy: 5 } },
     };
-    store.getState().set({ screen: 'result', lang: 'ja', duel });
+    store.getState().set({ screen:'result',lang:'ja',duel,emotes:[{i:2,preset:'challenge',at:1},{i:4,preset:'rematch',at:2}] });
     store.getState().patchHud({ you: [true, true, true, false, true, true], cpu: [true, false, true, true, true, false] });
     // Simulate safe areas even in a headless browser.
     document.documentElement.style.setProperty('--safe-area-inset-top', '12px');
     document.documentElement.style.setProperty('--safe-area-inset-bottom', '12px');
   });
   await expect(page.locator('.duel-result .res-title')).toHaveText('WIN');
+  await expect(page.locator('.duel-result [data-message-side=me]')).toContainText('負けないぞ');
+  await expect(page.locator('.duel-result [data-message-side=them]')).toContainText('再戦しよう');
   await expect(page.locator('.duel-result .res-foot .big')).toContainText('相手が再戦を待っています');
   await fits(page, true);
 

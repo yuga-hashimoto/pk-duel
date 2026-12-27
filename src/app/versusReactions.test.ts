@@ -29,3 +29,11 @@ describe('quick reactions outside active gameplay',()=>{
     expect(c.emote(4,'rematch')).toBe(false);
   });
 });
+
+it('keeps result messages and cooldown across decorative replay cycles but clears on actually leaving',()=>{
+  const {c}=fixture('over'),clear=vi.fn();
+  const internal=c as unknown as {demo(keepMatchChat?:boolean):void;clearReactions():void};
+  Object.assign(c,{clearReactions:clear,view:{only:vi.fn(),excite:vi.fn()},weather:vi.fn(),rand:()=>.42,build:vi.fn(),hub:{},audio:{rest:vi.fn(),setTension:vi.fn(),sing:vi.fn()}});
+  internal.demo(true);expect(clear).not.toHaveBeenCalled();
+  internal.demo();expect(clear).toHaveBeenCalledTimes(1);
+});

@@ -74,10 +74,16 @@ test('two people play a match by code, and both see the same score', async ({ br
   await a.p.click('.me'); await a.p.locator('.myface input[type=file]').setInputFiles('public/icons/icon-192.png'); await expect(a.p.locator('.myface .avatar.photo')).toBeVisible();
   for (const [p, name] of [[a.p, 'ホスト'], [b.p, 'ゲスト']] as const) await p.evaluate((name) => (window as unknown as { __pk: { controller: { club: { rename(n: string): Promise<void> } } } }).__pk.controller.club.rename(name), name);
   await pk(a.p, (g) => void g.controller.seek({ mode: 'friend' })); await expect(a.p.locator('.seek .code')).toHaveValue(/^\d{4}$/); const code = await a.p.locator('.seek .code').inputValue();
-  await go(b.p, /フレンド|Friends/); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
-  await Promise.all([a, b].map(x => expect(x.p.locator('.versus .card')).toHaveCount(12)));
-  await a.p.locator('.versus .quick-presets button').first().click({force:true});
+  await go(b.p, /フレンド|Friends/); await b.p.fill('.friends input', code);
+  // Start the first side's UI action while the other joins, rather than waiting
+  // for both software-rendered animations to finish in the 7s introduction.
   await Promise.all([
+    b.p.locator('.friends form button').click(),
+    a.p.locator('.versus .quick-presets button').first().click({force:true}),
+  ]);
+  await Promise.all([
+    expect(a.p.locator('.versus .card')).toHaveCount(12),
+    expect(b.p.locator('.versus .card')).toHaveCount(12),
     expect(a.p.locator('.versus [data-message-side="me"]')).toContainText(/よろしく！|Good luck!/),
     expect(b.p.locator('.versus [data-message-side="them"]')).toContainText(/よろしく！|Good luck!/),
   ]);
@@ -98,7 +104,7 @@ test('one tap from home to a match; a rookie risks nothing, and what fills up by
   const errors = await open(page); await expect(page.locator('.rookie')).toContainText('10'); await expect(page.locator('.venues')).toHaveCount(0);
   const free = page.locator('.fillers button').first(); await free.click(); await expect(page.locator('.me .coin')).toHaveText('700'); await expect(free).toBeDisabled(); await expect(page.locator('.fillers button').nth(1)).toBeDisabled();
   await page.click('.season'); await expect(page.locator('.road li')).toHaveCount(20); await expect(page.locator('.goals li')).toHaveCount(3); await page.click('.back');
-  await page.click('.stage .big'); await expect(page.locator('.versus .card')).toHaveCount(12, { timeout: 20_000 }); await expect(page.locator('.versus > strong .coin')).toHaveText('100');
+  await page.click('.stage .big'); await expect(page.locator('.versus .card')).toHaveCount(12, { timeout: 20_000 }); await expect(page.locator('.versus-center > strong .coin')).toHaveText('100');
   // Walking out costs a match of the ten, but no coins.
   await expect(page.locator('.score')).toBeVisible({ timeout: 20_000 }); await page.click('.pause'); await page.locator('.veil button').nth(1).click(); await expect(page.locator('.rookie')).toContainText('9'); await expect(page.locator('.me .coin')).toHaveText('700'); expect(errors).toEqual([]);
 });

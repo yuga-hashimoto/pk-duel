@@ -195,3 +195,9 @@
   .duel-result .res-row { padding-block: 3px; line-height: 1.4; }
   .duel-result .res-card .promo { font-size: 18px; }
 }
+
+/* Received messages must not expand the fixed footer and conceal rewards.
+   Keep the full accessible text even where a very narrow label wraps. */
+.duel-result-messages .quick-messages { min-height:44px; max-height:52px; }
+.duel-result-messages .quick-messages > span { max-height:52px; overflow:hidden; }
+.duel-result-messages .quick-messages b { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:12px; }

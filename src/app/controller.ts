@@ -440,8 +440,8 @@ export class GameController {
   // ---- kicks ------------------------------------------------------------
   private rand(): number { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
 
-  private demo(): void {
-    this.clearReactions();
+  private demo(keepMatchChat=false): void {
+    if(!keepMatchChat)this.clearReactions();
     this.scenario = null; this.stage = 'menu'; this.restedMenu = null; this.view.only(null); this.showing = null; this.lead = null; this.merge = 1; this.weather();
     this.build(null, SHOOTERS[Math.floor(this.rand() * SHOOTERS.length)]!, KEEPERS[Math.floor(this.rand() * KEEPERS.length)]!, DIFFICULTIES.world, 'world', 0);
     this.hub.suspended = false; this.hub.enabled = false; this.audio.rest(false); this.audio.setTension(0.12); this.audio.sing(0); this.view.excite(0.08); this.scale = 1;
@@ -1028,7 +1028,7 @@ export class GameController {
     const shot = this.shot(s); if (!shake) { shot.roll = 0; view.clearShake(); } this.marks(s);
     view.frame(shot, this.ball, dt, { netTouch: s.phase === 'flight' || s.phase === 'result', hand, real });
     if (this.stage === 'live') this.hud.draw(s, this.role, this.hub, view, { left: (LAST_RELEASE - s.t) / (LAST_RELEASE - FOCUS_FROM), aim: this.aim(s), time: this.time, coach: !keysOf(this.hub.device), targetZone: this.flow?.kind === 'practice' && this.role === 'shooter' ? this.scenario?.targetZone : undefined }); else this.hud.clear();
-    if (this.stage === 'menu' && s.phase === 'result' && this.stageT > 4.5) this.demo();
+    if (this.stage === 'menu' && s.phase === 'result' && this.stageT > 4.5) this.demo(this.flow?.kind==='duel'&&useGame.getState().screen==='result');
   }
 
   /** Mouths: open with effort at the strike and in the dive, wide open for whoever celebrates. */
