@@ -14,6 +14,8 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await page.setViewportSize(isMobile ? { width: 320, height: 568 } : { width: 800, height: 450 });
   await page.goto('/?offline&quality=low&seed=17');
   await page.waitForSelector('.title');
+  await page.evaluate(() => { (window.__pk as unknown as MatchPage).controller.saveSettings({ language: 'ja' }); });
+  await expect(page.locator('.title h1')).toHaveText('ピケスタ');
   const setup = await page.evaluate((keeper) => {
     const { controller: c, store } = window.__pk as unknown as MatchPage;
     c.saveSettings({ cup: { stage: 2, best: 2, medals: 3 }, language: 'ja' });
