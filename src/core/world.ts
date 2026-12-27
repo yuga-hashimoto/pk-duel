@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { flightVelocity, type Wobble } from './ball';
-import { BALL_M, BALL_R, BOARD_H, BOARD_X, BOARD_Z, DT, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R, SPOT_Z, STAND_Z } from './constants';
+import { BALL_M, BALL_R, BOARD_FRONT_Z, BOARD_H, BOARD_X, BOARD_Z, DT, GOAL_H, GOAL_HALF_W, NET_DEPTH, POST_R, SPOT_Z, STAND_Z } from './constants';
 import { Fk } from './pose';
 import type { BallState, BoneName, Outcome, Pose, Vec2, Vec3 } from './types';
 
@@ -69,7 +69,8 @@ export class PkWorld {
     w.integrationParameters.numSolverIterations = 6;
     const fixed = (d: RAPIER.ColliderDesc, kind: HitKind, e: number, f: number) =>
       this.kinds.set(w.createCollider(d.setRestitution(e).setFriction(f)).handle, kind);
-    fixed(RAPIER.ColliderDesc.cuboid(40, 0.5, 40).setTranslation(0, -0.5, 0), 'ground', REST.ground, 0.55);
+    // The floor reaches past the whole stadium, not just the penalty area, so a rebound can never fall out of the world.
+    fixed(RAPIER.ColliderDesc.cuboid(60, 0.5, 100).setTranslation(0, -0.5, 45), 'ground', REST.ground, 0.55);
     const r2 = Math.SQRT1_2, px = GOAL_HALF_W + POST_R;
     for (const s of [-1, 1]) fixed(RAPIER.ColliderDesc.cylinder((GOAL_H + 2 * POST_R) / 2, POST_R).setTranslation(s * px, GOAL_H / 2 + POST_R, 0), 'post', REST.post, 0.3);
     fixed(RAPIER.ColliderDesc.cylinder(px, POST_R).setTranslation(0, GOAL_H + POST_R, 0).setRotation({ x: 0, y: 0, z: r2, w: r2 }), 'post', REST.post, 0.3);
@@ -87,6 +88,7 @@ export class PkWorld {
     }
     // Added last, so that the handles of everything a kick can be decided by stay as they were.
     fixed(RAPIER.ColliderDesc.cuboid(BOARD_X, BOARD_H / 2, 0.05).setTranslation(0, BOARD_H / 2, BOARD_Z - 0.05), 'ground', 0.3, 0.5);
+    fixed(RAPIER.ColliderDesc.cuboid(BOARD_X, BOARD_H / 2, 0.05).setTranslation(0, BOARD_H / 2, BOARD_FRONT_Z + 0.05), 'ground', 0.3, 0.5);
     for (const s of [-1, 1]) fixed(RAPIER.ColliderDesc.cuboid(0.05, BOARD_H / 2, 60).setTranslation(s * (BOARD_X + 0.05), BOARD_H / 2, 50), 'ground', 0.3, 0.5);
     this.reset();
   }
@@ -131,12 +133,13 @@ export class PkWorld {
     const before = Math.hypot(vel.x, vel.y, vel.z), bv = { ...vel };
     const rolling = pos.y < BALL_R + 0.012 && Math.abs(vel.y) < 0.5;
     if (rolling) { const run = Math.hypot(vel.x, vel.z), k = run > 0 ? Math.max(0, 1 - ((GRASS + run * 0.14) * DT) / run) : 0; vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT, this.touchedKeeper || this.touchedPost ? null : this.wobble, this.time - DT);
-    this.net();
     body.setLinvel(vel, true); body.setAngvel(spin, true);
     this.world.step(this.queue);
     const p = body.translation(), v = body.linvel(), w = body.angvel(), r = body.rotation();
     Object.assign(pos, { x: p.x, y: p.y, z: p.z }); Object.assign(vel, { x: v.x, y: v.y, z: v.z }); Object.assign(spin, { x: w.x, y: w.y, z: w.z });
     const g = ball.quat; g[0] = r.x; g[1] = r.y; g[2] = r.z; g[3] = r.w;
+    this.cross();
+    this.net();
     this.behind();
     // The engine names two touches of one step in an order that depends on earlier kicks; phones and server have to agree on the first one.
     const touched: number[] = []; this.queue.drainCollisionEvents((a, b, started) => { if (started) touched.push(a === this.collider.handle ? b : a); });
@@ -179,23 +182,43 @@ export class PkWorld {
     this.body.setTranslation(pos, true); this.body.setLinvel(vel, true);
   }
 
+  /** Records the goal-line crossing and whether the whole ball went inside the frame. */
+  private cross(): void {
+    const { pos } = this.ball, { prev } = this;
+    if (prev.z <= 0 || pos.z > 0) return;
+    const f = prev.z / (prev.z - pos.z);
+    const x = prev.x + (pos.x - prev.x) * f, y = prev.y + (pos.y - prev.y) * f;
+    if (!this.crossing) this.crossing = { x, y };
+    // Judge the point where the ball crossed the line, not where the step ended.
+    this.inside = Math.abs(x) < GOAL_HALF_W && y < GOAL_H;
+    this.netHit = false;
+  }
+
   /** Net as soft planes: takes the speed out and lets the ball drop. */
   private net(): void {
     const { pos, vel } = this.ball;
-    if (pos.z > -BALL_R || pos.z < -NET_DEPTH - 0.6 || !this.inside) return;
-    const soft = (pen: number, v: number) => (pen > 0 ? v - (pen * 380 + v * 20) * DT : v);
-    const hit = pos.z < -NET_DEPTH + 0.1 || Math.abs(pos.x) > GOAL_HALF_W - 0.1 || pos.y > GOAL_H - 0.1;
+    if (!this.inside || pos.z > -BALL_R) return;
+    // The drawn net slopes from the ground (z=-1.1) up to the crossbar (z=-2.0).
+    const back = -1.1 - (NET_DEPTH - 1.1) * (Math.min(GOAL_H, Math.max(0, pos.y)) / GOAL_H) + BALL_R;
+    const side = GOAL_HALF_W - BALL_R, roof = GOAL_H - BALL_R;
+    const penZ = back - pos.z, penX = Math.abs(pos.x) - side, penY = pos.y - roof;
+    if (penZ <= 0 && penX <= 0 && penY <= 0) return;
     const speed = Math.hypot(vel.x, vel.y, vel.z);
-    if (hit && speed > 2 && !this.netHit) { this.netHit = true; this.hits.push({ kind: 'net', speed, pos: { ...pos } }); }
-    vel.z = -soft(-NET_DEPTH + 0.1 - pos.z, -vel.z);
-    vel.x = Math.sign(pos.x) * soft(Math.abs(pos.x) - GOAL_HALF_W + 0.08, Math.sign(pos.x) * vel.x);
-    vel.y = soft(pos.y - GOAL_H + 0.08, vel.y);
-    if (hit) { const k = Math.exp(-3 * DT); vel.x *= k; vel.z *= k; }
+    if (speed > 2 && !this.netHit) { this.netHit = true; this.hits.push({ kind: 'net', speed, pos: { ...pos } }); }
+    // The net absorbs the normal speed and holds the ball; it can never pass through it, even at full power.
+    if (penZ > 0) { pos.z = back; if (vel.z < 0) vel.z = 0; }
+    if (penX > 0) { const sx = Math.sign(pos.x) || 1; pos.x = sx * side; if (sx * vel.x > 0) vel.x = 0; }
+    if (penY > 0) { pos.y = roof; if (vel.y > 0) vel.y = 0; }
+    const k = Math.exp(-3 * DT); vel.x *= k; vel.z *= k;
+    this.body.setTranslation(pos, true); this.body.setLinvel(vel, true);
   }
   /** Behind the goal: the net holds from outside too, and the crowd keeps what flies into it. */
   private behind(): void {
     const { pos, vel } = this.ball, { prev } = this;
-    if (pos.z < STAND_Z) { const k = Math.exp(-9 * DT); vel.x *= k; vel.z *= k; this.body.setLinvel(vel, true); return; }
+    // Beyond the advertising boards the stands catch a ball that flew over them.
+    if (pos.z < STAND_Z || Math.abs(pos.x) > BOARD_X + 4 || pos.z > BOARD_FRONT_Z + 4) {
+      const k = Math.exp(-9 * DT); vel.x *= k; vel.z *= k; this.body.setLinvel(vel, true); return;
+    }
     const x = GOAL_HALF_W + 2 * POST_R + BALL_R, y = GOAL_H + 2 * POST_R + BALL_R, z = -NET_DEPTH - BALL_R;
     const within = (p: Vec3) => Math.abs(p.x) < x && p.y < y && p.z < -BALL_R && p.z > z;
     if (this.inside || !within(pos) || within(prev)) return;
@@ -212,12 +235,7 @@ export class PkWorld {
   private inside = false;
 
   private judge(): void {
-    const { pos, vel } = this.ball, { prev } = this;
-    if (prev.z > 0 && pos.z <= 0 && !this.crossing) {
-      const f = prev.z / (prev.z - pos.z);
-      this.crossing = { x: prev.x + (pos.x - prev.x) * f, y: prev.y + (pos.y - prev.y) * f };
-    }
-    if (prev.z > 0 && pos.z <= 0) { this.inside = Math.abs(pos.x) < GOAL_HALF_W && pos.y < GOAL_H; this.netHit = false; }
+    const { pos, vel } = this.ball;
     if (this.outcome !== null) return;
     // Whole ball over the line, between the posts and under the bar.
     if (pos.z < -BALL_R && this.inside) { this.outcome = 'goal'; return; }

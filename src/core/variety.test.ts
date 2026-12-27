@@ -104,6 +104,10 @@ describe('the flick', () => {
   it('an unfinished flick still counts when the foot meets the ball', () => {
     const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true, pending: () => shot })); expect(r.target.x).toBeCloseTo(2.6); expect(r.timingErrorMs).toBeGreaterThan(70);
   });
+  it('a flick made just before contact still counts instead of being called noRelease', () => {
+    const s = sim(3, 'shooter'), r = play(s, (x) => ({ ...idleInput(), start: true, shot: x.t >= -0.005 && !x.locked ? shot : null }));
+    expect(r.target.x).toBeCloseTo(2.6); expect(s.reasons).not.toContain('noRelease'); expect(r.timingErrorMs).toBeGreaterThan(80);
+  });
   it('only a late one costs accuracy, and easier levels keep it inside the frame', () => {
     expect(kick(-0.9).result!.timingErrorMs).toBeLessThan(-700);
     const wide = { ...shot, aim: { x: 4, y: 2.9 } }, aim = (d: 'beginner' | 'pro') => { const s = makeSim(world, d, 3, 'shooter'); play(s, (x) => ({ ...idleInput(), start: true, shot: x.t > -0.3 ? wide : null })); return s.aim; };
