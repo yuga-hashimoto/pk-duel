@@ -1,5 +1,6 @@
 import type {Outcome,Role,RunUp} from '../core/types';
-import type {ReasonCode} from '../core/session';
+import type {TargetZone} from '../core/targetDrill';
+import type {KickOptions,ReasonCode} from '../core/session';
 import type {ReleaseGrade} from '../core/releaseReport';
 import type {ReadVerdict} from '../core/readDrill';
 import type {BaitDrillVerdict} from '../core/baitDrill';
@@ -73,7 +74,16 @@ export function runUpAttempt(rows:readonly RunUpProgress[],runUp:RunUp,scale:num
 
 /** Actual completed objective results, never persistent or part of match rewards. */
 export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
-export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string;runUp?:RunUp}
+export type PracticeRetrySetup=Omit<KickOptions,'world'>;
+export function clonePracticeSetup(setup:PracticeRetrySetup):PracticeRetrySetup{
+  return typeof structuredClone==='function'?structuredClone(setup):JSON.parse(JSON.stringify(setup)) as PracticeRetrySetup;
+}
+/** Capture only immutable plain simulation data, never the live physics world. */
+export function capturePracticeSetup(options:KickOptions):PracticeRetrySetup{
+  const {world,...setup}=options;void world;
+  return clonePracticeSetup(setup);
+}
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string;runUp?:RunUp;retrySetup?:PracticeRetrySetup;retryTargetZone?:TargetZone}
 export const RECENT_PRACTICE_LIMIT=20;
 export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
   return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row,...(row.failure?{failure:{...row.failure}}:{})}];

@@ -2,7 +2,7 @@ import type {TargetTour} from '../core/targetTour';
 import type {Key} from '../i18n';
 import type {RunUp} from '../core/types';
 import type {Scenario} from './scenarios';
-import type {PaceProgress,PracticeProgress,PracticeResult,RunUpProgress} from './practiceProgress';
+import {clonePracticeSetup,type PaceProgress,type PracticeProgress,type PracticeResult,type RunUpProgress,type PracticeRetrySetup} from './practiceProgress';
 
 export interface SetComparison {key:string|null;eligible:boolean}
 export interface SetReference {key:string;attempts:number;successes:number}
@@ -25,7 +25,7 @@ export function createPracticeSummary(scenario:Scenario,progress:PracticeProgres
   const reference=scenario.manualRecord&&!tour&&scenario.limit===progress.attempts&&track?.eligible&&track.key
     ?{key:track.key,attempts:progress.attempts,successes:progress.successes}:undefined;
   const previous=reference&&prior&&prior.key===reference.key&&prior.attempts===reference.attempts?{...prior}:undefined;
-  return {...(recordImproved&&scenario.manualRecord?{recordImproved:true as const}:{}),...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row,...(row.keeperOutcomes?{keeperOutcomes:{...row.keeperOutcomes}}:{})})),byRunUp:byRunUp.map(row=>({...row})),recentResults:recentResults.map(row=>({...row,...(row.failure?{failure:{...row.failure}}:{})}))};
+  return {...(recordImproved&&scenario.manualRecord?{recordImproved:true as const}:{}),...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row,...(row.keeperOutcomes?{keeperOutcomes:{...row.keeperOutcomes}}:{})})),byRunUp:byRunUp.map(row=>({...row})),recentResults:recentResults.map(row=>({...row,...(row.failure?{failure:{...row.failure}}:{}),...(row.retrySetup?{retrySetup:clonePracticeSetup(row.retrySetup)}:{})}))};
 }
 
 /** Isolate an observed approach at its actual played pace without silently
@@ -36,6 +36,26 @@ export function focusedRunUpScenario(summary:PracticeSessionSummary,runUp:RunUp,
   const next:Scenario={...s,patch:{...s.patch},scale,cpuRunUp:runUp};
   delete next.mixedRunUp;delete next.manualRecord;
   return next;
+}
+
+/** Revisit the actual completed attempt rather than the last session setup.
+ * The first seed is exact; later kicks use fresh seeds under the captured CPU
+ * conditions. The player must still perform their own input. */
+export function retryPracticeScenario(summary:PracticeSessionSummary,attempt:number):{scenario:Scenario;setup:PracticeRetrySetup}|null{
+  const row=summary.recentResults.find(r=>r.attempt===attempt);
+  if(!row?.retrySetup)return null;
+  const setup=clonePracticeSetup(row.retrySetup),human=setup.human;
+  if((human!=='keeper'&&human!=='shooter')||human!==summary.scenario.human)return null;
+  const {seed,...replaySetup}=setup;void seed;
+  const scenario:Scenario={...summary.scenario,human,view:human,shooter:setup.shooter.id,keeper:setup.keeper.id,
+    scale:row.scale,patch:{...summary.scenario.patch},replaySetup,returnToPracticeSummary:true};
+  delete scenario.manualRecord;delete scenario.mixedOpponent;delete scenario.mixedRunUp;
+  delete scenario.targetTour;delete scenario.limit;delete scenario.seeds;
+  delete scenario.returnToResult;delete scenario.returnToSetup;delete scenario.returnToStats;
+  delete scenario.trialCard;
+  if(row.retryTargetZone!==undefined)scenario.targetZone=row.retryTargetZone;
+  else delete scenario.targetZone;
+  return {scenario,setup};
 }
 
 /** The success count is the selected training objective, not always a goal or save. */

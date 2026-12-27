@@ -2,7 +2,7 @@ import {tutorialProgressAfter} from './tutorialProgress';
 import { GameplayFrameMeter } from '../render/frameMeter';
 import type { GameAudio } from '../audio/audio';
 import {cardTrialScenario,trialSkill} from './cardTrial';
-import { createPracticeSummary,beginSetComparison,observeSetComparison,type SetComparison,type SetReference } from './practiceSummary';
+import { createPracticeSummary,beginSetComparison,observeSetComparison,retryPracticeScenario,type PracticeSessionSummary,type SetComparison,type SetReference } from './practiceSummary';
 import { cuesFor, gladFor } from '../audio/cues';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
 import { TECHNIQUE_ORDER } from '../core/kick';
@@ -49,7 +49,7 @@ import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPr
 import { mixedPracticeOpponent,shooterForKeeperZone,mixedPracticeRunUp } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
-import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure,runUpAttempt, type RunUpProgress, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
+import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure,runUpAttempt,capturePracticeSetup, type RunUpProgress, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
 import { targetHit } from '../core/targetDrill';
 import { beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,targetTourZone,type TargetTour } from '../core/targetTour';
 import {baitDrillVerdict} from '../core/baitDrill';
@@ -93,7 +93,7 @@ export class GameController {
   get gameplayPerformance(){return this.frameMeter.report();}
   interruptFrameMeasurement():void {this.frameMeter.interrupt();}
   private get shakeEnabled(): boolean { return cameraShakeEnabled(useGame.getState().settings.shake, this.reducedMotion?.matches ?? false); }
-  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private restedShake: boolean | null = null; private flow: Flow = null; private reviewedMatch:{flow:Extract<Flow,{kind:'match'}>;result:MatchResult}|null=null; private scenario: Scenario | null = null;
+  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private restedShake: boolean | null = null; private flow: Flow = null; private reviewedPracticeSummary:PracticeSessionSummary|null=null; private reviewedMatch:{flow:Extract<Flow,{kind:'match'}>;result:MatchResult}|null=null; private scenario: Scenario | null = null;
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
@@ -127,7 +127,7 @@ export class GameController {
   // ---- public actions -------------------------------------------------
   startMatch(cfg: MatchConfig): void { this.beginMatch(cfg); }
   private beginMatch(cfg:MatchConfig,rematch?:SoloRematch):void {
-    this.reviewedMatch=null;
+    this.reviewedMatch=null;this.reviewedPracticeSummary=null;
     if (cfg.mode !== 'shootout') cfg = { ...cfg, soloLength: soloLength(cfg.soloLength ?? useGame.getState().settings.soloLength) };
     this.audio.play('confirm');
     const shootout=cfg.mode==='shootout'?(cfg.suddenOnly?createSuddenDeath:createShootout)(this.rand()<0.5?'you':'cpu'):null;
@@ -160,7 +160,7 @@ export class GameController {
   private weather(): void { const now = pickAmbience(useGame.getState().settings.ambience, this.rand()); this.view.setAmbience(now); this.audio.setRain(now === 'rain'); }
   startTutorial(course:Course,step=0,single=false):void{
     if(!Number.isInteger(step)||step<0||step>=COURSES[course].length)return;
-    this.reviewedMatch=null;
+    this.reviewedMatch=null;this.reviewedPracticeSummary=null;
     const chosen=single&&course==='full';
     this.flow={kind:'tutorial',course,step,...(chosen?{single:true}:{})};
     useGame.getState().set({screen:'play',paused:false,pauseReason:null,...(chosen?{tutorialPickerOpen:true}:{})});
@@ -306,12 +306,20 @@ export class GameController {
       marks: kick.role === 'keeper' ? 'shooter' : 'keeper', gaze: false,
     }, setup);
   }
+  practiceFromSummary(attempt:number):void{
+    const g=useGame.getState(),summary=g.practiceSummary;
+    if(g.screen!=='practiceSummary'||!summary)return;
+    const retry=retryPracticeScenario(summary,attempt);if(!retry)return;
+    if(!summary.scenario.returnToPracticeSummary||!this.reviewedPracticeSummary)this.reviewedPracticeSummary=summary;
+    this.startPractice(retry.scenario,{...retry.setup,world:this.world});
+  }
   startCardTrial(id:string):void{
     const scenario=cardTrialScenario(id,useClub.getState().profile,useGame.getState().settings.difficulty);
     if(scenario)this.startPractice(scenario);
   }
   startPractice(s: Scenario, setup: KickOptions | null = null,priorSet?:SetReference): void {
-    if(!s.returnToResult)this.reviewedMatch=null;
+    if(!s.returnToResult&&!s.returnToPracticeSummary)this.reviewedMatch=null;
+    if(!s.returnToPracticeSummary)this.reviewedPracticeSummary=null;
     this.practiceOptions = setup; this.retryPractice = !!setup;
     const tour=s.human==='shooter'&&s.targetTour&&!s.releaseDrill?beginTargetTour():null;
     this.flow = { kind: 'practice', s:tour?{...s,targetZone:targetTourZone(tour)}:s, progress: emptyPractice(), byPace:[],byRunUp:[],recentResults:[], paceStreak: 0,recordImproved:false,tour,recordKey:null,previousRecordKey:null,recordStreak:0,tourLap:tour?beginTourLap():null,setTrack:beginSetComparison(s),priorSet };
@@ -323,8 +331,21 @@ export class GameController {
   finishPractice():void {
     const f=this.flow;if(f?.kind!=='practice')return;
     const summary=createPracticeSummary(f.s,f.progress,f.tour,f.byPace,{track:f.setTrack??null,prior:f.priorSet},f.recentResults,!!f.recordImproved,f.byRunUp);if(!summary)return;
-    const previous=f.s.returnToResult?this.reviewedMatch:null;
-    this.quit();this.reviewedMatch=previous;useGame.getState().set({screen:'practiceSummary',practiceSummary:summary});
+    const previous=f.s.returnToResult||f.s.returnToPracticeSummary?this.reviewedMatch:null;
+    const previousPractice=f.s.returnToPracticeSummary?this.reviewedPracticeSummary:null;
+    this.quit();this.reviewedMatch=previous;this.reviewedPracticeSummary=previousPractice;useGame.getState().set({screen:'practiceSummary',practiceSummary:summary});
+  }
+  get canReturnToPracticeSummary():boolean{
+    const g=useGame.getState(),f=this.flow;
+    return !!this.reviewedPracticeSummary&&((g.screen==='play'&&f?.kind==='practice'&&!!f.s.returnToPracticeSummary)
+      ||(g.screen==='practiceSummary'&&!!g.practiceSummary?.scenario.returnToPracticeSummary));
+  }
+  returnToPracticeSummary():void{
+    const previous=this.reviewedPracticeSummary;if(!previous||!this.canReturnToPracticeSummary)return;
+    const match=this.reviewedMatch;
+    if(useGame.getState().screen==='play')this.quit();
+    this.reviewedPracticeSummary=null;this.reviewedMatch=match;
+    useGame.getState().set({screen:'practiceSummary',practiceSummary:previous,paused:false,pauseReason:null});
   }
   get canReturnToMatchSetup():boolean {const f=this.flow;return f?.kind==='practice'&&f.s.returnToSetup===true;}
   returnToMatchSetup():void {if(!this.canReturnToMatchSetup)return;this.quit();useGame.getState().set({screen:'setup'});}
@@ -339,7 +360,7 @@ export class GameController {
   returnToResult():void{
     const review=this.reviewedMatch;if(!review||!this.canReturnToResult)return;
     if(useGame.getState().screen==='play')this.quit();
-    this.reviewedMatch=null;this.flow=review.flow;
+    this.reviewedMatch=null;this.reviewedPracticeSummary=null;this.flow=review.flow;
     useGame.getState().set({screen:'result',result:review.result,practiceSummary:null,paused:false,pauseReason:null});
   }
   /** A completed CPU result has already switched to the background demo.
@@ -375,7 +396,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.seekRequest=null;this.reviewedMatch=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
+  quit(): void { this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.
@@ -710,7 +731,7 @@ export class GameController {
       f.byPace=paceAttempt(f.byPace,f.s.scale,achieved,reaction,human==='keeper'?r.outcome:undefined);
       if(f.s.mixedRunUp&&human==='keeper')f.byRunUp=runUpAttempt(f.byRunUp??[],s.runUp,f.s.scale,achieved);
       const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
-      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(f.s.mixedRunUp?{runUp:s.runUp}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
+      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,retrySetup:capturePracticeSetup(s.o),...(targetDrill?{retryTargetZone:targetDrill.zone}:{}),...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(f.s.mixedRunUp?{runUp:s.runUp}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
       f.paceStreak=practicePaceStreak(f.paceStreak,achieved?'success':human==='keeper'&&!readDrill&&!baitDrill&&r.outcome!=='goal'?'neutral':'failure');
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;

@@ -49,6 +49,14 @@ test('varied run-up practice changes approach on fresh attempts but retries the 
   await finish();await page.locator('.drill-controls .practice-finish').click();
   await expect(page.locator('.practice-summary')).toContainText('Vary each kick');
   expect(await page.evaluate(()=>{const g=(window.__pk as unknown as Pk).store.getState();return {records:g.records.length,practice:g.settings.practiceRecords.length};})).toEqual({records:0,practice:0});
+  const history=page.locator('.practice-recent li button');
+  await history.first().click();
+  await page.locator('.practice-retry-attempt').click();
+  expect(await setup()).toEqual(first);
+  await finish();
+  await page.locator('.practice-review-return').click();
+  await expect(page.locator('.practice-summary-score b')).toContainText('/3');
+  await expect(page.locator('.practice-recent li')).toHaveCount(3);
   const rows=page.locator('.practice-runup-breakdown li');
   await expect(rows).toHaveCount(2);
   const chosen=page.locator(`.practice-runup-breakdown li[data-run-up="${first.run}"]`);

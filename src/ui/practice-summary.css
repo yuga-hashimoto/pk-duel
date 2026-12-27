@@ -39,3 +39,4 @@
 .practice-runup-breakdown li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,100px);align-items:center;gap:8px;font-size:14px;}
 .practice-runup-breakdown li span{overflow-wrap:anywhere;}
 .practice-runup-breakdown button{min-height:44px;max-width:130px;white-space:normal;overflow-wrap:anywhere;padding:5px 9px;border-radius:8px;background:#0c1524;border:1px solid var(--line);color:inherit;}
+.practice-retry-attempt{min-height:44px;padding:8px 12px;margin-top:8px;width:100%;color:var(--lime);background:#142337;border:1px solid var(--line);border-radius:6px;overflow-wrap:anywhere;}
