@@ -217,6 +217,7 @@
 "adoptWarn":"이 기기의 현재 카드와 코인은 사용할 수 없게 됩니다.",
 "adoptFail":"번호가 틀렸거나 서버에 연결할 수 없습니다.",
 "adopted":"이전했습니다",
+"appName":"PK Stars",
 "loading":"경기장 준비 중",
 "stats":"전적",
 "settings":"설정",

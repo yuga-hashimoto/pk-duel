@@ -41,7 +41,7 @@
 		<string>ms</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>PK DUEL</string>
+	<string>PK Stars</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

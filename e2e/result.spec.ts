@@ -38,7 +38,7 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await expect(page.locator('.res-medal')).toContainText('メダル合計 4枚');
   await expect(page.locator('.res-foot .big')).toHaveText('次の大会へ');
   await page.getByRole('button', { name: '結果を共有' }).click();
-  await expect(page.locator('.res-preview textarea')).toHaveValue('PK DUEL  3–0\nあなた  ●●●\nCPU  ○○○');
+  await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nCPU  ○○○');
   await page.getByRole('button', { name: '1本ずつ振り返る' }).click();
   await expect(page.locator('.res-review li')).toHaveCount(6);
   await expect(page.locator('.res-review p').first()).toBeVisible();

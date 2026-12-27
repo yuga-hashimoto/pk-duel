@@ -46,6 +46,6 @@ export function ResultActions({ kicks, score }: {
       {score && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
     </div>
     {open === 'review' && kicks && <Review kicks={kicks} />}
-    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'))} />}
+    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'), t('appName'))} />}
   </section>;
 }
