@@ -71,3 +71,26 @@ test('a goal-map area opens the exact placement drill, including a course with n
     return {target:g.hud.targetDrill,mode:g.hud.mode,difficulty:g.hud.difficulty,records:g.records,practice:g.settings.practice};
   })).toEqual({target:{zone:0,hit:null},mode:'practice',difficulty:'pro',records:[record],practice:before});
 });
+
+test('selecting a difficulty isolates goal-map counts and starts practice at that level without altering preferences',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&seed=17&quality=low');await page.waitForSelector('.title');
+  const base:KickRecord={at:1,mode:'shooter',role:'shooter',difficulty:'pro',opponentId:'mizuno',success:true,outcome:'goal',
+    target:{x:2.4,y:2},crossing:{x:2.4,y:2},speed:20,keeperTarget:null,keeperCommitAt:null,
+    shooterLockedAt:-.1,reactionMs:100,timingErrorMs:0,decisions:[]};
+  const records=[...Array.from({length:4},(_,i)=>({...base,at:i})),...Array.from({length:5},(_,i)=>({...base,at:i+4,difficulty:'legend' as const,success:false,outcome:'saved' as const}))];
+  await page.evaluate(records=>{
+    window.__pk.controller.saveSettings({language:'en',difficulty:'pro',tutorialDone:true});
+    (window.__pk.store as unknown as typeof useGame).getState().set({records,screen:'stats',statsRole:'shooter'});
+  },records);
+  const filter=page.locator('.stats-difficulty-scope'),target=page.locator('.goal [data-practice-zone="5"]');
+  await expect(target).toContainText('4/9');
+  await filter.locator('[data-scope="legend"]').click();
+  await expect(target).toContainText('0/5');
+  await expect(filter.locator('[data-scope="legend"]')).toHaveAttribute('aria-pressed','true');
+  expect(await filter.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(page.locator('.difficulty-report [data-difficulty="pro"]')).toContainText('4/4');
+  await target.click();
+  await expect(page.locator('.target-drill-aim')).toContainText('high right');
+  expect(await page.evaluate(()=>{const g=(window.__pk.store as unknown as typeof useGame).getState();return {difficulty:g.hud.difficulty,setting:g.settings.difficulty,records:g.records.length};})).toEqual({difficulty:'legend',setting:'pro',records:9});
+});

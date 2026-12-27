@@ -113,6 +113,28 @@ describe('personal shooter placement drill from the stats screen', () => {
     act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
     expect(drill()).toBeNull();
   });
+  it('filters goal maps and practice recommendations by selected report difficulty, without changing match settings',()=>{
+    const records=[...shots(5,{role:'shooter',difficulty:'legend',mode:'shooter',outcome:'saved',target:{x:2.3,y:2},timingErrorMs:0}),
+      ...shots(4,{role:'shooter',difficulty:'pro',mode:'shooter',outcome:'goal',success:true,target:{x:2.3,y:2},timingErrorMs:0})];
+    act(()=>useGame.getState().set({records,lang:'en'}));
+    const filter=()=>host.querySelector<HTMLElement>('.stats-difficulty-scope')!;
+    expect(filter()).not.toBeNull();
+    const choose=(key:string)=>act(()=>filter().querySelector<HTMLButtonElement>('[data-scope="'+key+'"]')!.click());
+    const highRight=()=>host.querySelector<HTMLButtonElement>('.goal [data-practice-zone="5"]');
+    expect(highRight()?.textContent).toContain('4/9');
+    choose('legend');expect(highRight()?.textContent).toContain('0/5');
+    expect(drill()?.textContent).toContain('0/5');
+    act(()=>drill()!.click());
+    expect(startPractice).toHaveBeenLastCalledWith(expect.objectContaining({difficulty:'legend',targetZone:5}));
+    act(()=>highRight()!.click());
+    expect(startPractice).toHaveBeenLastCalledWith(expect.objectContaining({difficulty:'legend',targetZone:5}));
+    expect(host.querySelector('.difficulty-report [data-difficulty="pro"]')?.textContent).toContain('4/4');
+    choose('beginner');expect(highRight()).toBeNull();
+    expect(host.querySelector('.difficulty-report [data-difficulty="pro"]')?.textContent).toContain('4/4');
+    choose('all');expect(highRight()?.textContent).toContain('4/9');
+    expect(useGame.getState().settings.difficulty).toBe('pro');
+    expect(useGame.getState().records).toEqual(records);
+  });
   it('starts any visible goal-map area, including an unattempted one, without changing manual settings',()=>{
     const records=shots(1,{role:'shooter',difficulty:'pro',mode:'shooter',outcome:'saved',target:{x:2.3,y:2}});
     act(()=>useGame.getState().set({records}));

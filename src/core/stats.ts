@@ -117,14 +117,16 @@ export function bestStreak(records: readonly KickRecord[], role: Role): number {
 
 /** One chronological pass for the entire role report, including all five
  * difficulty counters, diagnostic denominators and a bounded recent ring. */
-export function roleReportStats(records:readonly KickRecord[],role:Role){
+export function roleReportStats(records:readonly KickRecord[],role:Role,difficulty?:Difficulty){
   const total=newSummary(),levels=Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,newSummary()])) as Record<Difficulty,SummaryAccumulator>;
   const zones=ZONES.map(()=>({attempts:0,success:0})),techniques:Partial<Record<Technique,ZoneStat>>={};
   const recent:KickRecord[]=[];let next=0,run=0,streak=0;
   for(const k of records){
     const mode=k.mode;if(k.role!==role||mode==='practice'||mode==='tutorial')continue;
-    addSummary(total,k);
     if(Object.hasOwn(levels,k.difficulty))addSummary(levels[k.difficulty],k);
+    // The overall comparison remains available while drilling into one level.
+    if(difficulty&&k.difficulty!==difficulty)continue;
+    addSummary(total,k);
     run=k.success?run+1:0;streak=Math.max(streak,run);
     if(recent.length<20)recent.push(k);else{recent[next]=k;next=(next+1)%20;}
     if(!analyzable(k,role))continue;

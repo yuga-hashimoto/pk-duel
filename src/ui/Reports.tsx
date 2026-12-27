@@ -56,8 +56,8 @@ const placementScenario=(difficulty:Difficulty,targetZone:TargetZone):Scenario=>
 });
 
 /** Turn the report into an actionable, local practice session. */
-function KeeperFocus() {
-  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records), difficulty = useGame((s) => s.settings.difficulty);
+function KeeperFocus({difficulty}:{difficulty:Difficulty}) {
+  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records);
   const focus = keeperFocus(records, difficulty);
   if (!focus) return null;
   return <button className="line coach-drill" onClick={() => ctl.startPractice({
@@ -71,8 +71,8 @@ function KeeperFocus() {
 }
 
 /** Convert the weakest recent aim area into an isolated placement exercise. */
-function ShooterFocus() {
-  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records), difficulty = useGame((s) => s.settings.difficulty);
+function ShooterFocus({difficulty}:{difficulty:Difficulty}) {
+  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records);
   const focus = shooterFocus(records, difficulty);
   if (!focus) return null;
   const label = t(`z${focus.zone}`), rate = `${focus.success}/${focus.attempts}`;
@@ -83,8 +83,8 @@ function ShooterFocus() {
   </button>;
 }
 
-function RivalCoach({role}:{role:Role}){
-  const t=useT(),ctl=useCtl(),records=useGame(s=>s.records),lang=useGame(s=>s.lang),difficulty=useGame(s=>s.settings.difficulty),squad=useClub(s=>s.profile.squad);
+function RivalCoach({role,difficulty}:{role:Role;difficulty:Difficulty}){
+  const t=useT(),ctl=useCtl(),records=useGame(s=>s.records),lang=useGame(s=>s.lang),squad=useClub(s=>s.profile.squad);
   const focus=useMemo(()=>{const mine=new Set(membersOf(squad)),rivals=(role==='keeper'?TAKERS:GOALIES).filter(c=>!mine.has(c.id));return rivalFocus(rivals,records,role,difficulty);},[squad,records,role,difficulty]);
   if(!focus)return null;
   const practice=()=>{const s=rivalPracticeScenario(focus.card,difficulty,useClub.getState().profile.squad,'stats');if(s)ctl.startPractice(s);};
@@ -95,21 +95,28 @@ function RivalCoach({role}:{role:Role}){
 }
 
 function RoleReport({ role }: { role: Role }) {
-  const t = useT(), ctl=useCtl(), difficulty=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records);
-  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty,reactionSamples}=useMemo(()=>roleReportStats(all,role),[all,role]);
-  if (!s.kicks) return <p className="note">{t('noData')}</p>;
+  const t = useT(), ctl=useCtl(), preferred=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records);
+  const [scope,setScope]=useState<Difficulty|'all'>('all'),difficulty=scope==='all'?preferred:scope;
+  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty,reactionSamples}=useMemo(()=>roleReportStats(all,role,scope==='all'?undefined:scope),[all,role,scope]);
+  if (!s.kicks&&!Object.values(byDifficulty).some(row=>row.kicks)) return <p className="note">{t('noData')}</p>;
   return (
     <>
+      <div className="stats-difficulty-scope" role="group" aria-label={`${t('stats')} · ${t('difficulty')}`}>
+        <h3>{t('stats')} · {t('difficulty')}</h3>
+        <div>{(['all',...DIFFICULTY_ORDER] as const).map(d=><button key={d} data-scope={d} aria-pressed={scope===d} onClick={()=>setScope(d)}>{t(d==='all'?'skipAll':d)}</button>)}</div>
+      </div>
+      {!s.kicks?<p className="note">{t('noData')}</p>:<>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={streak} /></dl>
-      <RivalCoach role={role}/>
-      {role === 'keeper' && <KeeperFocus />}
+      <RivalCoach role={role} difficulty={difficulty}/>
+      {role === 'keeper' && <KeeperFocus difficulty={difficulty}/>}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
       {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
-      {role === 'shooter' && <ShooterFocus />}
+      {role === 'shooter' && <ShooterFocus difficulty={difficulty}/>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
       <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('recent')}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
+      </>}
       <h3>{t('byDifficulty')}</h3><ul className="bars difficulty-report">{DIFFICULTY_ORDER.map((d) => { const x = byDifficulty[d]; return <li key={d} data-difficulty={d}><span>{t(d)}</span><i aria-hidden="true"><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b>
         <small className="difficulty-detail"><span>{t(role==='keeper'?'saves':'goals')} {x.success}/{x.kicks}</span><span data-reaction-samples={reactionSamples[d]}>{t('avgReaction')} {ms(x.reactionMs)} ({t('kicks')} {reactionSamples[d]})</span></small>
       </li>; })}</ul>

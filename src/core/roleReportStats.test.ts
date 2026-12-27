@@ -24,3 +24,21 @@ it('visits the full history once and retains only the latest twenty records in o
   expect(report.summary.kicks).toBe(100_000);expect(report.reactionSamples.pro).toBe(100_000);expect(reads).toBe(100_000);
   expect(report.recent.map(k=>k.at)).toEqual(Array.from({length:20},(_,i)=>99980+i));
 });
+
+it('isolates all diagnosis and streaks to one difficulty while retaining the overall comparison',()=>{
+  const records:KickRecord[]=[
+    {...base,at:1,difficulty:'pro',success:true,outcome:'saved',reactionMs:50},
+    {...base,at:2,difficulty:'legend',success:false,outcome:'goal',reactionMs:150},
+    {...base,at:3,difficulty:'pro',success:true,outcome:'saved',reactionMs:100,technique:'instep'},
+    {...base,at:4,difficulty:'pro',mode:'practice',success:false,outcome:'goal',reactionMs:500},
+    {...base,at:5,difficulty:'pro',success:false,outcome:'miss',reactionMs:null},
+  ];
+  const full=roleReportStats(records,'keeper');
+  const filtered=roleReportStats(records,'keeper','pro');
+  const expected=roleReportStats(records.filter(k=>k.difficulty==='pro'),'keeper');
+  expect(filtered).toEqual({...expected,byDifficulty:full.byDifficulty,reactionSamples:full.reactionSamples});
+  expect(filtered.summary).toMatchObject({kicks:3,success:2,reactionMs:75});
+  expect(filtered.streak).toBe(2);
+  expect(filtered.recent.map(k=>k.at)).toEqual([1,3,5]);
+  expect(roleReportStats(records,'keeper','beginner').summary.kicks).toBe(0);
+});

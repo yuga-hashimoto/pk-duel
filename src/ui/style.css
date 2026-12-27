@@ -218,3 +218,8 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .difficulty-detail { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 10px; color:var(--dim); font-size:12px; overflow-wrap:anywhere; }
 
 .difficulty-report li > span,.difficulty-detail > span { min-width:0; overflow-wrap:anywhere; }
+
+/* Report filters are independent of match settings; wrap longer localizations. */
+.stats-difficulty-scope>div { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px; }
+.stats-difficulty-scope button { min-width:0;min-height:44px;padding:6px;background:#111a2d;overflow-wrap:anywhere;line-height:1.2; }
+.stats-difficulty-scope button[aria-pressed=true] { background:var(--lime);color:#0c1400;font-weight:700; }
