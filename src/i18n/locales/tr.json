@@ -352,6 +352,7 @@
 "replays":"Tekrarlar",
 "all":"Her zaman",
 "highlights":"Öne çıkanlar",
+"switchSoloRole":"Rol değiştir: {role}",
 "role":"Rol",
 "dailyChallenge":"Günlük penaltı mücadelesi",
 "dailyRules":"5 vuruş · sabit rakipler · ödül yok",

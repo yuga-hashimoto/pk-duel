@@ -352,6 +352,7 @@
 "replays":"Repriser",
 "all":"Alltid",
 "highlights":"Höjdpunkter",
+"switchSoloRole":"Byt roll: {role}",
 "role":"Roll",
 "dailyChallenge":"Dagens straffutmaning",
 "dailyRules":"5 sparkar · fasta motståndare · inga belöningar",

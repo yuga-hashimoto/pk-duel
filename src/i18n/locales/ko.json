@@ -352,6 +352,7 @@
 "replays":"리플레이",
 "all":"매번",
 "highlights":"명장면만",
+"switchSoloRole":"역할 변경: {role}",
 "role":"역할",
 "dailyChallenge":"오늘의 승부차기 챌린지",
 "dailyRules":"5회 · 고정 상대 · 보상 없음",

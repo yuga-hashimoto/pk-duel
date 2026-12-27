@@ -352,6 +352,7 @@
 "replays":"Wiederholungen",
 "all":"Immer",
 "highlights":"Höhepunkte",
+"switchSoloRole":"Rolle wechseln: {role}",
 "role":"Rolle",
 "dailyChallenge":"Tägliche Elfmeter-Challenge",
 "dailyRules":"5 Schüsse · feste Gegner · keine Belohnungen",

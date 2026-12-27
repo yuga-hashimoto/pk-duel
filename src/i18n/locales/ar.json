@@ -352,6 +352,7 @@
 "replays":"الإعادات",
 "all":"دائمًا",
 "highlights":"أبرز اللقطات",
+"switchSoloRole":"التبديل إلى {role}",
 "role":"الدور",
 "dailyChallenge":"تحدي ركلات الجزاء اليومي",
 "dailyRules":"5 ركلات · خصوم ثابتون · دون مكافآت",

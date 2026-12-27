@@ -352,6 +352,7 @@
 "replays":"Uusinnat",
 "all":"Aina",
 "highlights":"Huippuhetket",
+"switchSoloRole":"Vaihda rooliin: {role}",
 "role":"Rooli",
 "dailyChallenge":"Päivän rangaistuspotkuhaaste",
 "dailyRules":"5 potkua · samat vastustajat · ei palkintoja",

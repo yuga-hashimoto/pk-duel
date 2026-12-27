@@ -21,7 +21,7 @@ import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
 import { counted, habits } from '../core/stats';
-import { soloLength, type SoloLength } from '../core/soloSeries';
+import { switchSoloConfig, soloLength, type SoloLength } from '../core/soloSeries';
 import type { BallState, Difficulty, KickRecord, Outcome, Role, RunUp, Technique, Vec3 } from '../core/types';
 import type { PkWorld } from '../core/world';
 import { translate, type Key } from '../i18n';
@@ -189,6 +189,9 @@ export class GameController {
     useGame.getState().set({ screen: 'play', paused: false, result: null });
     this.nextKick();
   }
+  private get alternativeSoloConfig() { const f=this.flow;return f?.kind==='match'&&useGame.getState().screen==='result'?switchSoloConfig(f.cfg):null; }
+  get nextSoloRole():Role|null { return this.alternativeSoloConfig?.mode??null; }
+  switchSoloRole():void { const cfg=this.alternativeSoloConfig;if(cfg)this.startMatch(cfg); }
   restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { useGame.getState().set({ paused: false, screen: 'play' }); this.nextKick(); } }
   /** The game keeps quiet while a video or a store's window is in front. */
   async quietly<T>(f: () => Promise<T>): Promise<T> { this.audio.suspend(); try { return await f(); } finally { this.audio.resume(); } }

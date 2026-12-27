@@ -352,6 +352,7 @@
 "replays":"Repeticiones",
 "all":"Siempre",
 "highlights":"Destacadas",
+"switchSoloRole":"Cambiar a {role}",
 "role":"Papel",
 "dailyChallenge":"Reto diario de penaltis",
 "dailyRules":"5 tiros · rivales fijos · sin recompensas",

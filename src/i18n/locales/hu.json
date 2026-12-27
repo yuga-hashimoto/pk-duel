@@ -352,6 +352,7 @@
 "replays":"Visszajátszás",
 "all":"Mindig",
 "highlights":"Csak a javát",
+"switchSoloRole":"Szerepváltás: {role}",
 "role":"Szerep",
 "dailyChallenge":"Napi tizenegyes kihívás",
 "dailyRules":"5 rúgás · rögzített ellenfelek · nincs jutalom",

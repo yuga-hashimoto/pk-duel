@@ -352,6 +352,7 @@
 "replays":"Herhalingen",
 "all":"Altijd",
 "highlights":"Hoogtepunten",
+"switchSoloRole":"Wissel rol: {role}",
 "role":"Rol",
 "dailyChallenge":"Dagelijkse penalty-uitdaging",
 "dailyRules":"5 schoten · vaste tegenstanders · geen beloningen",

@@ -352,6 +352,7 @@
 "replays":"重播",
 "all":"每次",
 "highlights":"僅精彩畫面",
+"switchSoloRole":"切換角色：{role}",
 "role":"角色",
 "dailyChallenge":"每日十二碼挑戰",
 "dailyRules":"5次 · 固定對手 · 無獎勵",

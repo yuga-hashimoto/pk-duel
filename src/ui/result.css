@@ -101,3 +101,5 @@
 .res-coach p { font-size: 14px; line-height: 1.4; }
 .res-coach p b { color: var(--lime); }
 .res-coach button { background: #25314b; border-radius: 8px; width: 100%; }
+
+.res-alt .res-switch { font-size:13px;line-height:1.25;overflow-wrap:anywhere;padding:4px 6px; }

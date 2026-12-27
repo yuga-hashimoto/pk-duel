@@ -352,6 +352,7 @@
 "replays":"Ulangan",
 "all":"Selalu",
 "highlights":"Momen terbaik",
+"switchSoloRole":"Ganti peran: {role}",
 "role":"Peran",
 "dailyChallenge":"Tantangan penalti harian",
 "dailyRules":"5 tendangan · lawan tetap · tanpa hadiah",

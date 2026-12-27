@@ -352,6 +352,7 @@
 "replays":"回放",
 "all":"每次",
 "highlights":"仅精彩场面",
+"switchSoloRole":"切换角色：{role}",
 "role":"角色",
 "dailyChallenge":"每日点球挑战",
 "dailyRules":"5次 · 固定对手 · 无奖励",

@@ -352,6 +352,7 @@
 "replays":"Gentagelser",
 "all":"Altid",
 "highlights":"Højdepunkter",
+"switchSoloRole":"Skift til {role}",
 "role":"Rolle",
 "dailyChallenge":"Dagens straffesparksudfordring",
 "dailyRules":"5 spark · faste modstandere · ingen belønninger",

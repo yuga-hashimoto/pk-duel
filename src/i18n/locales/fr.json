@@ -352,6 +352,7 @@
 "replays":"Ralentis",
 "all":"Toujours",
 "highlights":"Temps forts",
+"switchSoloRole":"Changer de rôle : {role}",
 "role":"Rôle",
 "dailyChallenge":"Défi de penalty du jour",
 "dailyRules":"5 tirs · adversaires fixes · sans récompense",

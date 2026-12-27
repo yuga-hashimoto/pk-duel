@@ -352,6 +352,7 @@
 "replays":"Repriser",
 "all":"Alltid",
 "highlights":"Høydepunkter",
+"switchSoloRole":"Bytt rolle: {role}",
 "role":"Rolle",
 "dailyChallenge":"Dagens straffesparkutfordring",
 "dailyRules":"5 spark · faste motstandere · ingen belønninger",

@@ -352,6 +352,7 @@
 "replays":"بازپخش‌ها",
 "all":"همیشه",
 "highlights":"فقط صحنه‌های حساس",
+"switchSoloRole":"تغییر نقش: {role}",
 "role":"نقش",
 "dailyChallenge":"چالش روزانه پنالتی",
 "dailyRules":"۵ ضربه · حریفان ثابت · بدون پاداش",
