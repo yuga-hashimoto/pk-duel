@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Ảnh phát lại",
+"rvCaptureLoading":"Đang chuẩn bị ảnh…",
+"rvCaptureFailed":"Không thể chụp ảnh. Đóng và thử lại.",
 "bootFailed":"Không thể khởi động trò chơi. Vui lòng thử lại.",
 "bootRetry":"Thử lại",
 "practicePersonalBest":"Chuỗi lượt thử mới tốt nhất (cùng bài tập): {n}",

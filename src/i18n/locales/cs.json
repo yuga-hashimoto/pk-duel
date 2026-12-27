@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Snímek z opakování",
+"rvCaptureLoading":"Příprava snímku…",
+"rvCaptureFailed":"Snímek se nepodařilo zachytit. Zavřete a zkuste znovu.",
 "bootFailed":"Hru se nepodařilo spustit. Zkuste to znovu.",
 "bootRetry":"Zkusit znovu",
 "practicePersonalBest":"Nejlepší série nových pokusů (stejné cvičení): {n}",

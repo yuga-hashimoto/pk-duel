@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Replay-afbeelding",
+"rvCaptureLoading":"Afbeelding voorbereiden…",
+"rvCaptureFailed":"Kon de afbeelding niet vastleggen. Sluit en probeer opnieuw.",
 "bootFailed":"Het spel kon niet starten. Probeer het opnieuw.",
 "bootRetry":"Opnieuw proberen",
 "practicePersonalBest":"Beste reeks met nieuwe pogingen (zelfde oefening): {n}",

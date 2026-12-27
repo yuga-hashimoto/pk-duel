@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Gambar tayangan ulang",
+"rvCaptureLoading":"Menyiapkan gambar…",
+"rvCaptureFailed":"Gagal mengambil gambar. Tutup dan coba lagi.",
 "bootFailed":"Game tidak dapat dimulai. Silakan coba lagi.",
 "bootRetry":"Coba lagi",
 "practicePersonalBest":"Rekor beruntun percobaan baru (latihan sama): {n}",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Replaybillede",
+"rvCaptureLoading":"Forbereder billede…",
+"rvCaptureFailed":"Billedet kunne ikke optages. Luk og prøv igen.",
 "bootFailed":"Spillet kunne ikke startes. Prøv igen.",
 "bootRetry":"Prøv igen",
 "practicePersonalBest":"Bedste stime med nye forsøg (samme øvelse): {n}",

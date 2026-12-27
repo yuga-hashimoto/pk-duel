@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Imagine din reluare",
+"rvCaptureLoading":"Se pregătește imaginea…",
+"rvCaptureFailed":"Imaginea nu a putut fi capturată. Închide și încearcă din nou.",
 "bootFailed":"Jocul nu a putut fi pornit. Încearcă din nou.",
 "bootRetry":"Reîncearcă",
 "practicePersonalBest":"Cea mai bună serie de încercări noi (același exercițiu): {n}",

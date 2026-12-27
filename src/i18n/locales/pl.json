@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Obraz powtórki",
+"rvCaptureLoading":"Przygotowywanie obrazu…",
+"rvCaptureFailed":"Nie udało się zapisać kadru. Zamknij i spróbuj ponownie.",
 "bootFailed":"Nie udało się uruchomić gry. Spróbuj ponownie.",
 "bootRetry":"Spróbuj ponownie",
 "practicePersonalBest":"Najlepsza seria nowych prób (to samo ćwiczenie): {n}",

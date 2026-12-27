@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Immagine del replay",
+"rvCaptureLoading":"Preparazione immagine…",
+"rvCaptureFailed":"Impossibile acquisire l’immagine. Chiudi e riprova.",
 "bootFailed":"Impossibile avviare il gioco. Riprova.",
 "bootRetry":"Riprova",
 "practicePersonalBest":"Miglior serie di nuovi tentativi (stesso esercizio): {n}",

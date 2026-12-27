@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Visszajátszás képe",
+"rvCaptureLoading":"Kép előkészítése…",
+"rvCaptureFailed":"A kép nem rögzíthető. Zárd be, és próbáld újra.",
 "bootFailed":"A játék nem indult el. Próbáld újra.",
 "bootRetry":"Újrapróbálás",
 "practicePersonalBest":"Új próbálkozások legjobb sorozata (azonos gyakorlat): {n}",

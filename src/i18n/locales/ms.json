@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Imej ulang tayang",
+"rvCaptureLoading":"Menyediakan imej…",
+"rvCaptureFailed":"Imej tidak dapat dirakam. Tutup dan cuba lagi.",
 "bootFailed":"Permainan tidak dapat dimulakan. Sila cuba lagi.",
 "bootRetry":"Cuba lagi",
 "practicePersonalBest":"Rekod berturut-turut cubaan baharu (latihan sama): {n}",

@@ -39,6 +39,7 @@ import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
+import { copyReplayStill } from './replayStill';
 import { advancePracticeReplay, copyBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, practiceBest, practiceRecordAttempt } from './practiceRecord';
@@ -225,6 +226,16 @@ export class GameController {
     if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
     this.reviewAngle=nextReplayAngle(this.reviewAngle);
     useGame.getState().patchHud({reviewAngle:this.reviewAngle});
+  }
+  /** Only a selected recorded pose can be captured. Redraw at zero elapsed time;
+   * copying the framebuffer happens synchronously, before PNG compression. */
+  async practiceCaptureFrame():Promise<File|null>{
+    if(this.flow?.kind!=='practice'||this.stage!=='replay'||!this.reviewPaused||!this.sim?.result||useGame.getState().paused)return null;
+    try{
+      this.playReplay(0);
+      if(this.stage!=='replay')return null;
+      return await copyReplayStill(this.view.renderer.domElement);
+    }catch{return null;}
   }
   practiceToggleMarks():void {
     if(this.flow?.kind!=='practice'||this.stage!=='replay')return;

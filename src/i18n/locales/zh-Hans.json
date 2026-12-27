@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"回放图片",
+"rvCaptureLoading":"正在准备图片…",
+"rvCaptureFailed":"无法截取图片，请关闭后重试。",
 "bootFailed":"无法启动游戏，请重试。",
 "bootRetry":"重试",
 "practicePersonalBest":"相同训练·全新尝试连胜纪录：{n}",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Imagen de repetición",
+"rvCaptureLoading":"Preparando imagen…",
+"rvCaptureFailed":"No se pudo capturar la imagen. Cierra e inténtalo de nuevo.",
 "bootFailed":"No se pudo iniciar el juego. Inténtalo de nuevo.",
 "bootRetry":"Reintentar",
 "practicePersonalBest":"Mejor racha de intentos nuevos (mismo ejercicio): {n}",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Reprisbild",
+"rvCaptureLoading":"Förbereder bild…",
+"rvCaptureFailed":"Bilden kunde inte fångas. Stäng och försök igen.",
 "bootFailed":"Spelet kunde inte startas. Försök igen.",
 "bootRetry":"Försök igen",
 "practicePersonalBest":"Bästa svit med nya försök (samma övning): {n}",

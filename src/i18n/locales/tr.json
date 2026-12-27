@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Tekrar görüntüsü",
+"rvCaptureLoading":"Görüntü hazırlanıyor…",
+"rvCaptureFailed":"Görüntü yakalanamadı. Kapatıp tekrar deneyin.",
 "bootFailed":"Oyun başlatılamadı. Lütfen tekrar deneyin.",
 "bootRetry":"Tekrar dene",
 "practicePersonalBest":"Yeni denemelerde en iyi seri (aynı alıştırma): {n}",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Image du ralenti",
+"rvCaptureLoading":"Préparation de l’image…",
+"rvCaptureFailed":"Impossible de capturer l’image. Fermez et réessayez.",
 "bootFailed":"Impossible de démarrer le jeu. Réessayez.",
 "bootRetry":"Réessayer",
 "practicePersonalBest":"Meilleure série de nouveaux essais (même exercice) : {n}",

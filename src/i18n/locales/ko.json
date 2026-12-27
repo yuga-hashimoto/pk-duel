@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"리플레이 이미지",
+"rvCaptureLoading":"이미지 준비 중…",
+"rvCaptureFailed":"이미지를 캡처하지 못했습니다. 닫고 다시 시도하세요.",
 "bootFailed":"게임을 시작할 수 없습니다. 다시 시도해 주세요.",
 "bootRetry":"다시 시도",
 "practicePersonalBest":"동일 훈련·첫 시도 연속 최고 기록: {n}",

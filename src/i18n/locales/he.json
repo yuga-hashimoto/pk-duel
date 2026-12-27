@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"תמונת הילוך חוזר",
+"rvCaptureLoading":"מכין תמונה…",
+"rvCaptureFailed":"לא ניתן ללכוד את התמונה. סגרו ונסו שוב.",
 "bootFailed":"לא ניתן היה להפעיל את המשחק. נסו שוב.",
 "bootRetry":"ניסיון חוזר",
 "practicePersonalBest":"רצף שיא בניסיונות חדשים (אותו תרגיל): {n}",

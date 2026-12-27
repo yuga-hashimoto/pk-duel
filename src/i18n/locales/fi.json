@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Uusintakuva",
+"rvCaptureLoading":"Valmistellaan kuvaa…",
+"rvCaptureFailed":"Kuvan kaappaus epäonnistui. Sulje ja yritä uudelleen.",
 "bootFailed":"Peliä ei voitu käynnistää. Yritä uudelleen.",
 "bootRetry":"Yritä uudelleen",
 "practicePersonalBest":"Ennätys uusilla yrityksillä (sama harjoitus): {n}",

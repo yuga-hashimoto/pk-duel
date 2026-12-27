@@ -1,5 +1,8 @@
 {
 "ui":{
+"rvCapture":"Reprisbilde",
+"rvCaptureLoading":"Forbereder bilde…",
+"rvCaptureFailed":"Kunne ikke ta bildet. Lukk og prøv igjen.",
 "bootFailed":"Spillet kunne ikke startes. Prøv igjen.",
 "bootRetry":"Prøv igjen",
 "practicePersonalBest":"Beste rekke med nye forsøk (samme øvelse): {n}",
