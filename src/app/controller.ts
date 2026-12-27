@@ -33,7 +33,7 @@ import { FINAL_FROM, Intent } from '../input/intent';
 import { pickAmbience } from '../render/ambience';
 import { cameraShakeEnabled, reducedMotionQuery } from '../render/motionPreference';
 import type { CharacterSpec } from '../render/character';
-import { followShot, heroShot, keeperShot, showShot, menuShot, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
+import { followShot, heroShot, keeperShot, showShot, menuShot, nextReplayAngle, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
 import type { GameView, Marker } from '../render/gameView';
 import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
@@ -87,7 +87,7 @@ export class GameController {
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
-  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewAngle: ReplayAngle = 'strike';
+  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean}|null=null;
   private readonly buffer = new ReplayBuffer(); private odd = false; private replayT = 0; private angle: ReplayAngle = 'strike';
   private readonly S = vec(); private readonly K = vec();
   private metId = ''; private introFor = INTRO;
@@ -199,7 +199,7 @@ export class GameController {
     }
     this.nextKick();
   }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline()}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle}); }
   practiceToggle(): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return;
     // Play from the beginning after the final frame; a pause midway resumes in place.
@@ -215,7 +215,11 @@ export class GameController {
     this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true;
     useGame.getState().patchHud({reviewPaused:true,reviewTimeline:this.reviewTimeline()});
   }
-  practiceAngle(): void { if (this.flow?.kind === 'practice') this.reviewAngle = this.reviewAngle === 'strike' ? 'front' : this.reviewAngle === 'front' ? 'net' : 'strike'; }
+  practiceAngle(): void {
+    if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
+    this.reviewAngle=nextReplayAngle(this.reviewAngle);
+    useGame.getState().patchHud({reviewAngle:this.reviewAngle});
+  }
   /** The just-finished CPU match owns these setups. Never persist or send them. */
   practiceFromResult(index: number): void {
     const f = this.flow;
@@ -389,6 +393,17 @@ export class GameController {
       }
       return;
     }
+    if(this.stage==='replay'&&this.flow?.kind==='practice'&&this.reviewPaused) {
+      // Examining a single recorded pose should not consume a full frame's
+      // worth of GPU time until the scrubber, camera or canvas actually changes.
+      this.hub.poll(now);
+      const shake=this.shakeEnabled,at=this.replayT,angle=this.reviewAngle,old=this.restedReview;
+      if(!old||old.at!==at||old.angle!==angle||old.shake!==shake||this.view.needsDraw){
+        this.restedReview={at,angle,shake};this.playReplay(0);
+      }
+      return;
+    }
+    this.restedReview=null;
     // Low quality prioritizes responsive menus and battery life. Keep the
     // stadium visible, but stop spending physics/GPU time on the background
     // demo behind menus. Title, card showcases, and all gameplay keep moving.
@@ -823,9 +838,10 @@ export class GameController {
       {bone:s.shooter.plan.foot==='right'?'footL':'footR',mode:'ground',on:Math.abs(cue.plant)>.05 && this.replayT>-.25}
     ]); else view.clearMarks();
     this.watch(real);
+    if(practice&&this.reviewPaused)this.follow=this.looseAt!==null&&this.replayT>this.looseAt?1:0;
     const base = replayShot(this.angle, this.ball.pos, this.K, s.shooter.plan.foot, view.aspect);
     const replay = followShot(base, this.ball.pos, view.aspect, base.pos.z < 0, this.follow);
-    if (!this.shakeEnabled) { replay.roll = 0; view.clearShake(); }
+    if (!this.shakeEnabled||(practice&&this.reviewPaused)) { replay.roll = 0; view.clearShake(); }
     view.frame(replay, this.ball, real * pace, { netTouch: true, hand: 0, real });
     this.hud.clear();
     if (practice) { const r=s.result!, own=this.role==='keeper'?r.keeperTarget:r.target, opponent=this.role==='keeper'?r.target:r.keeperTarget, at=this.role==='keeper'?r.keeperCommitAt:r.shooterLockedAt; const fmt=(n:number|null)=>n===null?'–':Math.round(n*1000)+'ms'; useGame.getState().patchHud({reviewTimeline:this.reviewTimeline(),reviewInfo:{time:fmt(this.replayT),input:fmt(at),mine:own?own.x.toFixed(2):'–',opponent:opponent?opponent.x.toFixed(2):'–'}}); }

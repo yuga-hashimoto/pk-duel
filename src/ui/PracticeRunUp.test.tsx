@@ -48,4 +48,21 @@ describe('practice run-up setup', () => {
     expect(useGame.getState().settings.practice).toMatchObject({ role: 'shooter', runUp: 'hop' });
     expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
   });
+  it('saves a configured drill without starting it, then restores that exact draft on demand',()=>{
+    click('Role','Shooter');click('Speed','50%');click('Target area','Six-zone challenge');
+    act(()=>host.querySelector<HTMLButtonElement>('.practice-presets-toggle')!.click());
+    const row=()=>host.querySelector('[data-preset="0"]')!;
+    act(()=>row().querySelector<HTMLButtonElement>('.preset-save')!.click());
+    expect(startPractice).not.toHaveBeenCalled();
+    const p=useGame.getState().settings;
+    expect(p.practicePresets[0]).toMatchObject({role:'shooter',speed:.5,targetZone:'tour',difficulty:'amateur'});
+    expect(p.practice).toEqual(DEFAULTS.practice);
+    click('Role','Goalkeeper');click('Speed','100%');
+    act(()=>row().querySelector<HTMLButtonElement>('.preset-load')!.click());
+    expect(startPractice).not.toHaveBeenCalled();
+    start();
+    expect(startPractice.mock.calls[0]![0]).toMatchObject({human:'shooter',scale:.5,targetTour:true,difficulty:'amateur'});
+    expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
+  });
+
 });
