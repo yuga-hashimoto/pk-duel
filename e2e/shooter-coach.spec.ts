@@ -25,10 +25,10 @@ test('shooter report launches its weak-area practice without changing manual set
   await expect(page.locator('.target-drill-aim')).toContainText('high right');
   await expect(page.locator('.practice-progress')).toContainText('Target hits 0/0');
   const result=await page.evaluate(()=>{
-    const c=window.__pk.controller as unknown as {sim:KickSim;onResult():void},s=c.sim;
+    const c=window.__pk.controller as unknown as {sim:KickSim;onResult():void;afterResult(skipped:boolean):void},s=c.sim;
     for(let i=0;i<1200&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
     if(!s.result)throw Error('Kick did not finish');
-    c.onResult();
+    c.onResult();c.afterResult(false);
     const g=(window.__pk.store as unknown as typeof useGame).getState();
     return {target:g.hud.targetDrill,progress:g.hud.practice,records:g.records,practice:g.settings.practice};
   });
@@ -36,4 +36,14 @@ test('shooter report launches its weak-area practice without changing manual set
   expect(result.progress).toEqual({successes:0,attempts:1,streak:0,best:0});
   expect(result.records).toEqual(records);
   expect(result.practice).toEqual(before);
+  await page.locator('.course-open').click();
+  const dialog=page.getByRole('dialog',{name:'Shot map'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('svg [data-target-zone="5"]')).toHaveCount(1);
+  await expect(dialog.locator('.course-target')).toContainText('high right');
+  await expect(dialog.locator('.course-target')).toContainText('Target missed');
+  await expect(dialog.locator('.release-analysis')).toContainText('No release recorded');
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
 });

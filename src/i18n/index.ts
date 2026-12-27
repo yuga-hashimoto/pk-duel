@@ -33,6 +33,8 @@ const T = {
   readDrillObjective: ['練習目標','Drill objective'], readDrillT: ['方向予測','Read the direction'], readDrillD: ['蹴られる前に左・中央・右を予測して動こう。セーブの成否ではなく、狙った方向の読みを評価します。','Commit left, centre or right before contact. Score the intended direction, not the save.'],
   readDrillHits: ['予測成功','Correct reads'], readDrillCorrect: ['予測成功！','Correct read!'], readDrillWrong: ['方向が違った','Wrong direction'], readDrillLate: ['キック後の反応','After contact'], readDrillNoCommit: ['ダイブ未入力','No committed dive'],
   suddenChallengeT: ['サドンデスチャレンジ','Sudden death challenge'], suddenChallengeD: ['1本ずつ · 決着まで · 報酬なし','One kick each · ties continue · no rewards'],
+  releaseReportT: ['リリース分析','Release timing'], releaseBefore: ['キックの{n}ms前','{n} ms before contact'], releaseIdeal: ['理想：キックの{n}ms前','Ideal: {n} ms before contact'],
+  releaseLimit: ['精度低下の境界：理想より{n}ms後','Accuracy penalty starts {n} ms after ideal'], releasePenalty: ['タイミングによる精度低下','Timing accuracy penalty'], releaseNoPenalty: ['タイミングによる精度低下なし','No timing accuracy penalty'], releaseNoInput: ['リリース記録なし','No release recorded'],
   z0: ['左下', 'low left'], z1: ['中央下', 'low centre'], z2: ['右下', 'low right'], z3: ['左上', 'high left'], z4: ['中央上', 'high centre'], z5: ['右上', 'high right'], clear: ['記録を消去', 'Erase records'], clearSure: ['消去すると元に戻せません。もう一度押すと消去します。', 'This cannot be undone. Press again to erase.'],
   language: ['言語', 'Language'], auto: ['自動', 'Auto'], master: ['全体音量', 'Master volume'], crowd: ['歓声', 'Crowd'], sfx: ['効果音', 'Effects'], quality: ['画質', 'Graphics'], low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'], foot: ['利き足', 'Kicking foot'], right: ['右', 'Right'], left: ['左', 'Left'],
   qualityNow: ['現在の画質: {q}', 'Current graphics: {q}'],

@@ -3,7 +3,7 @@ import { tutorialInstructions } from '../app/tutorialInstructions';
 import { useGame } from '../app/store';
 import { KICKS_EACH } from '../core/match';
 import { cardOf } from '../core/cards';
-import { DIFFICULTIES } from '../core/difficulty';
+import { releaseFeedbackKey } from '../core/releaseReport';
 import { cardText, reasonText } from '../i18n';
 import { Avatar } from './Avatar';
 import { PracticeCourseButton } from './CourseMap';
@@ -38,9 +38,9 @@ function Score() {
 }
 
 function Banner() {
-  const t = useT(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang);
+  const t = useT(), ctl=useCtl(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang);
   if (!h.outcome || h.replay) return null;
-  const w = DIFFICULTIES[h.difficulty].window * 1000, tm = h.timing, drill = h.mode === 'practice';
+  const drill = h.mode === 'practice', release=drill&&h.role==='shooter'?ctl.sim?.releaseAnalysis:null;
   return (
     <div className={`banner ${h.success ? 'good' : 'bad'}`} role="status">
       <strong>{t(h.outcome)}</strong>
@@ -53,7 +53,7 @@ function Banner() {
         {h.signature && <span className="sig">{t('sigUsed')}</span>}{drill && <span>{t(kickKey(h.technique))}</span>}
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}
         {drill && h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
-        {drill && tm !== null && <span>{t(tm < -280 ? 'early' : tm > w ? 'late' : 'perfect')}</span>}
+        {release && <span>{t(releaseFeedbackKey(release))}</span>}
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ export function Play() {
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits /><Stamps />
       <Banner />
-      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <><button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <><button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role} release={ctl.sim.releaseAnalysis} targetZone={h.targetDrill?.zone}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
       {paused && <Pause />}
