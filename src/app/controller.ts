@@ -18,6 +18,7 @@ import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
 import { counted, habits } from '../core/stats';
+import { soloLength, type SoloLength } from '../core/soloSeries';
 import type { BallState, Difficulty, KickRecord, Outcome, Role, RunUp, Technique, Vec3 } from '../core/types';
 import type { PkWorld } from '../core/world';
 import { translate, type Key } from '../i18n';
@@ -38,7 +39,7 @@ import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './s
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
 
-export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number }
+export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; soloLength?: SoloLength }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
 type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
@@ -96,6 +97,7 @@ export class GameController {
 
   // ---- public actions -------------------------------------------------
   startMatch(cfg: MatchConfig): void {
+    if (cfg.mode !== 'shootout') cfg = { ...cfg, soloLength: soloLength(cfg.soloLength ?? useGame.getState().settings.soloLength) };
     this.audio.play('confirm');
     this.flow = { kind: 'match', cfg, shootout: cfg.mode === 'shootout' ? createShootout(this.rand() < 0.5 ? 'you' : 'cpu') : null, kicks: [], setups: [], ...this.lineUp(cfg) };
     this.metId = ''; this.weather();
@@ -214,7 +216,7 @@ export class GameController {
     this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) });
     const youK = so ? kicksOf(so, 'you') : f.kicks.map((k) => k.success), n = so ? Math.floor(so.kicks.length / 2) + 1 : f.kicks.length + 1;
     const label: Key | null = !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
-    return { human, pressure, hud: { mode: cfg.mode, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(KICKS_EACH, n) : SERIES, stake: label, tutorial: null, notice: null } };
+    return { human, pressure, hud: { mode: cfg.mode, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(KICKS_EACH, n) : soloLength(cfg.soloLength ?? SERIES), stake: label, tutorial: null, notice: null } };
   }
 
   private stagedKick(s: Scenario, at: { course: Course; step: number } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
@@ -432,7 +434,7 @@ export class GameController {
     if (f?.kind === 'tutorial') { if (g.hud.tutorial?.done && !g.hud.tutorial.watch) { this.stage = 'after'; this.stageT = -1e6; return; } this.nextKick(); return; }
     if (f?.kind === 'match') {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
-      if (winner || (!f.shootout && f.kicks.length >= SERIES)) {
+      if (winner || (!f.shootout && f.kicks.length >= soloLength(f.cfg.soloLength ?? SERIES))) {
         g.set({ screen: 'result', result: { cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined) void this.club.cpuMatch();
         this.finalWhistle(winner === 'cpu'); this.demo(); return;
       }

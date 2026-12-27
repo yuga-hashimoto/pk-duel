@@ -6,6 +6,7 @@ import { ResultActions } from './ResultActions';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
+import { soloSeriesGood } from '../core/soloSeries';
 import { bestStreak, counted, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
 import type { Role } from '../core/types';
 import { LANGS, LANGUAGES, type Key } from '../i18n';
@@ -62,7 +63,7 @@ export function Result() {
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
-  const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? n(r.you) >= 5;
+  const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? soloSeriesGood(r.you);
   return (
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">

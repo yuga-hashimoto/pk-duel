@@ -27,3 +27,7 @@ it('repairs any settings value', () => {
   expect(sanitize(null)).toEqual(DEFAULTS);
   expect(sanitize({ master: 9, crowd: 'x', quality: 'ultra', foot: 'left', sensitivity: -3 })).toEqual({ ...DEFAULTS, master: 1, foot: 'left', sensitivity: 0.5 });
 });
+it('keeps a short solo series preference on the next launch',async()=>{
+  const a=await Storage.open('solo-length');await a.saveSettings({...DEFAULTS,soloLength:3});a.close();
+  const b=await Storage.open('solo-length');expect((await b.loadSettings()).soloLength).toBe(3);b.close();
+});
