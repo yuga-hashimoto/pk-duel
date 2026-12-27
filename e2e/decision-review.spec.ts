@@ -43,6 +43,8 @@ test('practice replay jumps to the actual opponent decision and then the player 
   await expect(body).toContainText('相手の決定');
   await expect(body).toContainText('自分の操作');
   expect(await body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  // In a short viewport scroll the panel above the controls, or intentionally layer its minimum-size fallback.
+  expect(await body.evaluate(el=>{const c=document.querySelector('.drill-controls')?.getBoundingClientRect(),b=el.getBoundingClientRect();return !!c&&(c.top-b.top-8<120||b.bottom<=c.top-2);})).toBe(true);
   expect(timing.observed).not.toBeNull();
   const observed=body.locator('.decision-observed');
   await expect(observed).toBeEnabled();await observed.click();

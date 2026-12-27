@@ -2,7 +2,7 @@
 import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {expect,it,vi} from 'vitest';
-import {DecisionReviewPanel} from './DecisionReview';
+import {DecisionReviewPanel,decisionBodyLimit} from './DecisionReview';
 import {useGame} from '../app/store';
 import type {KickResult} from '../core/types';
 
@@ -15,6 +15,7 @@ it('opens at the precise opponent decision and will not jump outside the recorde
     act(()=>root.render(<DecisionReviewPanel result={result} role="keeper" canSeek={v=>v===-.3} seek={seek}/>));
     act(()=>host.querySelector<HTMLButtonElement>('.decision-toggle')!.click());
     expect(seek).toHaveBeenCalledWith(-.3);
+    expect(host.querySelector('.decision-review')?.getAttribute('data-expanded')).toBe('true');
     expect(host.textContent).toContain('自分の操作が 150ms 先');
     expect(host.textContent).toContain('相手の最新観測: -570ms');
     expect(host.querySelectorAll<HTMLButtonElement>('.decision-jumps button')[1]!.disabled).toBe(true);
@@ -43,4 +44,10 @@ it('shows accepted fake timing and lets the keeper jump to it without calling a 
     act(()=>root.render(<DecisionReviewPanel result={result} role="keeper" canSeek={v=>v===-.3} seek={seek}/>));
     expect(host.querySelector<HTMLButtonElement>('.decision-feint')?.disabled).toBe(true);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});
+
+it('fits the decision panel above the controls when space permits and keeps a scrollable fallback otherwise',()=>{
+  expect(decisionBodyLimit(100,350)).toBe(242);
+  expect(decisionBodyLimit(100,150)).toBe(120);
+  expect(decisionBodyLimit(100,90)).toBe(120);
 });

@@ -83,8 +83,8 @@ export function ResultActions({ kicks, score, daily, survival }: {
   const toggle = (tab: typeof open) => setOpen(open === tab ? null : tab);
   return <section className="res-actions res-card">
     <div>
-      {!!kicks?.length && <button aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
-      {(score||daily||survival) && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
+      {!!kicks?.length && <button aria-label={t('matchReview')} aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
+      {(score||daily||survival) && <button aria-label={t('shareScore')} aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}

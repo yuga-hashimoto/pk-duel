@@ -60,7 +60,11 @@ export class Club {
     const g = useClub.getState(); if (g.net !== 'online') g.set({ net: 'connecting' });
     try {
       if (this.token) { const want = this.dirty ? g.profile.squad : null; await this.keep(await this.call<Profile>('me')); if (want) await this.squad(want); return true; }
-      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token; await this.vault.save('token', r.token); await this.keep(r.profile); return true;
+      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token;
+      // Queue the token write first, then display the successful server profile
+      // without waiting for the local transaction. Connect still awaits both writes.
+      const tokenWrite=this.vault.save('token',r.token);
+      await Promise.all([tokenWrite,this.keep(r.profile)]);return true;
     } catch (e) {
       // The account was deleted, on this device or another: its key opens nothing any more.
       if (e instanceof ClubError && e.why === 'gone') { await this.forget(); return this.enter(); } if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
