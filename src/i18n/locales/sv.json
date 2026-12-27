@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Nästa oavslutade lektion",
+"lessonProgress":"Slutförda lektioner: {n}/{m}",
+"lessonComplete":"Slutförd",
 "survivalKeeperT":"Utmaning: svit utan insläppta mål",
 "survivalKeeperD":"Till första insläppta målet · max 100 · inga belöningar",
 "clearFailed":"Det gick inte att radera resultaten. De ursprungliga resultaten har behållits.",

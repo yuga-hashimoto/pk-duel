@@ -1,3 +1,4 @@
+import {tutorialProgressAfter} from './tutorialProgress';
 import { GameplayFrameMeter } from '../render/frameMeter';
 import type { GameAudio } from '../audio/audio';
 import {cardTrialScenario,trialSkill} from './cardTrial';
@@ -712,8 +713,10 @@ export class GameController {
       } else g.patchHud({ you: f.kicks.map((k) => k.success) });
     }
     if (f?.kind === 'tutorial') {
-      const step = COURSES[f.course][f.step]!;
-      g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done: step.passed ? step.passed(s) : true, ...(f.single?{single:true}:{}), ...(step.readDirection ? { readSide: readSide(r.target.x) } : {}) } });
+      const step = COURSES[f.course][f.step]!,done=step.passed ? step.passed(s) : true;
+      const progress=tutorialProgressAfter(g.settings.tutorialProgress,f.course,f.step,done);
+      if(progress!==g.settings.tutorialProgress)this.saveSettings({tutorialProgress:progress});
+      g.patchHud({ tutorial: { course: f.course, step: f.step, watch: human === null, done, ...(f.single?{single:true}:{}), ...(step.readDirection ? { readSide: readSide(r.target.x) } : {}) } });
     }
   }
 

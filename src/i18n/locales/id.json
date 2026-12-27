@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Pelajaran berikutnya yang belum selesai",
+"lessonProgress":"Pelajaran selesai: {n}/{m}",
+"lessonComplete":"Selesai",
 "survivalKeeperT":"Tantangan rentetan tanpa kebobolan",
 "survivalKeeperD":"Sampai gol pertama kebobolan · maks. 100 · tanpa hadiah",
 "clearFailed":"Catatan tidak dapat dihapus. Catatan asli tetap tersimpan.",

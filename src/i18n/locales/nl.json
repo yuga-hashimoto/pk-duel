@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Volgende onvoltooide les",
+"lessonProgress":"Voltooide lessen: {n}/{m}",
+"lessonComplete":"Voltooid",
 "survivalKeeperT":"Reeks zonder tegendoelpunten",
 "survivalKeeperD":"Tot het eerste tegendoelpunt · max. 100 · geen beloningen",
 "clearFailed":"De resultaten konden niet worden verwijderd. De oorspronkelijke gegevens zijn behouden.",

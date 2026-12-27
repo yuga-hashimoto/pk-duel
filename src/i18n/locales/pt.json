@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Próxima lição pendente",
+"lessonProgress":"Lições concluídas: {n}/{m}",
+"lessonComplete":"Concluída",
 "survivalKeeperT":"Desafio de sequência sem sofrer gols",
 "survivalKeeperD":"Até o primeiro gol sofrido · máx. 100 · sem recompensas",
 "clearFailed":"Não foi possível apagar os registros. Os dados originais foram mantidos.",

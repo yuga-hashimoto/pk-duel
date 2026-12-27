@@ -21,7 +21,7 @@ const T = {
   appName: ['ピケスタ', 'PK Stars'],
   loading: ['スタジアムを準備中', 'Preparing the stadium'], bootFailed: ['ゲームを起動できませんでした。再試行してください。', 'Could not start the game. Please try again.'], bootRetry: ['再試行', 'Retry'],
   stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
-  shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'], tutorialPick:['レッスンを選ぶ','Choose a lesson'],tutorialDemo:['お手本','Demo'],
+  shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'], tutorialPick:['レッスンを選ぶ','Choose a lesson'],tutorialDemo:['お手本','Demo'],lessonProgress:['完了したレッスン：{n}/{m}','Lessons completed: {n}/{m}'],lessonComplete:['完了','Completed'],lessonNext:['次の未完了レッスン','Next unfinished lesson'],
   difficulty: ['難易度', 'Difficulty'], opponent: ['対戦相手', 'Opponent'], random: ['おまかせ', 'Surprise me'], scouting: ['攻略メモ', 'Scouting note'],
   opponentSearch:['名前・特徴・背番号で検索','Search name, style or number'],opponentSelected:['現在選択中','Selected opponent'],opponentMore:['さらに{n}人表示','Show {n} more'],albumMore:['さらに{n}人表示','Show {n} more'],
   scoutPractice:['この相手で練習','Practice this opponent'],scoutReturn:['対戦設定に戻る','Back to match setup'],

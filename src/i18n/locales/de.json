@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Nächste offene Lektion",
+"lessonProgress":"Abgeschlossene Lektionen: {n}/{m}",
+"lessonComplete":"Abgeschlossen",
 "survivalKeeperT":"Zu-null-Serie",
 "survivalKeeperD":"Bis zum ersten Gegentor · max. 100 · keine Belohnungen",
 "clearFailed":"Die Statistiken konnten nicht gelöscht werden. Die bisherigen Daten wurden beibehalten.",

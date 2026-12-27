@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Sıradaki tamamlanmamış ders",
+"lessonProgress":"Tamamlanan dersler: {n}/{m}",
+"lessonComplete":"Tamamlandı",
 "survivalKeeperT":"Gol yememe serisi mücadelesi",
 "survivalKeeperD":"İlk golü yiyene kadar · en fazla 100 · ödül yok",
 "clearFailed":"Kayıtlar silinemedi. Orijinal kayıtlar korundu.",

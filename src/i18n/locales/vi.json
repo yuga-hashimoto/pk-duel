@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Bài học chưa hoàn thành tiếp theo",
+"lessonProgress":"Bài học đã hoàn thành: {n}/{m}",
+"lessonComplete":"Hoàn thành",
 "survivalKeeperT":"Thử thách chuỗi không thủng lưới",
 "survivalKeeperD":"Đến khi thủng lưới lần đầu · tối đa 100 · không có thưởng",
 "clearFailed":"Không thể xóa thành tích. Dữ liệu gốc vẫn được giữ lại.",

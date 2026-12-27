@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"下一個未完成課程",
+"lessonProgress":"已完成課程：{n}/{m}",
+"lessonComplete":"已完成",
 "survivalKeeperT":"連續零封挑戰",
 "survivalKeeperD":"直到首次失球 · 最多100次 · 無獎勵",
 "clearFailed":"無法刪除戰績，原有紀錄已保留。",

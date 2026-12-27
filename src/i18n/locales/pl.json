@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Następna nieukończona lekcja",
+"lessonProgress":"Ukończone lekcje: {n}/{m}",
+"lessonComplete":"Ukończono",
 "survivalKeeperT":"Wyzwanie serii bez straty gola",
 "survivalKeeperD":"Do pierwszej straconej bramki · maks. 100 · bez nagród",
 "clearFailed":"Nie udało się usunąć wyników. Zachowano oryginalne dane.",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Siguiente lección pendiente",
+"lessonProgress":"Lecciones completadas: {n}/{m}",
+"lessonComplete":"Completada",
 "survivalKeeperT":"Racha de porterías a cero",
 "survivalKeeperD":"Hasta el primer gol encajado · máx. 100 · sin recompensas",
 "clearFailed":"No se pudieron borrar los registros. Se conservaron los registros originales.",

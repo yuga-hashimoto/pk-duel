@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Prossima lezione da completare",
+"lessonProgress":"Lezioni completate: {n}/{m}",
+"lessonComplete":"Completata",
 "survivalKeeperT":"Sfida serie senza subire gol",
 "survivalKeeperD":"Fino al primo gol subito · max 100 · nessun premio",
 "clearFailed":"Impossibile eliminare i risultati. I dati originali sono stati conservati.",

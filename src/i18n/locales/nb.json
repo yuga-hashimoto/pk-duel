@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Neste ufullførte leksjon",
+"lessonProgress":"Fullførte leksjoner: {n}/{m}",
+"lessonComplete":"Fullført",
 "survivalKeeperT":"Utfordring: serie uten baklengsmål",
 "survivalKeeperD":"Til første baklengsmål · maks 100 · ingen belønning",
 "clearFailed":"Kunne ikke slette resultatene. De opprinnelige resultatene er beholdt.",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Další nedokončená lekce",
+"lessonProgress":"Dokončené lekce: {n}/{m}",
+"lessonComplete":"Dokončeno",
 "survivalKeeperT":"Výzva série bez inkasování",
 "survivalKeeperD":"Do prvního inkasovaného gólu · max. 100 · bez odměn",
 "clearFailed":"Záznamy se nepodařilo smazat. Původní záznamy byly zachovány.",

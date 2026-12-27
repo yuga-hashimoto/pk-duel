@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Următoarea lecție neterminată",
+"lessonProgress":"Lecții finalizate: {n}/{m}",
+"lessonComplete":"Finalizată",
 "survivalKeeperT":"Provocare: serie fără gol primit",
 "survivalKeeperD":"Până la primul gol primit · max. 100 · fără recompense",
 "clearFailed":"Înregistrările nu au putut fi șterse. Datele originale au fost păstrate.",

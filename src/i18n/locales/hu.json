@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Következő befejezetlen lecke",
+"lessonProgress":"Teljesített leckék: {n}/{m}",
+"lessonComplete":"Teljesítve",
 "survivalKeeperT":"Kapott gól nélküli sorozat",
 "survivalKeeperD":"Az első kapott gólig · max. 100 · nincs jutalom",
 "clearFailed":"A rekordok törlése nem sikerült. Az eredeti rekordok megmaradtak.",

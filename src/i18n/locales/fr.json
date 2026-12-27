@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"Prochaine leçon à terminer",
+"lessonProgress":"Leçons terminées : {n}/{m}",
+"lessonComplete":"Terminée",
 "survivalKeeperT":"Défi de série sans encaisser",
 "survivalKeeperD":"Jusqu’au premier but encaissé · max. 100 · sans récompense",
 "clearFailed":"Impossible de supprimer les résultats. Les données d’origine ont été conservées.",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"השיעור הבא שלא הושלם",
+"lessonProgress":"שיעורים שהושלמו: {n}/{m}",
+"lessonComplete":"הושלם",
 "survivalKeeperT":"אתגר רצף ללא ספיגה",
 "survivalKeeperD":"עד השער הראשון שסופגים · עד 100 · ללא פרסים",
 "clearFailed":"לא ניתן היה למחוק את הרשומות. הרשומות המקוריות נשמרו.",

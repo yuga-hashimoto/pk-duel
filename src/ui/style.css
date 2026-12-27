@@ -206,3 +206,10 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .kicks .signature-star { position: absolute; inset: 3px 4px auto auto; color: #ffdc72; font-style: normal; font-size: 11px; }
 .kicks [aria-pressed=true] .signature-star { color: #533900; }
 .sheet .signature-marker { color: #ffdc72; }
+
+.lesson-select-toggle i { font-style:normal; }
+.lesson-list button[data-complete=true] { border-color:#6d8f3a; }
+.lesson-complete { color:var(--lime); font-size:12px; font-weight:700; }
+
+.lesson-next { margin-top:6px; min-height:44px; border-color:var(--lime); }
+.lesson-next span { overflow-wrap:anywhere; }

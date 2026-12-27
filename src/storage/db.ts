@@ -10,6 +10,7 @@ import { LANGS, type Lang } from '../i18n';
 import { EMPTY_DAILY_HISTORY, sanitizeDailyHistory, type DailyHistory } from '../core/dailyHistory';
 import { EMPTY_DAILY_STREAK, sanitizeDailyStreak, type DailyStreak } from '../core/dailyStreak';
 import type { CameraShakePreference } from '../render/motionPreference';
+import {sanitizeTutorialProgress,type TutorialProgress} from '../app/tutorialProgress';
 import { sanitizeSurvivalBest } from '../core/survival';
 import { sanitizePracticeRecords, type PracticeRecords } from '../app/practiceRecord';
 import { DEFAULT_PRACTICE, EMPTY_PRACTICE_PRESETS, sanitizePractice, sanitizePracticePresets, isExactPractice, type PracticeSetup, type PracticePresets } from './practiceSetup';
@@ -27,7 +28,7 @@ export interface Settings {
   cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: CameraShakePreference;
-  aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean; soloLength: SoloLength;
+  aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean; tutorialProgress:TutorialProgress; soloLength: SoloLength;
   /** last chosen kick, offered again next time */
   technique: Technique;
   ambience: 'auto' | 'day' | 'dusk' | 'night' | 'rain';
@@ -40,7 +41,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, survivalKeeperBest:0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, survivalKeeperBest:0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false,tutorialProgress:[], soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -61,7 +62,7 @@ export function sanitize(raw: unknown): Settings {
     language: oneOf(r.language, ['auto', ...LANGS], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
     quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: typeof r.shake === 'boolean' ? r.shake : d.shake,
     aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
-    difficulty, tutorialDone: bool(r.tutorialDone, d.tutorialDone), soloLength: soloLength(r.soloLength),
+    difficulty, tutorialDone: bool(r.tutorialDone, d.tutorialDone),tutorialProgress:sanitizeTutorialProgress(r.tutorialProgress), soloLength: soloLength(r.soloLength),
     technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience), venue: oneOf(r.venue, VENUES.map((v) => v.id), d.venue),
   };
 }

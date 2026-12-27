@@ -1,5 +1,8 @@
 {
 "ui":{
+"lessonNext":"درس ناتمام بعدی",
+"lessonProgress":"درس‌های تکمیل‌شده: {n}/{m}",
+"lessonComplete":"تکمیل‌شده",
 "survivalKeeperT":"چالش رکورد گل نخوردن",
 "survivalKeeperD":"تا اولین گل خورده · حداکثر ۱۰۰ · بدون پاداش",
 "clearFailed":"حذف سوابق ممکن نبود. سوابق اصلی حفظ شده‌اند.",
