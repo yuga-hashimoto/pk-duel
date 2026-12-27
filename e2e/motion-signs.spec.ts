@@ -5,6 +5,10 @@ interface MarkerView {
   markStyle: { solid: unknown; broken: unknown };
 }
 
+// CI uses software WebGL; keep each assertion/poll's own deadline, but allow
+// the complete multi-step interaction (including reload/tutorial transitions).
+test.describe.configure({ timeout: 150_000 });
+
 test('tutorial differentiates the deceptive gaze by shape, then hides it without changing the body cues', async ({ page, isMobile }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
