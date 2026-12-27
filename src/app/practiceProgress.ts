@@ -1,4 +1,4 @@
-import type {Outcome,Role} from '../core/types';
+import type {Outcome,Role,RunUp} from '../core/types';
 import type {ReasonCode} from '../core/session';
 import type {ReleaseGrade} from '../core/releaseReport';
 import type {ReadVerdict} from '../core/readDrill';
@@ -65,7 +65,7 @@ export function practiceKeeperOutcomes(rows:readonly PaceProgress[]):KeeperOutco
 
 /** Actual completed objective results, never persistent or part of match rewards. */
 export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
-export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string}
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string;runUp?:RunUp}
 export const RECENT_PRACTICE_LIMIT=20;
 export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
   return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row,...(row.failure?{failure:{...row.failure}}:{})}];

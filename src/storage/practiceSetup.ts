@@ -16,7 +16,7 @@ export interface PracticeSetup {
   feints: 'on' | 'off';
   technique: Technique | 'any';
   /** A fixed CPU run-up, when the drill offers that option. */
-  runUp: RunUp | 'any';
+  runUp: RunUp | 'any' | 'mixed';
   /** Shooter objective: free goals, physical area/tour, or timing independent of goals. */
   targetZone: TargetZone | 'free' | 'tour' | 'timing';
   /** Keeper training can assess a save or a truthful pre-contact direction read. */
@@ -44,7 +44,7 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
     marks: oneOf(r.marks, ['on', 'off'], d.marks),
     feints: oneOf(r.feints, ['on', 'off'], d.feints),
     technique: oneOf(r.technique, ['any', ...TECHNIQUE_ORDER], d.technique),
-    runUp: oneOf(r.runUp, ['any', ...RUN_UP_ORDER], d.runUp),
+    runUp: oneOf(r.runUp, ['any', 'mixed', ...RUN_UP_ORDER], d.runUp),
     targetZone: r.targetZone==='tour'||r.targetZone==='timing'||isTargetZone(r.targetZone) ? r.targetZone : d.targetZone,
     keeperObjective: oneOf(r.keeperObjective,['save','read','bait'],d.keeperObjective),
     difficulty: oneOf(r.difficulty, DIFFICULTY_ORDER, difficultyFallback),

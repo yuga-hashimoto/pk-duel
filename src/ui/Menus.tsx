@@ -11,7 +11,7 @@ import { TARGET_ZONES, type TargetZone } from '../core/targetDrill';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
-import type { Difficulty, RunUp, Technique } from '../core/types';
+import type { Difficulty, Technique } from '../core/types';
 import { RANDOM_PRACTICE_OPPONENT,type PracticeLength,type PracticeSpeed,type PracticeSetup,type PracticePresets } from '../storage/practiceSetup';
 import { PracticePresetPanel,PracticePresetQuickEntry } from './PracticePresetPanel';
 import { cardText, type Key } from '../i18n';
@@ -124,7 +124,7 @@ export function Solo() {
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
   const lastObjective=t(practiceSetupObjectiveKey(last));
   const modeGrid=<div className="modes" role="group" aria-label={t('practice')}>{modes.map(([k,f])=><button key={k} onClick={f}><b>{t(k)}</b></button>)}</div>;
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rivalLabel&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{rivalLabel} · {lastObjective}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<PracticePresetQuickEntry/><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><button className="line keeper-survival-entry" onClick={()=>ctl.startSurvival('keeper')}><b>{t('survivalKeeperT')}</b><span>{t('pro')} · {t('survivalKeeperD')}<br />{t('weeklyBest',{n:survivalKeeperBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rivalLabel&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{rivalLabel} · {lastObjective}{repeat.mixedRunUp?` · ${t('runUpMixed')}`:''}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<PracticePresetQuickEntry/><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><button className="line keeper-survival-entry" onClick={()=>ctl.startSurvival('keeper')}><b>{t('survivalKeeperT')}</b><span>{t('pro')} · {t('survivalKeeperD')}<br />{t('weeklyBest',{n:survivalKeeperBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
@@ -211,7 +211,7 @@ export function Practice() {
   const [difficulty, setDifficulty] = useState(saved.difficulty);
   const [length,setLength]=useState<PracticeLength>(saved.length);
   const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
-  const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
+  const [runUp, setRunUp] = useState<PracticeSetup['runUp']>(saved.runUp);
   const [targetZone, setTargetZone] = useState<TargetZone | 'free'|'tour'|'timing'>(saved.targetZone);
   const [keeperObjective,setKeeperObjective]=useState(saved.keeperObjective);
   const [opp, setOpp] = useState(saved.opponents);
@@ -245,8 +245,8 @@ export function Practice() {
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
       {role === 'keeper' && <><Choice label={t('readDrillObjective')} value={keeperObjective} options={[[ 'save',t('saves')],['read',t('readDrillT')],['bait',t('t10')]] as const} onPick={setKeeperObjective} />
         {keeperObjective==='read'&&<p className="note">{t('readDrillD')}</p>}{keeperObjective==='bait'&&<p className="note">{t('baitDrillD')}</p>}<Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
-        <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
-        {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
+        <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const,['mixed',t('runUpMixed')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
+        {runUp !== 'any' && runUp!=='mixed' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
       {role === 'shooter' && <div className="practice-target-choice">
         <Choice label={t('readDrillObjective')} value={targetZone==='timing'?'timing':'goal'} options={[[ 'goal',t('goals')],['timing',t('releaseReportT')]] as const} onPick={v=>setTargetZone(v==='timing'?'timing':'free')}/>
         {targetZone==='timing'?<p className="note">{t('releaseDrillD')}</p>:<>

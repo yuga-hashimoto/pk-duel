@@ -4,7 +4,7 @@ import {cpuPool} from '../core/cpu';
 import {keyForPractice,keyForTour} from './practiceRecord';
 import {DEFAULT_PRACTICE} from '../storage/practiceSetup';
 import {sanitize} from '../storage/db';
-import {lastPracticeScenario,scenarioForPractice,mixedPracticeOpponent,placementPracticeScenario,keeperTechniqueScenario} from './practiceScenario';
+import {lastPracticeScenario,scenarioForPractice,mixedPracticeOpponent,placementPracticeScenario,keeperTechniqueScenario,mixedPracticeRunUp} from './practiceScenario';
 const setup={...DEFAULT_PRACTICE,opponents:{shooter:'brandt',keeper:'vega'}};
 it('builds a keeper drill from the saved settings, preserving the CPU style and read objective',()=>{
   expect(scenarioForPractice({...setup,role:'keeper',technique:'curl',runUp:'hop',keeperObjective:'read',targetZone:'tour'})).toMatchObject({manualRecord:true,human:'keeper',shooter:'vega',keeper:'brandt',technique:'curl',cpuRunUp:'hop',readDrill:true,scale:.75,marks:'shooter',patch:{feintRate:0}});
@@ -82,5 +82,23 @@ it('chooses eligible difficulty-matched opponents for report-based placement and
     const preferred=takerProfile(tech.shooter).kicks.instep??0;
     expect(preferred).toBe(Math.max(...pool.map(id=>takerProfile(id).kicks.instep??0)));
     expect(tech.manualRecord).toBeUndefined();expect(place.manualRecord).toBeUndefined();
+  }
+});
+
+
+it('varies the CPU approach on fresh keeper kicks, keeps the preference and excludes fixed-condition records',()=>{
+  const practice={...setup,role:'keeper' as const,runUp:'mixed' as const};
+  const saved=sanitize({practice,practiceStarted:true,practicePresets:[practice,null,null]});
+  expect(saved.practice.runUp).toBe('mixed');expect(saved.practiceStarted).toBe(true);
+  const scenario=lastPracticeScenario(true,saved.practice,STARTERS)!;
+  expect(scenario).toMatchObject({human:'keeper',mixedRunUp:true,manualRecord:true});
+  expect(scenario.cpuRunUp).toBeUndefined();
+  expect(keyForPractice(scenario,'vega',STARTERS.keeper,'right','auto')).toBeNull();
+  expect(scenarioForPractice({...practice,role:'shooter'}).mixedRunUp).toBeUndefined();
+  let previous=mixedPracticeRunUp(null,0);
+  expect(previous).toBe('normal');
+  for(let i=0;i<10;i++){
+    const next=mixedPracticeRunUp(previous,i/10);
+    expect(next).not.toBe(previous);previous=next;
   }
 });

@@ -101,6 +101,7 @@ const T = {
   hWatch: ['キーパーを見る', 'Watch the keeper'],
   g_inside: ['まっすぐ', 'Straight'], g_instep: ['すばやく', 'Fast'], g_curl: ['内へ曲げる', 'Bend in'], g_outside: ['外へ曲げる', 'Bend out'], g_knuckle: ['S字', 'S-shape'], g_low: ['下の隅へ速く', 'Fast and low'], g_panenka: ['中央へゆっくり', 'Slow, to the middle'],
   kicksT: ['蹴り方', 'Kicks'], fakeLeft: ['左へ誘う', 'Fake left'], fakeRight: ['右へ誘う', 'Fake right'],
+  runUpMixed: ['毎回変える', 'Vary each kick'],
   runUpT: ['助走', 'Run-up'],
   runNormal: ['標準', 'Normal'], runStop: ['止まる', 'Stop'], runHop: ['跳ねる', 'Hop'], runShort: ['短い', 'Short'], runLong: ['長い', 'Long'],
   runNormalD: ['癖のない助走。', 'A plain run-up.'], runStopD: ['一度止まり、早く動くキーパーを釣り出す。球は少し弱い。', 'Halts to lure early divers. Slightly less pace.'], runHopD: ['宙で相手を見る時間ができる。精度が少し落ちる。', 'Buys time to watch the keeper. Slightly less accurate.'],

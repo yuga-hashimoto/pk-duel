@@ -1,3 +1,4 @@
+import {runKey} from './Kicks';
 import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {useId,useState} from 'react';
 import {useGame} from '../app/store';
@@ -25,6 +26,7 @@ export function PracticeSummaryScreen(){
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
       {s.trialCard&&<p className="note trial-card-label">{t('cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}</p>}
       <p className="note">{s.mixedOpponent?<>{t('opponent')}: {t('random')} · </>:opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
+      {s.mixedRunUp&&<p className="note">{t('runUpT')} · {t('runUpMixed')}</p>}
       {s.keeperZone!==undefined&&<p className="note">{t('zonesKeep')} · {t(`z${zoneForView(s.keeperZone,'keeper')}`)}</p>}
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
@@ -66,6 +68,7 @@ function PracticeRecent({rows,objective}:{rows:readonly PracticeResult[];objecti
     <div id={id} className="practice-recent-detail" data-attempt={selected.attempt} aria-live="polite">
       <h4>{t('details')} · {t('kickN',{n:selected.attempt})}</h4>
       <p>{t(objective)} {selected.achieved?'1/1':'0/1'} · {t(selected.outcome)} · {Math.round(selected.scale*100)}%</p>
+      {selected.runUp&&<p>{t('runUpT')}: {t(runKey(selected.runUp))}</p>}
       {rival&&<p className="practice-recent-opponent">{t('opponent')}: {cardText(lang,rival.profile,'name')}</p>}
       {(selected.reactionMs!=null||selected.releaseBeforeMs!==undefined||selected.speedKmh!==undefined)&&<p className="practice-recent-measurements">
         {selected.reactionMs!=null&&<span>{t('reaction',{n:selected.reactionMs})}</span>}

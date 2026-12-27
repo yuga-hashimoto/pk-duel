@@ -1,6 +1,7 @@
 import {cardOf,membersOf,takerProfile,GOALIES,TAKERS,type Card,type Squad} from '../core/cards';
 import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
-import type {Difficulty,Role,Technique} from '../core/types';
+import {RUN_UP_ORDER} from '../core/kick';
+import type {Difficulty,Role,Technique,RunUp} from '../core/types';
 import {cpuPool} from '../core/cpu';
 import {DEFAULT_PRACTICE,RANDOM_PRACTICE_OPPONENT,type PracticeSetup} from '../storage/practiceSetup';
 import type {Key} from '../i18n';
@@ -19,7 +20,7 @@ export function scenarioForPractice(p:PracticeSetup):Scenario{
     patch:{feintRate:p.feints==='off'?0:1.5,...(bait?BAIT_TRAINING_PATCH:{})},scale:p.speed,
     marks:p.marks==='on'?(role==='keeper'?'shooter':'keeper'):null,gaze:p.marks==='on'&&p.feints==='on',choose:true,
     ...(role==='keeper'&&p.technique!=='any'?{technique:p.technique}:{}),
-    ...(role==='keeper'&&p.runUp!=='any'?{cpuRunUp:p.runUp}:{}),
+    ...(role==='keeper'?(p.runUp==='mixed'?{mixedRunUp:true}:p.runUp!=='any'?{cpuRunUp:p.runUp}:{}):{}),
     ...(role==='shooter'&&p.targetZone==='timing'?{releaseDrill:true}:role==='shooter'&&p.targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof p.targetZone==='number'?{targetZone:p.targetZone}:{}),
     ...(role==='keeper'&&p.keeperObjective==='read'?{readDrill:true}:{}),
     ...(bait?{baitDrill:true}:{}),
@@ -65,6 +66,11 @@ export function keeperTechniqueScenario(difficulty:Difficulty,technique:Techniqu
   if(!shooter)return null;
   return {human:'keeper',view:'keeper',difficulty,shooter,keeper:squad.keeper,technique,
     patch:{feintRate:0,punish:0,bait:0},scale:.75,marks:'shooter',gaze:false,returnToStats:true};
+}
+
+export function mixedPracticeRunUp(previous:RunUp|null,random:number):RunUp{
+  const pool=RUN_UP_ORDER.filter(r=>r!==previous);
+  return pool[Math.min(pool.length-1,Math.max(0,Math.floor(random*pool.length)))]!;
 }
 
 /** A reach/timing exercise, not a prediction test: the intended shot region

@@ -38,6 +38,13 @@ describe('practice run-up setup', () => {
     expect(useGame.getState().settings.practice).toMatchObject({ role: 'keeper', runUp: 'hop', technique: 'instep' });
     expect(useGame.getState().settings.practiceStarted).toBe(true);
   });
+  it('offers a separate varied approach choice and does not show a fixed personal best',()=>{
+    click('Run-up','Vary each kick');
+    expect(host.querySelector('.practice-personal-best')).toBeNull();
+    start();
+    expect(startPractice.mock.calls[0]![0]).toMatchObject({human:'keeper',mixedRunUp:true});
+    expect(useGame.getState().settings.practice.runUp).toBe('mixed');
+  });
   it('defaults to any run-up and never forces it when playing as the shooter', () => {
     start();
     expect(startPractice.mock.calls[0]![0].cpuRunUp).toBeUndefined();

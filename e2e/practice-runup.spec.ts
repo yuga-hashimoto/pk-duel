@@ -19,3 +19,34 @@ test('a goalkeeper can choose a specific approach to practise on a narrow phone 
     return [sim.runUp, sim.technique, sim.shooter.plan.hop];
   })).toEqual(['hop', 'instep', true]);
 });
+
+import type {GameController} from '../src/app/controller';
+import type {KickSim} from '../src/core/session';
+import type {useGame} from '../src/app/store';
+type Pk={controller:Pick<GameController,'saveSettings'|'practiceNext'|'practiceRetry'>&{sim:KickSim;onResult():void;afterResult(skipped:boolean):void};store:typeof useGame};
+
+test('varied run-up practice changes approach on fresh attempts but retries the exact same one',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true}));
+  await page.locator('.solo-line').click();await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
+  const run=page.getByRole('group',{name:'Run-up',exact:true}).getByRole('button',{name:'Vary each kick',exact:true});
+  await run.click();await expect(run).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.practice-personal-best')).toHaveCount(0);
+  await page.locator('.panel footer .big').click();
+  const setup=()=>page.evaluate(()=>{const {controller:c,store}=window.__pk as unknown as Pk;return {run:c.sim.runUp,seed:c.sim.o.seed,setting:store.getState().settings.practice.runUp};});
+  const first=await setup();expect(first.setting).toBe('mixed');
+  const finish=()=>page.evaluate(()=>{
+    const c=(window.__pk as unknown as Pk).controller,s=c.sim;
+    for(let i=0;i<1600&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+    if(!s.result)throw Error('Kick did not finish');
+    c.onResult();c.afterResult(false);
+  });
+  await finish();await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceRetry());
+  expect(await setup()).toEqual(first);
+  await finish();await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+  const next=await setup();expect(next.run).not.toBe(first.run);expect(next.seed).not.toBe(first.seed);
+  await finish();await page.locator('.drill-controls .practice-finish').click();
+  await expect(page.locator('.practice-summary')).toContainText('Vary each kick');
+  expect(await page.evaluate(()=>{const g=(window.__pk as unknown as Pk).store.getState();return {records:g.records.length,practice:g.settings.practiceRecords.length};})).toEqual({records:0,practice:0});
+});

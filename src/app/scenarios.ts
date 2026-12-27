@@ -14,6 +14,8 @@ export interface Scenario {
   technique?: Technique; runUp?: RunUp;
   /** Fixed approach for goalkeeper timing drills; unset keeps the opponent’s repertoire. */
   cpuRunUp?: RunUp;
+  /** Vary the approach on fresh keeper practice attempts, retaining exact retries. */
+  mixedRunUp?:true;
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
   /** Intended world zone for an isolated goalkeeper reach drill. */
