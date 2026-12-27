@@ -344,6 +344,7 @@
 "left":"Stâng",
 "haptics":"Vibrație",
 "shake":"Tremurul camerei",
+"shakeAutoD":"Modul automat respectă preferința de mișcare redusă a dispozitivului.",
 "aid":"Încetinire înainte de șut",
 "on":"Da",
 "off":"Nu",

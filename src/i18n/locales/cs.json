@@ -344,6 +344,7 @@
 "left":"Levá",
 "haptics":"Vibrace",
 "shake":"Otřesy kamery",
+"shakeAutoD":"Automatický režim se řídí nastavením omezení pohybu v zařízení.",
 "aid":"Zpomalení před kopem",
 "on":"Zap",
 "off":"Vyp",

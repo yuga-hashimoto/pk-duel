@@ -344,6 +344,7 @@
 "left":"Venstre",
 "haptics":"Vibrasjon",
 "shake":"Kamerarist",
+"shakeAutoD":"Automatisk følger enhetens innstilling for redusert bevegelse.",
 "aid":"Sakte film før skuddet",
 "on":"På",
 "off":"Av",

@@ -344,6 +344,7 @@
 "left":"Bal",
 "haptics":"Rezgés",
 "shake":"Kamerarázás",
+"shakeAutoD":"Az automatikus mód követi az eszköz csökkentett mozgásra vonatkozó beállítását.",
 "aid":"Lassítás a rúgás előtt",
 "on":"Be",
 "off":"Ki",

@@ -344,6 +344,7 @@
 "left":"Kiri",
 "haptics":"Getaran",
 "shake":"Guncangan kamera",
+"shakeAutoD":"Mode otomatis mengikuti preferensi pengurangan gerakan perangkat Anda.",
 "aid":"Gerak lambat sebelum tendangan",
 "on":"Aktif",
 "off":"Mati",

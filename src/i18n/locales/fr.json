@@ -344,6 +344,7 @@
 "left":"Gauche",
 "haptics":"Vibration",
 "shake":"Secousses caméra",
+"shakeAutoD":"Le mode automatique suit le réglage de réduction des animations de votre appareil.",
 "aid":"Ralenti avant la frappe",
 "on":"Oui",
 "off":"Non",

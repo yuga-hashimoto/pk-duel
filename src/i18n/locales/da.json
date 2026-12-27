@@ -344,6 +344,7 @@
 "left":"Venstre",
 "haptics":"Vibration",
 "shake":"Kamerarystelse",
+"shakeAutoD":"Automatisk følger enhedens indstilling for reduceret bevægelse.",
 "aid":"Slowmotion før sparket",
 "on":"Til",
 "off":"Fra",
