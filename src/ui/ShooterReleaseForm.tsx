@@ -1,4 +1,6 @@
 import {useMemo,useState} from 'react';
+import {useClub} from '../app/club';
+import {reportMechanicsScenario} from '../app/practiceScenario';
 import {useGame} from '../app/store';
 import {DIFFICULTY_ORDER} from '../core/difficulty';
 import {RELEASE_GRADES,type ReleaseGrade} from '../core/releaseReport';
@@ -29,6 +31,6 @@ export function ShooterReleaseForm(){
       <p className="read-form-rate"><span>{t('releaseWithin')}</span><b data-release-rate>{percent}%</b></p>
       <dl className="read-form-counts">{RELEASE_GRADES.map(k=><div key={k} data-release-count={k}><dt>{t(LABELS[k])}</dt><dd>{form[k].attempts}/{form.attempts}</dd><small>{t('goals')} {form[k].attempts?`${form[k].goals}/${form[k].attempts}`:'–'}</small></div>)}</dl>
     </>}
-    <button className="line release-form-drill" onClick={()=>ctl.startPractice({human:'shooter',view:'shooter',difficulty:active,shooter:'aoi',keeper:'mizuno',patch:{feintRate:0},scale:.75,marks:'keeper',gaze:false,choose:true,releaseDrill:true,returnToStats:true})}><b>{t('drill')} · {t('releaseReportT')}</b><span>{t(active)} · 75%</span></button>
+    <button className="line release-form-drill" onClick={()=>{const scenario=reportMechanicsScenario(active,useClub.getState().profile.squad,'release');if(scenario)ctl.startPractice(scenario);}}><b>{t('drill')} · {t('releaseReportT')}</b><span>{t(active)} · 75%</span></button>
   </section>;
 }

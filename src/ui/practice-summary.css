@@ -45,3 +45,4 @@
 .practice-remedial{padding:10px;display:grid;gap:8px;border:1px solid var(--line);border-radius:8px;background:#142337;font-size:14px;}
 .practice-remedial-drill{min-height:44px;overflow-wrap:anywhere;}
 .practice-share .practice-share-toggle{min-height:44px;width:100%;}
+.practice-share .res-preview>button,.practice-share .score-image button{min-height:44px;padding:8px 12px;width:100%;border-radius:8px;background:#25314b;overflow-wrap:anywhere;}

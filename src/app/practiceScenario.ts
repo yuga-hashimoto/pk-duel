@@ -68,6 +68,19 @@ export function keeperTechniqueScenario(difficulty:Difficulty,technique:Techniqu
     patch:{feintRate:0,punish:0,bait:0},scale:.75,marks:'shooter',gaze:false,returnToStats:true};
 }
 
+/** The report's mechanics coaches share the same eligible difficulty pool
+ * as placement/technique drills. Keep the current active team on your side. */
+export function reportMechanicsScenario(difficulty:Difficulty,squad:Squad,objective:'read'|'bait'|'release'):Scenario|null{
+  const human=objective==='release'?'shooter':'keeper',rival=practicePool(human,difficulty,squad)[0];
+  if(!rival)return null;
+  const scenario:Scenario={human,view:human,difficulty,shooter:human==='keeper'?rival:squad.takers[0]!,keeper:human==='shooter'?rival:squad.keeper,
+    patch:{feintRate:0},scale:.75,marks:human==='keeper'?'shooter':'keeper',gaze:false,returnToStats:true};
+  if(objective==='release'){scenario.releaseDrill=true;scenario.choose=true;}
+  else if(objective==='read'){scenario.patch={feintRate:0,punish:0,bait:0};scenario.readDrill=true;}
+  else {scenario.patch={...BAIT_TRAINING_PATCH,feintRate:0};scenario.baitDrill=true;}
+  return scenario;
+}
+
 export function mixedPracticeRunUp(previous:RunUp|null,random:number):RunUp{
   const pool=RUN_UP_ORDER.filter(r=>r!==previous);
   return pool[Math.min(pool.length-1,Math.max(0,Math.floor(random*pool.length)))]!;
