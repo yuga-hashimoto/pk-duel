@@ -65,3 +65,13 @@ export function DailyEntry() {
     </div>
   </section>;
 }
+
+/** A past attempt is practice, but its historical best remains a useful benchmark. */
+export function DailyArchiveResult({day}:{day:number}){
+  const t=useT(),latest=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory);
+  const best=latest.day===day?latest.best:history.find(row=>row.day===day)?.best??null;
+  return <>
+    {best!==null&&<p className="res-medal daily-archive-best">{t('dailyBest',{n:best})}</p>}
+    <p className="note daily-archive-result">{t('dailyArchiveD')}</p>
+  </>;
+}

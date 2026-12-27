@@ -143,6 +143,8 @@ test('past daily entries replay the original five conditions without changing hi
   expect(played.streak).toEqual({day:today,current:2,best:2});expect(played.records).toBe(0);
   await expect(page.locator('.res-stage')).toContainText('Past PK (practice)');
   await expect(page.locator('.daily-archive-result')).toBeVisible();
+  await expect(page.locator('.daily-archive-best')).toHaveText('Best score: 1/5');
+  await expect(page.locator('.res-solo .tally')).toHaveText('5/5');
   await expect(page.locator('.daily-result-streak')).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Share score',exact:true})).toHaveCount(0);
   await page.locator('.res-foot .big').click();

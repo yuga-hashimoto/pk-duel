@@ -7,7 +7,7 @@ import {rivalFocus} from '../app/rivals';
 import {rivalPracticeScenario} from '../app/practiceScenario';
 import {GOALIES,TAKERS,membersOf} from '../core/cards';
 import { CUP, cupFinish } from '../core/cup';
-import { dailyDate } from './DailyEntry';
+import { dailyDate, DailyArchiveResult } from './DailyEntry';
 import { ResultActions } from './ResultActions';
 import { PracticeHistory } from './PracticeHistory';
 import { FormReport } from './FormReport';
@@ -172,7 +172,7 @@ export function Result() {
         <div className="res-mid">
           {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
           {r.survival && <p className="res-medal survival-best">{r.survival.newBest && <>{t('survivalNewBest')} · </>}{t('weeklyBest',{n:r.survival.best})}</p>}
-          {r.daily?.archive&&<p className="note daily-archive-result">{t('dailyArchiveD')}</p>}
+          {r.daily?.archive&&<DailyArchiveResult day={r.daily.day}/>}
           {r.daily&&!r.daily.archive && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}{dailyStreak.day===r.daily.day&&<span className="daily-result-streak"> · {t('dailyStreakNow',{n:dailyStreak.current})}</span>}</p>}
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
