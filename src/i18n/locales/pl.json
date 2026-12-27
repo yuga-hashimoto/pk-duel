@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Szukaj nazwy, stylu lub numeru",
+"opponentSelected":"Wybrany przeciwnik",
+"opponentMore":"Pokaż kolejnych {n}",
+
 "albumRefine":"Filtry zaawansowane",
 "albumSignature":"Firmowy strzał",
 "readFormScope":"Do 20 zarejestrowanych strzałów CPU, także niecelnych. Ocenia odczyt zamierzonego kierunku przed kontaktem z piłką, niezależnie od obron.",

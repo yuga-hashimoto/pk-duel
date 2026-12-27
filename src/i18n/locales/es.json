@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Buscar nombre, estilo o número",
+"opponentSelected":"Rival seleccionado",
+"opponentMore":"Mostrar {n} más",
+
 "albumRefine":"Filtros avanzados",
 "albumSignature":"Tiro característico",
 "readFormScope":"Hasta 20 tiros registrados contra la CPU, también los fallados. Mide la lectura de la dirección prevista antes del golpeo, aparte de las paradas.",

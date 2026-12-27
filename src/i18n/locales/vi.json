@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Tìm tên, phong cách hoặc số áo",
+"opponentSelected":"Đối thủ đã chọn",
+"opponentMore":"Hiện thêm {n} người",
+
 "albumRefine":"Bộ lọc nâng cao",
 "albumSignature":"Cú sút sở trường",
 "readFormScope":"Tối đa 20 cú sút CPU đã ghi nhận, kể cả sút trượt. Đánh giá khả năng đọc hướng dự định trước khi chạm bóng, tách biệt với pha cứu thua.",

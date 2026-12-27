@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Cari nama, gaya atau nombor",
+"opponentSelected":"Lawan dipilih",
+"opponentMore":"Papar {n} lagi",
+
 "albumRefine":"Penapis lanjutan",
 "albumSignature":"Sepakan khas",
 "readFormScope":"Sehingga 20 sepakan CPU yang direkodkan, termasuk yang tersasar. Mengukur bacaan arah yang dimaksudkan sebelum sentuhan bola, berasingan daripada penyelamatan.",

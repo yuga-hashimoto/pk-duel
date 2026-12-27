@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Søg navn, stil eller nummer",
+"opponentSelected":"Valgt modstander",
+"opponentMore":"Vis {n} flere",
+
 "albumRefine":"Avancerede filtre",
 "albumSignature":"Signaturspark",
 "readFormScope":"Op til 20 registrerede CPU-spark, også skud forbi mål. Måler aflæsning af den tilsigtede retning før boldkontakt, ikke redninger.",

@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Név, stílus vagy szám keresése",
+"opponentSelected":"Kiválasztott ellenfél",
+"opponentMore":"További {n} megjelenítése",
+
 "albumRefine":"Speciális szűrők",
 "albumSignature":"Jellegzetes rúgás",
 "readFormScope":"Legfeljebb 20 rögzített CPU-rúgás, a mellélövésekkel együtt. A tervezett irány felismerését méri a labdaérintés előtt, a védésektől függetlenül.",

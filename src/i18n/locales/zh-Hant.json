@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"搜尋姓名、風格或號碼",
+"opponentSelected":"已選對手",
+"opponentMore":"再顯示{n}人",
+
 "albumRefine":"進階篩選",
 "albumSignature":"招牌射門",
 "readFormScope":"最近最多20次已記錄的電腦射門，包括射偏。獨立評估觸球前對預定方向的判斷，不以撲救結果計分。",

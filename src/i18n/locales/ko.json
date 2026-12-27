@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"이름·스타일·번호 검색",
+"opponentSelected":"선택된 상대",
+"opponentMore":"{n}명 더 보기",
+
 "albumRefine":"상세 필터",
 "albumSignature":"특기 킥",
 "readFormScope":"빗나간 슛을 포함한 최근 기록된 CPU 킥 최대 20개. 선방과 별도로 공을 차기 전 의도한 방향을 읽었는지 평가합니다.",

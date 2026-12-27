@@ -12,6 +12,7 @@ const T = {
   stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
   shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'],
   difficulty: ['難易度', 'Difficulty'], opponent: ['対戦相手', 'Opponent'], random: ['おまかせ', 'Surprise me'], scouting: ['攻略メモ', 'Scouting note'],
+  opponentSearch:['名前・特徴・背番号で検索','Search name, style or number'],opponentSelected:['現在選択中','Selected opponent'],opponentMore:['さらに{n}人表示','Show {n} more'],
   scoutBase: ['基本傾向。試合状況や練習設定で変化します。', 'Base tendencies; vary with play and drill settings.'], scoutEarly: ['早く飛ぶ', 'Dive early'], scoutRead: ['読んで飛ぶ', 'Read and dive'], scoutLate: ['遅く飛ぶ', 'Dive late'], scoutHold: ['中央に残る', 'Stay central'],
   beginner: ['初心者', 'Beginner'], amateur: ['アマチュア', 'Amateur'], pro: ['プロ', 'Pro'], world: ['ワールドクラス', 'World class'], legend: ['レジェンド', 'Legend'],
   you: ['あなた', 'You'], cpu: ['CPU', 'CPU'], kickN: ['{n}本目', 'Kick {n}'], sudden: ['サドンデス', 'Sudden death'], win: ['決めれば勝ち', 'Score to win'], must: ['外せば負け', 'Miss and it’s over'], saveWin: ['止めれば勝ち', 'Save to win'], saveMust: ['止めなければ負け', 'Save or lose'],

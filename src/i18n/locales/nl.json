@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Zoek naam, stijl of nummer",
+"opponentSelected":"Geselecteerde tegenstander",
+"opponentMore":"Toon nog {n}",
+
 "albumRefine":"Geavanceerde filters",
 "albumSignature":"Speciale trap",
 "readFormScope":"Tot 20 vastgelegde CPU-schoten, ook missers. Meet het lezen van de bedoelde richting vóór balcontact, los van reddingen.",

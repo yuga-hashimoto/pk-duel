@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Cerca nome, stile o numero",
+"opponentSelected":"Avversario selezionato",
+"opponentMore":"Mostra altri {n}",
+
 "albumRefine":"Filtri avanzati",
 "albumSignature":"Tiro distintivo",
 "readFormScope":"Fino a 20 tiri registrati contro la CPU, anche fuori porta. Misura la lettura della direzione voluta prima del contatto, indipendentemente dalle parate.",

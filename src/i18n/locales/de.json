@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Name, Stil oder Nummer suchen",
+"opponentSelected":"Gewählter Gegner",
+"opponentMore":"{n} weitere anzeigen",
+
 "albumRefine":"Erweiterte Filter",
 "albumSignature":"Spezialschuss",
 "readFormScope":"Bis zu 20 erfasste CPU-Schüsse, auch Fehlschüsse. Bewertet das Lesen der beabsichtigten Richtung vor Ballkontakt, unabhängig von Paraden.",

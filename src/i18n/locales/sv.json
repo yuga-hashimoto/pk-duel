@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Sök namn, stil eller nummer",
+"opponentSelected":"Vald motståndare",
+"opponentMore":"Visa {n} fler",
+
 "albumRefine":"Avancerade filter",
 "albumSignature":"Signaturskott",
 "readFormScope":"Upp till 20 registrerade CPU-skott, även missar. Mäter avläsning av avsedd riktning före bollkontakt, oberoende av räddningar.",

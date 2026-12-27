@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Caută nume, stil sau număr",
+"opponentSelected":"Adversar selectat",
+"opponentMore":"Arată încă {n}",
+
 "albumRefine":"Filtre avansate",
 "albumSignature":"Șut caracteristic",
 "readFormScope":"Până la 20 de șuturi CPU înregistrate, inclusiv cele ratate. Măsoară citirea direcției intenționate înainte de contactul cu mingea, separat de parade.",
