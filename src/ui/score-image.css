@@ -1,0 +1,5 @@
+.score-image { display:grid; justify-items:center; gap:8px; padding-top:12px; margin-top:12px; border-top:1px solid var(--line); }
+.score-image img { display:block; width:min(320px,100%); height:auto; aspect-ratio:1; border-radius:8px; object-fit:contain; background:#09111e; }
+.score-image p { font-size:13px; color:var(--dim); }
+.score-image:empty { display:none; }
+.res-preview .score-image button { min-height:44px; }

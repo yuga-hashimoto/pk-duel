@@ -5,6 +5,7 @@ import { reasonText } from '../i18n';
 import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
 import { kickKey } from './Kicks';
+import { ScoreImage } from './ScoreImage';
 
 const SHOOT_MISTAKES: readonly ReasonCode[] = ['releasedEarly', 'releasedLate', 'noRelease', 'overpowered', 'tooWeak', 'keeperRead', 'tooCentral', 'frame'];
 const KEEP_MISTAKES: readonly ReasonCode[] = ['divedEarly', 'fooled', 'wrongWay', 'tooLate', 'justShort', 'stayed'];
@@ -44,7 +45,7 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
   </ol>;
 }
 
-function ScorePreview({ text }: { text: string }) {
+function ScorePreview({ text, score }: { text: string; score: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean } }) {
   const t = useT(), [status, setStatus] = useState<ShareStatus>('idle');
   return <div className="res-preview">
     <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />
@@ -52,6 +53,7 @@ function ScorePreview({ text }: { text: string }) {
     {status !== 'manual' && <button onClick={() => void shareScore(navigator, text).then(setStatus)}>
       {t(typeof navigator.share === 'function' ? 'shareScore' : 'copy')}
     </button>}
+    <ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={t(score.cpu?'cpu':'opponent')}/>
   </div>;
 }
 
@@ -69,6 +71,6 @@ export function ResultActions({ kicks, score }: {
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
-    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'))} />}
+    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'))} score={score} />}
   </section>;
 }
