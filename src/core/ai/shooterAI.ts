@@ -2,6 +2,7 @@ import type { DifficultyConfig } from '../difficulty';
 import { launch, RUN_UPS, TECHNIQUES, type Launch } from '../kick';
 import { clamp, lerp } from '../mathx';
 import type { Deception, ShooterPlan } from '../motion/shooterMotion';
+import { flairOf, FORMS } from '../motion/forms';
 import { zonesFor } from '../realData';
 import type { Rng } from '../rng';
 import type { ShooterProfile } from '../roster';
@@ -35,14 +36,13 @@ export class ShooterAI {
   private readonly punishes: boolean;
   private sawFake = false;
 
-  constructor(private readonly me: ShooterProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, forced: Technique | null = null, forcedRunUp?: RunUp) {
+  constructor(private readonly me: ShooterProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, forced: Technique | null = null, run?: RunUp) {
     this.eyes = new CueBuffer<KeeperCues>(cfg.reaction);
     this.punishes = rng.chance(cfg.punish * lerp(0.5, 1.4, me.waits));
     const mem = cfg.memory * past.weight, central = past.dives[1];
     this.technique = forced ?? pick(rng, { ...me.kicks, ...(me.kicks.panenka ? { panenka: me.kicks.panenka * (1 + mem * (central < 0.15 ? 1.5 : 0)) } : {}) });
-    // Preserve the usual random draw even in a drill; only the run-up changes.
-    const sampledRunUp = pick(rng, me.runUps);
-    this.runUp = forcedRunUp ?? sampledRunUp;
+    this.runUp = run ?? FORMS[me.form].runUp;
+    rng.next(); // the draw that once picked a run-up stays: without it every seeded kick after it would change, and the balance with it
     const weights = zonesFor(me.zones, me.foot).map((w, i) => {
       const dive = past.dives[i % 3]!; // where you like to go
       return w * lerp(1, clamp((1 - dive) * 1.5, 0.15, 1.5) ** 1.6, mem);
@@ -67,7 +67,7 @@ export class ShooterAI {
       : { fakeX: 0, gaze: 0, shoulders: 0 };
     const base = this.runUp === 'normal' ? me.duration : run.duration;
     return {
-      foot: me.foot, duration: base + rng.range(-0.1, 0.12), angle: lerp(me.angle, spec.angle, 0.5), stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: me.bounce, scale: me.height,
+      foot: me.foot, duration: base + rng.range(-0.1, 0.12), angle: FORMS[me.form].angle ?? lerp(me.angle, spec.angle, 0.5), form: me.form, flair: flairOf(me.id), stutters: run.stutters, holdBack: 0.34, hop: run.hop, bounce: me.bounce, scale: me.height,
       tell: cfg.tell * spec.tell, tellLead: Math.max(cfg.lead ?? MIN_LEAD, cfg.tellLead - run.hide), deception,
     };
   }

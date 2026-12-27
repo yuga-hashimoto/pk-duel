@@ -1,11 +1,11 @@
 import type { CupProgress } from '../core/cup';
 import { EMPTY_DAILY, sanitizeDailyBest, type DailyBest } from '../core/daily';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
+import { TECHNIQUE_ORDER } from '../core/kick';
 import { VENUES, type VenueId } from '../core/economy';
 import { soloLength, type SoloLength } from '../core/soloSeries';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
-import type { Difficulty, GameMode, KickRecord, RunUp, Technique } from '../core/types';
+import type { Difficulty, GameMode, KickRecord, Technique } from '../core/types';
 import { LANGS, type Lang } from '../i18n';
 import { EMPTY_DAILY_HISTORY, sanitizeDailyHistory, type DailyHistory } from '../core/dailyHistory';
 import { EMPTY_DAILY_STREAK, sanitizeDailyStreak, type DailyStreak } from '../core/dailyStreak';
@@ -27,7 +27,7 @@ export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: CameraShakePreference;
   aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean; soloLength: SoloLength;
   /** last chosen kick, offered again next time */
-  technique: Technique; runUp: RunUp;
+  technique: Technique;
   ambience: 'auto' | 'day' | 'dusk' | 'night' | 'rain';
   /** Last manually started practice, entirely separate from match preferences. */
   practice: PracticeSetup;
@@ -36,7 +36,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -58,7 +58,7 @@ export function sanitize(raw: unknown): Settings {
     quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: typeof r.shake === 'boolean' ? r.shake : d.shake,
     aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
     difficulty, tutorialDone: bool(r.tutorialDone, d.tutorialDone), soloLength: soloLength(r.soloLength),
-    technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), runUp: oneOf(r.runUp, RUN_UP_ORDER, d.runUp), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience), venue: oneOf(r.venue, VENUES.map((v) => v.id), d.venue),
+    technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience), venue: oneOf(r.venue, VENUES.map((v) => v.id), d.venue),
   };
 }
 const recordModes:readonly GameMode[]=['shooter','keeper','shootout','practice','tutorial','duel'];

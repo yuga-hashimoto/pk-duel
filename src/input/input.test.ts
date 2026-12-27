@@ -75,8 +75,8 @@ describe('InputHub', () => {
     on('pointerdown', 60, 200); for (let i = 1; i < 6; i++) on('pointermove', 60 + i * 14, 200 + i * 10); expect(hub.sample(260).dive!.x).toBeLessThan(-2); on('pointerup', 130, 270); expect(hub.sample(280)).toMatchObject({ feint: 0, dive: null }); b.remove();
   });
   it('keys and wheel choose the kick, only for the shooter', () => {
-    const kick = vi.fn(), run = vi.fn(); hub.onKick = kick; hub.onRunUp = run;
-    hub.reset('shooter'); key('keydown', 'Digit3', 1); expect(kick).toHaveBeenLastCalledWith(2, 0); key('keydown', 'KeyR', 2); expect(run).toHaveBeenCalledWith(1);
+    const kick = vi.fn(); hub.onKick = kick;
+    hub.reset('shooter'); key('keydown', 'Digit3', 1); expect(kick).toHaveBeenLastCalledWith(2, 0);
     el.dispatchEvent(new WheelEvent('wheel', { deltaY: 60, cancelable: true })); expect(kick).toHaveBeenLastCalledWith(null, 1);
     kick.mockClear(); hub.reset('keeper'); key('keydown', 'Digit3', 3); expect(kick).not.toHaveBeenCalled(); expect(hub.sample(5)).toMatchObject({ start: false, dive: null });
   });

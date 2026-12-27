@@ -114,8 +114,8 @@ export class Hub extends DurableObject<Env> {
       case 'POST refill': a.refill(id); return json(a.profile(id));
       case 'POST train': return said(a.train(id, b.card, b.level, b.pay));
       case 'POST buy': return said(a.buy(id, b.card, b.pay));
-      case 'POST piggy': return said(a.piggy(id));
-      case 'POST road': return json(a.road(id));
+      case 'POST piggy': return b.odds === ODDS_SHOWN ? said(a.piggy(id)) : fail('old', 409);
+      case 'POST road': return b.odds === ODDS_SHOWN ? json(a.road(id)) : fail('old', 409);
       case 'POST age': return me(a.setAge(id, b.band));
       default: return fail('bad', 404);
     }

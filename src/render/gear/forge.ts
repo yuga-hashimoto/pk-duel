@@ -13,6 +13,8 @@ const noise = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.
 /** Collects costume parts, given in the coordinates of the standing body (metres, arms out, facing +z), and welds them to bones. */
 export class Forge {
   private readonly bins: Record<Mat, BufferGeometry[]> = { matte: [], metal: [], glow: [], fur: [] };
+  /** what the rest of the costume tells the hair: something sits on the crown, something hangs down the back */
+  hatted = false; caped = false;
   constructor(readonly fine: boolean) {}
   /** segments: fewer on weak devices */
   n(k: number): number { return Math.max(5, Math.round(this.fine ? k : k * 0.55)); }

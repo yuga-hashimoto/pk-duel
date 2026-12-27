@@ -1,12 +1,21 @@
+import { flairOf } from '../motion/forms';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type Kit, type ShooterProfile } from '../roster';
-import { GOALIES } from './keepers';
+import { GOALIES as FIRST_GOALIES } from './keepers';
+import { GOALIES_MORE } from './more/keepers';
+import { TAKERS_1 } from './more/takers1';
+import { TAKERS_2 } from './more/takers2';
+import { TAKERS_3 } from './more/takers3';
+import { TAKERS_4 } from './more/takers4';
+import { TAKERS_5 } from './more/takers5';
 import { atLevel, keeperSkill, overall, shooterSkill, type Figures, type KeeperSkill, type ShooterSkill } from './skills';
-import { TAKERS } from './takers';
+import { TAKERS as FIRST_TAKERS } from './takers';
 import type { Card, KeeperCard, Rarity, TakerCard } from './types';
 
 export * from './types';
 export { atLevel, KEEPER_FIGURES, MAX_FIGURE, MAX_LEVEL, overall, PER_LEVEL, TAKER_FIGURES } from './skills';
-export { GOALIES, TAKERS };
+/** New cards only ever go to the end: today's cards and the featured one are found by position. */
+export const TAKERS: readonly TakerCard[] = [...FIRST_TAKERS, ...TAKERS_1, ...TAKERS_2, ...TAKERS_3, ...TAKERS_4, ...TAKERS_5];
+export const GOALIES: readonly KeeperCard[] = [...FIRST_GOALIES, ...GOALIES_MORE];
 export const CARDS: readonly Card[] = [...TAKERS, ...GOALIES];
 const BY_ID = new Map(CARDS.map((c) => [c.id, c]));
 export const cardOf = (id: string): Card | undefined => BY_ID.get(id);
@@ -31,7 +40,7 @@ export function validSquad(v: unknown, owned: Owned): v is Squad {
 export const figuresOf = (c: Card, level: number): Figures => atLevel(c.figures, level);
 export const strengthOf = (c: Card, level: number): number => overall(figuresOf(c, level));
 export const squadStrength = (s: Squad, owned: Owned): number => Math.round(membersOf(s).reduce((sum, id) => sum + strengthOf(cardOf(id)!, owned[id] ?? 1), 0) / 6);
-export const takerSkill = (c: TakerCard, level: number): ShooterSkill => shooterSkill(figuresOf(c, level), { signature: c.signature, height: c.profile.height, bounce: c.profile.bounce, celebration: c.profile.celebration });
+export const takerSkill = (c: TakerCard, level: number): ShooterSkill => shooterSkill(figuresOf(c, level), { signature: c.signature, form: c.profile.form, flair: flairOf(c.id), height: c.profile.height, bounce: c.profile.bounce, celebration: c.profile.celebration });
 /** A keeper's size is part of the look; for a person playing it counts for less than the figure `reach`. */
 export const goalieSkill = (c: KeeperCard, level: number): KeeperSkill => keeperSkill(figuresOf(c, level), { height: 1.03 + (c.profile.height - 1.03) * 0.5, stance: c.profile.stance, celebration: c.profile.celebration });
 

@@ -1,29 +1,10 @@
-import type { KeeperCelebration, StanceName } from '../motion/keeperMotion';
-import { KEEPERS, type Kit, type Look, type Strategy, type Text } from '../roster';
-import type { Art, Finish, Fx, Gear } from './art';
+import { KEEPERS } from '../roster';
+import type { Fx } from './art';
+import { EARLY, keeper, kit, LATE, look, MIX, READ, STAY, text } from './make';
 import type { Figures } from './skills';
-import { kit, look, text, unit } from './takers';
 import type { KeeperCard, Rarity } from './types';
 
-interface Def {
-  id: string; r: Rarity; name: Text; no: number; cm: number; look: Look; kit: Kit; gear: readonly Gear[]; finish?: Finish; headless?: boolean; fx?: Fx;
-  /** reflexes, spring, reach, hands, tricks, nerve */
-  fig: Figures; plan: Readonly<Record<Strategy, number>>; stance: StanceName; feints?: readonly [number, number, number, number]; offset?: number; study?: number; patience?: number; bias?: number; joy: KeeperCelebration;
-  tag: Text; note: Text; hint: Text;
-}
-function keeper(d: Def): KeeperCard {
-  const f = d.fig, q = (i: number) => unit(f[i]!), art: Art = { kit: d.kit, gear: d.gear, ...(d.finish ? { finish: d.finish } : {}), ...(d.headless ? { headless: true } : {}), ...(d.fx ? { fx: d.fx } : {}) };
-  return {
-    kind: 'keeper', id: d.id, rarity: d.r, figures: f, fx: d.fx ?? 'none',
-    profile: {
-      id: d.id, name: d.name, club: 'wonder', number: d.no, look: d.look, height: d.cm / 183, reach: 0.97 + 0.07 * q(2), spring: 0.92 + 0.24 * q(1), trickery: q(4), strategy: d.plan, stance: d.stance, feints: d.feints ?? [1, 1, 0.7, 0.5],
-      offset: d.offset ?? 0, quick: 1.2 - 0.5 * q(0), study: d.study ?? 1, patience: d.patience ?? 0.6, bias: d.bias ?? 0, celebration: d.joy, tag: d.tag, note: d.note, hint: d.hint, art,
-    },
-  };
-}
 const pro = (id: string, rarity: Rarity, figures: Figures, fx: Fx = 'none'): KeeperCard => ({ kind: 'keeper', id, rarity, figures, fx, profile: KEEPERS.find((k) => k.id === id)! });
-const READ = { early: 0.15, read: 0.75, late: 0.1, hold: 0 }, EARLY = { early: 0.8, read: 0.2, late: 0, hold: 0 }, STAY = { early: 0.1, read: 0.35, late: 0.05, hold: 0.5 }, LATE = { early: 0, read: 0.35, late: 0.65, hold: 0 }, MIX = { early: 0.35, read: 0.5, late: 0.1, hold: 0.05 };
-
 export const GOALIES: readonly KeeperCard[] = [
   // ---- professionals
   pro('mizuno', 1, [66, 64, 66, 68, 52, 70]),

@@ -78,7 +78,7 @@ export class DuelRoom {
     if (m.k === 'leave') { void this.end(other(seat), 'left'); return; }
     if (m.k === 'emote') { this.all({ k: 'emote', seat, i: m.i }); return; }
     if (m.k === 'again' || !this.spec || m.n !== this.spec.n) return;
-    if (m.k === 'start') { if (seat === this.spec.shooter && !this.go && this.io.now() >= this.spec.opens - 60) this.runUp(m.runUp); return; }
+    if (m.k === 'start') { if (seat === this.spec.shooter && !this.go && this.io.now() >= this.spec.opens - 60) this.runUp(); return; }
     this.move(seat, m.m);
   }
 
@@ -87,13 +87,13 @@ export class DuelRoom {
     this.spec = { n: this.so.kicks.length, shooter: seatOf(t), seed: fixed ? (Math.imul(this.o.weekly!, 16777619) ^ Math.imul(this.so.kicks.length + 1, 2654435761)) >>> 0 : Math.floor(this.io.random() * 4294967296), pressure: stake === 'must' ? 1 : stake === 'win' ? 0.7 : this.so.kicks.length >= KICKS_EACH * 2 ? 0.8 : 0, opens, closes: opens + PACE.patience, ...(this.o.cpu !== null && this.seen.length ? { seen: this.seen.slice(-SEEN) } : {}) };
     this.go = null; this.kick = null; this.moves = [];
     this.all({ k: 'kick', spec: this.spec });
-    if (this.o.cpu === this.spec.shooter) this.later(PACE.kick + 500 + this.io.random() * 1300, () => this.runUp('normal')); else this.later(PACE.kick + PACE.patience, () => this.runUp('normal'));
+    if (this.o.cpu === this.spec.shooter) this.later(PACE.kick + 500 + this.io.random() * 1300, () => this.runUp()); else this.later(PACE.kick + PACE.patience, () => this.runUp());
   }
   private get turn(): number { return this.so.kicks.filter((k) => k.team === team(this.spec!.shooter)).length; }
 
-  private runUp(runUp: RunUp): void {
-    const at = this.io.now() + PACE.notice; this.go = { at, runUp };
-    this.world.reset(); this.kick = new DuelKick(this.world, setupOf(this.players, this.spec!, this.turn, runUp, this.o.cpu));
+  private runUp(): void {
+    const setup = setupOf(this.players, this.spec!, this.turn, this.o.cpu), { runUp } = setup, at = this.io.now() + PACE.notice; this.go = { at, runUp };
+    this.world.reset(); this.kick = new DuelKick(this.world, setup);
     this.all({ k: 'go', n: this.spec!.n, at, runUp });
     const { line } = this.kick;
     this.later(PACE.notice + (line.realAt(line.stepOf(LAST_INPUT)) + LAG.last) * 1000, () => this.judge());

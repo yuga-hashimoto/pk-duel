@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { predictCrossing } from './ball';
-import { BALL_SPOT, launch, RUN_UP_ORDER, TECHNIQUE_ORDER } from './kick';
+import { BALL_SPOT, launch, TECHNIQUE_ORDER } from './kick';
+import { PLAIN_SHOOTER } from './cards/skills';
+import { FORM_ORDER, FORMS } from './motion/forms';
 import { REAL, zonesFor } from './realData';
 import { Rng } from './rng';
 import { KEEPERS, SHOOTERS } from './roster';
@@ -49,10 +51,13 @@ describe('every kick is its own kick', () => {
     const k = launch('knuckle', { x: 0, y: 1 }, 24, 'right', 0.8, 0, new Rng(5));
     expect(Math.hypot(k.spin.x, k.spin.y, k.spin.z)).toBe(0); expect(k.wobble).not.toBeNull(); expect(k.slippery).toBe(true);
   });
-  it('the player may change the run-up until the first step; the flick decides the kick', () => {
-    const s = sim(1, 'shooter');
-    for (const r of RUN_UP_ORDER) expect(s.choose(r)).toBe(true);
-    s.step({ ...idleInput(), start: true }); expect(s.phase).toBe('runup'); expect(s.choose('normal')).toBe(false);
+  it('the run-up belongs to the form of whoever kicks; the flick decides the kick', () => {
+    for (const form of FORM_ORDER) {
+      const mine = new KickSim({ ...sim(1, 'shooter').o, skill: { shooter: { ...PLAIN_SHOOTER, form } } });
+      expect([mine.form, mine.runUp], form).toEqual([form, FORMS[form].runUp]);
+    }
+    for (let i = 0; i < SHOOTERS.length; i++) expect(sim(i, null).runUp).toBe(FORMS[SHOOTERS[i]!.form].runUp);
+    expect(new KickSim({ ...sim(1, 'shooter').o, runUp: 'hop' }).runUp).toBe('hop'); // staged practice
     for (const technique of TECHNIQUE_ORDER) {
       const k = sim(2, 'shooter'), shot = { technique, aim: { x: 2.4, y: 1 }, power: 0.6, curl: 0 }, r = play(k, (x) => ({ ...idleInput(), start: true, shot: x.t > -0.3 ? shot : null }));
       expect(r.technique).toBe(technique); expect(r.shooterLockedAt).toBeLessThan(-0.28);

@@ -81,7 +81,7 @@ export class Club {
     return false;
   }
   async setAge(band: Age): Promise<boolean> { try { await this.keep(await this.call<Profile>('age', { band })); return true; } catch { return false; } }
-  async piggy(): Promise<CardReply> { const r = await this.call<CardReply>('piggy', {}); await this.keep(r.profile); return r; }
+  async piggy(): Promise<CardReply> { const r = await this.call<CardReply>('piggy', { odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   /** Shown at once; sent now or with the next connection. */
   async squad(s: Squad): Promise<void> {
     const g = useClub.getState(), profile = { ...g.profile, squad: s }; g.set({ profile }); this.dirty = true; await this.vault.save('club', profile);
@@ -92,7 +92,7 @@ export class Club {
   async cpuMatch(): Promise<void> { if (this.token) try { await this.keep(await this.call<Profile>('cpu', {})); } catch { /* the coins of one match against the CPU */ } }
   /** Free coins. False = not yet, or no connection. */
   async refill(): Promise<boolean> { const was = useClub.getState().profile.coins; try { return (await this.keep(await this.call<Profile>('refill', {}))).coins > was; } catch { return false; } }
-  async road(): Promise<RoadReply> { const r = await this.call<RoadReply>('road', {}); await this.keep(r.profile); return r; }
+  async road(): Promise<RoadReply> { const r = await this.call<RoadReply>('road', { odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   friends():Promise<FriendList> { return this.call('friends'); }
   friendAction(id:string,action:string):Promise<FriendList> { return this.call('friends',{id,action}); }
   declineInvite(id:string):Promise<FriendList> { return this.call('declineInvite',{id}); }

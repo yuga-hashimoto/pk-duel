@@ -1,14 +1,15 @@
 import { cardOf, goalieProfile, goalieSkill, takerProfile, takerSkill, type KeeperCard, type Owned, type Squad, type TakerCard } from '../cards';
 import type { KeeperSkill, ShooterSkill } from '../cards/skills';
 import type { Drawn } from '../economy';
-import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../kick';
+import { TECHNIQUE_ORDER } from '../kick';
+import { FORMS } from '../motion/forms';
 import { clamp } from '../mathx';
 import { learnt } from '../stats';
 import type { Outcome, Role, RunUp } from '../types';
 import type { DuelSetup, Move, Stamped } from './duelKick';
 
 /** Messages between the two players and the server. Bump when old apps must not play with new ones. */
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;
@@ -33,7 +34,7 @@ export type ServerMsg =
   /** after the end: who wants another match; `open` false = there will be none */
   | { k: 'again'; wants: readonly [boolean, boolean]; open: boolean; why?: 'left' | 'coins' }
   | { k: 'pong'; c: number; s: number };
-export type ClientMsg = { k: 'start'; n: number; runUp: RunUp } | { k: 'move'; n: number; m: Stamped } | { k: 'emote'; i: number } | { k: 'ping'; c: number } | { k: 'leave' } | { k: 'again'; maxStake?: number };
+export type ClientMsg = { k: 'start'; n: number } | { k: 'move'; n: number; m: Stamped } | { k: 'emote'; i: number } | { k: 'ping'; c: number } | { k: 'leave' } | { k: 'again'; maxStake?: number };
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -55,7 +56,7 @@ export function parseClient(text: unknown): ClientMsg | null {
   if (v.k === 'leave') return { k: v.k };
   if (v.k === 'again') return { k: v.k, ...(num(v.maxStake) && Number.isInteger(v.maxStake) && v.maxStake >= 0 ? { maxStake: v.maxStake } : {}) };
   if (v.k === 'emote') return Number.isInteger(v.i) && (v.i as number) >= 0 && (v.i as number) < EMOTES.length ? { k: 'emote', i: v.i as number } : null;
-  if (v.k === 'start') { const r = RUN_UP_ORDER.find((x) => x === v.runUp); return whole && r ? { k: 'start', n: n as number, runUp: r } : null; }
+  if (v.k === 'start') return whole ? { k: 'start', n: n as number } : null; // the card decides the run-up, whatever else is sent
   if (v.k !== 'move' || !whole || !obj(v.m) || !Number.isInteger(v.m.step)) return null;
   const move = cleanMove(v.m.move); return move ? { k: 'move', n: n as number, m: { step: v.m.step as number, move } } : null;
 }
@@ -66,9 +67,9 @@ const skillOf = (p: PlayerInfo, id: string): ShooterSkill => takerSkill(cardOf(i
 const gloves = (p: PlayerInfo): KeeperSkill => goalieSkill(cardOf(p.squad.keeper) as KeeperCard, p.levels[p.squad.keeper] ?? 1);
 
 /** Everything both sides need to simulate the same kick. */
-export function setupOf(players: readonly [PlayerInfo, PlayerInfo], spec: KickSpec, turn: number, runUp: RunUp, cpu: Seat | null): DuelSetup {
+export function setupOf(players: readonly [PlayerInfo, PlayerInfo], spec: KickSpec, turn: number, cpu: Seat | null): DuelSetup {
   const s = players[spec.shooter], k = players[other(spec.shooter)], id = takerAt(s, turn), role: Role | null = cpu === null ? null : cpu === spec.shooter ? 'shooter' : 'keeper', shooter = takerProfile(id);
-  return { seed: spec.seed, pressure: spec.pressure, foot: shooter.foot, runUp, skill: { shooter: skillOf(s, id), keeper: gloves(k) }, habits: learnt(spec.seen ?? []), cpu: role, level: cpu === null ? 0 : cpuLevel(players[cpu].rating), shooter, keeper: goalieProfile(k.squad.keeper) };
+  return { seed: spec.seed, pressure: spec.pressure, foot: shooter.foot, runUp: FORMS[shooter.form].runUp, skill: { shooter: skillOf(s, id), keeper: gloves(k) }, habits: learnt(spec.seen ?? []), cpu: role, level: cpu === null ? 0 : cpuLevel(players[cpu].rating), shooter, keeper: goalieProfile(k.squad.keeper) };
 }
 /** 0..1: how well the CPU plays for somebody with this rating. */
 export const cpuLevel = (rating: number): number => clamp((rating - 850) / 850, 0, 1);

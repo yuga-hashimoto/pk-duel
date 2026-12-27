@@ -1,0 +1,189 @@
+kind	id	r	ja	en	cm	form	sig	concept
+T	kuroki	1	黒木 陸斗	Rikuto Kuroki	174	classic	inside	新人。真面目な坊主頭
+T	yanase	1	柳瀬 湊太	Sota Yanase	169	stutter	low	小柄なドリブラー
+T	bergset	1	ヨナス・ベルグセット	Jonas Bergset	187	straight	instep	金髪の長身
+T	okafemi	1	サミ・オカフェミ	Sami Okafemi	178	skip	outside	陽気な若手
+T	delmonte	1	ピエロ・デルモンテ	Piero Delmonte	176	sidewinder	curl	巻き毛の技巧派
+T	quispal	1	イナキ・キスパル	Inaki Quispal	170	bouncer	inside	高地育ちの心肺
+T	tranvu	1	チャン・ヴーミン	Tran Vuminh	168	oneStep	low	素早い左足
+T	hadley	1	トビー・ハドリー	Toby Hadley	183	whip	instep	赤毛のひげ
+T	rahimov	1	ファルク・ラヒモフ	Farrukh Rahimov	180	bull	low	力持ち
+T	noemie	1	ノエミ・ラクロワ	Noemie Lacroix	167	dancer	curl	元バレエ少女、長髪
+T	hinata	1	日向 つばき	Tsubaki Hinata	163	prayer	inside	神社の娘、長髪、鉢巻
+T	pakseon	1	パク・ソヌリ	Park Seonuri	172	floater	panenka	冷静な女子選手
+T	yamada	1	配達員 ヤマダ	Yamada the Courier	173	sprint	low	帽子、荷物より速い
+T	suzuki	1	寿司職人 マサ	Masa the Sushi Chef	170	iai	inside	鉢巻、白衣
+T	kondo	1	大工の棟梁 コンドウ	Kondo the Carpenter	175	statue	instep	鉢巻、ひげ
+T	mizue	1	図書委員 ミズエ	Mizue the Librarian	160	oneStep	inside	眼鏡、長髪
+T	hosokawa	1	数学教師 ホソカワ	Mr Hosokawa	179	sidewinder	curl	眼鏡、ネクタイ
+T	bento	1	弁当屋 ベン	Ben the Lunchbox	177	toePoke	low	コック帽
+T	taki	1	釣り人 タキ	Taki the Angler	172	whip	curl	麦わら帽、投げ竿の振り
+T	hiro	1	駅員 ヒロ	Hiro the Stationmaster	176	robot	inside	帽子、定刻どおり
+T	koume	1	茶道部 コウメ	Koume of the Tea Club	158	emperor	panenka	和の色、長髪
+T	goro	1	銭湯の番台 ゴロウ	Goro of the Bathhouse	168	classic	low	スカーフ(手ぬぐい)
+T	nerine	1	花屋 ネリネ	Nerine the Florist	165	skip	curl	麦わら帽、花の色
+T	pepper	1	ポップコーン売り ペッパー	Pepper the Popcorn Man	181	bouncer	knuckle	赤白の縞、帽子
+T	mugi	1	子犬 ムギ	Mugi the Puppy	152	skip	low	淡い茶の犬
+T	kuro	1	黒猫 クロ	Kuro the Black Cat	160	ninja	inside	黒猫、金の目
+T	chobi	1	カヤネズミ チョビ	Chobi the Mouse	150	stutter	low	rabbitHead以外の耳の丸い小動物(bearHeadを灰色で)
+T	amagai	1	アマガエル ケロ助	Kerosuke the Tree Frog	154	bouncer	panenka	黄緑の蛙、麦わら帽
+T	usagi	1	茶うさぎ モカ	Mocha the Rabbit	158	oneStep	outside	茶色のうさぎ
+T	boro	1	かかしのボロ	Boro the Scarecrow	182	drunk	knuckle	かかし、ほつれたスカーフ
+T	hanako	1	おかっぱ ハナ	Hana Three-Knocks	150	freeze	panenka	学校の怪談風、赤い吊りスカート色のユニフォーム
+T	posuto	1	ポスト ロボ	Posty the Mailbot	170	robot	inside	赤い旧式ロボット
+T	denkyu	1	発明少年 テル	Teru the Inventor	161	gunslinger	knuckle	眼鏡とヘッドホン
+T	arare	1	雪ん子 アラレ	Arare the Snow Child	148	leap	curl	麦わら帽とスカーフ、氷
+T	valterri	2	ダリオ・ヴァルテッリ	Dario Valterri	182	sidewinder	curl	フリーキックの名手
+T	mbanzo	2	クリス・ムバンゾ	Chris Mbanzo	185	sprint	instep	俊足の大型FW
+T	sundqvist	2	アクセル・スンドクヴィル	Axel Sundkvill	190	straight	knuckle	重戦車、金髪
+T	ferreiro	2	ルイ・フェレイラル	Rui Ferreiral	174	dancer	outside	細身の10番
+T	ishigami	2	石神 迅	Jin Ishigami	177	gunslinger	low	目つきの鋭いボランチ
+T	kitamori	2	北森 蒼士	Soshi Kitamori	181	freeze	inside	冷静な司令塔
+T	alhazem	2	ナセル・アルハゼム	Nasser Alhazem	179	emperor	panenka	落ち着いた主将
+T	kowalik	2	バルトシュ・コヴァリン	Bartosz Kowalin	188	bull	instep	頑丈なCB
+T	tamihana	2	マヌ・タミハナ	Manu Tamihana	186	statue	instep	力強いDF
+T	oduya	2	エステル・オドゥヤ	Esther Oduya	171	leap	curl	女子代表級のFW
+T	lindqvist	2	フレイヤ・リンドヴァル	Freja Lindvall	174	whip	curl	金髪の長髪
+T	castano	2	ヴァレンティナ・カスタール	Valentina Castar	168	stutter	inside	巻き毛の司令塔
+T	singhara	2	アルジュン・シンハラ	Arjun Singhara	180	floater	inside	ひげの技巧派
+T	mcallan	2	ユアン・マカラン	Euan Macallan	184	oneStep	low	赤毛、ハードワーカー
+T	benslim	2	ヤシン・ベンスリム	Yassin Benslim	176	stutter	outside	幻惑のドリブラー
+T	taxi	2	夜勤ドライバー ナイト	Knight the Night Cabbie	178	sprint	low	帽子、黒と黄
+T	sakaba	2	ピアノ弾き ヨル	Yoru the Pianist	183	dancer	curl	蝶ネクタイ代わりのネクタイ、黒白
+T	kaji	2	鍛冶屋 テツ	Tetsu the Blacksmith	187	statue	instep	ひげ、鉢巻、火
+T	surfer	2	サーファー ナミ	Nami the Surfer	169	wings	curl	日焼け、長髪、泡
+T	yukiko	2	山岳ガイド リョウガ	Ryoga the Mountain Guide	182	emperor	low	スカーフ、寒色
+T	magic	2	手品師 パルル	Parlu the Conjurer	176	spin	panenka	黒の帽子とマント
+T	boxer	2	ボクサー ジャブ蔵	Jabzo the Boxer	179	bouncer	low	鉢巻、赤
+T	kanpachi	2	板前 カンパチ	Kanpachi the Knife	174	iai	outside	鉢巻、紺
+T	skater	2	スケーター ロロ	Rollo the Skater	172	skip	outside	帽子とヘッドホン
+T	postal	2	伝書鳩 ポポ	Popo of the Pigeon Post	166	wings	inside	帽子と小さな翼
+T	shinobu	2	くノ一 シノブ	Shinobu the Kunoichi	164	ninja	low	紫の忍び装束
+T	benkei	2	僧兵 ゴウカイ	Gokai the Warrior Monk	193	statue	instep	坊主、肩当て
+T	yabusame	2	弓使い ヤヨイ	Yayoi the Archer	170	prayer	inside	鉢巻、和装色
+T	kitsune	2	きつね コン	Kon the Fox	168	floater	outside	橙のwolfHead、しっぽ
+T	tanuki	2	たぬき ポン太	Ponta the Tanuki	163	drunk	panenka	こげ茶のbearHead、麦わら帽
+T	shirokuma	2	しろくま シロ	Shiro the Polar Bear	195	bull	instep	白いbearHead、氷
+T	marin	2	イルカ マリン	Marin the Dolphin	178	leap	curl	水色のsharkHead、丸い印象、泡
+T	mikan	2	三毛猫 ミカン	Mikan the Calico	159	dancer	panenka	三毛のcatHead
+T	ikarus	2	いかの イカルス	Icarus the Squid	176	spin	knuckle	白と桃のoctopusHead、触手
+T	saboten	2	サボ侍 トゲマル	Togemaru the Cactus Samurai	171	iai	low	cactusHead、肩当て
+T	mecha1	2	試作機 マルイチ	Unit Maruichi	180	robot	inside	緑のrobotHead
+T	alien2	2	宇宙人 ピポ	Pipo the Alien	157	floater	knuckle	紫のalienHead
+T	bandit	2	覆面 エル・ルナ	El Luna	181	leap	outside	銀と青のwrestlerMask
+T	corsair	2	女海賊 アンジュ	Anju the Pirate	173	drunk	low	pirateHat、eyePatchなし、赤
+T	valkyrja	2	盾の乙女 シグネ	Signe the Shieldmaiden	177	bull	instep	hornHelmet、長髪
+T	imp	2	小鬼 マメ	Mame the Little Oni	150	stutter	low	赤い肌、oniHorns
+T	cactusboy	2	カウボーイ ラッソ	Lasso the Cowhand	184	gunslinger	knuckle	cowboyHat、茶
+T	vermeiren	3	ティボー・ヴェルメラン	Thibaut Vermeran	189	sidewinder	curl	優雅な長身
+T	dacosta	3	レアンドロ・ダコスティ	Leandro Dacosti	176	dancer	outside	魔術師
+T	okonjo	3	ジョエル・オコンジャ	Joel Okonja	187	sprint	instep	怪物FW
+T	shirogane	3	白銀 怜央	Reo Shirogane	180	freeze	panenka	銀髪の天才
+T	himuro	3	氷室 透	Toru Himuro	183	oneStep	inside	氷の冷静さ、氷
+T	akatsuki	3	暁 レン	Ren Akatsuki	178	whip	knuckle	赤い髪のモヒカン、炎
+T	sorokina	3	ミラ・ソロキア	Mila Sorokia	175	crane	curl	銀の長髪、元体操選手
+T	zaharia	3	ラドゥ・ザハリク	Radu Zaharik	186	emperor	inside	老練な主将、ひげ
+T	estevanez	3	カミロ・エステバル	Camilo Estebal	173	stutter	outside	背番号10
+T	kagemusha	3	影武者 ゲン	Gen the Double	179	ninja	outside	黒いkabuto、煙
+T	ageha	3	舞踏家 アゲハ	Ageha the Dancer	168	dancer	curl	halo以外の華やかな色、長髪、花びら
+T	mushin	3	剣道家 ムシン	Mushin the Kendoka	182	iai	inside	濃紺、肩当て、鉢巻
+T	kabuki	3	歌舞伎者 ランマル	Ranmaru the Showman	180	statue	outside	赤い長髪、派手な和装色、花びら
+T	tengu	3	天狗 タカネ	Takane the Tengu	190	leap	curl	赤い肌、黒い翼、葉
+T	tsurara	3	雪女 ツララ	Tsurara the Snow Woman	171	freeze	curl	白い肌、長い白髪、氷
+T	phantom	3	怪盗 ノワール	Noir the Phantom Thief	182	spin	outside	帽子、マント、煙
+T	gladiator	3	剣闘士 マルクス	Marcus the Gladiator	188	bull	instep	knightHelm(青銅)、肩当て
+T	valkyrie	3	戦乙女 ブリュン	Brynn the Valkyrie	179	wings	instep	白い翼、hornHelmet
+T	alchemist	3	錬金術師 ルビオ	Rubio the Alchemist	177	prayer	knuckle	眼鏡、マント、金
+T	bard	3	吟遊詩人 リュート	Lute the Bard	175	skip	curl	羽根色の帽子、マント、星
+T	minotaur	3	牛鬼 ドゥン	Dun the Bull Demon	196	bull	instep	golem以外、oniHorns、茶の肌、大柄
+T	foxfire	3	白狐 ギンレイ	Ginrei the White Fox	174	floater	outside	白いwolfHead、炎
+T	whitetiger	3	猛虎 トラジ	Toraji the Tiger	187	straight	knuckle	橙のcatHead、黒しま、しっぽ
+T	panther	3	黒豹 ノクス	Nox the Panther	183	ninja	low	黒いcatHead、紫の目
+T	hawk	3	鷹匠 ハヤブサ丸	Hayabusamaru the Falconer	181	wings	low	茶の翼、鉢巻
+T	orca	3	シャチ オルガ	Orga the Orca	192	straight	instep	黒白のsharkHead、泡
+T	nereus	3	海底人 ネレウス	Nereus of the Deep	185	whip	curl	青緑の肌、冠、泡
+T	mummyq	3	包帯姫 メリト	Merit the Bandaged Princess	169	drunk	panenka	bandages、nemes、金
+T	pumpkin	3	かぼちゃ頭 ジャック	Jack Lantern	178	spin	knuckle	scarecrowHeadを橙で、witchHat、火
+T	ghostcap	3	幽霊船長 フォグ	Captain Fog	186	drunk	low	skullHead青白、pirateHat、煙
+T	steam	3	蒸気機兵 ボイル	Boyle the Steam Soldier	191	robot	instep	真鍮のguardRobotHead、煙
+T	neon	3	電脳少女 ネオン	Neon the Netrunner	167	skip	outside	ヘッドホン、紫の髪、稲妻
+T	mantis	3	拳法家 ロウラン	Rowlan the Kung-Fu Master	176	crane	low	topknot、黄と黒
+T	domingo	3	闘牛士 ドミンゴ	Domingo the Matador	180	emperor	panenka	赤いマント、金の刺繍色
+T	rockstar	3	ロック歌手 バースト	Burst the Rocker	184	leap	knuckle	モヒカン、spikesの肩当て、炎
+T	orbita	3	占い師 オルビタ	Orbita the Fortune Teller	170	prayer	panenka	頭巾色のスカーフ、halo(ring)、星
+T	oda	4	覇王 ノブカゲ	Nobukage the Conqueror	184	emperor	instep	黒金のkabuto、赤いマント、炎
+T	onihime	4	鬼姫 クレナイ	Kurenai the Oni Princess	175	whip	knuckle	赤い角、長い黒髪、炎
+T	fujin	4	風神 ハヤト丸	Hayatomaru the Wind God	189	sprint	curl	緑の肌、白髪、翼なし、葉
+T	kirin	4	麒麟 テンマ	Tenma the Qilin	186	leap	instep	黄のdragonHead、稲妻
+T	yatagarasu	4	八咫烏 クロウ	Crow the Yatagarasu	182	wings	outside	黒い翼、闇
+T	kyubi	4	九尾 タマモ	Tamamo of the Nine Tails	176	floater	curl	金のwolfHead、flameのしっぽ、炎
+T	merlin	4	大魔導 アルマ	Alma the Archmage	183	prayer	outside	青いwitchHat、bigBeard、星
+T	darkknight	4	黒騎士 モルド	Mord the Black Knight	192	bull	instep	黒いknightHelm、闇
+T	elf	4	森の射手 シルフィ	Sylfie of the Forest	178	oneStep	inside	緑、長い金髪、葉
+T	angel	4	天使 セラ	Sera the Angel	176	leap	curl	白い翼、halo(ring)、金
+T	demon	4	魔王子 ベリアン	Belian the Demon Prince	187	spin	outside	黒い翼、角、闇
+T	medusa	4	蛇姫 エキドナ	Echidna the Serpent Lady	179	dancer	low	緑の長髪、冠、煙
+T	pharaohq	4	砂の女王 ネフティ	Nefti the Sand Queen	174	emperor	inside	nemes白金、collar、金
+T	icewolf	4	氷狼 フェンリ	Fenri the Ice Wolf	190	sprint	low	青白いwolfHead、氷
+T	mecha4	4	紅蓮機 クリムゾン	Crimson Unit	189	robot	knuckle	赤いrobotHead、mech、火
+T	timekeeper	4	時計仕掛けの クロノ	Chrono the Clockworker	181	freeze	panenka	真鍮のrobotHead、halo(ring)、金
+T	galeo	4	大海賊 ガレオ船長	Captain Galeo	188	drunk	knuckle	pirateHat金、bigBeard、泡
+T	starsinger	4	歌姫 ステラ	Stella the Diva	172	skip	curl	ヘッドホン、星色の長髪、星
+T	amaterasu	5	日輪 アマネ	Amane of the Rising Sun	180	wings	curl	halo(sun)、白金の和装、炎
+T	tsukuyomi	5	月読 サクヤ	Sakuya of the Moon	179	floater	panenka	halo(ring)銀、長い黒髪、星
+T	susano	5	荒神 スサ	Susa the Storm Lord	194	bull	knuckle	長い黒髪、肩当て、稲妻
+T	seiryu	5	青龍 ソウハ	Soha the Azure Dragon	192	sidewinder	curl	青いdragonHead、dragonのしっぽ、氷
+T	byakko	5	白虎 ビャクエン	Byakuen the White Tiger	191	sprint	low	白いlionHeadかcatHead、氷
+T	lucion	5	堕天 ルシオン	Lucion the Fallen	189	spin	outside	黒い翼、halo(ring)赤、闇
+T	chronos	5	時の支配者 アイオン	Aion, Lord of Time	190	freeze	inside	cosmosHead金、halo(ring)、星
+T	omega	5	終焉機 オメガ	Omega the Last Machine	198	robot	instep	黒いguardRobotHead、翼、稲妻
+K	aramaki	1	荒巻 岳人	Gakuto Aramaki	185	-	-	新人キーパー
+K	lindholt	1	マグヌス・リンドホル	Magnus Lindhol	193	-	-	金髪、寡黙
+K	otieno	1	ブライアン・オティエル	Brian Otiel	188	-	-	跳躍自慢
+K	marisol	1	マリソル・ベガス	Marisol Begas	177	-	-	女子の若手、長髪
+K	kanban	1	看板娘 サチ	Sachi of the Corner Shop	165	-	-	エプロン色、長髪
+K	keibi	1	警備員 モリ	Mori the Night Guard	183	-	-	帽子
+K	ojizo	1	お地蔵さん ジゾ	Jizo the Stone Statue	168	-	-	golemHead灰色、赤いスカーフ
+K	daruma	1	だるま ダルゾウ	Daruzo the Daruma	170	-	-	丸い体、赤、ひげ
+K	penguin	1	ペンギン ペンタ	Penta the Penguin	158	-	-	黒白、snowmanHead以外で作る(catHead黒白)、氷
+K	dogu	1	はにわ ハニオ	Hanio the Clay Man	172	-	-	golemHeadを土色で
+K	karlsen	2	ヘンリク・カールスヴェ	Henrik Karlsve	197	-	-	壁のような体
+K	diabate	2	ムサ・ジャバテル	Moussa Diabatel	192	-	-	長い腕
+K	ferrucci	2	サンドロ・フェルッチオ	Sandro Ferruccio	190	-	-	叫ぶ守護神
+K	yoshinaga	2	吉永 鉄平	Teppei Yoshinaga	187	-	-	根性派
+K	ivanka	2	イヴァンカ・ペトラル	Ivanka Petral	182	-	-	冷静な女性GK
+K	castillon	2	ディエゴ・カスティヨル	Diego Castillol	189	-	-	派手な蛍光色
+K	volley	2	バレー部 アタカ	Ataka the Volleyballer	191	-	-	鉢巻、跳ねる
+K	diver	2	潜水士 ドルフ	Dolph the Diver	184	-	-	ゴーグル代わりの眼鏡、泡
+K	nurikabe	2	ぬりかべ カベ男	Kabeo the Living Wall	200	-	-	golemHead白灰、大きい
+K	kabutomushi	2	かぶと虫 ヘラク	Herak the Beetle	179	-	-	茶のkabuto、肩当て、葉
+K	russ	2	アライグマ ラス	Russ the Raccoon	162	-	-	灰のbearHead、縞のしっぽ
+K	knightling	2	見習い騎士 ポール	Paul the Squire	178	-	-	くすんだknightHelm
+K	robocleaner	2	掃除機ロボ ルンタ	Runta the Cleaner Bot	171	-	-	白いrobotHead
+K	hananoyama	2	小結 ハナノヤマ	Hananoyama the Wrestler	184	-	-	topknot、rope、桃色
+K	aleksandrov	3	ゲオルギ・アレクサンドル	Georgi Aleksandor	196	-	-	老練、ひげ
+K	nkemba	3	ソロモン・ンケンバ	Solomon Nkemba	194	-	-	怪物的な反応
+K	tachibana	3	橘 鋼志	Koshi Tachibana	189	-	-	完璧な型
+K	moai	3	モアイ ラパ	Rapa the Moai	199	-	-	golemHead濃灰、葉
+K	ayame	3	絡新婦 アヤメ	Ayame the Spider Lady	176	-	-	manyArms six、長い黒髪、闇
+K	centurion	3	重装兵 ガイウス	Gaius the Centurion	190	-	-	赤い飾りのknightHelm
+K	gorilla	3	ゴリラ ボス	Boss the Gorilla	198	-	-	黒いyetiHead
+K	turtle	3	亀仙 ゲンブロク	Genburoku the Tortoise	175	-	-	kappaHead茶、shell
+K	kraken	3	深海の クラケ	Krake of the Abyss	188	-	-	藍のoctopusHead、tentacles
+K	gargoyle	3	石像 ガルグ	Garg the Gargoyle	187	-	-	石のdragonHead、灰の翼
+K	volta	3	電気技師 ボルト	Volta the Electrician	183	-	-	帽子、稲妻
+K	treant	3	大樹 ユグ	Yug the Great Tree	201	-	-	茶のgolemHead、葉
+K	shibazo	3	番犬 シバゾウ	Shibazo the Watchdog	180	-	-	黒いdogHead、collar
+K	plague	3	霧の医師 コルヴォ	Corvo the Fog Doctor	185	-	-	黒帽子とマント、煙
+K	genbu	4	玄武 ゲンゲツ	Gengetsu the Black Tortoise	196	-	-	黒緑のdragonHead、shell、氷
+K	nioh	4	仁王 コンゴウ	Kongo the Temple Guardian	202	-	-	赤い肌、topknot、肩当て、金
+K	titan	4	巨神兵 アトラ	Atra the Titan	208	-	-	青銅のgolemHead、mech、稲妻
+K	icequeen	4	氷の女帝 グラシア	Glacia the Ice Empress	184	-	-	冠、長い銀髪、マント、氷
+K	phantomarmor	4	さまよう鎧 ヴォイド	Void the Haunted Armour	194	-	-	暗い紫のknightHelm、煙
+K	regulus	4	獣王 レグルス	Regulus the Beast King	197	-	-	金茶のlionHead、冠、炎
+K	aegis	4	守護機 イージス	Aegis Unit	200	-	-	青いguardRobotHead、halo(ring)、稲妻
+K	spidermech	4	八本腕 タランテ	Tarante of Eight Arms	189	-	-	manyArms six、黒いrobotHead、闇
+K	enma	5	閻魔 ダイオウ	Daio, Judge of the Dead	203	-	-	赤い肌、冠、bigBeard、炎
+K	gaia	5	大地母神 ガイラ	Gaila, Mother Earth	198	-	-	緑の長髪、halo(sun)、肩当て rock、葉
+K	leviathan	5	海竜 リヴァイアス	Leviath the Sea Dragon	205	-	-	藍のdragonHead、dragonのしっぽ、泡
+K	infinity	5	無限 ノヴァ	Nova the Infinite	199	-	-	cosmosHead紫、manyArms six、星
