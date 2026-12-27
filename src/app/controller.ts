@@ -109,6 +109,7 @@ export class GameController {
   private showing: string | null = null;
   private readonly intent = new Intent(); private impact = 0; private asked: number | null = null;
   private specKey = ''; private frozenAt: number | null = null; private heart = 0;
+  private seekRequest:object|null=null;
   /** what each side is acting out (your own, then the opponent's), and what the CPU is about to send */
   private readonly gestures: [Gesture | null, Gesture | null] = [null, null]; private reply: { i: number; due: number } | null = null; private stamped = -STAMP_GAP; private readonly acted = createPose();
 
@@ -362,7 +363,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.reviewedMatch=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
+  quit(): void { this.seekRequest=null;this.reviewedMatch=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.
@@ -798,17 +799,23 @@ export class GameController {
   /** Looks for an opponent: ranked, or a friend with a code (empty = make one). */
   async seek(what: Seek): Promise<void> {
     const { mode } = what;
-    const g = useGame.getState(); this.cancelSeek(); g.set({ duel: { phase: 'seeking', mode, code: null, why: null, match: null, away: false, broken: false, again: null, result: null }, screen: 'lobby' });
-    if (!(await this.club.connect()) || !this.club.token) { this.failed('offline'); return; }
-    if (useGame.getState().duel?.phase !== 'seeking') return;
-    const link = new DuelLink(this.world, this.club.token, (s) => this.linked(s)); link.client.onChange = (m) => this.heard(link, m);
+    const g = useGame.getState(); this.cancelSeek(); const request=(this.seekRequest={});
+    g.set({ duel: { phase: 'seeking', mode, code: null, why: null, match: null, away: false, broken: false, again: null, result: null }, screen: 'lobby' });
+    // Several requests can share the same sign-in promise. Only the latest one
+    // may open a queue or report a connection error.
+    let connected=false;
+    try{connected=await this.club.connect();}catch{ /* treated as offline below */ }
+    const current=useGame.getState();if(this.seekRequest!==request||current.screen!=='lobby'||current.duel?.phase!=='seeking')return;
+    this.seekRequest=null;
+    if(!connected||!this.club.token){this.failed('offline');return;}
+    const link = new DuelLink(this.world, this.club.token, (s) => {if(this.flow?.kind==='duel'&&this.flow.link===link)this.linked(s);}); link.client.onChange = (m) => this.heard(link, m);
     this.flow = { kind: 'duel', link, judged: -1, corrections: 0, n: -1 }; link.seek(what);
   }
   /** Said where the match was asked for: at home, or on the page for friends. */
   private failed(why: ApiError): void { this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
   toLobby(): void { this.cancelSeek(); useGame.getState().set({ screen: 'lobby' }); if (useClub.getState().net !== 'online') void this.club.connect(); }
   sound(name: Parameters<GameAudio['play']>[0]): void { this.audio.play(name); }
-  cancelSeek(): void { if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }
+  cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }
 
   // ---- reactions ------------------------------------------------------------
   /** Who is across the pitch in the match being played; null outside a match (lessons, practice, the menus). */
