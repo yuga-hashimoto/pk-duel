@@ -576,6 +576,8 @@
 "rvStop":"Pause",
 "rvPlant":"Standbein",
 "rvStrike":"Schuss",
+"rvHideControls":"Steuerung ausblenden",
+"rvShowControls":"Steuerung anzeigen",
 "rvAngle":"Blickwinkel",
 "rvReview":"Ansehen",
 "rvRetry":"Gleich nochmal",

@@ -576,6 +576,8 @@
 "rvStop":"Pause",
 "rvPlant":"Standfoten",
 "rvStrike":"Skuddet",
+"rvHideControls":"Skjul kontroller",
+"rvShowControls":"Vis kontroller",
 "rvAngle":"Vinkel",
 "rvReview":"Se over",
 "rvRetry":"Samme igjen",

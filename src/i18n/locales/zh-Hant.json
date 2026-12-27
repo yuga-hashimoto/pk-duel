@@ -576,6 +576,8 @@
 "rvStop":"暫停",
 "rvPlant":"支撐腳瞬間",
 "rvStrike":"觸球",
+"rvHideControls":"隱藏控制按鈕",
+"rvShowControls":"顯示控制按鈕",
 "rvAngle":"視角",
 "rvReview":"回看",
 "rvRetry":"相同條件再試",

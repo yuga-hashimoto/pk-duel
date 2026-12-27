@@ -576,6 +576,8 @@
 "rvStop":"Παύση",
 "rvPlant":"Στηρικτικό πόδι",
 "rvStrike":"Σουτ",
+"rvHideControls":"Απόκρυψη χειριστηρίων",
+"rvShowControls":"Εμφάνιση χειριστηρίων",
 "rvAngle":"Γωνία",
 "rvReview":"Επανεξέταση",
 "rvRetry":"Ξανά το ίδιο",

@@ -576,6 +576,8 @@
 "rvStop":"Пауза",
 "rvPlant":"Опорна нога",
 "rvStrike":"Удар",
+"rvHideControls":"Приховати керування",
+"rvShowControls":"Показати керування",
 "rvAngle":"Ракурс",
 "rvReview":"Розібрати",
 "rvRetry":"Ще раз так само",

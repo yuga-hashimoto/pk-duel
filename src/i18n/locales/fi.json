@@ -576,6 +576,8 @@
 "rvStop":"Tauko",
 "rvPlant":"Tukijalka",
 "rvStrike":"Laukaus",
+"rvHideControls":"Piilota ohjaimet",
+"rvShowControls":"Näytä ohjaimet",
 "rvAngle":"Kuvakulma",
 "rvReview":"Katso uudelleen",
 "rvRetry":"Sama uudestaan",

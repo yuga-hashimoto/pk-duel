@@ -32,7 +32,7 @@ export interface Hud {
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;
   outcome: Outcome | null; success: boolean; reason: ReasonCode | null; speed: number | null; reaction: number | null; timing: number | null;
-  replay: boolean; reviewPaused?: boolean; reviewInfo?: {time:string;input:string;mine:string;opponent:string}; notice: Key | null;
+  replay: boolean; reviewPaused?: boolean; reviewHidden?: boolean; reviewInfo?: {time:string;input:string;mine:string;opponent:string}; notice: Key | null;
   tutorial: { course: Course; step: number; done: boolean; watch: boolean; readSide?: -1 | 0 | 1 } | null;
   /** the kick can still be chosen */
   choosing: boolean; technique: Technique; runUp: RunUp;

@@ -576,6 +576,8 @@
 "rvStop":"Pausa",
 "rvPlant":"Stödfoten",
 "rvStrike":"Tillslag",
+"rvHideControls":"Dölj kontroller",
+"rvShowControls":"Visa kontroller",
 "rvAngle":"Vinkel",
 "rvReview":"Granska",
 "rvRetry":"Samma igen",

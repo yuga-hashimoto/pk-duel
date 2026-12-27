@@ -576,6 +576,8 @@
 "rvStop":"থামান",
 "rvPlant":"ভরের পা",
 "rvStrike":"কিক",
+"rvHideControls":"নিয়ন্ত্রণ লুকান",
+"rvShowControls":"নিয়ন্ত্রণ দেখান",
 "rvAngle":"কোণ",
 "rvReview":"আবার দেখুন",
 "rvRetry":"একই শর্তে আবার",

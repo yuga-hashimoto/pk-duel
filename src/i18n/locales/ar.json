@@ -576,6 +576,8 @@
 "rvStop":"إيقاف",
 "rvPlant":"قدم الارتكاز",
 "rvStrike":"التسديد",
+"rvHideControls":"إخفاء أدوات التحكم",
+"rvShowControls":"إظهار أدوات التحكم",
 "rvAngle":"الزاوية",
 "rvReview":"مراجعة",
 "rvRetry":"أعد بنفس الإعداد",

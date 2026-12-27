@@ -576,6 +576,8 @@
 "rvStop":"Pausa",
 "rvPlant":"Apoyo del pie",
 "rvStrike":"Golpeo",
+"rvHideControls":"Ocultar controles",
+"rvShowControls":"Mostrar controles",
 "rvAngle":"Ángulo",
 "rvReview":"Revisar",
 "rvRetry":"Repetir igual",

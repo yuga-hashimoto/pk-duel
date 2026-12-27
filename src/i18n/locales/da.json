@@ -576,6 +576,8 @@
 "rvStop":"Pause",
 "rvPlant":"Støttebenet",
 "rvStrike":"Sparket",
+"rvHideControls":"Skjul betjening",
+"rvShowControls":"Vis betjening",
 "rvAngle":"Vinkel",
 "rvReview":"Gennemse",
 "rvRetry":"Samme igen",

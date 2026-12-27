@@ -576,6 +576,8 @@
 "rvStop":"Pauze",
 "rvPlant":"Standbeen",
 "rvStrike":"Schot",
+"rvHideControls":"Bediening verbergen",
+"rvShowControls":"Bediening tonen",
 "rvAngle":"Hoek",
 "rvReview":"Terugkijken",
 "rvRetry":"Zelfde nog eens",
