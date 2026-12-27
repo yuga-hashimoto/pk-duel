@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { courseMap, GOAL_MAP, type CoursePoint } from '../core/shotMap';
 import { ZONE_SIDE, ZONE_HEIGHT } from '../core/stats';
 import { targetBounds, targetHit, type TargetZone } from '../core/targetDrill';
@@ -60,13 +60,13 @@ function CourseDialog({onClose,result,role,release,targetZone,read}:{onClose:()=
     if(typeof el.showModal==='function') el.showModal(); else el.setAttribute('open','');
     return ()=>{if(el.open&&typeof el.close==='function')el.close();};
   },[]);
-  return <dialog className="course-dialog" ref={ref} aria-label={t('courseMap')} data-menu onCancel={e=>{e.preventDefault();onClose();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();onClose();}}} onPointerDown={e=>e.stopPropagation()}>
+  return <dialog className="course-dialog" ref={ref} aria-label={t('courseMap')} data-menu data-menu-modal onCancel={e=>{e.preventDefault();onClose();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();onClose();}}} onPointerDown={e=>e.stopPropagation()}>
     <header><h2>{t('courseMap')}</h2><button className="back" autoFocus data-primary onClick={onClose}>{t('close')}</button></header>
     <CourseMap result={result} role={role} release={release} targetZone={targetZone} read={read}/>
   </dialog>;
 }
 
-export function PracticeCourseButton({result,role,release,targetZone,read}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;read?:ReadDrillResult}) {
-  const t=useT(),[open,setOpen]=useState(false),close=useCallback(()=>setOpen(false),[]);
-  return <><button className="course-open" onClick={()=>setOpen(true)}>{t('courseMap')}</button>{open&&<CourseDialog onClose={close} result={result} role={role} release={release} targetZone={targetZone} read={read}/>}</>;
+export function PracticeCourseButton({result,role,release,targetZone,read,open,onOpenChange}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;read?:ReadDrillResult;open:boolean;onOpenChange:(value:boolean)=>void}) {
+  const t=useT(),close=useCallback(()=>onOpenChange(false),[onOpenChange]);
+  return <><button className="course-open" onClick={()=>onOpenChange(true)}>{t('courseMap')}</button>{open&&<CourseDialog onClose={close} result={result} role={role} release={release} targetZone={targetZone} read={read}/>}</>;
 }

@@ -42,6 +42,8 @@ export class InputHub {
   /** finger path being drawn on the HUD, CSS pixels */
   swipe: PathPoint[] = [];
   onSkip: (() => void) | null = null;
+  /** Interactive result menus handle confirm keys themselves; stage taps remain unchanged. */
+  menuOwnsSkip: () => boolean = () => false;
   onPause: (() => void) | null = null;
   /** direct choice (index) or a step through the list of kicks; run-ups only step */
   onKick: ((index: number | null, step: number) => void) | null = null;
@@ -232,7 +234,7 @@ export class InputHub {
     if (this.enabled && this.extra(e, down)) { e.preventDefault(); return; }
     const strike = e.code === 'Space' || e.code === 'Enter';
     if (!strike && !(e.code in ARROWS) && !(e.code in KEY_DIVES)) return;
-    if (!this.enabled) { if (down && !e.repeat && strike && this.onSkip) { e.preventDefault(); this.onSkip(); } return; }
+    if (!this.enabled) { if (!this.menuOwnsSkip() && down && !e.repeat && strike && this.onSkip) { e.preventDefault(); this.onSkip(); } return; }
     e.preventDefault(); this.device = 'keyboard';
     if (e.repeat) return;
     if (down) this.keys.add(e.code); else this.keys.delete(e.code);
@@ -278,9 +280,10 @@ export class InputHub {
     }
   }
   private padSkip():void {
-    const pad=pads(),was=this.padWas,present=this.padPresent||!this.padEverSeen;
+    const pad=pads(),was=this.padWas,wasStart=this.padStart,present=this.padPresent||!this.padEverSeen;
     this.syncPad(pad);
-    if(present&&pad?.buttons[0]?.pressed&&!was)this.onSkip?.();
+    if(present&&this.padStart&&!wasStart){this.onPause?.();return;}
+    if(present&&pad?.buttons[0]?.pressed&&!was&&!this.menuOwnsSkip())this.onSkip?.();
   }
 
   /** The input that was valid at wall-clock time `at` (same clock as event.timeStamp). */

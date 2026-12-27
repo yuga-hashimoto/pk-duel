@@ -71,6 +71,21 @@ describe('input interruption and pause', () => {
     a.pressed=false;s.pressed=false;hub.poll(130);expect(hub.sample(130).shot).toBeNull();
     a.pressed=true;hub.poll(200);a.pressed=false;hub.poll(350);expect(hub.sample(350).shot?.aim.x).toBeGreaterThan(2);
   });
+  it('lets the result menu own A and Space without suppressing the next actual skip gesture',()=>{
+    const skip=vi.fn(),pause=vi.fn();hub.onSkip=skip;hub.onPause=pause;hub.enabled=false;
+    let owns=true;hub.menuOwnsSkip=()=>owns;
+    const pad={connected:true,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    key('keydown','Space',10);key('keyup','Space',20);
+    hub.poll(30);pad.buttons[0]!.pressed=true;hub.poll(40);
+    expect(skip).not.toHaveBeenCalled();
+    pad.buttons[9]!.pressed=true;hub.poll(50);hub.poll(60);
+    expect(pause).toHaveBeenCalledOnce();
+    owns=false;hub.poll(70);expect(skip).not.toHaveBeenCalled();
+    pad.buttons[0]!.pressed=false;pad.buttons[9]!.pressed=false;hub.poll(80);
+    pad.buttons[0]!.pressed=true;hub.poll(90);expect(skip).toHaveBeenCalledOnce();
+  });
+
   it.each(['pointercancel','lostpointercapture'])('clears an interrupted pointer path on %s without creating a shot',type=>{
     ptr('pointerdown',180,600,100);ptr('pointermove',280,480,145);
     expect(hub.drawing).toBe(true);expect(hub.swipe.length).toBeGreaterThan(1);
