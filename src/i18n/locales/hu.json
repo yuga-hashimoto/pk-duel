@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Válassz leckét",
+"tutorialDemo":"Bemutató",
 "rematchSame":"Visszavágó ugyanazokkal az ellenfelekkel",
 "rematchPrevious":"Előző {n}/{m}",
 "practiceSummaryT":"Edzésösszegzés",

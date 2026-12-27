@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Alege o lecție",
+"tutorialDemo":"Demonstrație",
 "rematchSame":"Revanșă cu aceiași adversari",
 "rematchPrevious":"Anterior {n}/{m}",
 "practiceSummaryT":"Rezumatul antrenamentului",

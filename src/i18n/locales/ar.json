@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"اختر درسًا",
+"tutorialDemo":"عرض توضيحي",
 "rematchSame":"إعادة المباراة ضد الخصوم أنفسهم",
 "rematchPrevious":"السابق {n}/{m}",
 "practiceSummaryT":"ملخص التمرين",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Vælg en lektion",
+"tutorialDemo":"Demo",
 "rematchSame":"Omspil mod de samme modstandere",
 "rematchPrevious":"Forrige {n}/{m}",
 "practiceSummaryT":"Træningsoversigt",

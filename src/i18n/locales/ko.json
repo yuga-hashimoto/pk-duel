@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"레슨 선택",
+"tutorialDemo":"시범",
 "rematchSame":"같은 상대와 재대결",
 "rematchPrevious":"이전 {n}/{m}",
 "practiceSummaryT":"연습 결과",

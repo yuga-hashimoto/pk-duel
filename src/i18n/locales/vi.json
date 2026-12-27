@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Chọn bài học",
+"tutorialDemo":"Minh họa",
 "rematchSame":"Tái đấu với cùng đối thủ",
 "rematchPrevious":"Lần trước {n}/{m}",
 "practiceSummaryT":"Tổng kết luyện tập",

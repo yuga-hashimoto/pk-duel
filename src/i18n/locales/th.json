@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"เลือกบทเรียน",
+"tutorialDemo":"สาธิต",
 "rematchSame":"แข่งใหม่กับคู่แข่งเดิม",
 "rematchPrevious":"ครั้งก่อน {n}/{m}",
 "practiceSummaryT":"สรุปการฝึก",

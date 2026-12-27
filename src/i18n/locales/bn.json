@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"একটি পাঠ বেছে নিন",
+"tutorialDemo":"প্রদর্শন",
 "rematchSame":"একই প্রতিপক্ষদের বিপক্ষে আবার খেলুন",
 "rematchPrevious":"আগের ফল {n}/{m}",
 "practiceSummaryT":"অনুশীলনের সারাংশ",

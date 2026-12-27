@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Wybierz lekcję",
+"tutorialDemo":"Pokaz",
 "rematchSame":"Rewanż z tymi samymi przeciwnikami",
 "rematchPrevious":"Poprzedni wynik {n}/{m}",
 "practiceSummaryT":"Podsumowanie treningu",

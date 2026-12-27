@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Valitse harjoitusosio",
+"tutorialDemo":"Esimerkki",
 "rematchSame":"Uusinta samoja vastustajia vastaan",
 "rematchPrevious":"Edellinen {n}/{m}",
 "practiceSummaryT":"Harjoituksen yhteenveto",

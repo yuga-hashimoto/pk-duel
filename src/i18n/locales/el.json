@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Επιλέξτε μάθημα",
+"tutorialDemo":"Επίδειξη",
 "rematchSame":"Ρεβάνς με τους ίδιους αντιπάλους",
 "rematchPrevious":"Προηγούμενο {n}/{m}",
 "practiceSummaryT":"Σύνοψη προπόνησης",

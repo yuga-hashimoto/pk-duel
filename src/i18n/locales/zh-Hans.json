@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"选择课程",
+"tutorialDemo":"示范",
 "rematchSame":"与相同对手再战",
 "rematchPrevious":"上次 {n}/{m}",
 "practiceSummaryT":"训练总结",

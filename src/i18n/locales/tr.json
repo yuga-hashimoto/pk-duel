@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Bir ders seç",
+"tutorialDemo":"Gösterim",
 "rematchSame":"Aynı rakiplerle rövanş",
 "rematchPrevious":"Önceki {n}/{m}",
 "practiceSummaryT":"Antrenman özeti",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"בחרו שיעור",
+"tutorialDemo":"הדגמה",
 "rematchSame":"משחק חוזר מול אותם יריבים",
 "rematchPrevious":"הקודם {n}/{m}",
 "practiceSummaryT":"סיכום אימון",

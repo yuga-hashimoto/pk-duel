@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"یک درس انتخاب کنید",
+"tutorialDemo":"نمایش نمونه",
 "rematchSame":"مسابقه دوباره با همان حریف‌ها",
 "rematchPrevious":"قبلی {n}/{m}",
 "practiceSummaryT":"خلاصه تمرین",

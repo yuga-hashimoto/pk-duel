@@ -1,5 +1,7 @@
 {
 "ui":{
+"tutorialPick":"Pilih pelajaran",
+"tutorialDemo":"Demo",
 "rematchSame":"Tanding ulang melawan lawan yang sama",
 "rematchPrevious":"Sebelumnya {n}/{m}",
 "practiceSummaryT":"Ringkasan latihan",
