@@ -73,6 +73,7 @@ function RoleReport({ role }: { role: Role }) {
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
       {role === 'keeper' && <KeeperFocus />}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
+      {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       {role === 'shooter' && <ShooterFocus />}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
