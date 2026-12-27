@@ -582,6 +582,8 @@
 "rvStrike":"Golpeo",
 "rvAngleNet":"Detrás de la portería",
 "rvAngleWide":"Vista amplia",
+"rvHideControls":"Ocultar controles",
+"rvShowControls":"Mostrar controles",
 "rvAngle":"Ángulo",
 "rvReview":"Revisar",
 "rvRetry":"Repetir igual",

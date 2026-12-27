@@ -582,6 +582,8 @@
 "rvStrike":"Frappe",
 "rvAngleNet":"Derrière le but",
 "rvAngleWide":"Vue large",
+"rvHideControls":"Masquer les commandes",
+"rvShowControls":"Afficher les commandes",
 "rvAngle":"Angle",
 "rvReview":"Revoir",
 "rvRetry":"Refaire à l’identique",

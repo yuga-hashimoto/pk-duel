@@ -39,7 +39,7 @@ import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
-import { copyBall, lerpVec, ReplayBuffer } from './replay';
+import { advancePracticeReplay, copyBall, lerpVec, nextPracticeReplayRate, ReplayBuffer, type PracticeReplayRate } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { emptyPractice, practiceAttempt, nextPracticeSpeed, type PracticeProgress } from './practiceProgress';
 import { targetHit } from '../core/targetDrill';
@@ -87,7 +87,7 @@ export class GameController {
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
-  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean}|null=null;
+  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewRate:PracticeReplayRate=.5; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean}|null=null;
   private readonly buffer = new ReplayBuffer(); private odd = false; private replayT = 0; private angle: ReplayAngle = 'strike';
   private readonly S = vec(); private readonly K = vec();
   private metId = ''; private introFor = INTRO;
@@ -199,7 +199,7 @@ export class GameController {
     }
     this.nextKick();
   }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false}); }
   practiceToggle(): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return;
     // Play from the beginning after the final frame; a pause midway resumes in place.
@@ -215,10 +215,19 @@ export class GameController {
     this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true;
     useGame.getState().patchHud({reviewPaused:true,reviewTimeline:this.reviewTimeline()});
   }
+  practiceCycleRate():void {
+    if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
+    this.reviewRate=nextPracticeReplayRate(this.reviewRate);this.audio.setSlow(this.reviewRate<1,2600);
+    useGame.getState().patchHud({reviewRate:this.reviewRate});
+  }
   practiceAngle(): void {
     if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
     this.reviewAngle=nextReplayAngle(this.reviewAngle);
     useGame.getState().patchHud({reviewAngle:this.reviewAngle});
+  }
+  practiceToggleControls():void {
+    if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
+    const g=useGame.getState();g.patchHud({reviewHidden:!g.hud.reviewHidden});
   }
   /** The just-finished CPU match owns these setups. Never persist or send them. */
   practiceFromResult(index: number): void {
@@ -250,6 +259,8 @@ export class GameController {
   quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
+    // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.
+    if(this.flow?.kind==='practice'&&this.stage==='replay'&&useGame.getState().hud.reviewHidden){this.practiceToggleControls();return;}
     if (this.stage === 'intro' && this.stageT > 0.35) { this.stageT = 99; return; }
     if (this.stage === 'replay') this.advance(); else if (this.stage === 'after' && this.stageT > 0.55) this.afterResult(true);
   }
@@ -820,8 +831,8 @@ export class GameController {
     const { buffer, view } = this, from = this.replayT, s = this.sim!;
     const practice = this.flow?.kind === 'practice';
     // The strike and the touch are slow; what the ball does after that runs nearly at its real pace.
-    const loose = this.looseAt, pace = loose !== null && from > loose ? lerp(REPLAY_SPEED, REBOUND_PACE, smooth(loose + 0.1, loose + 0.35, from)) : REPLAY_SPEED * (from > 0.02 ? 1.25 : 1);
-    if (!practice || !this.reviewPaused) this.replayT += real * pace;
+    const loose = this.looseAt, pace = practice?this.reviewRate:loose !== null && from > loose ? lerp(REPLAY_SPEED, REBOUND_PACE, smooth(loose + 0.1, loose + 0.35, from)) : REPLAY_SPEED * (from > 0.02 ? 1.25 : 1);
+    if(practice)this.replayT=advancePracticeReplay(this.replayT,real,this.reviewRate,this.reviewPaused,buffer.end);else this.replayT+=real*pace;
     if (practice && this.replayT >= buffer.end) { this.replayT = buffer.end; if (!this.reviewPaused) this.practiceToggle(); }
     const f = buffer.at(this.replayT), goal = s.result!.outcome === 'goal';
     if (!f || (!practice && this.replayT >= Math.min(buffer.end, loose === null ? 1.05 : Math.max(1.05, loose + REBOUND)))) { this.advance(); return; }

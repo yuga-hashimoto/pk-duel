@@ -582,6 +582,8 @@
 "rvStrike":"Laukaus",
 "rvAngleNet":"Maalin takaa",
 "rvAngleWide":"Laaja näkymä",
+"rvHideControls":"Piilota ohjaimet",
+"rvShowControls":"Näytä ohjaimet",
 "rvAngle":"Kuvakulma",
 "rvReview":"Katso uudelleen",
 "rvRetry":"Sama uudestaan",

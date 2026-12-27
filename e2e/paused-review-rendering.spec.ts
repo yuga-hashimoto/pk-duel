@@ -29,6 +29,12 @@ test('a frozen practice replay redraws only for a seek, camera angle or resize a
   await expect(page.locator('.review-info')).toContainText('-200ms');
   await frames(page,5);const frozen=await draws(page);expect(frozen).toBeGreaterThan(0);
   await frames(page,10);expect(await draws(page)).toBe(frozen);
+  expect(await page.locator('.drill-controls > button').evaluateAll(buttons=>buttons.every(b=>b.getBoundingClientRect().height>=44))).toBe(true);
+  const rate=page.locator('.replay-rate');await expect(rate).toContainText('50%');
+  await rate.click();await expect(rate).toContainText('100%');
+  await rate.click();await expect(rate).toContainText('25%');
+  await frames(page,5);expect(await draws(page)).toBe(frozen);
+  await expect(page.locator('.review-info')).toContainText('-200ms');
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceSeek(-.1));
   await expect(page.locator('.review-info')).toContainText('-100ms');
   await frames(page,5);expect(await draws(page)).toBe(frozen+1);

@@ -582,6 +582,8 @@
 "rvStrike":"Tillslag",
 "rvAngleNet":"Bakom målet",
 "rvAngleWide":"Bred vy",
+"rvHideControls":"Dölj kontroller",
+"rvShowControls":"Visa kontroller",
 "rvAngle":"Vinkel",
 "rvReview":"Granska",
 "rvRetry":"Samma igen",

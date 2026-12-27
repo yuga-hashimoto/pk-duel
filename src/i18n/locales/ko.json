@@ -582,6 +582,8 @@
 "rvStrike":"킥",
 "rvAngleNet":"골대 뒤",
 "rvAngleWide":"전체 시점",
+"rvHideControls":"조작 숨기기",
+"rvShowControls":"조작 표시",
 "rvAngle":"시점",
 "rvReview":"다시 보기",
 "rvRetry":"같은 조건으로 재도전",

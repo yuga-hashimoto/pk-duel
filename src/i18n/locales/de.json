@@ -582,6 +582,8 @@
 "rvStrike":"Schuss",
 "rvAngleNet":"Hinter dem Tor",
 "rvAngleWide":"Weitwinkel",
+"rvHideControls":"Steuerung ausblenden",
+"rvShowControls":"Steuerung anzeigen",
 "rvAngle":"Blickwinkel",
 "rvReview":"Ansehen",
 "rvRetry":"Gleich nochmal",

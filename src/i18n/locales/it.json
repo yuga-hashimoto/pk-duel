@@ -582,6 +582,8 @@
 "rvStrike":"Tiro",
 "rvAngleNet":"Dietro la porta",
 "rvAngleWide":"Vista ampia",
+"rvHideControls":"Nascondi comandi",
+"rvShowControls":"Mostra comandi",
 "rvAngle":"Angolo",
 "rvReview":"Rivedi",
 "rvRetry":"Riprova uguale",

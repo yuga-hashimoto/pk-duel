@@ -151,7 +151,7 @@ export const CLUB = {
   rvStop: ['停止', 'Pause'],
   rvPlant: ['軸足付近', 'Plant phase'],
   rvStrike: ['キック', 'Strike'],
-  rvAngle: ['視点', 'Angle'],rvAngleNet:['ゴール裏','Behind goal'],rvAngleWide:['全体','Wide view'],
+  rvAngle: ['視点', 'Angle'],rvAngleNet:['ゴール裏','Behind goal'],rvAngleWide:['全体','Wide view'],rvHideControls:['操作表示を隠す','Hide controls'],rvShowControls:['操作表示を戻す','Show controls'],
   rvReview: ['見返す', 'Review'],
   rvRetry: ['同じ条件で再挑戦', 'Retry same setup'],
 } as const satisfies Record<string, readonly [string, string]>;

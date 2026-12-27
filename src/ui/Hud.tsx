@@ -1,3 +1,4 @@
+import './replay-visibility.css';
 import { targetTourCompleted,targetTourDone,TARGET_TOUR_ORDER } from '../core/targetTour';
 import {useState} from 'react';
 import {OpponentScout} from './OpponentScout';
@@ -88,22 +89,26 @@ export function TutorialCard() {
 
 export function Play() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
+  const practiceReplay=h.mode==='practice'&&h.replay,clean=practiceReplay&&!!h.reviewHidden;
   const [courseOpen,setCourseOpen]=useState(false);
   useMenuNav(h.mode==='practice'&&h.outcome!==null&&!paused&&!courseOpen);
   if (versus) return <div className="hud"><div className="hud-content" inert={paused}><Versus /></div>{paused && <Pause />}</div>;
   return (
-    <div className={`hud ${h.replay ? 'letter' : ''}`}>
+    <div className={`hud ${h.replay&&!clean ? 'letter' : ''}`}>
       <div className="hud-content" inert={paused}>
-      <Score />
-      {h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
+      {!clean&&<Score />}
+      {!clean&&h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
+      {!clean&&<>
       {h.intro && !h.tutorial && <div className={h.taker ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits /><Stamps />
       <Banner />
-      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}{h.reviewTimeline&&<ReplayScrubber timeline={h.reviewTimeline} seek={time=>ctl.practiceSeek(time)}/>}<button data-primary onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')} · {t(h.reviewAngle==='wide'?'rvAngleWide':h.reviewAngle==='net'?'rvAngleNet':h.reviewAngle==='front'?'keeper':'rvStrike')}</button></> : <><button data-primary onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role} release={ctl.sim.releaseAnalysis} targetZone={h.targetDrill?.zone} read={h.readDrill?.result??undefined} open={courseOpen} onOpenChange={setCourseOpen}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t(h.targetTour&&targetTourDone(h.targetTour)?'again':'next')}</button>{!h.replay&&h.practicePace?.next&&<button className="practice-advance" aria-label={`${t('next')} · ${t('gameSpeed')} ${Math.round(h.practicePace.next*100)}%`} onClick={()=>ctl.practiceAdvanceSpeed()}>{Math.round(h.practicePace.current*100)}% → {Math.round(h.practicePace.next*100)}%</button>}</div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}{h.reviewTimeline&&<ReplayScrubber timeline={h.reviewTimeline} seek={time=>ctl.practiceSeek(time)}/>}<button data-primary onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button className="replay-rate" onClick={()=>ctl.practiceCycleRate()}>{t('gameSpeed')} · {Math.round((h.reviewRate??.5)*100)}%</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')} · {t(h.reviewAngle==='wide'?'rvAngleWide':h.reviewAngle==='net'?'rvAngleNet':h.reviewAngle==='front'?'keeper':'rvStrike')}</button></> : <><button data-primary onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role} release={ctl.sim.releaseAnalysis} targetZone={h.targetDrill?.zone} read={h.readDrill?.result??undefined} open={courseOpen} onOpenChange={setCourseOpen}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t(h.targetTour&&targetTourDone(h.targetTour)?'again':'next')}</button>{!h.replay&&h.practicePace?.next&&<button className="practice-advance" aria-label={`${t('next')} · ${t('gameSpeed')} ${Math.round(h.practicePace.next*100)}%`} onClick={()=>ctl.practiceAdvanceSpeed()}>{Math.round(h.practicePace.current*100)}% → {Math.round(h.practicePace.next*100)}%</button>}</div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
+      </>}
+      {practiceReplay&&<div className="replay-visibility" data-menu><button type="button" data-primary={clean?'':undefined} onClick={()=>ctl.practiceToggleControls()}>{t(clean?'rvShowControls':'rvHideControls')}</button></div>}
       </div>
       {paused && <Pause />}
     </div>

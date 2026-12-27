@@ -33,3 +33,11 @@ export class ReplayBuffer {
 }
 export const lerpVec = (a: Vec3, b: Vec3, k: number, o: Vec3): Vec3 => { o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k; o.z = a.z + (b.z - a.z) * k; return o; };
 
+
+
+export type PracticeReplayRate=.25|.5|1;
+export const nextPracticeReplayRate=(rate:PracticeReplayRate):PracticeReplayRate=>rate===.25?.5:rate===.5?1:.25;
+/** Step only the recorded playback cursor; the original simulation is never advanced. */
+export function advancePracticeReplay(cursor:number,real:number,rate:PracticeReplayRate,paused:boolean,end:number):number {
+  return paused?cursor:Math.min(end,cursor+real*rate);
+}

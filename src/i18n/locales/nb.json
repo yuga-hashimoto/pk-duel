@@ -582,6 +582,8 @@
 "rvStrike":"Skuddet",
 "rvAngleNet":"Bak målet",
 "rvAngleWide":"Bred visning",
+"rvHideControls":"Skjul kontroller",
+"rvShowControls":"Vis kontroller",
 "rvAngle":"Vinkel",
 "rvReview":"Se over",
 "rvRetry":"Samme igjen",
