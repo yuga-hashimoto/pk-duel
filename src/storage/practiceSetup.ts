@@ -63,3 +63,12 @@ export function sanitizePracticePresets(raw:unknown,difficultyFallback:Difficult
   };
   return [slot(0),slot(1),slot(2)];
 }
+
+
+/** A last-started marker is only meaningful for an explicitly complete configuration,
+ * not a legacy or repaired setting whose missing fields were filled with defaults. */
+export function isExactPractice(raw:unknown,canonical:PracticeSetup):boolean{
+  const r=object(raw),ids=object(r.opponents);
+  const keys=['role','speed','marks','feints','technique','runUp','targetZone','keeperObjective','difficulty'] as const;
+  return keys.every(k=>r[k]===canonical[k])&&ids.shooter===canonical.opponents.shooter&&ids.keeper===canonical.opponents.keeper;
+}

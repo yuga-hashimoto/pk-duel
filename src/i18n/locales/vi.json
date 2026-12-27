@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Lặp lại bài tập gần nhất",
 "formAdviceUp":"Hai loạt 10 cú sút gần nhất đều tốt. Thử độ khó tiếp theo.",
 "formAdviceDown":"Hai loạt 10 cú sút gần nhất đều khó khăn. Thử giảm một cấp để tìm lại nhịp.",
 "formTryLevel":"Thử 5 cú sút ở {d}",

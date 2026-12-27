@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Repetir o último treino",
 "formAdviceUp":"As duas últimas séries de 10 remates foram fortes. Experimenta a dificuldade seguinte.",
 "formAdviceDown":"As duas últimas séries de 10 remates foram difíceis. Experimenta um nível inferior para encontrar o ritmo.",
 "formTryLevel":"Experimenta 5 remates em {d}",

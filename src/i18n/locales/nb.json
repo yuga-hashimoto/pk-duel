@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Gjenta siste øvelse",
 "formAdviceUp":"Begge de siste 10-skuddsperiodene gikk godt. Prøv neste vanskelighetsgrad.",
 "formAdviceDown":"Begge de siste 10-skuddsperiodene var vanskelige. Prøv ett nivå lavere.",
 "formTryLevel":"Prøv 5 skudd på {d}",

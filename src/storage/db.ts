@@ -12,7 +12,7 @@ import { EMPTY_DAILY_STREAK, sanitizeDailyStreak, type DailyStreak } from '../co
 import type { CameraShakePreference } from '../render/motionPreference';
 import { sanitizeSurvivalBest } from '../core/survival';
 import { sanitizePracticeRecords, type PracticeRecords } from '../app/practiceRecord';
-import { DEFAULT_PRACTICE, EMPTY_PRACTICE_PRESETS, sanitizePractice, sanitizePracticePresets, type PracticeSetup, type PracticePresets } from './practiceSetup';
+import { DEFAULT_PRACTICE, EMPTY_PRACTICE_PRESETS, sanitizePractice, sanitizePracticePresets, isExactPractice, type PracticeSetup, type PracticePresets } from './practiceSetup';
 
 export interface Settings {
   daily: DailyBest;
@@ -31,12 +31,14 @@ export interface Settings {
   ambience: 'auto' | 'day' | 'dusk' | 'night' | 'rain';
   /** Last manually started practice, entirely separate from match preferences. */
   practice: PracticeSetup;
+  /** Only true after an explicit manual drill start with a complete stored setup. */
+  practiceStarted: boolean;
   practicePresets: PracticePresets;
   practiceRecords: PracticeRecords;
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -46,10 +48,10 @@ export function sanitize(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = DEFAULTS;
   const c = (r.cup && typeof r.cup === 'object' ? r.cup : {}) as Record<string,unknown>;
   const difficulty = oneOf(r.difficulty, ['beginner', 'amateur', 'pro', 'world', 'legend'], d.difficulty);
-  const daily = sanitizeDailyBest(r.daily), dailyHistory=sanitizeDailyHistory(r.dailyHistory,daily);
+  const daily = sanitizeDailyBest(r.daily), dailyHistory=sanitizeDailyHistory(r.dailyHistory,daily),practice=sanitizePractice(r.practice,difficulty);
   return {
     daily, dailyHistory, dailyStreak:sanitizeDailyStreak(r.dailyStreak,daily,dailyHistory), survivalBest: sanitizeSurvivalBest(r.survivalBest),
-    practice: sanitizePractice(r.practice, difficulty),
+    practice,practiceStarted:r.practiceStarted===true&&isExactPractice(r.practice,practice),
     practicePresets: sanitizePracticePresets(r.practicePresets,difficulty),
     practiceRecords: sanitizePracticeRecords(r.practiceRecords),
     cup: {stage: Math.floor(num(c.stage,0,2,0)),best:Math.floor(num(c.best,0,3,0)),medals:Math.floor(num(c.medals,0,1e6,0))},

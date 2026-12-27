@@ -3,14 +3,14 @@ import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
 import { opponentPage, OPPONENT_PAGE_SIZE } from '../app/rivals';
 import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
-import type { Scenario } from '../app/scenarios';
+import { lastPracticeScenario,scenarioForPractice } from '../app/practiceScenario';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
 import { TARGET_ZONES, type TargetZone } from '../core/targetDrill';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
-import { GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
+import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, RunUp, Technique } from '../core/types';
 import type { PracticeSpeed, PracticeSetup, PracticePresets } from '../storage/practiceSetup';
 import { PracticePresetPanel } from './PracticePresetPanel';
@@ -118,8 +118,10 @@ export function Title() {
 export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
   const cup = useGame(s=>s.settings.cup), survivalBest = useGame(s=>s.settings.survivalBest), difficulty=useGame(s=>s.settings.difficulty);
+  const last=useGame(s=>s.settings.practice),started=useGame(s=>s.settings.practiceStarted),lang=useGame(s=>s.lang),squad=useClub(s=>s.profile.squad);
+  const repeat=lastPracticeScenario(started,last,squad),rival=repeat?cardOf(last.opponents[last.role]):null;
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><div className="modes">{modes.map(([k, f]) => <button key={k} onClick={f}><b>{t(k)}</b></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button>{repeat&&rival&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{cardText(lang,rival.profile,'name')}</span></button>}<button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><div className="modes">{modes.map(([k, f]) => <button key={k} onClick={f}><b>{t(k)}</b></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
@@ -212,13 +214,13 @@ export function Practice() {
     setRole(p.role);setScale(p.speed);setMarks(p.marks);setFeints(p.feints);setKick(p.technique);setRunUp(p.runUp);
     setTargetZone(p.targetZone);setKeeperObjective(p.keeperObjective);setDifficulty(p.difficulty);setOpp(p.opponents);
   };
-  const s: Scenario = { manualRecord:true, human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role==='shooter'&&targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof targetZone==='number'?{targetZone}:{}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
+  const s=scenarioForPractice(snapshot());
   const settings=useGame(s=>s.settings), squad=useClub(s=>s.profile.squad);
   const recordKey=keyForPractice(s,role==='shooter'?squad.takers[0]!:s.shooter,role==='keeper'?squad.keeper:s.keeper,settings.foot,settings.aid);
   const best=practiceBest(settings.practiceRecords,recordKey),tourBest=practiceBest(settings.practiceRecords,keyForTour(s,squad.takers[0]!,s.keeper,settings.foot,settings.aid));
   const start = () => {
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
-    ctl.saveSettings({practice:snapshot()});
+    ctl.saveSettings({practice:snapshot(),practiceStarted:true});
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;

@@ -36,6 +36,7 @@ describe('practice run-up setup', () => {
     start();
     expect(startPractice.mock.calls[0]![0]).toMatchObject({ human: 'keeper', cpuRunUp: 'hop', technique: 'instep' });
     expect(useGame.getState().settings.practice).toMatchObject({ role: 'keeper', runUp: 'hop', technique: 'instep' });
+    expect(useGame.getState().settings.practiceStarted).toBe(true);
   });
   it('defaults to any run-up and never forces it when playing as the shooter', () => {
     start();
@@ -57,6 +58,7 @@ describe('practice run-up setup', () => {
     const p=useGame.getState().settings;
     expect(p.practicePresets[0]).toMatchObject({role:'shooter',speed:.5,targetZone:'tour',difficulty:'amateur'});
     expect(p.practice).toEqual(DEFAULTS.practice);
+    expect(p.practiceStarted).toBe(false);
     click('Role','Goalkeeper');click('Speed','100%');
     act(()=>row().querySelector<HTMLButtonElement>('.preset-load')!.click());
     expect(startPractice).not.toHaveBeenCalled();

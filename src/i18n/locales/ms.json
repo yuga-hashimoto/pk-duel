@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Ulang latihan terakhir",
 "formAdviceUp":"Kedua-dua siri 10 sepakan terakhir baik. Cuba tahap seterusnya.",
 "formAdviceDown":"Kedua-dua siri 10 sepakan terakhir sukar. Cuba satu tahap lebih rendah untuk mencari rentak.",
 "formTryLevel":"Cuba 5 sepakan pada {d}",

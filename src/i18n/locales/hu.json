@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Utolsó edzés ismétlése",
 "formAdviceUp":"Az utolsó két 10 rúgásos szakasz erős volt. Próbáld a következő nehézséget.",
 "formAdviceDown":"Az utolsó két 10 rúgásos szakasz nehéz volt. Próbálj egy szinttel lejjebb.",
 "formTryLevel":"Próbálj 5 rúgást {d} szinten",

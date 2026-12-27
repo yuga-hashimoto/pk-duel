@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"重試上次訓練設定",
 "formAdviceUp":"最近兩組各10次的表現都不錯。試試更高難度。",
 "formAdviceDown":"最近兩組各10次都比較吃力。降一級找回節奏。",
 "formTryLevel":"挑戰{d}難度的5次射門",

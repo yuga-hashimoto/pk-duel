@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Upprepa senaste övningen",
 "formAdviceUp":"Båda de senaste 10-skottsserierna gick bra. Prova nästa svårighetsgrad.",
 "formAdviceDown":"Båda de senaste 10-skottsserierna var svåra. Prova ett steg lägre för att hitta rytmen.",
 "formTryLevel":"Prova 5 skott på {d}",

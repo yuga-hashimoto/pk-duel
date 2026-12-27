@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Letzte Übung wiederholen",
 "formAdviceUp":"Beide letzten Serien mit je 10 Schüssen liefen gut. Versuche die nächste Schwierigkeit.",
 "formAdviceDown":"Beide letzten 10-Schuss-Serien waren schwierig. Versuche eine Stufe niedriger, um in den Rhythmus zu kommen.",
 "formTryLevel":"5 Schüsse auf {d} versuchen",

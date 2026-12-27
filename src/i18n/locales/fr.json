@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Répéter le dernier exercice",
 "formAdviceUp":"Les deux dernières séries de 10 tirs ont été solides. Essayez la difficulté suivante.",
 "formAdviceDown":"Les deux dernières séries de 10 tirs ont été difficiles. Essayez un niveau inférieur pour retrouver le rythme.",
 "formTryLevel":"Essayer 5 tirs en {d}",

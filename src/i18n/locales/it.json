@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Ripeti l’ultimo allenamento",
 "formAdviceUp":"Entrambe le ultime serie da 10 tiri sono state ottime. Prova la difficoltà successiva.",
 "formAdviceDown":"Entrambe le ultime serie da 10 tiri sono state difficili. Prova un livello più basso per trovare il ritmo.",
 "formTryLevel":"Prova 5 tiri a {d}",

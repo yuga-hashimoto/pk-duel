@@ -1,5 +1,6 @@
 {
 "ui":{
+"practiceResume":"Toista viimeinen harjoitus",
 "formAdviceUp":"Molemmat viimeiset 10 potkun jaksot sujuivat hyvin. Kokeile seuraavaa vaikeustasoa.",
 "formAdviceDown":"Molemmat viimeiset 10 potkun jaksot olivat vaikeita. Kokeile yhtä tasoa alempaa.",
 "formTryLevel":"Kokeile 5 potkua tasolla {d}",
