@@ -71,4 +71,55 @@ describe('input interruption and pause', () => {
     a.pressed=false;s.pressed=false;hub.poll(130);expect(hub.sample(130).shot).toBeNull();
     a.pressed=true;hub.poll(200);a.pressed=false;hub.poll(350);expect(hub.sample(350).shot?.aim.x).toBeGreaterThan(2);
   });
+  it.each(['pointercancel','lostpointercapture'])('clears an interrupted pointer path on %s without creating a shot',type=>{
+    ptr('pointerdown',180,600,100);ptr('pointermove',280,480,145);
+    expect(hub.drawing).toBe(true);expect(hub.swipe.length).toBeGreaterThan(1);
+    ptr(type,280,480,150);
+    expect(hub.touching).toBe(false);expect(hub.swipe).toEqual([]);
+    hub.poll(250);ptr('pointerup',300,460,260);
+    expect(hub.sample(300)).toMatchObject({shot:null,start:false});
+  });
+
+  it('cancels disconnected gamepad charge and does not treat an already-held reconnect button as a new press',()=>{
+    start();
+    const pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    let connected=true;
+    vi.stubGlobal('navigator',{getGamepads:()=>connected?[pad]:[]});
+    const a=pad.buttons[0]!;
+    hub.poll(100);a.pressed=true;hub.poll(120);
+    expect(hub.sample(125).pending?.()?.aim.x).toBeGreaterThan(2);
+    connected=false;hub.poll(140);
+    expect(hub.sample(145).pending?.()).toBeNull();
+    connected=true;hub.poll(150);a.pressed=false;hub.poll(180);
+    expect(hub.sample(180).shot).toBeNull();
+    a.pressed=true;hub.poll(200);a.pressed=false;hub.poll(320);
+    expect(hub.sample(320).shot?.aim.x).toBeGreaterThan(2);
+  });
+
+  it('a keyboard charge keeps its own direction and cannot be released by a gamepad button',()=>{
+    start();key('keydown','ArrowRight',80);key('keydown','Space',100);
+    const pad={connected:true,axes:[-1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    hub.poll(110);expect(hub.sample(115).pending?.()?.aim.x).toBeGreaterThan(2);
+    pad.buttons[0]!.pressed=true;hub.poll(130);pad.buttons[0]!.pressed=false;hub.poll(150);
+    expect(hub.sample(150).shot).toBeNull();
+    key('keyup','Space',200);expect(hub.sample(200).shot?.aim.x).toBeGreaterThan(2);
+  });
+
+  it('does not dive when a gamepad trigger has been held through an inactive menu',()=>{
+    hub.reset('keeper');hub.enabled=false;
+    const pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    pad.buttons[7]!.value=1;
+    vi.stubGlobal('navigator',{getGamepads:()=>[pad]});hub.poll(100);
+    hub.enabled=true;hub.poll(120);expect(hub.sample(120).dive).toBeNull();
+    pad.buttons[7]!.value=0;hub.poll(150);pad.buttons[7]!.value=1;hub.poll(180);
+    expect(hub.sample(180).dive).not.toBeNull();
+  });
+
+  it('a second keyboard strike key cannot release the first held key',()=>{
+    start();key('keydown','ArrowLeft',90);key('keydown','Space',100);
+    key('keydown','Enter',120);key('keyup','Enter',140);expect(hub.sample(140).shot).toBeNull();
+    key('keyup','Space',200);expect(hub.sample(200).shot?.aim.x).toBeLessThan(-2);
+  });
+
 });
