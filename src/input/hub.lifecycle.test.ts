@@ -38,6 +38,25 @@ describe('input interruption and pause', () => {
     }finally{details.remove();}
   });
 
+  it('does not delay an earlier timestamped keeper action behind a later event delivered first',()=>{
+    hub.reset('keeper');hub.enabled=true;
+    key('keydown','KeyD',100); // a newer direct dive is queued first
+    hub.feint(-1,40); // a delayed action carries its original hardware timestamp
+    const earlier=hub.sample(50);expect(earlier.feint).toBe(1);expect(earlier.dive).toBeNull();
+    const later=hub.sample(100);expect(later.feint).toBe(0);expect(later.dive?.x).toBeLessThan(0);
+  });
+  it('keeps a delayed shooter look in its own step and preserves the later shot',()=>{
+    start();key('keydown','ArrowRight',90);key('keydown','Space',100);key('keyup','Space',180);
+    hub.look(-1,80);
+    expect(hub.sample(90)).toMatchObject({look:-1,shot:null});
+    const shot=hub.sample(180);expect(shot.look).toBe(0);expect(shot.shot?.aim.x).toBeGreaterThan(2);
+  });
+  it('preserves enqueue order for equal timestamps instead of reversing simultaneous direction decisions',()=>{
+    hub.reset('keeper');hub.enabled=true;
+    key('keydown','KeyA',100);key('keydown','KeyD',100);
+    expect(hub.sample(100).dive?.x).toBeGreaterThan(0);
+  });
+
   it('does not remember a direction released while the next kick is disabled',()=>{
     key('keydown','ArrowRight',1); hub.enabled=false; key('keyup','ArrowRight',2);
     hub.enabled=true; start(); key('keydown','Space',100); key('keyup','Space',200);

@@ -220,11 +220,11 @@ export class InputHub {
       // The whole swipe may have happened between two frames.
       if (moved(g) > this.short * SWIPE_START * 0.7) this.throwSelf(g, t);
       else if (g.feint) this.feint(g.feint, t);
-      else if (!g.on && !g.old) this.events.push({ at: t, type: 'stay' });
+      else if (!g.on && !g.old) this.enqueue({ at: t, type: 'stay' });
     }
     if (this.role === 'shooter') {
       const shot = this.read(g.path);
-      if (shot) { g.spent = true; this.begin(t); this.events.push({ at: t, type: 'shot', shot }); }
+      if (shot) { g.spent = true; this.begin(t); this.enqueue({ at: t, type: 'shot', shot }); }
       else if (g.on || g.old) return;
       else if (!this.started) this.begin(t);
       // A tap that is no flick, once the run-up has begun: the eyes go to that side.
@@ -232,11 +232,23 @@ export class InputHub {
     }
   }
 
-  private begin(at: number): void { if (!this.started) { this.started = true; this.events.push({ at, type: 'start' }); } }
+  /** Hardware delivery order can differ from timestamps across pointer,
+   * keyboard and gamepad. Keep chronological order without moving already
+   * processed steps; normal in-order events remain an O(1) append.
+   * Equal timestamps preserve arrival order (including start before shot). */
+  private enqueue(event:Ev):void {
+    const queue=this.events;
+    if(!queue.length||queue[queue.length-1]!.at<=event.at){queue.push(event);return;}
+    let lo=0,hi=queue.length;
+    while(lo<hi){const mid=(lo+hi)>>>1;if(queue[mid]!.at<=event.at)lo=mid+1;else hi=mid;}
+    queue.splice(lo,0,event);
+  }
+
+  private begin(at: number): void { if (!this.started) { this.started = true; this.enqueue({ at, type: 'start' }); } }
   private read(path: readonly PathPoint[]): Shot | null { const sight = this.sight?.() ?? null; return readFlick(path, this.short, this.sensitivity, this.foot, sight) ?? (this.patient ? readDrag(path, this.short, this.sensitivity, sight) : null); }
   /** The kick that would come from lifting the finger now. */
   preview(): Shot | null { return this.role === 'shooter' && this.touch && !this.touch.spent && moved(this.touch) > TAP ? this.read(this.touch.path) : null; }
-  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && !this.suspended && this.role === 'shooter') this.events.push({ at, type: 'look', dir: side }); }
+  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && !this.suspended && this.role === 'shooter') this.enqueue({ at, type: 'look', dir: side }); }
   /** The button is let go: direction keys or stick say where, the time it was held says how hard. */
   private keyShot(at: number): Shot | null {
     if (this.held === null) return null;
@@ -246,13 +258,13 @@ export class InputHub {
   private button(down: boolean, at: number, source:ChargeSource): void {
     if(down){if(!this.started)this.begin(at);else if(!this.held)this.held={at,source};return;}
     if(this.held?.source!==source)return;
-    const shot=this.keyShot(at);this.held=null;if(shot)this.events.push({at,type:'shot',shot});
+    const shot=this.keyShot(at);this.held=null;if(shot)this.enqueue({at,type:'shot',shot});
   }
-  private dive(target: Vec2, at: number): void { this.events.push({ at, type: 'dive', target }); }
+  private dive(target: Vec2, at: number): void { this.enqueue({ at, type: 'dive', target }); }
 
   /** Fake step towards a side of the screen (-1 left, 1 right). */
   feint(side: -1 | 1, at = performance.now()): void {
-    if (this.enabled && !this.suspended && this.role === 'keeper') this.events.push({ at, type: 'feint', dir: side === 1 ? -1 : 1 });
+    if (this.enabled && !this.suspended && this.role === 'keeper') this.enqueue({ at, type: 'feint', dir: side === 1 ? -1 : 1 });
   }
   /** Kick selection and fake steps. True when the key was one of them. */
   private extra(e: KeyboardEvent, down: boolean): boolean {
@@ -310,7 +322,7 @@ export class InputHub {
     const g = this.touch;
     if (this.role === 'shooter' && g && !g.spent && !g.on) {
       if (!this.started && !g.old && now - g.at > HOLD && moved(g) < TAP) this.begin(now);
-      else if (!this.patient && now - g.last.t > FINISHED && moved(g) > this.short * 0.2) { const shot = this.read(g.path); if (shot) { g.spent = true; this.begin(now); this.events.push({ at: now, type: 'shot', shot }); } }
+      else if (!this.patient && now - g.last.t > FINISHED && moved(g) > this.short * 0.2) { const shot = this.read(g.path); if (shot) { g.spent = true; this.begin(now); this.enqueue({ at: now, type: 'shot', shot }); } }
     }
     const pad = pads();
     if(this.padReplaced(pad)){
