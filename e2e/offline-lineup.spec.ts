@@ -23,7 +23,7 @@ test('an offline lineup survives restarting the app and syncs to the same accoun
   await page.reload();await expect(page.locator('.title')).toBeVisible();
   await expect.poll(read).toMatchObject({id:before.id,squad:next,net:'offline'});
   await page.locator('.dock button').filter({hasText:'Cards'}).click();
-  await expect(page.locator('.squad button').nth(1).locator('img')).toHaveAttribute('src',new RegExp('/'+next.takers[0]+'\\.webp$'));
+  await expect(page.locator('.squad button').nth(1).locator('img')).toHaveAttribute('src',new RegExp('/'+next.takers[0]+'\\.webp(?:\\?.*)?$'));
   await page.unroute('**/api/**');
   const acknowledged=page.waitForResponse(r=>r.url().endsWith('/api/squad')&&r.ok());
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
