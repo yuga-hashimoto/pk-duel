@@ -13,3 +13,11 @@
 .practice-pace-breakdown li { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; align-items:center; background:#0c1524; padding:9px; border-radius:6px; font-variant-numeric:tabular-nums; }
 .practice-pace-breakdown li b { text-align:center; }
 .practice-pace-breakdown li strong { text-align:end; color:var(--lime); }
+
+.practice-recent { min-width:0; }
+.practice-recent h4 { color:var(--dim); margin:0 0 6px; font-size:13px; overflow-wrap:anywhere; }
+.practice-recent ol { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; padding:0; margin:0; list-style:none; }
+.practice-recent li { display:grid; justify-items:center; padding:5px 2px; min-width:0; border-radius:6px; background:#0c1524; border:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.practice-recent li small { color:var(--dim); font-size:11px; }
+.practice-recent li b { color:#ffad94; font-size:18px; }
+.practice-recent li[data-achieved=true] b { color:var(--lime); }

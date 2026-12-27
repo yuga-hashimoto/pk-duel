@@ -1,3 +1,4 @@
+import type {Outcome} from '../core/types';
 /** Session-only training counters, never persisted or used for rewards. */
 export interface PracticeProgress {
   attempts: number;
@@ -23,4 +24,11 @@ export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:bo
   const prior=rows.find(r=>r.scale===scale);
   if(!prior)return [...rows,{scale,attempts:1,successes:Number(success)}];
   return rows.map(r=>r===prior?{...r,attempts:r.attempts+1,successes:r.successes+Number(success)}:r);
+}
+
+/** Actual completed objective results, never persistent or part of match rewards. */
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number}
+export const RECENT_PRACTICE_LIMIT=20;
+export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
+  return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row}];
 }

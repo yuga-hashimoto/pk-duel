@@ -1,11 +1,11 @@
 import type {TargetTour} from '../core/targetTour';
 import type {Key} from '../i18n';
 import type {Scenario} from './scenarios';
-import type {PaceProgress,PracticeProgress} from './practiceProgress';
+import type {PaceProgress,PracticeProgress,PracticeResult} from './practiceProgress';
 
 export interface SetComparison {key:string|null;eligible:boolean}
 export interface SetReference {key:string;attempts:number;successes:number}
-export interface PracticeSessionSummary {scenario:Scenario;progress:PracticeProgress;tour:TargetTour|null;byPace:readonly PaceProgress[];reference?:SetReference;previous?:SetReference}
+export interface PracticeSessionSummary {scenario:Scenario;progress:PracticeProgress;tour:TargetTour|null;byPace:readonly PaceProgress[];recentResults:readonly PracticeResult[];reference?:SetReference;previous?:SetReference}
 
 /** Only full, fresh, single-condition manual sets are comparable. Reuse the
  * same key as personal records to include actual players, pace, aim and aids. */
@@ -18,13 +18,13 @@ export function observeSetComparison(track:SetComparison,key:string|null,repeate
 
 /** Freeze a completed session's counters and final settings before leaving the pitch.
  * An unfinished kick is never added here. */
-export function createPracticeSummary(scenario:Scenario,progress:PracticeProgress,tour:TargetTour|null,byPace:readonly PaceProgress[]=[],comparison?:{track:SetComparison|null;prior?:SetReference}):PracticeSessionSummary|null{
+export function createPracticeSummary(scenario:Scenario,progress:PracticeProgress,tour:TargetTour|null,byPace:readonly PaceProgress[]=[],comparison?:{track:SetComparison|null;prior?:SetReference},recentResults:readonly PracticeResult[]=[]):PracticeSessionSummary|null{
   if(!scenario.human||progress.attempts<=0)return null;
   const track=comparison?.track,prior=comparison?.prior;
   const reference=scenario.manualRecord&&!tour&&scenario.limit===progress.attempts&&track?.eligible&&track.key
     ?{key:track.key,attempts:progress.attempts,successes:progress.successes}:undefined;
   const previous=reference&&prior&&prior.key===reference.key&&prior.attempts===reference.attempts?{...prior}:undefined;
-  return {...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row}))};
+  return {...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row})),recentResults:recentResults.map(row=>({...row}))};
 }
 
 /** The success count is the selected training objective, not always a goal or save. */

@@ -38,8 +38,11 @@ test('a finished drill summarizes completed objective attempts and can start a f
   await expect(summary).toContainText('Within timing band');await expect(summary.locator('.practice-summary-score b')).toHaveText('3/4');
   await expect(summary.locator('.practice-summary-score strong')).toHaveText('75%');
   await expect(summary.locator('.practice-pace-breakdown li')).toHaveCount(2);
-  await expect(summary.locator('[data-pace="0.75"] b')).toHaveText('3/3');
-  await expect(summary.locator('[data-pace="1"] b')).toHaveText('0/1');
+  await expect(summary.locator('.practice-pace-breakdown [data-pace="0.75"] b')).toHaveText('3/3');
+  await expect(summary.locator('.practice-pace-breakdown [data-pace="1"] b')).toHaveText('0/1');
+  const recent=summary.locator('.practice-recent li');
+  await expect(recent).toHaveCount(4);
+  expect(await recent.evaluateAll(rows=>rows.map(r=>[(r as HTMLElement).dataset.achieved,(r as HTMLElement).dataset.outcome,(r as HTMLElement).dataset.pace]))).toEqual([['true','saved','0.75'],['true','saved','0.75'],['true','saved','0.75'],['false','goal','1']]);
   expect(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
   await page.locator('.practice-summary-repeat').click();

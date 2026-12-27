@@ -2,6 +2,7 @@ import {expect,it,vi} from 'vitest';
 import type {Scenario} from './scenarios';
 import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison} from './practiceSummary';
 import {GameController} from './controller';
+import {appendPracticeResult} from './practiceProgress';
 import {useGame} from './store';
 import {beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,TARGET_TOUR_ORDER} from '../core/targetTour';
 
@@ -45,10 +46,10 @@ it('clears actual pace counts when a completed target tour begins a fresh lap',(
   let done=beginTargetTour();
   for(let i=0;i<TARGET_TOUR_ORDER.length;i++){done=recordTargetTour(done,true);if(i<TARGET_TOUR_ORDER.length-1)done=nextTargetTour(done);}
   expect(targetTourDone(done)).toBe(true);
-  const flow={kind:'practice',s:{...scenario,targetTour:true,targetZone:4},progress:{attempts:8,successes:6,streak:1,best:5},paceStreak:1,tour:done,byPace:[{scale:.75,attempts:8,successes:6}]};
+  const flow={kind:'practice',s:{...scenario,targetTour:true,targetZone:4},progress:{attempts:8,successes:6,streak:1,best:5},paceStreak:1,tour:done,byPace:[{scale:.75,attempts:8,successes:6}],recentResults:[{attempt:8,achieved:true,outcome:'goal',scale:.75}]};
   Object.assign(c,{nextKick,flow});
   c.practiceNext();
-  expect(flow.byPace).toEqual([]);
+  expect(flow.byPace).toEqual([]);expect(flow.recentResults).toEqual([]);
   expect(flow.progress.attempts).toBe(0);expect(nextKick).toHaveBeenCalledTimes(1);
 });
 
@@ -81,4 +82,15 @@ it('compares complete fresh finite sets only with the same actual conditions',()
   expect(createPracticeSummary(s,progress,null,[],{track,prior:{...prior,key:'other'}})?.previous).toBeUndefined();
   expect(beginSetComparison({...s,targetTour:true})).toBeNull();
   expect(beginSetComparison({...s,manualRecord:undefined})).toBeNull();
+});
+
+it('keeps the last twenty completed objective results in order, bounded and independent of goal outcomes',()=>{
+  let recent:import('./practiceProgress').PracticeResult[]=[];
+  for(let n=1;n<=25;n++)recent=appendPracticeResult(recent,{attempt:n,achieved:n%2===0,outcome:n%2===0?'saved':'goal',scale:n<=10?.5:1});
+  expect(recent).toHaveLength(20);expect(recent.map(r=>r.attempt)).toEqual(Array.from({length:20},(_,i)=>i+6));
+  expect(recent[0]).toEqual({attempt:6,achieved:true,outcome:'saved',scale:.5});
+  expect(recent[19]).toEqual({attempt:25,achieved:false,outcome:'goal',scale:1});
+  const summary=createPracticeSummary(scenario,{attempts:25,successes:12,best:1,streak:0},null,[],undefined,recent)!;
+  expect(summary.recentResults).toEqual(recent);
+  recent[0]!.achieved=false;expect(summary.recentResults[0]!.achieved).toBe(true);
 });

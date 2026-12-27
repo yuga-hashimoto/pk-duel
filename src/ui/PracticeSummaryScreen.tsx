@@ -11,7 +11,7 @@ export function PracticeSummaryScreen(){
   const persistent=useGame(s=>s.persistent);
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
-  const {scenario:s,progress:p,tour,byPace}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
+  const {scenario:s,progress:p,tour,byPace,recentResults}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
   const rate=Math.round(100*p.successes/p.attempts);
   const backText=s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
@@ -30,6 +30,13 @@ export function PracticeSummaryScreen(){
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
       </dl>
       {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong></li>)}</ul></section>}
+      {recentResults.length>0&&<section className="practice-recent" aria-label={`${t('recent')} · ${t(practiceObjectiveKey(s))}`}>
+        <h4>{t('recent')} · {t(practiceObjectiveKey(s))}</h4>
+        <ol>{recentResults.map(row=>{
+          const label=`${t('kickN',{n:row.attempt})} · ${t(practiceObjectiveKey(s))} ${row.achieved?'1/1':'0/1'} · ${t(row.outcome)} · ${Math.round(row.scale*100)}%`;
+          return <li key={row.attempt} data-achieved={row.achieved} data-outcome={row.outcome} data-pace={row.scale} aria-label={label} title={label}><small>{row.attempt}</small><b aria-hidden="true">{row.achieved?'✓':'×'}</b></li>;
+        })}</ol>
+      </section>}
       {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
       {s.limit&&!tour&&p.attempts>=s.limit&&<p className="note practice-set-complete">{t('practiceSetComplete')}</p>}
       <p className="note">{t('practiceSummaryD')}</p>
