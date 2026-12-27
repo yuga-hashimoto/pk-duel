@@ -1,6 +1,6 @@
-import {cardOf,membersOf,GOALIES,TAKERS,type Card,type Squad} from '../core/cards';
+import {cardOf,membersOf,takerProfile,GOALIES,TAKERS,type Card,type Squad} from '../core/cards';
 import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
-import type {Difficulty,Role} from '../core/types';
+import type {Difficulty,Role,Technique} from '../core/types';
 import {cpuPool} from '../core/cpu';
 import {DEFAULT_PRACTICE,RANDOM_PRACTICE_OPPONENT,type PracticeSetup} from '../storage/practiceSetup';
 import type {Key} from '../i18n';
@@ -40,12 +40,31 @@ export function lastPracticeScenario(started:boolean,p:PracticeSetup,squad:Squad
 
 /** A difficulty-appropriate, eligible CPU opponent; avoid immediate repetition
  * whenever the pool has more than one. Existing fixed-opponent records stay separate. */
+function practicePool(role:Role,difficulty:Difficulty,squad:Squad):string[]{
+  const kind=role==='shooter'?'keeper':'taker',taken=new Set(membersOf(squad)),pool=cpuPool(kind,difficulty,squad);
+  return pool.length?pool:(kind==='keeper'?GOALIES:TAKERS).filter(c=>!taken.has(c.id)).map(c=>c.id);
+}
 export function mixedPracticeOpponent(role:Role,difficulty:Difficulty,squad:Squad,previous:string|null,random:()=>number):string|null{
-  const kind=role==='shooter'?'keeper':'taker',taken=new Set(membersOf(squad));
-  let pool=cpuPool(kind,difficulty,squad);
-  if(!pool.length)pool=(kind==='keeper'?GOALIES:TAKERS).filter(c=>!taken.has(c.id)).map(c=>c.id);
-  const fresh=pool.filter(id=>id!==previous),choices=fresh.length?fresh:pool;
+  const pool=practicePool(role,difficulty,squad),fresh=pool.filter(id=>id!==previous),choices=fresh.length?fresh:pool;
   return choices.length?choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))]??null:null;
+}
+
+/** Report-based training uses the active squad and an eligible difficulty-level
+ * rival. Do not face a clone of the player's current goalkeeper. */
+export function placementPracticeScenario(difficulty:Difficulty,targetZone:TargetZone,squad:Squad):Scenario|null{
+  const keeper=practicePool('shooter',difficulty,squad)[0];
+  if(!keeper)return null;
+  return {human:'shooter',view:'shooter',difficulty,shooter:squad.takers[0]!,keeper,
+    patch:{feintRate:0},scale:.75,marks:'keeper',gaze:false,choose:true,targetZone,returnToStats:true};
+}
+/** Use the eligible taker most familiar with the chosen technique. The actual
+ * technique remains forced so the goal of the isolated drill stays constant. */
+export function keeperTechniqueScenario(difficulty:Difficulty,technique:Technique,squad:Squad):Scenario|null{
+  const weight=(id:string)=>takerProfile(id).kicks[technique]??0;
+  const shooter=practicePool('keeper',difficulty,squad).sort((a,b)=>weight(b)-weight(a))[0];
+  if(!shooter)return null;
+  return {human:'keeper',view:'keeper',difficulty,shooter,keeper:squad.keeper,technique,
+    patch:{feintRate:0,punish:0,bait:0},scale:.75,marks:'shooter',gaze:false,returnToStats:true};
 }
 
 /** A reach/timing exercise, not a prediction test: the intended shot region

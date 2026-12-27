@@ -1,10 +1,10 @@
 import {expect,it} from 'vitest';
-import {STARTERS,cardOf,membersOf} from '../core/cards';
+import {STARTERS,cardOf,membersOf,takerProfile} from '../core/cards';
 import {cpuPool} from '../core/cpu';
 import {keyForPractice,keyForTour} from './practiceRecord';
 import {DEFAULT_PRACTICE} from '../storage/practiceSetup';
 import {sanitize} from '../storage/db';
-import {lastPracticeScenario,scenarioForPractice,mixedPracticeOpponent} from './practiceScenario';
+import {lastPracticeScenario,scenarioForPractice,mixedPracticeOpponent,placementPracticeScenario,keeperTechniqueScenario} from './practiceScenario';
 const setup={...DEFAULT_PRACTICE,opponents:{shooter:'brandt',keeper:'vega'}};
 it('builds a keeper drill from the saved settings, preserving the CPU style and read objective',()=>{
   expect(scenarioForPractice({...setup,role:'keeper',technique:'curl',runUp:'hop',keeperObjective:'read',targetZone:'tour'})).toMatchObject({manualRecord:true,human:'keeper',shooter:'vega',keeper:'brandt',technique:'curl',cpuRunUp:'hop',readDrill:true,scale:.75,marks:'shooter',patch:{feintRate:0}});
@@ -64,5 +64,23 @@ it('draws eligible opponents for both roles from the difficulty pool without an 
     const next=mixedPracticeOpponent(role,'legend',STARTERS,first,()=>0)!;
     expect(pool).toContain(first);expect(pool).toContain(next);expect(next).not.toBe(first);
     expect(cardOf(next)?.kind).toBe(kind);expect(membersOf(STARTERS)).not.toContain(next);
+  }
+});
+
+
+it('chooses eligible difficulty-matched opponents for report-based placement and shot-type workouts',()=>{
+  const squad={keeper:'mizuno',takers:['aoi',...STARTERS.takers.slice(1)]};
+  for(const difficulty of ['amateur','legend'] as const){
+    const place=placementPracticeScenario(difficulty,5,squad)!;
+    expect(place).toMatchObject({human:'shooter',shooter:'aoi',targetZone:5,returnToStats:true});
+    expect(cpuPool('keeper',difficulty,squad)).toContain(place.keeper);
+    expect(membersOf(squad)).not.toContain(place.keeper);
+    const tech=keeperTechniqueScenario(difficulty,'instep',squad)!;
+    expect(tech).toMatchObject({human:'keeper',keeper:'mizuno',technique:'instep',returnToStats:true});
+    const pool=cpuPool('taker',difficulty,squad);
+    expect(pool).toContain(tech.shooter);expect(membersOf(squad)).not.toContain(tech.shooter);
+    const preferred=takerProfile(tech.shooter).kicks.instep??0;
+    expect(preferred).toBe(Math.max(...pool.map(id=>takerProfile(id).kicks.instep??0)));
+    expect(tech.manualRecord).toBeUndefined();expect(place.manualRecord).toBeUndefined();
   }
 });

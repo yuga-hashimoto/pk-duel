@@ -2,6 +2,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {useClub} from '../app/club';
+import {membersOf} from '../core/cards';
 import { useGame } from '../app/store';
 import type { GameController } from '../app/controller';
 import type { KickRecord } from '../core/types';
@@ -142,6 +144,7 @@ describe('personal shooter placement drill from the stats screen', () => {
     expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({
       returnToStats:true,human:'shooter',view:'shooter',targetZone:5,difficulty:'pro',scale:.75,marks:'keeper',gaze:false,choose:true,
     }));
+    expect(membersOf(useClub.getState().profile.squad)).not.toContain(startPractice.mock.lastCall?.[0].keeper);
     expect(useGame.getState().settings.practice).toEqual(before);
     expect(useGame.getState().records).toEqual(records);
     act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());

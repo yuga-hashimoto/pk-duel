@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import {rivalFocus} from '../app/rivals';
-import {rivalPracticeScenario,keeperZoneScenario} from '../app/practiceScenario';
+import {rivalPracticeScenario,keeperZoneScenario,placementPracticeScenario,keeperTechniqueScenario} from '../app/practiceScenario';
 import {GOALIES,TAKERS,membersOf} from '../core/cards';
 import { CUP, cupFinish } from '../core/cup';
 import { dailyDate, DailyArchiveResult } from './DailyEntry';
@@ -22,7 +22,6 @@ import { soloSeriesGood } from '../core/soloSeries';
 import { keeperFocus, shooterFocus, summarize, roleReportStats, type ZoneStat } from '../core/stats';
 import type { Difficulty, Role } from '../core/types';
 import {zoneForView,type TargetZone} from '../core/targetDrill';
-import type { Scenario } from '../app/scenarios';
 import { cardText,LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
 import { Avatar } from './Avatar';
@@ -51,21 +50,12 @@ function Goal({ zones, label, role,onPractice }: { zones: readonly ZoneStat[]; l
     })}</div></figure>;
 }
 
-const placementScenario=(difficulty:Difficulty,targetZone:TargetZone):Scenario=>({
-  human:'shooter',view:'shooter',difficulty,shooter:'aoi',keeper:'mizuno',
-  patch:{feintRate:0},scale:.75,marks:'keeper',gaze:false,choose:true,targetZone,returnToStats:true,
-});
-
 /** Turn the report into an actionable, local practice session. */
 function KeeperFocus({difficulty}:{difficulty:Difficulty}) {
   const t = useT(), ctl = useCtl(), records = useGame((s) => s.records);
   const focus = keeperFocus(records, difficulty);
   if (!focus) return null;
-  return <button className="line coach-drill" onClick={() => ctl.startPractice({
-    human: 'keeper', view: 'keeper', difficulty, shooter: 'aoi', keeper: 'mizuno',
-    patch: { feintRate: 0, punish: 0, bait: 0 }, scale: 0.75, marks: 'shooter',
-    gaze: false, technique: focus.technique,returnToStats:true,
-  })}>
+  return <button className="line coach-drill" onClick={()=>{const drill=keeperTechniqueScenario(difficulty,focus.technique,useClub.getState().profile.squad);if(drill)ctl.startPractice(drill);}}>
     <b>{t('drill')} · {t(kickKey(focus.technique))}</b>
     <span>{t('weak', { z: t(kickKey(focus.technique)) })} · {t(difficulty)}<br />{t('saves')} {focus.success}/{focus.attempts}</span>
   </button>;
@@ -77,7 +67,7 @@ function ShooterFocus({difficulty}:{difficulty:Difficulty}) {
   const focus = shooterFocus(records, difficulty);
   if (!focus) return null;
   const label = t(`z${focus.zone}`), rate = `${focus.success}/${focus.attempts}`;
-  return <button className="line coach-drill" onClick={() => ctl.startPractice(placementScenario(difficulty,focus.zone))}>
+  return <button className="line coach-drill" onClick={()=>{const drill=placementPracticeScenario(difficulty,focus.zone,useClub.getState().profile.squad);if(drill)ctl.startPractice(drill);}}>
     <b>{t('drill')} · {t('targetDrillT')}</b>
     <span>{t('weak', { z: label })} · {t(difficulty)}<br />{t('goals')} {rate}</span>
     <small>{t('targetDrillD')}</small>
@@ -112,7 +102,7 @@ function RoleReport({ role }: { role: Role }) {
       {keeperOutcomes&&<KeeperOutcomeReport outcomes={keeperOutcomes} />}
       <RivalCoach role={role} difficulty={difficulty}/>
       {role === 'keeper' && <KeeperFocus difficulty={difficulty}/>}
-      <Goal zones={z} role={role} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={zone=>{const drill=role==='shooter'?placementScenario(difficulty,zone):keeperZoneScenario(difficulty,zone,useClub.getState().profile.squad);if(drill)ctl.startPractice(drill);}} />
+      <Goal zones={z} role={role} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={zone=>{const drill=role==='shooter'?placementPracticeScenario(difficulty,zone,useClub.getState().profile.squad):keeperZoneScenario(difficulty,zone,useClub.getState().profile.squad);if(drill)ctl.startPractice(drill);}} />
       {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${zoneForView(best.best,role)}` as Key) })}</span><span>{t('weak', { z: t(`z${zoneForView(best.worst,role)}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       {role === 'shooter' && <ShooterFocus difficulty={difficulty}/>}

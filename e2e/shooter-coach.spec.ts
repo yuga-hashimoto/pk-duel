@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { KickRecord } from '../src/core/types';
 import type { KickSim } from '../src/core/session';
+import type {useClub} from '../src/app/club';
 import type { useGame } from '../src/app/store';
 
 test('shooter report launches its weak-area practice without changing manual setup or match history', async ({ page, isMobile }) => {
@@ -24,6 +25,8 @@ test('shooter report launches its weak-area practice without changing manual set
   await drill.click();
   await expect(page.locator('.target-drill-aim')).toContainText('high right');
   await expect(page.locator('.practice-progress')).toContainText('Target hits 0/0');
+  const rivals=await page.evaluate(()=>{const pk=window.__pk as unknown as {controller:{sim:KickSim};club:typeof useClub};return {cpu:pk.controller.sim.o.keeper.id,own:pk.club.getState().profile.squad.keeper};});
+  expect(rivals.cpu).not.toBe(rivals.own);
   const result=await page.evaluate(()=>{
     const c=window.__pk.controller as unknown as {sim:KickSim;onResult():void;afterResult(skipped:boolean):void},s=c.sim;
     for(let i=0;i<1200&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
