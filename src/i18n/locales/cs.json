@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"Pokročilé filtry",
+"albumSignature":"Charakteristický kop",
 "readFormScope":"Až 20 zaznamenaných kopů proti CPU včetně střel mimo. Hodnotí čtení zamýšleného směru před kopem, odděleně od zákroků.",
 "practiceHistoryT":"Osobní rekordy tréninku",
 "practiceHistoryD":"Prohlédněte si rekordy a zkuste stejná cvičení znovu.",

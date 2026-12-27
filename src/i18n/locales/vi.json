@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"Bộ lọc nâng cao",
+"albumSignature":"Cú sút sở trường",
 "readFormScope":"Tối đa 20 cú sút CPU đã ghi nhận, kể cả sút trượt. Đánh giá khả năng đọc hướng dự định trước khi chạm bóng, tách biệt với pha cứu thua.",
 "practiceHistoryT":"Kỷ lục luyện tập cá nhân",
 "practiceHistoryD":"Xem kỷ lục và thử lại cùng bài tập.",

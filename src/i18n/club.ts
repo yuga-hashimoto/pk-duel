@@ -27,6 +27,8 @@ export const CLUB = {
   albumMissing: ['未獲得', 'Not signed'],
   albumSearch: ['獲得済み選手の名前を検索', 'Search signed players'],
   albumRarity: ['レア度', 'Rarity'],
+  albumRefine: ['詳細な絞り込み', 'Advanced filters'],
+  albumSignature: ['得意キック', 'Signature kick'],
   albumOrder: ['並び順', 'Sort by'],
   albumShown: ['{n}人表示', '{n} shown'],
   albumEmpty: ['条件に合う選手がいません。', 'No players match.'],

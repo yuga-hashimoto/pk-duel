@@ -146,3 +146,10 @@
 .album-filters { display:grid; gap:8px; margin-top:12px; } .album-filters .choice { gap:6px; } .album-filters .choice button { white-space:normal; overflow-wrap:anywhere; } .album-filters input { width:100%; min-height:44px; border:1px solid var(--line); background:#111a2d; color:var(--text); font:inherit; padding:8px 12px; border-radius:0; } .album-count { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; color:var(--dim); font-size:13px; gap:8px; } .album-reset { min-height:44px; color:var(--lime); }
 .album-filters .choice > div { flex-wrap:wrap; min-width:0; max-width:100%; } .album-filters .choice button { flex:1 1 auto; min-width:0; max-width:100%; }
 .drill-controls .practice-advance { min-height:44px; border-color:var(--lime); color:var(--lime); font-weight:700; font-variant-numeric:tabular-nums; }
+
+/* Keep additional filters folded until needed, including on the smallest phones. */
+.album-advanced-toggle { min-height:44px; }
+.album-advanced-toggle span { flex:none; }
+.album-advanced { display:grid; gap:8px; padding:8px; border:1px solid var(--line); min-width:0; }
+.album-advanced .choice { min-width:0; }
+.album-advanced .choice button { min-height:44px; }

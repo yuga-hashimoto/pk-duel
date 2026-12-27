@@ -1,0 +1,55 @@
+import {expect,test} from '@playwright/test';
+import {STARTER_CARDS,TAKERS} from '../src/core/cards';
+import {TECHNIQUE_ORDER} from '../src/core/kick';
+import {FORM_ORDER} from '../src/core/motion/forms';
+import type {useClub} from '../src/app/club';
+
+test('an expanded catalog filters visible rarity and signed-player kick styles on desktop and small phones',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:568});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const before=await page.evaluate(()=>{
+    window.__pk.controller.saveSettings({language:'en',tutorialDone:true});
+    const p=(window.__pk as unknown as {club:typeof useClub}).club.getState().profile;
+    return {squad:p.squad,owned:p.owned};
+  });
+  await page.locator('.dock button').filter({hasText:'Cards'}).click();
+  const filters=page.locator('.album-filters'),cards=page.locator('.album > button');
+  await expect(cards).toHaveCount(TAKERS.length);
+  const advanced=filters.locator('.album-advanced-toggle');
+  await expect(advanced).toHaveAttribute('aria-expanded','false');
+  await advanced.click();
+  const rarity=filters.getByRole('group',{name:'Rarity',exact:true});
+  await rarity.getByRole('button',{name:'★5',exact:true}).click();
+  await expect(cards).toHaveCount(TAKERS.filter(c=>c.rarity===5).length);
+  await expect(cards.locator('.card:not(.r5)')).toHaveCount(0);
+  await rarity.getByRole('button',{name:'All players',exact:true}).click();
+  await filters.getByRole('button',{name:'Signed',exact:true}).click();
+  const signed=TAKERS.filter(c=>!!STARTER_CARDS[c.id]);
+  const signatures=TECHNIQUE_ORDER.filter(k=>signed.some(c=>c.signature===k));
+  const forms=FORM_ORDER.filter(f=>signed.some(c=>c.profile.form===f));
+  const chosen=signed.find(c=>c.signature===signatures[0])!;
+  const sig=filters.getByRole('group',{name:'Signature kick',exact:true}),form=filters.getByRole('group',{name:'Form',exact:true});
+  await expect(sig.getByRole('button')).toHaveCount(signatures.length+1);
+  await sig.getByRole('button').nth(1).click();
+  await form.getByRole('button').nth(forms.indexOf(chosen.profile.form)+1).click();
+  const expected=signed.filter(c=>c.signature===chosen.signature&&c.profile.form===chosen.profile.form).map(c=>c.id).sort();
+  const ids=()=>cards.locator('img').evaluateAll(images=>images.map(img=>(img.getAttribute('src')??'').split('/').at(-1)!.split('.')[0]!).sort());
+  await expect(cards).toHaveCount(expected.length);expect(await ids()).toEqual(expected);
+  await cards.first().click();await expect(page.locator('.detail h2')).toBeVisible();
+  await page.locator('.detail .back').click();
+  await expect(advanced).toHaveAttribute('aria-expanded','true');expect(await ids()).toEqual(expected);
+  await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
+  await expect(sig).toHaveCount(0);await expect(cards).toHaveCount(1);
+  await page.locator('.panel .tabs button').filter({hasText:'Takers'}).click();
+  await expect(cards).toHaveCount(expected.length);expect(await ids()).toEqual(expected);
+  expect(await filters.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+  await filters.getByRole('button',{name:'Not signed',exact:true}).click();
+  await expect(sig).toHaveCount(0);await expect(form).toHaveCount(0);
+  await expect(cards).toHaveCount(TAKERS.length-signed.length);
+  await expect(cards.locator('.card:not(.dark)')).toHaveCount(0);
+  await filters.getByRole('button',{name:'Reset filters',exact:true}).click();
+  await expect(cards).toHaveCount(TAKERS.length);
+  expect(await page.evaluate(()=>{
+    const p=(window.__pk as unknown as {club:typeof useClub}).club.getState().profile;return {squad:p.squad,owned:p.owned};
+  })).toEqual(before);
+});

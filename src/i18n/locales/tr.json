@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"Gelişmiş filtreler",
+"albumSignature":"İmza vuruşu",
 "readFormScope":"Iskalar dâhil en fazla 20 kayıtlı CPU şutu. Kurtarışlardan bağımsız olarak topa temastan önce hedeflenen yönü okumayı ölçer.",
 "practiceHistoryT":"Kişisel antrenman rekorları",
 "practiceHistoryD":"Rekorlarını incele ve aynı alıştırmaları tekrar dene.",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"高级筛选",
+"albumSignature":"招牌射门",
 "readFormScope":"最近最多20次已记录的电脑射门，包括射偏。单独评估触球前对预定方向的判断，不以扑救结果计分。",
 "practiceHistoryT":"训练个人最佳",
 "practiceHistoryD":"回顾个人纪录，并再次挑战相同训练。",

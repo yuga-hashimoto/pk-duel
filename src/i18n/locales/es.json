@@ -1,5 +1,7 @@
 {
 "ui":{
+"albumRefine":"Filtros avanzados",
+"albumSignature":"Tiro característico",
 "readFormScope":"Hasta 20 tiros registrados contra la CPU, también los fallados. Mide la lectura de la dirección prevista antes del golpeo, aparte de las paradas.",
 "practiceHistoryT":"Récords personales de entrenamiento",
 "practiceHistoryD":"Revisa tus récords y vuelve a probar los mismos ejercicios.",
