@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Grafis 3D terhenti. Menunggu pemulihan.",
+"graphicsRestored":"Grafis 3D pulih. Lanjutkan saat siap.",
+"graphicsOnline":"Grafis 3D terhenti. Pertandingan daring tetap berjalan.",
+"graphicsReload":"Muat ulang game (mengakhiri pertandingan)",
 "padLostPause":"Pengontrol terputus. Sambungkan kembali atau lanjutkan dengan kontrol lain.",
 "tourPersonalBest":"Rekor tur: {n} tendangan",
 "tourRecordIneligible":"Percobaan ulang, mulai ulang, atau perubahan kondisi membuat putaran ini tidak dihitung dalam rekor.",

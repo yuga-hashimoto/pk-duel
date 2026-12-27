@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D-grafiikka keskeytyi. Odotetaan palautumista.",
+"graphicsRestored":"3D-grafiikka palautui. Jatka, kun olet valmis.",
+"graphicsOnline":"3D-grafiikka keskeytyi. Verkko-ottelu jatkuu.",
+"graphicsReload":"Lataa peli uudelleen (päättää ottelun)",
 "padLostPause":"Ohjain irrotettiin. Liitä se uudelleen tai jatka muilla ohjaustavoilla.",
 "tourPersonalBest":"Kierrosennätys: {n} potkua",
 "tourRecordIneligible":"Uusinta, uudelleenkäynnistys tai muuttuneet ehdot sulkevat kierroksen ennätyksestä.",

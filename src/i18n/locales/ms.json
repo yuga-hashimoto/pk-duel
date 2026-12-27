@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Grafik 3D terganggu. Menunggu pemulihan.",
+"graphicsRestored":"Grafik 3D dipulihkan. Teruskan apabila bersedia.",
+"graphicsOnline":"Grafik 3D terganggu. Perlawanan dalam talian diteruskan.",
+"graphicsReload":"Muat semula permainan (menamatkan perlawanan)",
 "padLostPause":"Pengawal terputus. Sambung semula atau teruskan dengan kawalan lain.",
 "tourPersonalBest":"Rekod jelajah: {n} sepakan",
 "tourRecordIneligible":"Cubaan semula, mula semula atau perubahan syarat mengecualikan pusingan ini daripada rekod.",

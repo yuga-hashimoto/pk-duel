@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D grafik kesintiye uğradı. Düzelmesi bekleniyor.",
+"graphicsRestored":"3D grafik geri geldi. Hazır olunca devam et.",
+"graphicsOnline":"3D grafik kesintiye uğradı. Çevrimiçi maç sürüyor.",
+"graphicsReload":"Oyunu yeniden yükle (mevcut maçı bitirir)",
 "padLostPause":"Kontrolcü bağlantısı kesildi. Yeniden bağlayın veya başka kontrollerle devam edin.",
 "tourPersonalBest":"Tur rekoru: {n} şut",
 "tourRecordIneligible":"Tekrar deneme, yeniden başlatma veya koşul değişikliği bu turu rekor dışında bırakır.",

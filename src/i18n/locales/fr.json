@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Affichage 3D interrompu. En attente du rétablissement.",
+"graphicsRestored":"Affichage 3D rétabli. Reprenez quand vous êtes prêt.",
+"graphicsOnline":"Affichage 3D interrompu. Le match en ligne continue.",
+"graphicsReload":"Recharger le jeu (termine le match)",
 "padLostPause":"Manette déconnectée. Reconnectez-la ou reprenez avec d’autres commandes.",
 "tourPersonalBest":"Record du parcours : {n} tirs",
 "tourRecordIneligible":"Réessai, redémarrage ou changement de conditions excluent ce tour du record.",

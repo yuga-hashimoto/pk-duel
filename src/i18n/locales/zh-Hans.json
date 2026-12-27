@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D画面暂时中断，正在等待恢复。",
+"graphicsRestored":"3D画面已恢复，准备好后请继续。",
+"graphicsOnline":"3D画面暂时中断，在线比赛仍在进行。",
+"graphicsReload":"重新加载游戏（结束当前比赛）",
 "padLostPause":"手柄已断开连接。请重新连接，或使用其他操作方式继续。",
 "tourPersonalBest":"六区最佳：{n}次射门",
 "tourRecordIneligible":"重试、重新开始或更改条件时，本轮不计入纪录。",

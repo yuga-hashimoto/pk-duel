@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D-Grafik unterbrochen. Warte auf Wiederherstellung.",
+"graphicsRestored":"3D-Grafik wiederhergestellt. Setze fort, wenn du bereit bist.",
+"graphicsOnline":"3D-Grafik unterbrochen. Das Online-Spiel läuft weiter.",
+"graphicsReload":"Spiel neu laden (beendet das aktuelle Match)",
 "padLostPause":"Controller getrennt. Verbinde ihn erneut oder setze das Spiel mit anderer Steuerung fort.",
 "tourPersonalBest":"Tourbestwert: {n} Schüsse",
 "tourRecordIneligible":"Wiederholung, Neustart oder geänderte Bedingungen schließen diese Runde vom Rekord aus.",

@@ -91,12 +91,14 @@ export function TutorialCard() {
 export function Play() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
   const practiceReplay=h.mode==='practice'&&h.replay,clean=practiceReplay&&!!h.reviewHidden;
+  const graphicsLost=useGame(s=>s.graphicsLost);
   const [courseOpen,setCourseOpen]=useState(false),[stillOpen,setStillOpen]=useState(false);
   useMenuNav(h.mode==='practice'&&h.outcome!==null&&!paused&&!courseOpen&&!(stillOpen&&practiceReplay&&h.reviewPaused&&!clean));
-  if (versus) return <div className="hud"><div className="hud-content" inert={paused}><Versus /></div>{paused && <Pause />}</div>;
+  if (versus) return <div className="hud"><div className="hud-content" inert={paused}><Versus />{graphicsLost&&<p className="graphics-warning" role="status">{t('graphicsOnline')}</p>}</div>{paused && <Pause />}</div>;
   return (
     <div className={`hud ${h.replay&&!clean ? 'letter' : ''} ${clean?'clean-replay':''}`}>
       <div className="hud-content" inert={paused}>
+      {graphicsLost&&!paused&&h.mode==='duel'&&<p className="graphics-warning" role="status">{t('graphicsOnline')}</p>}
       {clean&&<div aria-hidden="true" className="replay-reveal-surface" onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();ctl.practiceToggleControls();}}/>}
       {!clean&&<Score />}
       {!clean&&h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
@@ -120,16 +122,16 @@ export function Play() {
 export function Pause() {
   const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null), h=useGame(s=>s.hud);
   const [scout,setScout]=useState(false);useMenuNav(true);
-  const pauseReason=useGame(s=>s.pauseReason);
+  const pauseReason=useGame(s=>s.pauseReason),graphicsLost=useGame(s=>s.graphicsLost);
   const opponent=!duel&&h.mode!=='tutorial'&&h.mode!=='duel'?cardOf(h.opponent):null;
-  if (duel) return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('online')}><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
+  if (duel) return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('online')}><h2>{t('online')}</h2>{graphicsLost&&<p role="status">{t('graphicsOnline')}</p>}<button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
   if(scout&&opponent)return <div className="veil pause-scout" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('scouting')}>
     <header><h2>{t('scouting')}</h2></header>
     <div className="pause-scout-body" role="region" aria-label={t('scouting')} tabIndex={0} onKeyDown={e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))e.stopPropagation();}}>
       <OpponentScout card={opponent} difficulty={h.difficulty}/>
     </div>
-    <div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
+    {graphicsLost&&<p role="status">{t('graphicsWaiting')}</p>}<div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary disabled={graphicsLost} onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
   </div>;
-  return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('pause')}><h2>{t('pause')}</h2>{pauseReason==='controller'&&<p role="status">{t('padLostPause')}</p>}<button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
+  return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('pause')}><h2>{t('pause')}</h2>{graphicsLost?<p role="status">{t('graphicsWaiting')}</p>:pauseReason==='graphics'?<p role="status">{t('graphicsRestored')}</p>:pauseReason==='controller'&&<p role="status">{t('padLostPause')}</p>}<button className="big" data-primary autoFocus disabled={graphicsLost} onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button disabled={graphicsLost} onClick={() => ctl.restart()}>{t('restart')}</button>{graphicsLost&&<button onClick={()=>location.reload()}>{t('graphicsReload')}</button>}{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
 

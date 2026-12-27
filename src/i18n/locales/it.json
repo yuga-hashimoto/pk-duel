@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Grafica 3D interrotta. In attesa del ripristino.",
+"graphicsRestored":"Grafica 3D ripristinata. Riprendi quando sei pronto.",
+"graphicsOnline":"Grafica 3D interrotta. La partita online continua.",
+"graphicsReload":"Ricarica il gioco (termina la partita)",
 "padLostPause":"Controller disconnesso. Ricollegalo o riprendi con altri comandi.",
 "tourPersonalBest":"Record del percorso: {n} tiri",
 "tourRecordIneligible":"Ripetizioni, riavvii o modifiche delle condizioni escludono questo giro dal record.",

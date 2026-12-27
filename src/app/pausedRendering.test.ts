@@ -12,7 +12,7 @@ function setup(kind: 'match' | 'duel' | 'practice' = 'match', stage: 'live' | 'r
   useGame.getState().set({ paused: true, screen: 'play' });
   return { controller, frame, view, render, playReplay, duelFrame, hub };
 }
-afterEach(() => useGame.getState().set({ paused: false, screen: 'title',hud:emptyHud }));
+afterEach(() => useGame.getState().set({ paused: false, screen: 'title',hud:emptyHud,graphicsLost:false }));
 
 describe('paused rendering', () => {
   it('keeps the last displayed frame and polls controls, without rendering or advancing time', () => {
@@ -86,4 +86,13 @@ it('continues a duel frame despite a local pause request from input',()=>{
   useGame.getState().set({paused:false,screen:'play'});
   hub.poll.mockImplementation(()=>useGame.getState().set({paused:true}));
   frame(16);expect(duelFrame).toHaveBeenCalledTimes(1);expect(controller.stageT).toBeGreaterThan(0);
+});
+
+it('does not submit a paused frame while graphics are unavailable; restoration redraws only when invalidated',()=>{
+  const {frame,render,view}=setup('match','live');
+  useGame.getState().set({graphicsLost:true});
+  view.needsDraw=true;frame(16);frame(32);
+  expect(render).not.toHaveBeenCalled();
+  useGame.getState().set({graphicsLost:false});
+  frame(48);frame(64);expect(render).toHaveBeenCalledExactlyOnceWith(0,0);
 });

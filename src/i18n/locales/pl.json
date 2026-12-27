@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Grafika 3D została przerwana. Oczekiwanie na przywrócenie.",
+"graphicsRestored":"Grafika 3D przywrócona. Wznów, gdy będziesz gotów.",
+"graphicsOnline":"Grafika 3D przerwana. Mecz online trwa.",
+"graphicsReload":"Przeładuj grę (kończy bieżący mecz)",
 "padLostPause":"Kontroler został odłączony. Podłącz go ponownie lub kontynuuj innym sterowaniem.",
 "tourPersonalBest":"Rekord trasy: {n} strzałów",
 "tourRecordIneligible":"Powtórki, restarty lub zmiana warunków wykluczają tę rundę z rekordu.",

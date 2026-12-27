@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Gráficos 3D interrumpidos. Esperando la recuperación.",
+"graphicsRestored":"Gráficos 3D restaurados. Continúa cuando estés listo.",
+"graphicsOnline":"Gráficos 3D interrumpidos. El partido en línea continúa.",
+"graphicsReload":"Recargar juego (termina el partido actual)",
 "padLostPause":"Se desconectó el mando. Vuelve a conectarlo o continúa con otros controles.",
 "tourPersonalBest":"Récord del recorrido: {n} tiros",
 "tourRecordIneligible":"Los reintentos, reinicios o cambios de condiciones excluyen esta vuelta del récord.",

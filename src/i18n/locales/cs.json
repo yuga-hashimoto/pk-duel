@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D grafika byla přerušena. Čeká se na obnovení.",
+"graphicsRestored":"3D grafika obnovena. Pokračujte, až budete připraveni.",
+"graphicsOnline":"3D grafika přerušena. Online zápas pokračuje.",
+"graphicsReload":"Načíst hru znovu (ukončí zápas)",
 "padLostPause":"Ovladač byl odpojen. Připojte jej znovu nebo pokračujte jiným ovládáním.",
 "tourPersonalBest":"Rekord okruhu: {n} kopů",
 "tourRecordIneligible":"Opakování, restart nebo změna podmínek vyřadí tento okruh z rekordu.",
