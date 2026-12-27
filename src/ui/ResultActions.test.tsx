@@ -105,4 +105,17 @@ describe('post-match practice recommendation', () => {
     expect(coach()).toBeNull();
   });
 
+  it('filters missed shots and conceded goals without blaming an off-target keeper kick or renumbering retries',()=>{
+    render([kick({opponentId:'brandt'}),kick({role:'keeper',opponentId:'vega',outcome:'miss',reason:'theyMissed'}),kick({role:'keeper',opponentId:'vega',outcome:'goal',reason:'wrongWay'}),kick({success:true,outcome:'goal',reason:'calmFinish'})]);
+    act(()=>host.querySelector<HTMLButtonElement>('.res-actions > div > button')!.click());
+    expect(host.querySelectorAll('.res-review > li')).toHaveLength(4);
+    act(()=>host.querySelector<HTMLButtonElement>('.review-failures')!.click());
+    const rows=[...host.querySelectorAll<HTMLLIElement>('.res-review > li')];
+    expect(rows.map(r=>r.dataset.reviewIndex)).toEqual(['0','2']);
+    expect(rows[1]?.textContent).toContain('3本目');
+    act(()=>rows[1]!.querySelector<HTMLButtonElement>('.review-retry')!.click());
+    expect(practiceFromResult).toHaveBeenCalledWith(2);
+    act(()=>host.querySelector<HTMLButtonElement>('.review-all')!.click());expect(host.querySelectorAll('.res-review > li')).toHaveLength(4);
+  });
+
 });

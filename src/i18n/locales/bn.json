@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"সব কিক",
+"reviewFailed":"মিস ও গোল খাওয়া",
 "lessonNext":"পরবর্তী অসম্পূর্ণ পাঠ",
 "lessonProgress":"সম্পূর্ণ পাঠ: {n}/{m}",
 "lessonComplete":"সম্পূর্ণ",

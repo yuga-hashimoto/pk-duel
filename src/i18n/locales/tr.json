@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Tüm vuruşlar",
+"reviewFailed":"Kaçan vuruşlar ve yenilen goller",
 "lessonNext":"Sıradaki tamamlanmamış ders",
 "lessonProgress":"Tamamlanan dersler: {n}/{m}",
 "lessonComplete":"Tamamlandı",

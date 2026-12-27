@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Tutti i tiri",
+"reviewFailed":"Errori e gol subiti",
 "lessonNext":"Prossima lezione da completare",
 "lessonProgress":"Lezioni completate: {n}/{m}",
 "lessonComplete":"Completata",

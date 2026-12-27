@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Kaikki potkut",
+"reviewFailed":"Epäonnistuneet laukaukset ja päästetyt maalit",
 "lessonNext":"Seuraava keskeneräinen oppitunti",
 "lessonProgress":"Suoritetut oppitunnit: {n}/{m}",
 "lessonComplete":"Suoritettu",

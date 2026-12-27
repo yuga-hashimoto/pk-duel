@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Toate șuturile",
+"reviewFailed":"Ratări și goluri primite",
 "lessonNext":"Următoarea lecție neterminată",
 "lessonProgress":"Lecții finalizate: {n}/{m}",
 "lessonComplete":"Finalizată",

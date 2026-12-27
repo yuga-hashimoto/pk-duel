@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Alle schoten",
+"reviewFailed":"Missers en tegendoelpunten",
 "lessonNext":"Volgende onvoltooide les",
 "lessonProgress":"Voltooide lessen: {n}/{m}",
 "lessonComplete":"Voltooid",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"सभी किक",
+"reviewFailed":"चूके हुए शॉट और खाए गए गोल",
 "lessonNext":"अगला अधूरा पाठ",
 "lessonProgress":"पूरे किए गए पाठ: {n}/{m}",
 "lessonComplete":"पूरा",

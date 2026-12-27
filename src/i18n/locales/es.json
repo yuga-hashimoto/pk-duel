@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Todos los tiros",
+"reviewFailed":"Fallos y goles encajados",
 "lessonNext":"Siguiente lección pendiente",
 "lessonProgress":"Lecciones completadas: {n}/{m}",
 "lessonComplete":"Completada",

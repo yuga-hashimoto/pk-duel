@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Todos os chutes",
+"reviewFailed":"Chutes perdidos e gols sofridos",
 "lessonNext":"Próxima lição pendente",
 "lessonProgress":"Lições concluídas: {n}/{m}",
 "lessonComplete":"Concluída",

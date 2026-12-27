@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Alle Schüsse",
+"reviewFailed":"Fehlschüsse und Gegentore",
 "lessonNext":"Nächste offene Lektion",
 "lessonProgress":"Abgeschlossene Lektionen: {n}/{m}",
 "lessonComplete":"Abgeschlossen",

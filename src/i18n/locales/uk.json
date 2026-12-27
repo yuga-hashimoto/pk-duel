@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Усі удари",
+"reviewFailed":"Промахи та пропущені голи",
 "lessonNext":"Наступний незавершений урок",
 "lessonProgress":"Завершені уроки: {n}/{m}",
 "lessonComplete":"Завершено",

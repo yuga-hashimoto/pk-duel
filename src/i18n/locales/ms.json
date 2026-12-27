@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Semua sepakan",
+"reviewFailed":"Sepakan gagal dan bolos",
 "lessonNext":"Pelajaran seterusnya yang belum selesai",
 "lessonProgress":"Pelajaran selesai: {n}/{m}",
 "lessonComplete":"Selesai",

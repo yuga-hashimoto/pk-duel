@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"ทุกลูกเตะ",
+"reviewFailed":"เฉพาะยิงพลาดและเสียประตู",
 "lessonNext":"บทเรียนถัดไปที่ยังไม่เสร็จ",
 "lessonProgress":"บทเรียนที่จบแล้ว: {n}/{m}",
 "lessonComplete":"เสร็จแล้ว",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Wszystkie strzały",
+"reviewFailed":"Niecelne i stracone gole",
 "lessonNext":"Następna nieukończona lekcja",
 "lessonProgress":"Ukończone lekcje: {n}/{m}",
 "lessonComplete":"Ukończono",

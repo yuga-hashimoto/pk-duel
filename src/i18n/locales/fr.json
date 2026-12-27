@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Tous les tirs",
+"reviewFailed":"Ratés et buts encaissés",
 "lessonNext":"Prochaine leçon à terminer",
 "lessonProgress":"Leçons terminées : {n}/{m}",
 "lessonComplete":"Terminée",

@@ -75,6 +75,7 @@ export const CLUB = {
   scoreImageError: ['画像を作成できませんでした。テキストで共有できます。', 'Could not create the image. You can still share the text.'],
   scoreImageShareBlocked: ['画像共有できませんでした。保存して共有してください。', 'Could not share the image. Save it to share instead.'],
   scoreImageFrom: ['{n}本目以降を表示', 'Showing from kick {n}'],
+  reviewAllKicks:['全てのキック','All kicks'], reviewFailed:['失敗・失点のみ','Misses and concessions'],
   shareScore: ['結果を共有', 'Share score'],
   medalsTotal: ['メダル合計 {n}枚', 'Total medals: {n}'],
   cupNext: ['大会を続ける', 'Continue cup'],

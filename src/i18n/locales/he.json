@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"כל הבעיטות",
+"reviewFailed":"החמצות ושערים שספגת",
 "lessonNext":"השיעור הבא שלא הושלם",
 "lessonProgress":"שיעורים שהושלמו: {n}/{m}",
 "lessonComplete":"הושלם",

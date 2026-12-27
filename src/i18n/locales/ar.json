@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"كل الركلات",
+"reviewFailed":"الإهدار والأهداف المستقبلة",
 "lessonNext":"الدرس التالي غير المكتمل",
 "lessonProgress":"الدروس المكتملة: {n}/{m}",
 "lessonComplete":"مكتمل",

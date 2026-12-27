@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"همه ضربه‌ها",
+"reviewFailed":"ضربه‌های ناموفق و گل‌های خورده",
 "lessonNext":"درس ناتمام بعدی",
 "lessonProgress":"درس‌های تکمیل‌شده: {n}/{m}",
 "lessonComplete":"تکمیل‌شده",

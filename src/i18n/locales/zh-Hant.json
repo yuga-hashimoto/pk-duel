@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"全部射門",
+"reviewFailed":"僅失敗與失球",
 "lessonNext":"下一個未完成課程",
 "lessonProgress":"已完成課程：{n}/{m}",
 "lessonComplete":"已完成",

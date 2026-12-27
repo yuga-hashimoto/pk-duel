@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Alle spark",
+"reviewFailed":"Bom og baklengsmål",
 "lessonNext":"Neste ufullførte leksjon",
 "lessonProgress":"Fullførte leksjoner: {n}/{m}",
 "lessonComplete":"Fullført",

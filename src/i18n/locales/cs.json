@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Všechny kopy",
+"reviewFailed":"Minuté a inkasované góly",
 "lessonNext":"Další nedokončená lekce",
 "lessonProgress":"Dokončené lekce: {n}/{m}",
 "lessonComplete":"Dokončeno",

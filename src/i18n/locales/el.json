@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Όλα τα σουτ",
+"reviewFailed":"Αστοχίες και γκολ που δέχτηκες",
 "lessonNext":"Επόμενο μη ολοκληρωμένο μάθημα",
 "lessonProgress":"Ολοκληρωμένα μαθήματα: {n}/{m}",
 "lessonComplete":"Ολοκληρώθηκε",

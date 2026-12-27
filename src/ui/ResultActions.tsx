@@ -37,12 +37,22 @@ function MatchCoach({ kicks }: { kicks: readonly ReviewedKick[] }) {
 }
 
 function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
-  const t=useT(),ctl=useCtl(),lang=useGame(s=>s.lang),[open,setOpen]=useState<{index:number;kind:'scout'|'course'}|null>(null);
+  const t=useT(),ctl=useCtl(),lang=useGame(s=>s.lang),[open,setOpen]=useState<{index:number;kind:'scout'|'course'}|null>(null),[failuresOnly,setFailuresOnly]=useState(false);
+  // A keeper cannot be blamed for an opponent's off-target shot.
+  const failed=(k:ReviewedKick)=>!k.success&&(k.role==='shooter'||k.outcome==='goal');
+  const failures=kicks.filter(failed).length;
+  const filter=(value:boolean)=>{setFailuresOnly(value);setOpen(null);};
   const toggle=(index:number,kind:'scout'|'course')=>setOpen(v=>v?.index===index&&v.kind===kind?null:{index,kind});
-  return <ol className="res-review">
+  return <>
+    {kicks.length>1&&<div className="review-filters" role="group" aria-label={t('matchReview')}>
+      <button className="review-all" aria-pressed={!failuresOnly} onClick={()=>filter(false)}>{t('reviewAllKicks')} {kicks.length}</button>
+      <button className="review-failures" aria-pressed={failuresOnly} disabled={!failures} onClick={()=>filter(true)}>{t('reviewFailed')} {failures}</button>
+    </div>}
+    <ol className="res-review">
     {kicks.map((kick,i)=>{
+      if(failuresOnly&&!failed(kick))return null;
       const rival=rivalForKick(kick);
-      return <li key={i}>
+      return <li key={i} data-review-index={i}>
         <div><span>{t('kickN',{n:i+1})} · {t(kick.role==='shooter'?'roleShoot':'roleKeep')}</span>
           <strong data-success={kick.success}>{t(kick.outcome)}</strong></div>
         <small>{kick.technique&&t(kickKey(kick.technique))} · {t('speed',{n:Math.round(kick.speed*3.6)})}</small>
@@ -57,7 +67,7 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
         {open?.index===i&&open.kind==='course'&&<section className="review-course-map" aria-label={t('courseMap')}><CourseMap result={kick} role={kick.role}/></section>}
       </li>;
     })}
-  </ol>;
+  </ol></>;
 }
 
 function ScorePreview({ text, children }: { text: string; children: ReactNode }) {

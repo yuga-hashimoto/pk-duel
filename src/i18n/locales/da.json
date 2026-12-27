@@ -1,5 +1,7 @@
 {
 "ui":{
+"reviewAllKicks":"Alle spark",
+"reviewFailed":"Missede spark og indkasserede mål",
 "lessonNext":"Næste ufuldførte lektion",
 "lessonProgress":"Gennemførte lektioner: {n}/{m}",
 "lessonComplete":"Gennemført",
