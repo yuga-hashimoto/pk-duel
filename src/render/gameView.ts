@@ -46,7 +46,7 @@ export class GameView {
   constructor(canvas: HTMLCanvasElement, readonly tier: Tier) {
     this.q = QUALITY[tier];
     this.renderer = new WebGLRenderer({ canvas, antialias: !this.q.glow, powerPreference: 'high-performance', stencil: false });
-    const r = this.renderer; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
+    const r = this.renderer; r.domElement.addEventListener('webglcontextrestored', this.invalidate); document.addEventListener('visibilitychange', this.visibleAgain); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
     r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = isWebKit(navigator.userAgent) ? BasicShadowMap : PCFShadowMap;
     this.stadium = buildStadium(this.scene, this.q, r);
     this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
@@ -81,9 +81,13 @@ export class GameView {
 
   resize(w: number, h: number): void {
     this.width = Math.max(1, w); this.height = Math.max(1, h);
-    this.camera.aspect = this.width / this.height; this.resized = true;
+    this.camera.aspect = this.width / this.height; this.invalidate();
   }
   private resized = false;
+  private readonly invalidate = (): void => { this.resized = true; };
+  private readonly visibleAgain = (): void => { if (!document.hidden) this.invalidate(); };
+  /** Even a paused game must repaint after the canvas changes or is restored. */
+  get needsDraw(): boolean { return this.resized; }
   get aspect(): number { return this.width / this.height; }
   private applyScale(): void {
     this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
@@ -130,7 +134,7 @@ export class GameView {
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
     // A new size wipes the canvas, so it may only change right before something is drawn: afterwards the screen would be black for a frame.
-    if (this.adapt.sample(o.real) || this.resized) { this.resized = false; this.applyScale(); }
+    if ((o.real > 0 && this.adapt.sample(o.real)) || this.resized) { this.resized = false; this.applyScale(); }
     this.shooter?.swing(dt); this.keeper?.swing(dt);
     this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;
@@ -162,7 +166,7 @@ export class GameView {
       m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
     });
   }
-  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.marks.forEach(m => m.material.dispose()); this.markStyle.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.marks.forEach(m => m.material.dispose()); this.markStyle.dispose(); this.renderer.domElement.removeEventListener('webglcontextrestored', this.invalidate); document.removeEventListener('visibilitychange', this.visibleAgain); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Screen position of a world point in CSS pixels. */
