@@ -3,7 +3,7 @@ import type {GameController} from '../src/app/controller';
 import type {KickSim} from '../src/core/session';
 import type {useGame} from '../src/app/store';
 interface Pk {
-  controller:Pick<GameController,'saveSettings'|'practiceNext'|'practiceRetry'|'quit'|'startMatch'> & {sim:KickSim;onResult():void};
+  controller:Pick<GameController,'saveSettings'|'practiceNext'|'practiceRetry'|'quit'|'startMatch'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};
   store:typeof useGame;
 }
 test('keeper practice rewards pre-contact direction prediction, not a late save or execution error',async({page,isMobile})=>{
@@ -32,7 +32,7 @@ test('keeper practice rewards pre-contact direction prediction, not a late save 
     // Real simulation recorded the phase; make direction and outcome stable to verify the independent training metric.
     if(s.result.keeperTarget)s.result.keeperTarget={x:correct?s.result.target.x:s.result.target.x>=0?-2.5:2.5,y:1};
     s.result.outcome=timing==='before'&&correct?'goal':'saved';
-    c.onResult();
+    c.onResult();c.afterResult(false);
     const g=store.getState();
     return {before:s.keeperBeforeContact,verdict:g.hud.readDrill?.result?.verdict,progress:g.hud.practice,records:g.records.length};
   },{timing,correct});
@@ -44,9 +44,25 @@ test('keeper practice rewards pre-contact direction prediction, not a late save 
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
   expect(await finish('after',true)).toMatchObject({before:false,verdict:'late',progress:{successes:1,attempts:3},records:0});
   await expect(page.locator('.read-drill-result')).toContainText('After contact');
+  const read=await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().hud.readDrill!.result!);
+  await page.locator('.course-open').click();
+  const shotMap=page.getByRole('dialog',{name:'Shot map'});
+  await expect(shotMap.locator('.read-analysis')).toContainText('After contact');
+  const label=(side:number|null)=>side===null?'No input':side<0?'Left':side>0?'Right':'Centre';
+  await expect(shotMap.locator('[data-read-intended]')).toContainText(label(read.side),{ignoreCase:true});
+  await expect(shotMap.locator('[data-read-choice]')).toContainText(label(read.choice),{ignoreCase:true});
+  expect(read.commitMs).not.toBeNull();
+  await expect(shotMap.locator('[data-read-time]')).toContainText(`${read.commitMs!>0?'+':''}${read.commitMs}ms`);
+  expect(await shotMap.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await shotMap.getByRole('button',{name:'Close',exact:true}).click();
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
   expect(await finish('none',false)).toMatchObject({before:null,verdict:'noCommit',progress:{successes:1,attempts:4},records:0});
   await expect(page.locator('.read-drill-result')).toContainText('No committed dive');
+  await expect(page.locator('.read-drill-result')).toContainText('No input');
+  await page.locator('.course-open').click();
+  await expect(shotMap.locator('[data-read-choice]')).toContainText('No input');
+  await expect(shotMap.locator('[data-read-time]')).toContainText('–');
+  await shotMap.getByRole('button',{name:'Close',exact:true}).click();
   expect(await progress.evaluate(el=>el.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.quit());
   await page.reload();await page.waitForSelector('.title');await open();

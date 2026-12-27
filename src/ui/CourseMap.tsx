@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { courseMap, GOAL_MAP, type CoursePoint } from '../core/shotMap';
 import { ZONE_SIDE, ZONE_HEIGHT } from '../core/stats';
 import { targetBounds, targetHit, type TargetZone } from '../core/targetDrill';
+import type { ReadDrillResult } from '../core/readDrill';
+import { ReadReview } from './ReadReview';
 import type { ReleaseReport } from '../core/releaseReport';
 import type { KickResult, Role } from '../core/types';
 import { useMenuNav, useT } from './hooks';
@@ -23,7 +25,7 @@ function ReleaseFeedback({release}:{release:ReleaseReport|null}) {
       <div><dt>{t('releaseLimit',{n:release.lateWindowMs})}</dt><dd data-penalty={release.penalty}>{t(release.penalty?'releasePenalty':'releaseNoPenalty')}</dd></div></dl></>:<p>{t('releaseNoInput')}</p>}
   </section>;
 }
-export function CourseMap({result,role,release,targetZone}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone}) {
+export function CourseMap({result,role,release,targetZone,read}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;read?:ReadDrillResult}) {
   const t=useT(), {aim,crossing,dive,gap}=courseMap(result,role);
   const {cx,floor,scale,half,heightM,width,height}=GOAL_MAP,left=cx-half*scale,right=cx+half*scale,top=floor-heightM*scale;
   const zone=role==='shooter'?targetZone:undefined, bounds=zone===undefined?null:targetBounds(zone);
@@ -45,10 +47,11 @@ export function CourseMap({result,role,release,targetZone}:{result:KickResult;ro
     {gap!==null&&<p className="course-gap">{t('courseGap',{n:gap.toFixed(2)})}</p>}
     <p className="course-note">{t('courseAxes')}</p>
     {role==='shooter'&&release!==undefined&&<ReleaseFeedback release={release}/>}
+    {role==='keeper'&&read&&<ReadReview result={read}/>}
   </>;
 }
 
-function CourseDialog({onClose,result,role,release,targetZone}:{onClose:()=>void;result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone}) {
+function CourseDialog({onClose,result,role,release,targetZone,read}:{onClose:()=>void;result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;read?:ReadDrillResult}) {
   const t=useT(),ref=useRef<HTMLDialogElement>(null);
   useMenuNav(true,onClose);
   useEffect(()=>{
@@ -59,11 +62,11 @@ function CourseDialog({onClose,result,role,release,targetZone}:{onClose:()=>void
   },[]);
   return <dialog className="course-dialog" ref={ref} aria-label={t('courseMap')} data-menu onCancel={e=>{e.preventDefault();onClose();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();onClose();}}} onPointerDown={e=>e.stopPropagation()}>
     <header><h2>{t('courseMap')}</h2><button className="back" autoFocus data-primary onClick={onClose}>{t('close')}</button></header>
-    <CourseMap result={result} role={role} release={release} targetZone={targetZone}/>
+    <CourseMap result={result} role={role} release={release} targetZone={targetZone} read={read}/>
   </dialog>;
 }
 
-export function PracticeCourseButton({result,role,release,targetZone}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone}) {
+export function PracticeCourseButton({result,role,release,targetZone,read}:{result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;read?:ReadDrillResult}) {
   const t=useT(),[open,setOpen]=useState(false),close=useCallback(()=>setOpen(false),[]);
-  return <><button className="course-open" onClick={()=>setOpen(true)}>{t('courseMap')}</button>{open&&<CourseDialog onClose={close} result={result} role={role} release={release} targetZone={targetZone}/>}</>;
+  return <><button className="course-open" onClick={()=>setOpen(true)}>{t('courseMap')}</button>{open&&<CourseDialog onClose={close} result={result} role={role} release={release} targetZone={targetZone} read={read}/>}</>;
 }

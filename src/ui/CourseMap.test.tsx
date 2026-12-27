@@ -73,3 +73,26 @@ it('maps all target areas to the actual classification geometry and marks only g
     expect(el.querySelector('[data-target-zone]')).toBeNull();
   }finally {act(()=>root.unmount());el.remove();vi.unstubAllGlobals();}
 });
+
+it('shows the intended and chosen keeper-side directions and actual accepted time independently of save outcome',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const el=document.createElement('div');document.body.append(el);const root=createRoot(el);
+  useGame.getState().set({lang:'en'});
+  const result={outcome:'saved',target:{x:-2,y:1},crossing:null,keeperTarget:{x:2,y:1},keeperCommitAt:.04,timingErrorMs:null} as unknown as KickResult;
+  try {
+    act(()=>root.render(<CourseMap result={result} role="keeper" read={{side:1,choice:-1,commitMs:40,verdict:'late'}}/>));
+    const report=el.querySelector('.read-analysis')!;
+    expect(report.querySelector('[data-read-intended]')?.textContent?.toLowerCase()).toContain('right');
+    expect(report.querySelector('[data-read-choice]')?.textContent?.toLowerCase()).toContain('left');
+    expect(report.querySelector('[data-read-time]')?.textContent).toContain('+40ms');
+    expect(report.textContent).toContain('After contact');
+    act(()=>root.render(<CourseMap result={{...result,keeperTarget:null}} role="keeper" read={{side:0,choice:null,commitMs:null,verdict:'noCommit'}}/>));
+    expect(el.querySelector('[data-read-choice]')?.textContent).toContain('No input');
+    expect(el.querySelector('[data-read-time]')?.textContent).not.toContain('0ms');
+    expect(el.querySelector('.read-analysis')?.textContent).toContain('No committed dive');
+    act(()=>root.render(<CourseMap result={result} role="keeper"/>));
+    expect(el.querySelector('.read-analysis')).toBeNull();
+    act(()=>root.render(<CourseMap result={result} role="shooter" read={{side:1,choice:-1,commitMs:40,verdict:'late'}}/>));
+    expect(el.querySelector('.read-analysis')).toBeNull();
+  }finally {act(()=>root.unmount());el.remove();vi.unstubAllGlobals();}
+});
