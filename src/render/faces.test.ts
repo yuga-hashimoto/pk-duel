@@ -12,7 +12,15 @@ describe('faces', () => {
   it('every head has human measures, with the nose as its most forward point', () => {
     for (const l of LOOKS) {
       const F = faceOf(l), at = (a: number, f: number) => skull(a, f, F); let front = new Vector3(0, 0, -1), wide = 0;
-      for (let f = 0.04; f < 1; f += 0.02) for (let a = -Math.PI; a < Math.PI; a += 0.05) { const p = at(a, f); for (const v of p.toArray()) expect(Number.isFinite(v)).toBe(true); if (p.z > front.z) front = p.clone(); wide = Math.max(wide, Math.abs(p.x) * 2); }
+      // The 250-card catalog multiplies this dense grid into millions of assertions.
+      // Keep every sample and fail at the exact vertex, without creating a matcher per coordinate.
+      for (let f = 0.04; f < 1; f += 0.02) for (let a = -Math.PI; a < Math.PI; a += 0.05) {
+        const p = at(a, f);
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z))
+          throw new Error(`Non-finite skull vertex at a=${a}, f=${f}, look=${JSON.stringify(l)}: ${p.toArray()}`);
+        if (p.z > front.z) front = p.clone();
+        wide = Math.max(wide, Math.abs(p.x) * 2);
+      }
       expect(wide).toBeGreaterThan(0.13); expect(wide).toBeLessThan(0.18);
       expect(Math.abs(front.x)).toBeLessThan(0.012); const f = (front.y - HEAD_Y0) / HEAD_H; expect(f).toBeGreaterThan(MOUTH); expect(f).toBeLessThan(EYE.f);
     }
