@@ -122,7 +122,16 @@ export class DuelRoom {
     const a = this.tally[spec.shooter], b = this.tally[other(spec.shooter)];
     if (goal) { a.goals++; if ((cardOf(taker) as TakerCard).signature === r.technique) a.signature++; } else if (r.outcome === 'saved') b.saves++;
     // The CPU learns from what you did, as it does without a connection: the same corner every time must not work for ever.
-    if (this.o.weekly === undefined && this.o.cpu !== null && (spec.shooter === this.o.cpu || this.moves.some((m) => m.move.k === 'shot'))) this.seen.push(trait({ ...r, role: spec.shooter === this.o.cpu ? 'keeper' : 'shooter' }));
+    if (this.o.weekly === undefined && this.o.cpu !== null) {
+      const role = spec.shooter === this.o.cpu ? 'keeper' : 'shooter';
+      // The authoritative simulation decides whether the input was accepted.
+      // Keep the wire format unchanged: only real decisions become numeric traits.
+      const observed = role === 'shooter'
+        ? Number.isFinite(r.timingErrorMs) && Number.isFinite(r.target.x) && Number.isFinite(r.target.y)
+        : r.keeperTarget !== null && Number.isFinite(r.keeperTarget.x) && Number.isFinite(r.keeperTarget.y)
+          && Number.isFinite(r.keeperCommitAt) && Number.isFinite(r.shooterLockedAt);
+      if (observed) this.seen.push(trait({ ...r, role }));
+    }
     this.so = this.o.weekly === undefined ? recordKick(this.so, goal) : {...this.so,kicks:[...this.so.kicks,{team:team(spec.shooter),scored:goal}]};
     this.all({ k: 'verdict', n: spec.n, outcome: r.outcome, moves: kick.log, track, scored: this.scored });
     // The pictures still have to catch up with the verdict.
