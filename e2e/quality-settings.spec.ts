@@ -44,3 +44,15 @@ test('graphics choice shows actual tier and applies only after a safe restart wi
   await expect(card).toContainText('現在の画質: 中');
   await expect(card.locator('.quality-apply')).toHaveCount(0);
 });
+
+test('a diagnostic URL quality override does not look like an unapplied settings change', async ({page})=>{
+  await page.setViewportSize({width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');
+  await page.waitForSelector('.title');
+  await page.evaluate(()=>{const {controller:c}=window.__pk as unknown as Pk;c.saveSettings({language:'ja',tutorialDone:true});});
+  await page.locator('.title header .back').click();
+  const card=page.locator('.graphics-choice');
+  await expect(card).toContainText('現在の画質: 低');
+  await expect(card.locator('.quality-apply')).toHaveCount(0);
+  expect(await page.evaluate(()=> (window.__pk as unknown as Pk).store.getState().settings.quality)).toBe('auto');
+});
