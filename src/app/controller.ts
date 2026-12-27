@@ -678,18 +678,20 @@ export class GameController {
     if (goal) { if (this.shakeEnabled) this.view.shake(0.022); this.buzz(70); }
     const g = useGame.getState();
     const reason = human ? s.explain(human)[0] ?? null : null;
+    const reaction=human?s.reactionOf(human):null,speedKmh=Math.round(r.speed*3.6);
+    const release=human==='shooter'?s.releaseAnalysis:null;
     const f = this.flow;
     const targetDrill = f?.kind === 'practice' && human === 'shooter' && !f.s.releaseDrill && f.s.targetZone !== undefined ? {zone:f.s.targetZone,hit:targetHit(r,f.s.targetZone)} : null;
     const readDrill=f?.kind==='practice'&&human==='keeper'&&f.s.readDrill?{result:readDrillVerdict(r,s.keeperBeforeContact)}:null;
     const baitDrill=f?.kind==='practice'&&human==='keeper'&&f.s.baitDrill?{grade:baitDrillVerdict(r)}:null;
-    const releaseDrill=f?.kind==='practice'&&human==='shooter'&&f.s.releaseDrill?{grade:gradeRelease(s.releaseAnalysis)}:null;
+    const releaseDrill=f?.kind==='practice'&&human==='shooter'&&f.s.releaseDrill?{grade:gradeRelease(release)}:null;
     let recordNew=f?.kind==='practice'&&!!g.hud.practiceRecordNew,tourNew=f?.kind==='practice'&&!!g.hud.tourRecord?.newBest;
     if (f?.kind === 'practice' && human && g.hud.outcome === null) {
       const achieved=baitDrill?baitDrill.grade==='baited':releaseDrill?releaseDrill.grade==='within':targetDrill?.hit??(readDrill?readDrill.result.verdict==='correct':success);
       f.progress=practiceAttempt(f.progress,achieved);
-      f.byPace=paceAttempt(f.byPace,f.s.scale,achieved);
+      f.byPace=paceAttempt(f.byPace,f.s.scale,achieved,reaction);
       const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
-      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,...(failure?{failure}:{})});
+      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
       f.paceStreak=achieved?f.paceStreak+1:0;
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;
@@ -704,9 +706,9 @@ export class GameController {
         }
       }
     }
-    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecordNew:recordNew, tourRecord:f?.kind==='practice'&&f.tourLap?.key?{best:practiceBest(useGame.getState().settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:tourNew}:null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:this.practiceSetComplete||(f.tour&&targetTourDone(f.tour))?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique });
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecordNew:recordNew, tourRecord:f?.kind==='practice'&&f.tourLap?.key?{best:practiceBest(useGame.getState().settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:tourNew}:null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:this.practiceSetComplete||(f.tour&&targetTourDone(f.tour))?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, outcome: r.outcome, success, reason, speed: speedKmh, reaction, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique });
     if (f?.kind === 'match' && human) {
-      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success, ...(f.playerCard&&f.playerCard.id===(human==='shooter'?s.o.shooter.id:s.o.keeper.id)?{playerCard:{...f.playerCard}}:{}), ...(human==='keeper'?{keeperBeforeContact:s.keeperBeforeContact}:{releaseGrade:gradeRelease(s.releaseAnalysis)}) };
+      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success, ...(f.playerCard&&f.playerCard.id===(human==='shooter'?s.o.shooter.id:s.o.keeper.id)?{playerCard:{...f.playerCard}}:{}), ...(human==='keeper'?{keeperBeforeContact:s.keeperBeforeContact}:{releaseGrade:gradeRelease(release)}) };
       f.kicks.push({ ...rec, reason });
       f.setups.push(s.o);
       if (f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) { void this.storage.addKick(rec); g.set({ records: this.storage.all() }); }

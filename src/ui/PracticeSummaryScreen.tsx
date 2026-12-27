@@ -32,7 +32,7 @@ export function PracticeSummaryScreen(){
         <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}{s.limit&&!tour?`/${s.limit}`:''}</dd></div>
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
       </dl>
-      {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong></li>)}</ul></section>}
+      {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong>{!!row.reactionSamples&&row.reactionTotalMs!==undefined&&row.bestReactionMs!==undefined&&<small className="practice-pace-reaction">{t('avgReaction')} {Math.round(row.reactionTotalMs/row.reactionSamples)}ms ({t('kicks')} {row.reactionSamples}) · {t('bestReaction')} {Math.round(row.bestReactionMs)}ms</small>}</li>)}</ul></section>}
       <PracticeRecent rows={recentResults} objective={practiceObjectiveKey(s)}/>
       {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
       {s.limit&&!tour&&p.attempts>=s.limit&&<p className="note practice-set-complete">{t('practiceSetComplete')}</p>}
@@ -62,6 +62,11 @@ function PracticeRecent({rows,objective}:{rows:readonly PracticeResult[];objecti
     <div id={id} className="practice-recent-detail" data-attempt={selected.attempt} aria-live="polite">
       <h4>{t('details')} · {t('kickN',{n:selected.attempt})}</h4>
       <p>{t(objective)} {selected.achieved?'1/1':'0/1'} · {t(selected.outcome)} · {Math.round(selected.scale*100)}%</p>
+      {(selected.reactionMs!=null||selected.releaseBeforeMs!==undefined||selected.speedKmh!==undefined)&&<p className="practice-recent-measurements">
+        {selected.reactionMs!=null&&<span>{t('reaction',{n:selected.reactionMs})}</span>}
+        {selected.releaseBeforeMs!==undefined&&<span>{selected.releaseBeforeMs===null?t('releaseNoInput'):t('releaseBefore',{n:selected.releaseBeforeMs})}</span>}
+        {selected.speedKmh!==undefined&&<span>{t('speed',{n:selected.speedKmh})}</span>}
+      </p>}
       {feedback(selected)&&<p className="practice-recent-feedback">{feedback(selected)}</p>}
     </div>
     {focus&&<p className="practice-common-failure"><b>{t('weak',{z:focus.failure.kind==='label'?t(focus.failure.key):reasonText(lang,focus.failure.key)})}</b> · {focus.count}×</p>}

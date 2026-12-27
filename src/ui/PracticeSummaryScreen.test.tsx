@@ -13,7 +13,7 @@ it('celebrates the training objective, repeats the final settings and offers the
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   const c={startPractice:vi.fn()} as unknown as GameController;
   const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},releaseDrill:true,manualRecord:true,returnToSetup:true};
-  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2},{scale:.75,attempts:1,successes:0}],undefined,[{attempt:1,achieved:true,outcome:'saved',scale:.5},{attempt:2,achieved:false,outcome:'goal',scale:.5,failure:{kind:'label',key:'releasePenalty'}},{attempt:3,achieved:true,outcome:'saved',scale:.5},{attempt:4,achieved:false,outcome:'goal',scale:.75,failure:{kind:'label',key:'releasePenalty'}}],true)!;
+  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2,reactionSamples:2,reactionTotalMs:500,bestReactionMs:200},{scale:.75,attempts:1,successes:0}],undefined,[{attempt:1,achieved:true,outcome:'saved',scale:.5,reactionMs:200,releaseBeforeMs:150,speedKmh:75},{attempt:2,achieved:false,outcome:'goal',scale:.5,failure:{kind:'label',key:'releasePenalty'}},{attempt:3,achieved:true,outcome:'saved',scale:.5},{attempt:4,achieved:false,outcome:'goal',scale:.75,reactionMs:null,releaseBeforeMs:null,speedKmh:50,failure:{kind:'label',key:'releasePenalty'}}],true)!;
   useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary,opponent:'brandt'});
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try{
@@ -22,6 +22,8 @@ it('celebrates the training objective, repeats the final settings and offers the
     expect(host.querySelector('.practice-new-best')?.textContent).toContain('New personal best!');
     const rows=host.querySelectorAll('.practice-pace-breakdown li');
     expect(rows).toHaveLength(2);expect(rows[0]?.textContent).toContain('50%2/367%');expect(rows[1]?.textContent).toContain('75%0/10%');
+    expect(rows[0]?.textContent).toContain('Avg. reaction 250ms');expect(rows[0]?.textContent).toContain('Fastest reaction 200ms');
+    expect(rows[1]?.querySelector('.practice-pace-reaction')).toBeNull();
     expect(host.querySelector('.practice-summary')?.textContent).toContain('Within timing band');
     const recent=[...host.querySelectorAll<HTMLElement>('.practice-recent li')];
     expect(recent.map(el=>[el.dataset.achieved,el.dataset.outcome])).toEqual([['true','saved'],['false','goal'],['true','saved'],['false','goal']]);
@@ -31,9 +33,11 @@ it('celebrates the training objective, repeats the final settings and offers the
     expect(host.querySelector('.practice-common-failure')?.textContent).toContain('2×');
     const detail=()=>host.querySelector<HTMLElement>('.practice-recent-detail')!;
     expect(detail().dataset.attempt).toBe('4');
+    expect(detail().textContent).toContain('No release recorded');expect(detail().textContent).not.toContain('Reaction 0');
     expect(detail().textContent).toContain('Timing accuracy penalty');
     act(()=>recent[0]!.querySelector('button')!.click());
     expect(detail().dataset.attempt).toBe('1');
+    expect(detail().textContent).toContain('Reaction 200 ms');expect(detail().textContent).toContain('150 ms before contact');expect(detail().textContent).toContain('75 km/h');
     expect(detail().textContent).toContain('Within timing band 1/1');
     expect(detail().textContent).not.toContain('Timing accuracy penalty');
     expect(recent[0]!.querySelector('button')?.getAttribute('aria-pressed')).toBe('true');

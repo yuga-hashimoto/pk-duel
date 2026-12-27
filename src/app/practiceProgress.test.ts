@@ -31,3 +31,17 @@ it('keeps completed objective attempts at their actual speed without mutating pr
   expect(frozen).toEqual([{scale:.5,attempts:1,successes:1}]);
   expect(perPace).toEqual([{scale:.5,attempts:2,successes:1},{scale:.75,attempts:1,successes:1},{scale:1,attempts:1,successes:0}]);
 });
+
+it('counts only measured reactions at the played pace and does not mutate previous rows',()=>{
+  let rows=paceAttempt([],0.5,true,300);
+  const prior=rows;
+  rows=paceAttempt(rows,0.5,false,null);
+  rows=paceAttempt(rows,0.5,true,200);
+  rows=paceAttempt(rows,0.75,false,450);
+  rows=paceAttempt(rows,0.75,true,NaN);
+  expect(rows).toEqual([
+    {scale:.5,attempts:3,successes:2,reactionSamples:2,reactionTotalMs:500,bestReactionMs:200},
+    {scale:.75,attempts:2,successes:1,reactionSamples:1,reactionTotalMs:450,bestReactionMs:450},
+  ]);
+  expect(prior).toEqual([{scale:.5,attempts:1,successes:1,reactionSamples:1,reactionTotalMs:300,bestReactionMs:300}]);
+});

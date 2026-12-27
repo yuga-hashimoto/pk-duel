@@ -22,18 +22,19 @@ test('a finished drill summarizes completed objective attempts and can start a f
       s.step({start:true,look:0,feint:0,shot,dive:null,pending:null});
     }
     if(!s.result)throw Error('Kick did not finish');s.result.outcome=within?'saved':'goal';
-    c.onResult();c.afterResult(false);return store.getState().hud.releaseDrill?.grade;
+    c.onResult();c.afterResult(false);return {grade:store.getState().hud.releaseDrill?.grade,before:s.releaseAnalysis?.beforeContactMs,speed:Math.round(s.result.speed*3.6)};
   },within);
+  const measures:Awaited<ReturnType<typeof finish>>[]=[];
   for(let i=0;i<3;i++){
     if(i)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
-    expect(await finish(true)).toBe('within');
+    const r=await finish(true);expect(r.grade).toBe('within');measures.push(r);
   }
   await expect(page.locator('.practice-advance')).toBeVisible();
   await page.locator('.practice-advance').click();
   await expect(page.locator('.practice-pace')).toContainText('100%');
-  expect(await finish(false)).toBe('late');
+  const late1=await finish(false);expect(late1.grade).toBe('late');measures.push(late1);
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
-  expect(await finish(false)).toBe('late');
+  const late2=await finish(false);expect(late2.grade).toBe('late');measures.push(late2);
   await page.locator('.drill-controls .practice-finish').click();
   const summary=page.locator('.practice-summary');
   await expect(page.locator('.panel h2')).toHaveText('Practice summary');
@@ -50,9 +51,11 @@ test('a finished drill summarizes completed objective attempts and can start a f
   await expect(summary.locator('.practice-common-failure')).toContainText('2×');
   const detail=summary.locator('.practice-recent-detail');
   await expect(detail).toHaveAttribute('data-attempt','5');
+  await expect(detail).toContainText(`${measures[4]!.before} ms before contact`);await expect(detail).toContainText(`${measures[4]!.speed} km/h`);
   await expect(detail).toContainText('Timing accuracy penalty');
   await recent.first().locator('button').click();
   await expect(detail).toHaveAttribute('data-attempt','1');
+  await expect(detail).toContainText(`${measures[0]!.before} ms before contact`);await expect(detail).toContainText(`${measures[0]!.speed} km/h`);
   await expect(detail).toContainText('Within timing band 1/1');
   await expect(detail).not.toContainText('Timing accuracy penalty');
   await recent.nth(3).locator('button').click();

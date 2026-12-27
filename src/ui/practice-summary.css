@@ -30,3 +30,6 @@
 .practice-recent-detail .practice-recent-feedback { color:#ffceba; margin-top:4px; }
 
 .practice-summary .practice-new-best { color:var(--lime); text-align:center; font-weight:800; border:1px solid var(--lime); border-radius:8px; padding:9px; background:#142337; }
+
+.practice-pace-reaction { grid-column:1/-1;color:var(--dim);overflow-wrap:anywhere;line-height:1.4; }
+.practice-summary .practice-recent-measurements { display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;color:var(--dim);font-variant-numeric:tabular-nums; }

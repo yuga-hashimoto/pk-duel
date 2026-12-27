@@ -23,17 +23,22 @@ export function nextPracticeSpeed(scale: number, streak: number): .75 | 1 | null
   return scale === .5 ? .75 : scale === .75 ? 1 : null;
 }
 
-export interface PaceProgress {scale:number;attempts:number;successes:number}
-/** Counts separately at the pace used for the completed kick, with immutable snapshots. */
-export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:boolean):PaceProgress[]{
-  const prior=rows.find(r=>r.scale===scale);
-  if(!prior)return [...rows,{scale,attempts:1,successes:Number(success)}];
-  return rows.map(r=>r===prior?{...r,attempts:r.attempts+1,successes:r.successes+Number(success)}:r);
+export interface PaceProgress {scale:number;attempts:number;successes:number;reactionSamples?:number;reactionTotalMs?:number;bestReactionMs?:number}
+/** Counts separately at the pace used for the completed kick, with immutable snapshots.
+ * Missing reactions never become zero or enter the average. */
+export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:boolean,reactionMs?:number|null):PaceProgress[]{
+  const prior=rows.find(r=>r.scale===scale),row:PaceProgress={...prior,scale,attempts:(prior?.attempts??0)+1,successes:(prior?.successes??0)+Number(success)};
+  if(typeof reactionMs==='number'&&Number.isFinite(reactionMs)&&reactionMs>0){
+    row.reactionSamples=(prior?.reactionSamples??0)+1;
+    row.reactionTotalMs=(prior?.reactionTotalMs??0)+reactionMs;
+    row.bestReactionMs=Math.min(prior?.bestReactionMs??Infinity,reactionMs);
+  }
+  return prior?rows.map(r=>r===prior?row:r):[...rows,row];
 }
 
 /** Actual completed objective results, never persistent or part of match rewards. */
 export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
-export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure}
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number}
 export const RECENT_PRACTICE_LIMIT=20;
 export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
   return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row,...(row.failure?{failure:{...row.failure}}:{})}];
