@@ -1,5 +1,5 @@
 import {
-  HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type Camera, type PerspectiveCamera, type WebGLRenderer,
+  HalfFloatType, UnsignedByteType, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type Camera, type PerspectiveCamera, type WebGLRenderer,
 } from 'three';
 import { clamp } from '../core/mathx';
 
@@ -25,14 +25,18 @@ export function blurRadius(distance: number, focus: number, fovDeg: number): num
  */
 export class Backdrop {
   readonly quad: Mesh;
-  private readonly sharp = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
-  private readonly soft = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
-  private readonly even = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false });
+  private readonly sharp:WebGLRenderTarget;
+  private readonly soft:WebGLRenderTarget;
+  private readonly even:WebGLRenderTarget;
   private readonly blur: ShaderMaterial; private readonly fill: ShaderMaterial; private readonly disc: Mesh<PlaneGeometry, ShaderMaterial>; private readonly pass = new Scene(); private readonly flat = new OrthographicCamera();
   private aspect = 1; private readonly gap: number;
   private readonly fwd = new Vector3();
 
-  constructor(taps: number, private readonly scale: number) {
+  constructor(taps: number, private readonly scale: number,hdr=true) {
+    const options={type:hdr?HalfFloatType:UnsignedByteType,minFilter:LinearFilter,magFilter:LinearFilter};
+    this.sharp=new WebGLRenderTarget(4,4,options);
+    this.soft=new WebGLRenderTarget(4,4,{...options,depthBuffer:false});
+    this.even=new WebGLRenderTarget(4,4,{...options,depthBuffer:false});
     this.blur = new ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: { map: { value: this.sharp.texture }, radius: { value: new Vector2() } }, vertexShader: VERT,
       fragmentShader: `varying vec2 vUv; uniform sampler2D map; uniform vec2 radius;

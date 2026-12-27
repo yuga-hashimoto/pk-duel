@@ -121,3 +121,23 @@ test('adaptive resolution applies a queued scale change on the next real browser
   expect(result.after).toBeLessThan(result.before);
   expect(result.after).toBeGreaterThanOrEqual(result.before*.5);
 });
+
+test('a WebGL2 device without float render-target support falls back to a playable low tier',async({page})=>{
+  await page.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.getExtension;
+    Object.defineProperty(WebGL2RenderingContext.prototype,'getExtension',{configurable:true,value:function(this:WebGL2RenderingContext,name:string){
+      if(name==='EXT_color_buffer_float'||name==='EXT_color_buffer_half_float')return null;
+      return Reflect.apply(original,this,[name]);
+    }});
+  });
+  await page.goto('/?offline&quality=high&seed=17');await page.waitForSelector('.title');
+  const state=await page.evaluate(()=>{
+    const {controller:c,view,store}=window.__pk as unknown as {controller:GameController;view:GameController['view'];store:typeof useGame};
+    c.saveSettings({language:'en',tutorialDone:true});
+    c.startMatch({mode:'keeper',difficulty:'beginner',opponent:null,soloLength:3});
+    return {tier:view.tier,screen:store.getState().screen,quality:store.getState().settings.quality,canvas:view.renderer.domElement.width};
+  });
+  expect(state.tier).toBe('low');expect(state.screen).toBe('play');
+  expect(state.quality).toBe('auto');expect(state.canvas).toBeGreaterThan(0);
+  await expect(page.locator('.score')).toBeVisible();
+});
