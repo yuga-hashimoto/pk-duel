@@ -28,7 +28,7 @@ test('practice shows the real goal-line course with the correct camera side and 
     }
     if(!s.result)throw Error('Kick did not finish');
     c.onResult();c.afterResult(false); // Practice holds this result, rather than advancing to a new shot.
-    return {r:s.result,seed:s.o.seed,role:s.o.human,records:store.getState().records.length};
+    return {r:s.result,release:s.releaseAnalysis,seed:s.o.seed,role:s.o.human,records:store.getState().records.length};
   });
   expect(data.records).toBe(0);
   await page.locator('.course-open').click();
@@ -39,6 +39,13 @@ test('practice shows the real goal-line course with the correct camera side and 
   await expect(dialog.locator('.course-legend > div').first()).toContainText(aim);
   await expect(dialog.locator('svg [data-kind=crossing]')).toHaveCount(data.r.crossing?1:0);
   if(!data.r.crossing)await expect(dialog).toContainText('ゴールライン未到達');
+  if(data.role==='shooter'){
+    await expect(dialog.locator('.release-analysis')).toBeVisible();
+    if(data.release){
+      await expect(dialog.locator('.release-analysis')).toContainText(`${data.release.beforeContactMs}ms前`);
+      await expect(dialog.locator('.release-analysis')).toContainText(`${data.release.lateWindowMs}ms後`);
+    }else await expect(dialog.locator('.release-analysis')).toContainText('リリース記録なし');
+  }else await expect(dialog.locator('.release-analysis')).toHaveCount(0);
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await dialog.getByRole('button',{name:'閉じる'}).click();
   await expect(dialog).toHaveCount(0);

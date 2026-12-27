@@ -19,3 +19,7 @@
 .course-note { color:#a6b9ca; font-size:12px; line-height:1.5; }
 .drill-controls .course-open { min-height:44px; }
 @media(max-height:460px) { .course-pitch { max-height:125px; } .course-dialog { padding:10px; } .course-legend{gap:4px;margin:6px 0;} }
+
+.release-analysis { margin-top:10px; padding:10px; border:1px solid #43556b; border-radius:8px; background:#142236; overflow-wrap:anywhere; font-size:13px; }
+.release-analysis h3 { margin:0 0 6px; font-size:14px; color:#d1f484; } .release-analysis dl { display:grid; gap:6px; }
+.release-analysis dl > div { display:grid; grid-template-columns:minmax(0,1fr); gap:2px; } .release-analysis dt { color:#eef5fb; font-weight:700; } .release-analysis dd { margin:0; color:#a6b9ca; } .release-analysis dd[data-penalty=true] { color:#ff8c82; } .release-analysis dd[data-penalty=false] { color:#d1f484; }

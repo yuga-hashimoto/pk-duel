@@ -11,6 +11,7 @@ import { copyPose, createPose, lerpPose } from './pose';
 import { HANDS_Z, KeeperMotion, STANCES } from './motion/keeperMotion';
 import { ShooterMotion, type ShooterPlan } from './motion/shooterMotion';
 import { Rng } from './rng';
+import { releaseReport, type ReleaseReport } from './releaseReport';
 import type { KeeperProfile, ShooterProfile } from './roster';
 import type { Habits } from './stats';
 import type { Foot, KickCommand, KickResult, Pose, Role, RunUp, Shot, Technique, Vec2 } from './types';
@@ -168,6 +169,12 @@ export class KickSim {
   private tuning(): KickTuning {
     const { cfg, pressure } = this.o, me = this.mine, own = this.technique === me.signature;
     return { window: cfg.window + me.timing, errorScale: cfg.errorScale * (own ? 0.85 : 1) * (1 + pressure * (SHAKY * (1 - me.nerve) - STEADY * me.nerve)), accuracy: me.accuracy, shotPower: me.shotPower + (own ? 0.25 : 0), bend: me.bend };
+  }
+
+  /** The actual decision and the same effective timing window used by strike(). CPU or no input has no report. */
+  get releaseAnalysis(): ReleaseReport | null {
+    return !this.shooterAI && this.command && this.releaseT !== null
+      ? releaseReport(this.command.timingError,this.tuning().window) : null;
   }
 
   private playerShoots(input: Input): void {
