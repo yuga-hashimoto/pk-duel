@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Hae nimellä, tyylillä tai numerolla",
+"opponentSelected":"Valittu vastustaja",
+"opponentMore":"Näytä {n} lisää",
+
 "albumRefine":"Tarkennetut suodattimet",
 "albumSignature":"Erikoislaukaus",
 "readFormScope":"Enintään 20 kirjattua CPU-laukausta, myös ohi menneet. Mittaa aiotun suunnan lukemista ennen pallokosketusta, erillään torjunnoista.",

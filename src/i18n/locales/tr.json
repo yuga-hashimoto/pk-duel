@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Ad, tarz veya numara ara",
+"opponentSelected":"Seçilen rakip",
+"opponentMore":"{n} kişi daha göster",
+
 "albumRefine":"Gelişmiş filtreler",
 "albumSignature":"İmza vuruşu",
 "readFormScope":"Iskalar dâhil en fazla 20 kayıtlı CPU şutu. Kurtarışlardan bağımsız olarak topa temastan önce hedeflenen yönü okumayı ölçer.",

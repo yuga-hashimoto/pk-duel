@@ -53,4 +53,26 @@ describe('opponent scouting', () => {
     act(()=>host.querySelector<HTMLButtonElement>('.players button:first-child')!.click());
     expect(scout()).toBeNull();
   });
+  it('pages through the expanded roster and retains the chosen rival when a search has no matches',()=>{
+    expect(host.querySelectorAll('[data-opponent]')).toHaveLength(24);
+    act(()=>host.querySelector<HTMLButtonElement>('.opponent-more')!.click());
+    expect(host.querySelectorAll('[data-opponent]')).toHaveLength(48);
+    pick('vega');
+    const search=host.querySelector<HTMLInputElement>('.opponent-search input')!;
+    expect(search).not.toBeNull();
+    act(()=>{
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(search,'no-player-xyz');
+      search.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    expect(host.querySelectorAll('[data-opponent]')).toHaveLength(1);
+    expect(host.querySelector('[data-opponent="vega"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(host.querySelector('.opponent-pinned')).not.toBeNull();
+    expect(scout()).not.toBeNull();
+    act(()=>host.querySelector<HTMLButtonElement>('footer button')!.click());
+    expect(startMatch).toHaveBeenCalledWith({mode:'keeper',difficulty:DEFAULTS.difficulty,opponent:'vega'});
+    act(()=>useGame.getState().set({setupMode:'shooter'}));
+    expect(host.querySelector<HTMLInputElement>('.opponent-search input')?.value).toBe('');
+    expect(host.querySelector('[data-opponent="vega"]')).toBeNull();
+  });
+
 });

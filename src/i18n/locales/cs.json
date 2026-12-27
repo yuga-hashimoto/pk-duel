@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Hledat jméno, styl či číslo",
+"opponentSelected":"Vybraný soupeř",
+"opponentMore":"Zobrazit dalších {n}",
+
 "albumRefine":"Pokročilé filtry",
 "albumSignature":"Charakteristický kop",
 "readFormScope":"Až 20 zaznamenaných kopů proti CPU včetně střel mimo. Hodnotí čtení zamýšleného směru před kopem, odděleně od zákroků.",

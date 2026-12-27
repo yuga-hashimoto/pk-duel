@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Chercher un nom, un style ou un numéro",
+"opponentSelected":"Adversaire choisi",
+"opponentMore":"Afficher {n} de plus",
+
 "albumRefine":"Filtres avancés",
 "albumSignature":"Frappe signature",
 "readFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA, même hors cadre. Mesure la lecture de la direction visée avant la frappe, indépendamment des arrêts.",

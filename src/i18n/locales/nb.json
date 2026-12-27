@@ -1,5 +1,9 @@
 {
 "ui":{
+"opponentSearch":"Søk etter navn, stil eller nummer",
+"opponentSelected":"Valgt motstander",
+"opponentMore":"Vis {n} flere",
+
 "albumRefine":"Avanserte filtre",
 "albumSignature":"Signaturspark",
 "readFormScope":"Opptil 20 registrerte CPU-skudd, også bomskudd. Måler lesing av tilsiktet retning før ballkontakt, uavhengig av redninger.",
