@@ -267,7 +267,7 @@ export class KickSim {
       outcome, target: { ...this.intended }, crossing: world.crossing ? { ...world.crossing } : null, speed: this.speed,
       keeperTarget: this.keeperTarget, keeperCommitAt: this.keeperCommitT, shooterLockedAt: lockT,
       reactionMs: plausible(reaction),
-      timingErrorMs: !this.shooterAI && this.command ? Math.round(this.command.timingError * 1000) : null,
+      timingErrorMs: !this.shooterAI && this.command && this.releaseT !== null ? Math.round(this.command.timingError * 1000) : null,
       decisions: [this.shooterAI?.log, this.keeperAI?.log].flatMap((l) => (l ? [l] : [])),
       technique: this.technique, runUp: this.runUp, touch: world.firstTouch,
     };
