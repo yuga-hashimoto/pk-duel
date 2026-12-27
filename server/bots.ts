@@ -184,9 +184,8 @@ function makeBot(name: string, i: number): PlayerInfo {
   const target = clamp(base + (rng.next() * 2 - 1) * spread, 56, 98);
   const low = rating < 1000 ? 1 : 2, high = rating < 1000 ? 2 : rating < 1200 ? 3 : rating < 1450 ? 4 : 5;
   const pick = (deck: readonly Card[], n: number): Card[] => {
-    let pool = deck.filter((c) => c.rarity >= low && c.rarity <= high);
-    if (pool.length < n) pool = deck;
-    return shuffle(pool, rng).slice(0, n);
+    const pool = deck.filter((c) => c.rarity >= low && c.rarity <= high);
+    return shuffle(pool.length >= n ? pool : deck, rng).slice(0, n);
   };
   const keeper = pick(GOALIES, 1)[0]!, takers = pick(TAKERS, 5);
   const squad: Squad = { keeper: keeper.id, takers: takers.map((c) => c.id) };
