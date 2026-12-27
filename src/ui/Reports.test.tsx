@@ -46,6 +46,25 @@ describe('personal keeper drill from the stats screen', () => {
     expect(empty.textContent).toContain('0/0');expect(empty.querySelector('[data-reaction-samples]')?.getAttribute('data-reaction-samples')).toBe('0');
   });
 
+  it('shows goalkeeper on-target save rate and all-kick no-goal rate on their actual denominators',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    record([kick({...saved,difficulty:'pro'}),kick({difficulty:'pro'}),kick({outcome:'miss',difficulty:'pro'}),kick({outcome:'post',difficulty:'pro'}),kick({difficulty:'legend'})]);
+    const card=()=>host.querySelector('.keeper-outcome-report')!;
+    expect(card()).not.toBeNull();
+    expect(card().querySelector('[data-keeper-stat="on-target"]')?.textContent).toContain('1/3');
+    expect(card().querySelector('[data-keeper-stat="on-target"]')?.textContent).toContain('33%');
+    expect(card().querySelector('[data-keeper-stat="no-goal"]')?.textContent).toContain('3/5');
+    act(()=>host.querySelector<HTMLButtonElement>('.stats-difficulty-scope [data-scope="pro"]')!.click());
+    expect(card().querySelector('[data-keeper-stat="on-target"]')?.textContent).toContain('1/2');
+    expect(card().querySelector('[data-keeper-stat="on-target"]')?.textContent).toContain('50%');
+    expect(card().querySelector('[data-keeper-stat="no-goal"]')?.textContent).toContain('3/4');
+    expect(card().querySelector('[data-keeper-stat="no-goal"]')?.textContent).toContain('75%');
+    record([kick({difficulty:'pro',outcome:'miss'}),kick({difficulty:'pro',outcome:'post'})]);
+    expect(card().querySelector('[data-keeper-stat="on-target"]')?.textContent).toContain('0/0');
+    expect(card().querySelector('[data-keeper-stat="on-target"]')?.textContent).toContain('–');
+    expect(card().querySelector('[data-keeper-stat="no-goal"]')?.textContent).toContain('2/2');
+  });
+
   it('offers a one-tap drill for a repeatedly conceded shot type at the selected difficulty', () => {
     record([...shots(4), kick(saved), ...shots(3, { technique: 'curl' }), ...shots(2, { ...saved, technique: 'curl' })]);
     expect(drill()?.textContent).toContain('強打');

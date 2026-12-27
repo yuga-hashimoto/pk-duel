@@ -121,12 +121,14 @@ export function roleReportStats(records:readonly KickRecord[],role:Role,difficul
   const total=newSummary(),levels=Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,newSummary()])) as Record<Difficulty,SummaryAccumulator>;
   const zones=ZONES.map(()=>({attempts:0,success:0})),techniques:Partial<Record<Technique,ZoneStat>>={};
   const recent:KickRecord[]=[];let next=0,run=0,streak=0;
+  const keeperOutcomes=role==='keeper'?{saves:0,goals:0,offTarget:0}:null;
   for(const k of records){
     const mode=k.mode;if(k.role!==role||mode==='practice'||mode==='tutorial')continue;
     if(Object.hasOwn(levels,k.difficulty))addSummary(levels[k.difficulty],k);
     // The overall comparison remains available while drilling into one level.
     if(difficulty&&k.difficulty!==difficulty)continue;
     addSummary(total,k);
+    if(keeperOutcomes){if(k.outcome==='saved')keeperOutcomes.saves++;else if(k.outcome==='goal')keeperOutcomes.goals++;else if(k.outcome==='post'||k.outcome==='miss')keeperOutcomes.offTarget++;}
     run=k.success?run+1:0;streak=Math.max(streak,run);
     if(recent.length<20)recent.push(k);else{recent[next]=k;next=(next+1)%20;}
     if(!analyzable(k,role))continue;
@@ -136,7 +138,7 @@ export function roleReportStats(records:readonly KickRecord[],role:Role,difficul
       const t=techniques[k.technique]??(techniques[k.technique]={attempts:0,success:0});t.attempts++;if(k.success)t.success++;
     }
   }
-  return {summary:finishSummary(total),zones,strengths:strengthsFromZones(zones),techniques,streak,
+  return {keeperOutcomes,summary:finishSummary(total),zones,strengths:strengthsFromZones(zones),techniques,streak,
     recent:next?[...recent.slice(next),...recent.slice(0,next)]:recent,
     byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,finishSummary(levels[d])])) as Record<Difficulty,Summary>,
     reactionSamples:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,levels[d].reactionCount])) as Record<Difficulty,number>};

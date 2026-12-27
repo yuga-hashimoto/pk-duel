@@ -14,7 +14,9 @@ it('matches every existing lifetime, per-level, diagnostic and recent calculatio
   for(const role of ['keeper','shooter'] as const){
     const r=counted(records);
     const report=roleReportStats(records,role);
-    expect(report).toEqual({summary:summarize(r,{role}),zones:zoneStats(r,role),strengths:strengths(r,role),techniques:techniqueStats(r,role),streak:bestStreak(r,role),recent:r.filter(k=>k.role===role).slice(-20),byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,summarize(r,{role,difficulty:d})])),reactionSamples:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,r.filter(k=>k.role===role&&k.difficulty===d&&Number.isFinite(k.reactionMs)&&k.reactionMs!>0).length]))});
+    const keep=r.filter(k=>k.role==='keeper');
+    const keeperOutcomes=role==='keeper'?{saves:keep.filter(k=>k.outcome==='saved').length,goals:keep.filter(k=>k.outcome==='goal').length,offTarget:keep.filter(k=>k.outcome==='miss'||k.outcome==='post').length}:null;
+    expect(report).toEqual({keeperOutcomes,summary:summarize(r,{role}),zones:zoneStats(r,role),strengths:strengths(r,role),techniques:techniqueStats(r,role),streak:bestStreak(r,role),recent:r.filter(k=>k.role===role).slice(-20),byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,summarize(r,{role,difficulty:d})])),reactionSamples:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,r.filter(k=>k.role===role&&k.difficulty===d&&Number.isFinite(k.reactionMs)&&k.reactionMs!>0).length]))});
   }
 });
 it('visits the full history once and retains only the latest twenty records in order',()=>{
@@ -41,4 +43,17 @@ it('isolates all diagnosis and streaks to one difficulty while retaining the ove
   expect(filtered.streak).toBe(2);
   expect(filtered.recent.map(k=>k.at)).toEqual([1,3,5]);
   expect(roleReportStats(records,'keeper','beginner').summary.kicks).toBe(0);
+});
+
+it('distinguishes saves, conceded goals and off-target shots at the selected report level',()=>{
+  const rows:KickRecord[]=[
+    {...base,outcome:'saved',success:true},{...base,outcome:'goal',success:false},
+    {...base,outcome:'miss',success:true},{...base,outcome:'post',success:false},
+    {...base,outcome:'goal',difficulty:'legend',success:false},
+    {...base,outcome:'saved',mode:'practice',success:true},
+    {...base,outcome:'saved',role:'shooter',success:false},
+  ];
+  expect(roleReportStats(rows,'keeper','pro').keeperOutcomes).toEqual({saves:1,goals:1,offTarget:2});
+  expect(roleReportStats(rows,'keeper').keeperOutcomes).toEqual({saves:1,goals:2,offTarget:2});
+  expect(roleReportStats(rows,'shooter').keeperOutcomes).toBeNull();
 });

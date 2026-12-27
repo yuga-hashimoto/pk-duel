@@ -94,10 +94,21 @@ function RivalCoach({role,difficulty}:{role:Role;difficulty:Difficulty}){
   </button>;
 }
 
+/** Saves are measured against shots on target; misses and posts are no-goal
+ * kicks, not saves. Keep both denominators visible, without changing old records. */
+function KeeperOutcomeReport({outcomes}:{outcomes:{saves:number;goals:number;offTarget:number}}){
+  const t=useT(),{saves,goals,offTarget}=outcomes,onTarget=saves+goals,total=onTarget+offTarget,noGoal=saves+offTarget;
+  const ratio=(success:number,attempts:number)=>`${pct(attempts?success/attempts:null)} · ${success}/${attempts}`;
+  return <section className="keeper-outcome-report">
+    <div data-keeper-stat="on-target"><b>{t('saves')} · {t('rate')}</b><strong>{ratio(saves,onTarget)}</strong><small>{t('formScope')}</small></div>
+    <div data-keeper-stat="no-goal"><b>{t('noGoalKicks')}</b><strong>{ratio(noGoal,total)}</strong><small>{t('kicks')} {total}</small></div>
+  </section>;
+}
+
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), ctl=useCtl(), preferred=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records);
   const [scope,setScope]=useState<Difficulty|'all'>('all'),difficulty=scope==='all'?preferred:scope;
-  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty,reactionSamples}=useMemo(()=>roleReportStats(all,role,scope==='all'?undefined:scope),[all,role,scope]);
+  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty,reactionSamples,keeperOutcomes}=useMemo(()=>roleReportStats(all,role,scope==='all'?undefined:scope),[all,role,scope]);
   if (!s.kicks&&!Object.values(byDifficulty).some(row=>row.kicks)) return <p className="note">{t('noData')}</p>;
   return (
     <>
@@ -107,6 +118,7 @@ function RoleReport({ role }: { role: Role }) {
       </div>
       {!s.kicks?<p className="note">{t('noData')}</p>:<>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={streak} /></dl>
+      {keeperOutcomes&&<KeeperOutcomeReport outcomes={keeperOutcomes} />}
       <RivalCoach role={role} difficulty={difficulty}/>
       {role === 'keeper' && <KeeperFocus difficulty={difficulty}/>}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
