@@ -166,3 +166,7 @@
 .card-form i { height:5px;background:#35425b;display:block; }
 .card-form u { height:100%;background:var(--lime);display:block; }
 .card-form small { color:var(--dim);font-size:12px; }
+
+.card-form-levels,.card-form-difficulties { justify-content:flex-start !important;gap:4px !important; }
+.card-form-levels button,.card-form-difficulties button { min-height:44px;padding:3px 9px;border:1px solid var(--line);font-size:13px; }
+.card-form-levels button[aria-pressed=true],.card-form-difficulties button[aria-pressed=true] { background:var(--lime);color:#081000;font-weight:800; }

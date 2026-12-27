@@ -32,4 +32,13 @@ test('card detail shows actual same-level CPU form without assigning older or up
   const card=page.locator('.card-form');
   await expect(card).toContainText('Lv.4');await expect(card).toContainText('Pro');await expect(card).toContainText('Goals 1/2');
   await expect(card).toContainText('50%');
+  await card.getByRole('button',{name:'Lv.3',exact:true}).click();
+  await expect(card).toContainText('Goals 1/1');await expect(card).toContainText('100%');
+  await card.getByRole('button',{name:'Lv.4',exact:true}).click();
+  await expect(card).toContainText('Goals 1/2');await expect(card).toContainText('50%');
+  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.saveSettings({difficulty:'world'}));
+  await expect(card).toContainText('World');await expect(card).toContainText('Goals 0/0');
+  await card.getByRole('button',{name:'Pro',exact:true}).click();
+  await expect(card).toContainText('Goals 1/2');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().settings.difficulty)).toBe('world');
 });

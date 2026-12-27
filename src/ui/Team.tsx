@@ -1,5 +1,7 @@
 import { useEffect,useMemo,useState } from 'react';
-import {cardRecentForm} from '../core/cardRecentForm';
+import {DIFFICULTY_ORDER} from '../core/difficulty';
+import type {Difficulty} from '../core/types';
+import {cardAllForms} from '../core/cardRecentForm';
 import { ClubError, useClub } from '../app/club';
 import { useGame } from '../app/store';
 import type { ApiError } from '../core/account';
@@ -38,14 +40,20 @@ function Training({ card, level, main }: { card: Card; level: number; main: bool
 }
 
 function CardRecentForm({card,level}:{card:Card;level:number}){
-  const t=useT(),records=useGame(s=>s.records),difficulty=useGame(s=>s.settings.difficulty);
-  const form=useMemo(()=>cardRecentForm(records,card.id,level,difficulty),[records,card.id,level,difficulty]);
-  if(!form.attempts)return null;
-  const percent=Math.round(form.success*100/form.attempts);
+  const t=useT(),records=useGame(s=>s.records),preferred=useGame(s=>s.settings.difficulty);
+  const forms=useMemo(()=>cardAllForms(records,card.id),[records,card.id]),[picked,setPicked]=useState<number|null>(null),[pickedDifficulty,setPickedDifficulty]=useState<Difficulty|null>(null);
+  if(!forms.length)return null;
+  const difficulties=DIFFICULTY_ORDER.filter(d=>d===preferred||forms.some(f=>f.difficulty===d)),difficulty=pickedDifficulty&&difficulties.includes(pickedDifficulty)?pickedDifficulty:preferred;
+  const rows=forms.filter(f=>f.difficulty===difficulty);
+  const levels=[...new Set([...rows.map(f=>f.level),level])].sort((a,b)=>a-b),active=picked!==null&&levels.includes(picked)?picked:level;
+  const form=rows.find(f=>f.level===active)??{attempts:0,success:0};
+  const percent=form.attempts?Math.round(form.success*100/form.attempts):null;
   return <div className="card-form" aria-label={t('stats')}>
-    <h3>{t('stats')} · {t('cpu')} · {t('levelN',{n:level})} · {t(difficulty)}</h3>
-    <div><b>{t(card.kind==='taker'?'goals':'saves')} {form.success}/{form.attempts}</b><strong>{percent}%</strong></div>
-    <i aria-hidden="true"><u style={{width:`${percent}%`}}/></i>
+    <h3>{t('stats')} · {t('cpu')} · {t('levelN',{n:active})} · {t(difficulty)}</h3>
+    {difficulties.length>1&&<div className="card-form-difficulties" role="group" aria-label={t('difficulty')}>{difficulties.map(d=><button key={d} aria-pressed={d===difficulty} onClick={()=>{setPickedDifficulty(d===preferred?null:d);setPicked(null);}}>{t(d)}</button>)}</div>}
+    {levels.length>1&&<div className="card-form-levels" role="group" aria-label={t('stats')}>{levels.map(l=><button key={l} aria-pressed={l===active} onClick={()=>setPicked(l===level?null:l)}>{t('levelN',{n:l})}</button>)}</div>}
+    <div><b>{t(card.kind==='taker'?'goals':'saves')} {form.success}/{form.attempts}</b><strong>{percent===null?'–':`${percent}%`}</strong></div>
+    <i aria-hidden="true"><u style={{width:`${percent??0}%`}}/></i>
     <small>{t('cardFormScope')}{card.kind==='keeper'&&<> · {t('formScope')}</>}</small>
   </div>;
 }
@@ -68,7 +76,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         {onTrial&&level&&<button className="line card-trial" onClick={onTrial}><b>{t('cardTrial')}</b><small>{t('cardTrialD')}</small></button>}
-        {level&&!offer&&<CardRecentForm card={card} level={level}/>}
+        {level&&!offer&&<CardRecentForm key={card.id} card={card} level={level}/>}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
         {card.kind === 'taker' && <p className="note">{t('formHow')}</p>}
