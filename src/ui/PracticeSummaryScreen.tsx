@@ -1,8 +1,9 @@
 import {useGame} from '../app/store';
+import {commonPracticeFailure} from '../app/practiceProgress';
 import {practiceObjectiveKey} from '../app/practiceSummary';
 import {cardOf} from '../core/cards';
 import {TARGET_TOUR_ORDER,targetTourCompleted} from '../core/targetTour';
-import {cardText} from '../i18n';
+import {cardText,reasonText} from '../i18n';
 import {useCtl,useT} from './hooks';
 import {Panel} from './Menus';
 import './practice-summary.css';
@@ -13,7 +14,7 @@ export function PracticeSummaryScreen(){
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace,recentResults}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
-  const rate=Math.round(100*p.successes/p.attempts);
+  const rate=Math.round(100*p.successes/p.attempts),focus=commonPracticeFailure(recentResults);
   const backText=s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
   return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>summary.reference?ctl.startPractice(s,null,summary.reference):ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
@@ -33,9 +34,11 @@ export function PracticeSummaryScreen(){
       {recentResults.length>0&&<section className="practice-recent" aria-label={`${t('recent')} · ${t(practiceObjectiveKey(s))}`}>
         <h4>{t('recent')} · {t(practiceObjectiveKey(s))}</h4>
         <ol>{recentResults.map(row=>{
-          const label=`${t('kickN',{n:row.attempt})} · ${t(practiceObjectiveKey(s))} ${row.achieved?'1/1':'0/1'} · ${t(row.outcome)} · ${Math.round(row.scale*100)}%`;
+          const feedback=row.failure?(row.failure.kind==='label'?t(row.failure.key):reasonText(lang,row.failure.key)):null;
+          const label=`${t('kickN',{n:row.attempt})} · ${t(practiceObjectiveKey(s))} ${row.achieved?'1/1':'0/1'} · ${t(row.outcome)} · ${Math.round(row.scale*100)}%${feedback?' · '+feedback:''}`;
           return <li key={row.attempt} data-achieved={row.achieved} data-outcome={row.outcome} data-pace={row.scale} aria-label={label} title={label}><small>{row.attempt}</small><b aria-hidden="true">{row.achieved?'✓':'×'}</b></li>;
         })}</ol>
+        {focus&&<p className="practice-common-failure"><b>{t('weak',{z:focus.failure.kind==='label'?t(focus.failure.key):reasonText(lang,focus.failure.key)})}</b> · {focus.count}×</p>}
       </section>}
       {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
       {s.limit&&!tour&&p.attempts>=s.limit&&<p className="note practice-set-complete">{t('practiceSetComplete')}</p>}

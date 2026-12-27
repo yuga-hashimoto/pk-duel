@@ -2,7 +2,7 @@ import {expect,it,vi} from 'vitest';
 import type {Scenario} from './scenarios';
 import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison} from './practiceSummary';
 import {GameController} from './controller';
-import {appendPracticeResult} from './practiceProgress';
+import {appendPracticeResult,practiceFailure,commonPracticeFailure} from './practiceProgress';
 import {useGame} from './store';
 import {beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,TARGET_TOUR_ORDER} from '../core/targetTour';
 
@@ -93,4 +93,23 @@ it('keeps the last twenty completed objective results in order, bounded and inde
   const summary=createPracticeSummary(scenario,{attempts:25,successes:12,best:1,streak:0},null,[],undefined,recent)!;
   expect(summary.recentResults).toEqual(recent);
   recent[0]!.achieved=false;expect(summary.recentResults[0]!.achieved).toBe(true);
+});
+
+it('coaches the actual failed objective, never inventing a keeper error from an off-target CPU kick',()=>{
+  const base={role:'keeper',outcome:'miss',reason:'theyMissed',achieved:false} as const;
+  expect(practiceFailure(base)).toBeNull();
+  expect(practiceFailure({...base,read:'wrong'})).toEqual({kind:'label',key:'readDrillWrong'});
+  expect(practiceFailure({...base,read:'correct',achieved:true})).toBeNull();
+  expect(practiceFailure({...base,bait:'plan'})).toEqual({kind:'label',key:'rvFeintPlan'});
+  expect(practiceFailure({...base,role:'shooter',outcome:'goal',release:'late'})).toEqual({kind:'label',key:'releasePenalty'});
+  expect(practiceFailure({...base,role:'shooter',outcome:'saved',release:'within',achieved:true})).toBeNull();
+  expect(practiceFailure({...base,role:'shooter',target:true})).toEqual({kind:'label',key:'targetDrillMiss'});
+  expect(practiceFailure({...base,outcome:'goal',reason:'wrongWay'})).toEqual({kind:'reason',key:'wrongWay'});
+});
+it('summarizes recurring recent misses and prefers the most recent on a tie, not an isolated error',()=>{
+  const a={kind:'label',key:'readDrillWrong'} as const,b={kind:'label',key:'readDrillLate'} as const;
+  const row=(attempt:number,failure:typeof a|typeof b)=>({attempt,achieved:false,outcome:'goal' as const,scale:1,failure});
+  expect(commonPracticeFailure([row(1,a)])).toBeNull();
+  expect(commonPracticeFailure([row(1,a),row(2,a),row(3,b),row(4,b)])).toEqual({failure:b,count:2});
+  expect(commonPracticeFailure([row(1,a),row(2,a),{...row(3,a),achieved:true},row(4,b)])).toEqual({failure:a,count:2});
 });

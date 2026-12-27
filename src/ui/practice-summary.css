@@ -21,3 +21,5 @@
 .practice-recent li small { color:var(--dim); font-size:11px; }
 .practice-recent li b { color:#ffad94; font-size:18px; }
 .practice-recent li[data-achieved=true] b { color:var(--lime); }
+
+.practice-summary .practice-common-failure { margin-top:8px; padding:9px; background:#182237; border-left:3px solid #ffad94; border-radius:5px; color:#ffceba; font-size:13px; line-height:1.45; overflow-wrap:anywhere; }

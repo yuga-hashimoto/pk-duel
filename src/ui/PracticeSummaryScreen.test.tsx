@@ -13,7 +13,7 @@ it('celebrates the training objective, repeats the final settings and offers the
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   const c={startPractice:vi.fn()} as unknown as GameController;
   const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},releaseDrill:true,returnToSetup:true};
-  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2},{scale:.75,attempts:1,successes:0}],undefined,[{attempt:1,achieved:true,outcome:'saved',scale:.5},{attempt:2,achieved:false,outcome:'goal',scale:.75}])!;
+  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2},{scale:.75,attempts:1,successes:0}],undefined,[{attempt:1,achieved:true,outcome:'saved',scale:.5},{attempt:2,achieved:false,outcome:'goal',scale:.5,failure:{kind:'label',key:'releasePenalty'}},{attempt:3,achieved:true,outcome:'saved',scale:.5},{attempt:4,achieved:false,outcome:'goal',scale:.75,failure:{kind:'label',key:'releasePenalty'}}])!;
   useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary,opponent:'brandt'});
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try{
@@ -23,9 +23,11 @@ it('celebrates the training objective, repeats the final settings and offers the
     expect(rows).toHaveLength(2);expect(rows[0]?.textContent).toContain('50%2/367%');expect(rows[1]?.textContent).toContain('75%0/10%');
     expect(host.querySelector('.practice-summary')?.textContent).toContain('Within timing band');
     const recent=[...host.querySelectorAll<HTMLElement>('.practice-recent li')];
-    expect(recent.map(el=>[el.dataset.achieved,el.dataset.outcome])).toEqual([['true','saved'],['false','goal']]);
+    expect(recent.map(el=>[el.dataset.achieved,el.dataset.outcome])).toEqual([['true','saved'],['false','goal'],['true','saved'],['false','goal']]);
     expect(recent[0]?.getAttribute('aria-label')).toContain('Within timing band 1/1');
     expect(recent[1]?.getAttribute('aria-label')).toContain('Within timing band 0/1');
+    expect(host.querySelector('.practice-common-failure')?.textContent).toContain('Timing accuracy penalty');
+    expect(host.querySelector('.practice-common-failure')?.textContent).toContain('2×');
     expect(host.querySelector('.practice-summary')?.textContent).toContain('50%');
     act(()=>host.querySelector<HTMLButtonElement>('.practice-summary-repeat')!.click());
     expect(c.startPractice).toHaveBeenCalledWith(summary.scenario);

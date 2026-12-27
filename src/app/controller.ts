@@ -47,7 +47,7 @@ import { copyReplayStill } from './replayStill';
 import { advancePracticeReplay, copyBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
-import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, appendPracticeResult, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
+import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, appendPracticeResult, practiceFailure, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
 import { targetHit } from '../core/targetDrill';
 import { beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,targetTourZone,type TargetTour } from '../core/targetTour';
 import {baitDrillVerdict} from '../core/baitDrill';
@@ -682,7 +682,8 @@ export class GameController {
       const achieved=baitDrill?baitDrill.grade==='baited':releaseDrill?releaseDrill.grade==='within':targetDrill?.hit??(readDrill?readDrill.result.verdict==='correct':success);
       f.progress=practiceAttempt(f.progress,achieved);
       f.byPace=paceAttempt(f.byPace,f.s.scale,achieved);
-      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale});
+      const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
+      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,...(failure?{failure}:{})});
       f.paceStreak=achieved?f.paceStreak+1:0;
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;

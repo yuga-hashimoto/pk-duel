@@ -1,4 +1,9 @@
-import type {Outcome} from '../core/types';
+import type {Outcome,Role} from '../core/types';
+import type {ReasonCode} from '../core/session';
+import type {ReleaseGrade} from '../core/releaseReport';
+import type {ReadVerdict} from '../core/readDrill';
+import type {BaitDrillVerdict} from '../core/baitDrill';
+import type {Key} from '../i18n';
 /** Session-only training counters, never persisted or used for rewards. */
 export interface PracticeProgress {
   attempts: number;
@@ -27,8 +32,32 @@ export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:bo
 }
 
 /** Actual completed objective results, never persistent or part of match rewards. */
-export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number}
+export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure}
 export const RECENT_PRACTICE_LIMIT=20;
 export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
-  return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row}];
+  return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row,...(row.failure?{failure:{...row.failure}}:{})}];
+}
+
+/** A failed drill objective is not necessarily a failed goal/save. Keep the actual verdict. */
+export function practiceFailure(p:{achieved:boolean;role:Role;outcome:Outcome;reason:ReasonCode|null;release?:ReleaseGrade;read?:ReadVerdict;bait?:BaitDrillVerdict;target?:boolean}):PracticeFailure|null{
+  if(p.achieved)return null;
+  const label=(key:Key):PracticeFailure=>({kind:'label',key});
+  if(p.release)return p.release==='early'?label('early'):p.release==='late'?label('releasePenalty'):p.release==='none'?label('releaseNoInput'):null;
+  if(p.read)return p.read==='wrong'?label('readDrillWrong'):p.read==='late'?label('readDrillLate'):p.read==='noCommit'?label('readDrillNoCommit'):null;
+  if(p.bait)return p.bait==='noFeint'?label('rvNoInput'):p.bait==='plan'?label('rvFeintPlan'):p.bait==='punish'?label('rvFeintPunish'):null;
+  if(p.target)return label('targetDrillMiss');
+  if(p.role==='keeper'&&p.outcome!=='goal')return null;
+  return p.reason?{kind:'reason',key:p.reason}:null;
+}
+/** Repeated feedback only; ties favour the most recent, never call an isolated miss a weakness. */
+export function commonPracticeFailure(rows:readonly PracticeResult[]):{failure:PracticeFailure;count:number}|null{
+  const groups=new Map<string,{failure:PracticeFailure;count:number;last:number}>();
+  for(const row of rows){
+    if(row.achieved||!row.failure)continue;
+    const id=`${row.failure.kind}:${row.failure.key}`;
+    groups.set(id,{failure:row.failure,count:(groups.get(id)?.count??0)+1,last:row.attempt});
+  }
+  const top=[...groups.values()].filter(x=>x.count>=2).sort((a,b)=>b.count-a.count||b.last-a.last)[0];
+  return top?{failure:top.failure,count:top.count}:null;
 }
