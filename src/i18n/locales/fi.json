@@ -363,6 +363,7 @@
 "sfx":"Tehosteet",
 "quality":"Grafiikka",
 "qualityFps":"Viimeaikainen peli: {fps} FPS · 95 % ruuduista ≤ {ms} ms",
+"qualitySuggest":"Viimeaikainen peli oli hidas · Kokeile grafiikkatasoa {q}",
 "qualityNow":"Nykyinen grafiikka: {q}",
 "qualityPending":"Muutos tulee voimaan uudelleenkäynnistyksen jälkeen.",
 "qualityApply":"Käynnistä uudelleen",

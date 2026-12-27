@@ -363,6 +363,7 @@
 "sfx":"Effecten",
 "quality":"Beeld",
 "qualityFps":"Recente gameplay: {fps} FPS · 95% van de frames ≤ {ms} ms",
+"qualitySuggest":"Recent spel verliep traag · Probeer grafische kwaliteit {q}",
 "qualityNow":"Huidige graphics: {q}",
 "qualityPending":"De wijziging gaat in na opnieuw opstarten.",
 "qualityApply":"Opnieuw starten om toe te passen",

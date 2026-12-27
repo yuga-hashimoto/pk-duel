@@ -41,9 +41,16 @@ test('graphics choice shows actual tier and applies only after a safe restart wi
     return {quality:store.getState().settings.quality,tier:view.tier,records:store.getState().records.length};
   });
   expect(after).toEqual({quality:'medium',tier:'medium',records:1});
+  // Supply a deterministic slow-frame report to exercise the settings branch, not a hardware benchmark.
+  await page.evaluate(()=>Object.defineProperty(window.__pk.controller,'gameplayPerformance',{value:{fps:34,p95Ms:42,samples:180},configurable:true}));
   await page.locator('.title header .back').click();
   await expect(card).toContainText('現在の画質: 中');
   await expect(card.locator('.quality-apply')).toHaveCount(0);
+  const suggestion=card.locator('.quality-suggestion');await expect(suggestion).toContainText('低画質');
+  await suggestion.click();
+  await expect(suggestion).toHaveCount(0);
+  await expect(card.locator('.quality-apply')).toBeVisible();
+  expect(await page.evaluate(()=>{const {store,view}=window.__pk as unknown as Pk;return {quality:store.getState().settings.quality,tier:view.tier,records:store.getState().records.length};})).toEqual({quality:'low',tier:'medium',records:1});
 });
 
 test('a diagnostic URL quality override does not look like an unapplied settings change', async ({page})=>{

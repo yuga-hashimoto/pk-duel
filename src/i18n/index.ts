@@ -39,6 +39,7 @@ const T = {
   z0: ['左下', 'low left'], z1: ['中央下', 'low centre'], z2: ['右下', 'low right'], z3: ['左上', 'high left'], z4: ['中央上', 'high centre'], z5: ['右上', 'high right'], clear: ['記録を消去', 'Erase records'], clearSure: ['消去すると元に戻せません。もう一度押すと消去します。', 'This cannot be undone. Press again to erase.'],
   language: ['言語', 'Language'], auto: ['自動', 'Auto'], master: ['全体音量', 'Master volume'], crowd: ['歓声', 'Crowd'], sfx: ['効果音', 'Effects'], quality: ['画質', 'Graphics'], low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'], foot: ['利き足', 'Kicking foot'], right: ['右', 'Right'], left: ['左', 'Left'],
   qualityFps: ['直近プレイ：{fps} FPS · 95%のフレームが{ms}ms以内','Recent gameplay: {fps} FPS · 95% of frames ≤{ms} ms'],
+  qualitySuggest: ['直近の動作が重めです。{q}画質を試す','Recent play was slow · Try {q} graphics'],
   qualityNow: ['現在の画質: {q}', 'Current graphics: {q}'],
   qualityPending: ['変更は再起動後に反映されます。', 'The change takes effect after restarting.'],
   qualityApply: ['再起動して適用', 'Restart to apply'],

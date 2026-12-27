@@ -363,6 +363,7 @@
 "sfx":"Efectos",
 "quality":"Gráficos",
 "qualityFps":"Juego reciente: {fps} FPS · 95 % de fotogramas ≤ {ms} ms",
+"qualitySuggest":"El juego reciente fue lento · Prueba gráficos en {q}",
 "qualityNow":"Gráficos actuales: {q}",
 "qualityPending":"El cambio se aplica al reiniciar.",
 "qualityApply":"Reiniciar para aplicar",

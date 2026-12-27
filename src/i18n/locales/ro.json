@@ -363,6 +363,7 @@
 "sfx":"Efecte",
 "quality":"Grafică",
 "qualityFps":"Joc recent: {fps} FPS · 95% dintre cadre ≤ {ms} ms",
+"qualitySuggest":"Jocul recent a fost lent · Încearcă grafica {q}",
 "qualityNow":"Grafică actuală: {q}",
 "qualityPending":"Modificarea se aplică după repornire.",
 "qualityApply":"Repornește pentru a aplica",

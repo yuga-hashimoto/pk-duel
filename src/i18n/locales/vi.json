@@ -363,6 +363,7 @@
 "sfx":"Hiệu ứng",
 "quality":"Đồ họa",
 "qualityFps":"Lượt chơi gần đây: {fps} FPS · 95% khung hình ≤ {ms} ms",
+"qualitySuggest":"Trận gần đây chạy chậm · Thử đồ họa mức {q}",
 "qualityNow":"Đồ họa hiện tại: {q}",
 "qualityPending":"Thay đổi có hiệu lực sau khi khởi động lại.",
 "qualityApply":"Khởi động lại để áp dụng",

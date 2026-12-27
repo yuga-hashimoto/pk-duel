@@ -363,6 +363,7 @@
 "sfx":"Efek",
 "quality":"Grafis",
 "qualityFps":"Permainan terbaru: {fps} FPS · 95% frame ≤ {ms} md",
+"qualitySuggest":"Permainan terakhir lambat · Coba grafis {q}",
 "qualityNow":"Grafis saat ini: {q}",
 "qualityPending":"Perubahan berlaku setelah memulai ulang.",
 "qualityApply":"Mulai ulang untuk menerapkan",

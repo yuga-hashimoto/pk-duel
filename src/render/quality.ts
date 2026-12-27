@@ -1,3 +1,4 @@
+import type { GameplayFrameReport } from './frameMeter';
 export type Tier = 'low' | 'medium' | 'high';
 export interface QualitySpec { dpr: number; shadow: 0 | 1024 | 2048; crowd: number; netCell: number; detail: 'high' | 'low';
   /** layers of real-height grass */ shells: number;
@@ -39,3 +40,10 @@ export class AdaptiveResolution {
  * on the iOS 27.2 simulator (WebKit), while plain depth reads were correct.
  */
 export const isWebKit = (ua: string): boolean => /AppleWebKit/i.test(ua) && !/Chrome|Chromium|Edg|Android/i.test(ua);
+
+
+/** A conservative suggestion from actual live frames, not a promise of faster hardware. */
+export function recommendQuality(current:Tier,report:GameplayFrameReport|null):Tier|null {
+  if(!report||!Number.isFinite(report.samples)||report.samples<120||!Number.isFinite(report.fps)||report.fps<=0||report.fps>=45||!Number.isFinite(report.p95Ms)||report.p95Ms<=28)return null;
+  return current==='high'?'medium':current==='medium'?'low':null;
+}

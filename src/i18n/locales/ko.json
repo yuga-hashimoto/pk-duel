@@ -363,6 +363,7 @@
 "sfx":"효과음",
 "quality":"화질",
 "qualityFps":"최근 플레이: {fps} FPS · 프레임 95%가 {ms}ms 이내",
+"qualitySuggest":"최근 플레이가 느렸습니다 · {q} 그래픽 사용해 보기",
 "qualityNow":"현재 그래픽: {q}",
 "qualityPending":"재시작 후 변경 사항이 적용됩니다.",
 "qualityApply":"재시작하여 적용",

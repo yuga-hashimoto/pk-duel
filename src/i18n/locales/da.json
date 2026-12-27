@@ -363,6 +363,7 @@
 "sfx":"Effekter",
 "quality":"Grafik",
 "qualityFps":"Seneste spil: {fps} FPS · 95 % af billeder ≤ {ms} ms",
+"qualitySuggest":"Seneste spil var langsomt · Prøv grafik på {q}",
 "qualityNow":"Aktuel grafik: {q}",
 "qualityPending":"Ændringen træder i kraft efter genstart.",
 "qualityApply":"Genstart for at anvende",

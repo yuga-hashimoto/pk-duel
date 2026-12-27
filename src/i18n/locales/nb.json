@@ -363,6 +363,7 @@
 "sfx":"Effekter",
 "quality":"Grafikk",
 "qualityFps":"Nylig spill: {fps} FPS · 95 % av bildene ≤ {ms} ms",
+"qualitySuggest":"Nylig spill var tregt · Prøv grafikk på {q}",
 "qualityNow":"Gjeldende grafikk: {q}",
 "qualityPending":"Endringen trer i kraft etter omstart.",
 "qualityApply":"Start på nytt for å bruke",
