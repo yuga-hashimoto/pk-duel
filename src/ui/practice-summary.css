@@ -6,3 +6,10 @@
 .practice-summary-score strong { font-size:22px;font-variant-numeric:tabular-nums; }
 .practice-summary .stats { margin:0; }
 .practice-summary-back { min-height:44px; }
+
+.practice-pace-breakdown { min-width:0; }
+.practice-pace-breakdown h4 { color:var(--dim); margin:0 0 6px; font-size:13px; }
+.practice-pace-breakdown ul { display:grid; gap:4px; margin:0; padding:0; list-style:none; }
+.practice-pace-breakdown li { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; align-items:center; background:#0c1524; padding:9px; border-radius:6px; font-variant-numeric:tabular-nums; }
+.practice-pace-breakdown li b { text-align:center; }
+.practice-pace-breakdown li strong { text-align:end; color:var(--lime); }

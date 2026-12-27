@@ -13,12 +13,14 @@ it('celebrates the training objective, repeats the final settings and offers the
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   const c={startPractice:vi.fn()} as unknown as GameController;
   const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},releaseDrill:true,returnToSetup:true};
-  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null)!;
+  const summary=createPracticeSummary(s,{attempts:4,successes:2,best:2,streak:1},null,[{scale:.5,attempts:3,successes:2},{scale:.75,attempts:1,successes:0}])!;
   useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary,opponent:'brandt'});
   const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
   try{
     act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
     expect(host.querySelector('.practice-summary-score')?.textContent).toContain('2/4');
+    const rows=host.querySelectorAll('.practice-pace-breakdown li');
+    expect(rows).toHaveLength(2);expect(rows[0]?.textContent).toContain('50%2/367%');expect(rows[1]?.textContent).toContain('75%0/10%');
     expect(host.querySelector('.practice-summary')?.textContent).toContain('Within timing band');
     expect(host.querySelector('.practice-summary')?.textContent).toContain('50%');
     act(()=>host.querySelector<HTMLButtonElement>('.practice-summary-repeat')!.click());

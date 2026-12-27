@@ -10,6 +10,7 @@ test('a finished drill summarizes completed objective attempts and can start a f
   await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true}));
   await page.locator('.solo-line').click();await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
   await page.getByRole('group',{name:'Role',exact:true}).getByRole('button',{name:'Shooter',exact:true}).click();
+  await page.getByRole('group',{name:'Speed',exact:true}).getByRole('button',{name:'75%',exact:true}).click();
   await page.getByRole('group',{name:'Drill objective',exact:true}).getByRole('button',{name:'Release timing',exact:true}).click();
   await page.locator('.levels button').filter({hasText:/^Legend$/}).click();await page.locator('.panel footer .big').click();
   await page.locator('.pause').click();await expect(page.getByRole('button',{name:'Finish drill',exact:true})).toHaveCount(0);
@@ -23,14 +24,22 @@ test('a finished drill summarizes completed objective attempts and can start a f
     if(!s.result)throw Error('Kick did not finish');s.result.outcome=within?'saved':'goal';
     c.onResult();c.afterResult(false);return store.getState().hud.releaseDrill?.grade;
   },within);
-  expect(await finish(true)).toBe('within');
-  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+  for(let i=0;i<3;i++){
+    if(i)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+    expect(await finish(true)).toBe('within');
+  }
+  await expect(page.locator('.practice-advance')).toBeVisible();
+  await page.locator('.practice-advance').click();
+  await expect(page.locator('.practice-pace')).toContainText('100%');
   expect(await finish(false)).toBe('late');
   await page.locator('.drill-controls .practice-finish').click();
   const summary=page.locator('.practice-summary');
   await expect(page.locator('.panel h2')).toHaveText('Practice summary');
-  await expect(summary).toContainText('Within timing band');await expect(summary.locator('.practice-summary-score b')).toHaveText('1/2');
-  await expect(summary.locator('.practice-summary-score strong')).toHaveText('50%');
+  await expect(summary).toContainText('Within timing band');await expect(summary.locator('.practice-summary-score b')).toHaveText('3/4');
+  await expect(summary.locator('.practice-summary-score strong')).toHaveText('75%');
+  await expect(summary.locator('.practice-pace-breakdown li')).toHaveCount(2);
+  await expect(summary.locator('[data-pace="0.75"] b')).toHaveText('3/3');
+  await expect(summary.locator('[data-pace="1"] b')).toHaveText('0/1');
   expect(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
   await page.locator('.practice-summary-repeat').click();

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptyPractice, practiceAttempt, nextPracticeSpeed } from './practiceProgress';
+import { emptyPractice, practiceAttempt, nextPracticeSpeed, paceAttempt } from './practiceProgress';
 
 it('counts only completed attempts and retains the best streak after a miss', () => {
   const p = [true, true, false, true, false, true, true, true].reduce(practiceAttempt, emptyPractice());
@@ -20,4 +20,14 @@ it('offers the next pace only after three successes at this pace and never excee
   expect(nextPracticeSpeed(.75,0)).toBeNull();
   expect(nextPracticeSpeed(1,99)).toBeNull();
   expect(nextPracticeSpeed(NaN,3)).toBeNull();
+});
+
+it('keeps completed objective attempts at their actual speed without mutating previous snapshots',()=>{
+  let perPace=paceAttempt([],0.5,true);
+  const frozen=perPace;
+  perPace=paceAttempt(perPace,0.5,false);
+  perPace=paceAttempt(perPace,0.75,true);
+  perPace=paceAttempt(perPace,1,false);
+  expect(frozen).toEqual([{scale:.5,attempts:1,successes:1}]);
+  expect(perPace).toEqual([{scale:.5,attempts:2,successes:1},{scale:.75,attempts:1,successes:1},{scale:1,attempts:1,successes:0}]);
 });

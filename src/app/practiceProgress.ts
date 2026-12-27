@@ -16,3 +16,11 @@ export function nextPracticeSpeed(scale: number, streak: number): .75 | 1 | null
   if (streak < 3) return null;
   return scale === .5 ? .75 : scale === .75 ? 1 : null;
 }
+
+export interface PaceProgress {scale:number;attempts:number;successes:number}
+/** Counts separately at the pace used for the completed kick, with immutable snapshots. */
+export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:boolean):PaceProgress[]{
+  const prior=rows.find(r=>r.scale===scale);
+  if(!prior)return [...rows,{scale,attempts:1,successes:Number(success)}];
+  return rows.map(r=>r===prior?{...r,attempts:r.attempts+1,successes:r.successes+Number(success)}:r);
+}

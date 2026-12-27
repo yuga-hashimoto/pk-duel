@@ -10,7 +10,7 @@ import './practice-summary.css';
 export function PracticeSummaryScreen(){
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
-  const {scenario:s,progress:p,tour}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
+  const {scenario:s,progress:p,tour,byPace}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>useGame.getState().set({screen:s.returnToSetup?'setup':'solo',practiceSummary:null});
   const rate=Math.round(100*p.successes/p.attempts);
   const backText=t(s.returnToSetup?'scoutReturn':'practice');
@@ -25,6 +25,7 @@ export function PracticeSummaryScreen(){
         <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}</dd></div>
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
       </dl>
+      {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong></li>)}</ul></section>}
       {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
       <p className="note">{t('practiceSummaryD')}</p>
       <button className="line practice-summary-back" onClick={back}><b>{backText}</b></button>

@@ -1,15 +1,15 @@
 import type {TargetTour} from '../core/targetTour';
 import type {Key} from '../i18n';
 import type {Scenario} from './scenarios';
-import type {PracticeProgress} from './practiceProgress';
+import type {PaceProgress,PracticeProgress} from './practiceProgress';
 
-export interface PracticeSessionSummary {scenario:Scenario;progress:PracticeProgress;tour:TargetTour|null}
+export interface PracticeSessionSummary {scenario:Scenario;progress:PracticeProgress;tour:TargetTour|null;byPace:readonly PaceProgress[]}
 
 /** Freeze a completed session's counters and final settings before leaving the pitch.
  * An unfinished kick is never added here. */
-export function createPracticeSummary(scenario:Scenario,progress:PracticeProgress,tour:TargetTour|null):PracticeSessionSummary|null{
+export function createPracticeSummary(scenario:Scenario,progress:PracticeProgress,tour:TargetTour|null,byPace:readonly PaceProgress[]=[]):PracticeSessionSummary|null{
   if(!scenario.human||progress.attempts<=0)return null;
-  return {scenario:{...scenario,patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null};
+  return {scenario:{...scenario,patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row}))};
 }
 
 /** The success count is the selected training objective, not always a goal or save. */
