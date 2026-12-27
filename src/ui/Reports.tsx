@@ -60,7 +60,7 @@ function RoleReport({ role }: { role: Role }) {
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
-      <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('kickN',{n:i+1})}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
+      <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('recent')}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
       <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = summarize(r, { role, difficulty: d }); return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
     </>
   );

@@ -59,18 +59,22 @@ test('manual camera shake choices persist and auto can be restored from the sett
   await button('On').click();
   expect(await preference(page)).toBe(true);
   await watchMotion(page);
+  await page.locator('.panel header .back').click();
   await expect.poll(() => motion(page)).toMatchObject({ hand: 1 });
   await page.reload();
   await page.waitForSelector('.title');
   expect(await preference(page)).toBe(true);
 
+  await watchMotion(page);
   await page.locator('.title header .back').click();
   await expect(button('On')).toHaveAttribute('aria-pressed', 'true');
   await button('Off').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await watchMotion(page);
+  await page.locator('.panel header .back').click();
   await expect.poll(() => motion(page)).toEqual({ hand: 0, roll: 0, shake: 0 });
+  await page.locator('.title header .back').click();
   await button('Auto').click();
+  await page.locator('.panel header .back').click();
   await expect.poll(() => motion(page)).toMatchObject({ hand: 1 });
   expect(await preference(page)).toBe('auto');
   expect(errors).toEqual([]);

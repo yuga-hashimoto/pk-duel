@@ -276,7 +276,7 @@ export class GameController {
 
   private build(human: Role | null, shooter: ShooterProfile, keeper: KeeperProfile, cfg: DifficultyConfig, difficulty: Difficulty, pressure: number, skill: { shooter?: ShooterSkill; keeper?: KeeperSkill } = {}, fixedSeed?: number): void {
     const { settings } = useGame.getState();
-    const past = this.flow?.kind === 'match' && this.flow.cfg.survival ? this.flow.kicks : counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
+    const past = this.stage !== 'menu' && this.flow?.kind === 'match' && this.flow.cfg.survival ? this.flow.kicks : counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter ? shooter.foot : settings.foot,
       ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal', cpuRunUp: this.scenario.cpuRunUp } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
