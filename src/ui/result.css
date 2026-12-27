@@ -125,3 +125,73 @@
 
 .res-role-summary h3 { margin: 0; padding: 10px 10px 0; text-align: center; font-size: 14px; }
 .res-role-summary .stats { padding-top: 8px; }
+
+/* Ranked/friendly results: prioritize the score and rewards in one viewport
+   while keeping all controls thumb-sized. Never crop content on unusually
+   small, zoomed or very long sudden-death results; allow the score to scroll. */
+.final.duel-result .res-scroll { gap: clamp(5px, 1.4dvh, 12px); padding: 5px clamp(10px, 3vw, 20px) 6px; }
+.duel-result :is(.res-top, .res-mid) { gap: clamp(5px, 1.2dvh, 10px); }
+.duel-result .res-title h2 { font-size: min(clamp(36px, 8.6dvh, 80px), calc(90cqw / var(--w))); line-height: 1; }
+.duel-result .res-title::after { height: 4px; margin-top: 2px; }
+.duel-result .res-board { gap: 6px; }
+.duel-result .res-side { gap: 3px; }
+.duel-result .res-side :is(.avatar, .res-cpu) { width: clamp(36px, 7.6dvh, 68px); height: clamp(36px, 7.6dvh, 68px); }
+.duel-result .res-side > b { font-size: 13px; }
+.final.duel-result .tally { gap: 6px; height: clamp(36px, 7.6dvh, 68px); font-size: clamp(42px, 9.2dvh, 76px); }
+.duel-result .res-kicks { grid-template-columns: repeat(5, 9px); gap: 3px; }
+.duel-result .res-kicks li { width: 9px; height: 9px; }
+.duel-result .res-nums > div { padding: 5px 6px; gap: 2px; text-align: center; overflow-wrap: anywhere; }
+.duel-result .res-nums .coin, .duel-result .res-nums strong { font-size: clamp(24px, 4.6dvh, 34px); }
+.duel-result .res-nums strong { flex-wrap: wrap; justify-content: center; gap: 3px; }
+.duel-result .res-nums strong em { font-size: 17px; }
+.duel-result .tierbar { gap: 2px; }
+.duel-result .res-row { min-height: 24px; padding: 4px 8px; gap: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.duel-result .res-pips i { width: 11px; height: 12px; }
+.duel-result .res-card .promo { padding: 3px 6px; font-size: 20px; overflow-wrap: anywhere; }
+.duel-result .prize { gap: 8px; }
+.duel-result .prize > span { width: clamp(44px, 9dvh, 76px); flex: none; }
+.duel-result .prize p { gap: 3px; }
+.duel-result .prize p b { font-size: clamp(16px, 3.3dvh, 23px); overflow-wrap: anywhere; }
+.duel-result .prize .gain { font-size: 14px; padding: 3px 8px; }
+.duel-result .res-foot { gap: 5px; padding: 4px clamp(10px, 3vw, 20px) 8px; }
+.duel-result .res-foot .note { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+.duel-result .res-foot .big { min-height: 52px; padding: 5px 16px; line-height: 1.15; overflow-wrap: anywhere; }
+.duel-result .res-foot .big b { font-size: clamp(20px, 4dvh, 28px); }
+.duel-result .res-foot .big span { font-size: 13px; }
+.duel-result .res-alt { gap: 6px; }
+.duel-result .res-alt button { min-height: 44px; padding: 4px 8px; overflow-wrap: anywhere; }
+.duel-result-utility { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.duel-result-messages { flex: 1; min-width: 0; }
+.duel-result-details { flex: none; }
+.duel-result-details summary { min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #111d32; font-size: 13px; font-weight: 700; cursor: pointer; }
+.duel-result-details summary::-webkit-details-marker { display: none; }
+.duel-result-details summary::after { content: '▴'; }
+.duel-result-details[open] summary::after { content: '▾'; }
+.duel-result-details summary:focus-visible { outline: 2px solid var(--lime); outline-offset: -2px; }
+.duel-result-detail-panel { position: absolute; z-index: 5; inset-inline: 0; bottom: calc(100% + 6px); max-height: min(55dvh, 420px); overflow-y: auto; touch-action: pan-y; display: grid; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: #111a2e; box-shadow: 0 8px 24px #0009; }
+.duel-result-detail-panel > button { min-height: 44px; }
+.duel-result-detail-panel > .shun { margin: 0; }
+@media (max-height: 500px) and (min-width: 600px) {
+  .final.duel-result { width: 100%; background: rgba(7, 11, 20, .9); }
+  .final.duel-result .res-scroll { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: safe center; align-items: center; gap: 20px; }
+  .duel-result .res-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 5px 12px; }
+  .duel-result .res-foot > .note { grid-column: 1 / -1; grid-row: 1; }
+  .duel-result .res-foot > .duel-result-utility { grid-column: 1 / -1; grid-row: 2; }
+  .duel-result .res-foot > .big { grid-column: 2; grid-row: 3; }
+  .duel-result .res-foot > .res-alt { grid-column: 1; grid-row: 3; }
+  .duel-result .res-foot > .big:last-child { grid-column: 1 / -1; }
+}
+/* Short portrait handsets need enough space for both a streak card and a
+   promotion on the same match. Condense only the display, not hit targets. */
+@media (max-height: 620px) and (max-width: 599px) {
+  .final.duel-result .res-scroll { gap: 6px; padding-block: 4px; }
+  .duel-result :is(.res-top, .res-mid) { gap: 5px; }
+  .duel-result .res-title h2 { font-size: min(42px, calc(90cqw / var(--w))); }
+  .duel-result .res-side :is(.avatar, .res-cpu) { width: 38px; height: 38px; }
+  .final.duel-result .tally { height: 38px; font-size: 44px; }
+  .duel-result .prize > span { width: 42px; }
+  .duel-result .res-nums > div { padding-block: 4px; }
+  .duel-result .res-nums small { line-height: 1.2; }
+  .duel-result .res-row { padding-block: 3px; line-height: 1.4; }
+  .duel-result .res-card .promo { font-size: 18px; }
+}
