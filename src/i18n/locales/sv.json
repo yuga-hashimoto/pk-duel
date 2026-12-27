@@ -343,6 +343,7 @@
 "left":"Vänster",
 "haptics":"Vibration",
 "shake":"Kameraskak",
+"shakeAutoD":"Automatiskt läge följer enhetens inställning för minskad rörelse.",
 "aid":"Slowmotion före skottet",
 "on":"På",
 "off":"Av",

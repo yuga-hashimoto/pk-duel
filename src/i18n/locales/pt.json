@@ -343,6 +343,7 @@
 "left":"Esquerdo",
 "haptics":"Vibração",
 "shake":"Tremor da câmera",
+"shakeAutoD":"O modo automático segue a preferência de movimento reduzido do dispositivo.",
 "aid":"Câmera lenta antes do chute",
 "on":"Ligado",
 "off":"Desligado",

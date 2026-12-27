@@ -343,6 +343,7 @@
 "left":"Sinistro",
 "haptics":"Vibrazione",
 "shake":"Scossa camera",
+"shakeAutoD":"La modalità automatica segue la preferenza di movimento ridotto del dispositivo.",
 "aid":"Rallentatore prima del tiro",
 "on":"Sì",
 "off":"No",

@@ -343,6 +343,7 @@
 "left":"Izquierdo",
 "haptics":"Vibración",
 "shake":"Temblor de cámara",
+"shakeAutoD":"El modo automático sigue la preferencia de movimiento reducido del dispositivo.",
 "aid":"Cámara lenta antes del tiro",
 "on":"Sí",
 "off":"No",

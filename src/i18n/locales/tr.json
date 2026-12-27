@@ -343,6 +343,7 @@
 "left":"Sol",
 "haptics":"Titreşim",
 "shake":"Kamera sarsıntısı",
+"shakeAutoD":"Otomatik mod, cihazın hareketi azaltma tercihini izler.",
 "aid":"Vuruş öncesi ağır çekim",
 "on":"Açık",
 "off":"Kapalı",

@@ -343,6 +343,7 @@
 "left":"Links",
 "haptics":"Vibration",
 "shake":"Kamerawackeln",
+"shakeAutoD":"Automatisch folgt der Einstellung für reduzierte Bewegung auf deinem Gerät.",
 "aid":"Zeitlupe vor dem Schuss",
 "on":"An",
 "off":"Aus",

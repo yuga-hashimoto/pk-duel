@@ -123,6 +123,7 @@ export class GameView {
   }
 
   shake(amount: number): void { this.shakeAmt = Math.max(this.shakeAmt, amount); }
+  clearShake(): void { this.shakeAmt = 0; }
   setAmbience(n: AmbienceName): void { this.stadium.setAmbience(n); this.post?.grade(n); this.extras.setAmbience(n); this.wet = n === 'rain'; }
   private wet = false;
   /** Blades and soil, or water in the rain, thrown up by a foot or a body. */
