@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Temel vuruş toleransı ±{w} ms · CPU ipucu gecikmesi {r} ms",
+"difficultyKeepD":"Temel vücut ipucu {l} ms önce · temel top hızı {s} km/sa",
+"difficultyBase":"%100 hızdaki temel değerler. Oyuncu, koşu, vuruş ve antrenman ayarları bunları değiştirebilir.",
+
 "opponentSearch":"Ad, tarz veya numara ara",
 "opponentSelected":"Seçilen rakip",
 "opponentMore":"{n} kişi daha göster",

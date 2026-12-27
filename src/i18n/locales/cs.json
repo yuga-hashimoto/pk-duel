@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Základní tolerance kopu ±{w} ms · zpoždění vjemu CPU {r} ms",
+"difficultyKeepD":"Základní předstih signálu těla {l} ms · základní rychlost míče {s} km/h",
+"difficultyBase":"Základní hodnoty při 100% rychlosti. Hráč, rozběh, kop a nastavení tréninku je mohou měnit.",
+
 "opponentSearch":"Hledat jméno, styl či číslo",
 "opponentSelected":"Vybraný soupeř",
 "opponentMore":"Zobrazit dalších {n}",

@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Dung sai cú sút cơ bản ±{w} ms · độ trễ đọc tín hiệu CPU {r} ms",
+"difficultyKeepD":"Dấu hiệu cơ thể cơ bản trước {l} ms · tốc độ bóng cơ bản {s} km/h",
+"difficultyBase":"Giá trị cơ bản ở tốc độ 100%. Cầu thủ, đà chạy, cú sút và cài đặt bài tập có thể thay đổi chúng.",
+
 "opponentSearch":"Tìm tên, phong cách hoặc số áo",
 "opponentSelected":"Đối thủ đã chọn",
 "opponentMore":"Hiện thêm {n} người",

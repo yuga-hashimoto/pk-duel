@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"킥 타이밍 기본 허용 범위 ±{w}ms · CPU 단서 인식 지연 {r}ms",
+"difficultyKeepD":"몸동작 단서 기본 {l}ms 전 · 기본 공 속도 {s}km/h",
+"difficultyBase":"100% 속도의 기준값입니다. 선수, 도움닫기, 킥, 연습 설정에 따라 바뀔 수 있습니다.",
+
 "opponentSearch":"이름·스타일·번호 검색",
 "opponentSelected":"선택된 상대",
 "opponentMore":"{n}명 더 보기",

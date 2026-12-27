@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Potkun perustoleranssi ±{w} ms · CPU:n havaintoviive {r} ms",
+"difficultyKeepD":"Kehon vihjeen perusennakko {l} ms · pallon perusnopeus {s} km/h",
+"difficultyBase":"Perusarvot 100 % nopeudella. Pelaaja, vauhdinotto, potku ja harjoitusasetukset voivat muuttaa niitä.",
+
 "opponentSearch":"Hae nimellä, tyylillä tai numerolla",
 "opponentSelected":"Valittu vastustaja",
 "opponentMore":"Näytä {n} lisää",

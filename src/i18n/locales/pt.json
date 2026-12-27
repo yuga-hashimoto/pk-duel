@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Tolerância base do remate ±{w} ms · atraso de perceção da CPU {r} ms",
+"difficultyKeepD":"Sinal corporal base {l} ms antes · velocidade base da bola {s} km/h",
+"difficultyBase":"Valores base a 100% de velocidade. Jogador, corrida, remate e definições de treino podem alterá-los.",
+
 "opponentSearch":"Pesquisar nome, estilo ou número",
 "opponentSelected":"Adversário selecionado",
 "opponentMore":"Mostrar mais {n}",

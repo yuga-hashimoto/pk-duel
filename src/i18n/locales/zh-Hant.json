@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"基礎踢球容差 ±{w}ms · 電腦讀取動作延遲 {r}ms",
+"difficultyKeepD":"身體提示基準提前 {l}ms · 基礎球速 {s}km/h",
+"difficultyBase":"100%速度時的基礎值。球員、助跑、踢法和訓練設定均可影響實際數值。",
+
 "opponentSearch":"搜尋姓名、風格或號碼",
 "opponentSelected":"已選對手",
 "opponentMore":"再顯示{n}人",

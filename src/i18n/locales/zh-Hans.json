@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"基础踢球容差 ±{w}ms · 电脑读取动作延迟 {r}ms",
+"difficultyKeepD":"身体提示基准提前 {l}ms · 基础球速 {s}km/h",
+"difficultyBase":"100%速度时的基础值。球员、助跑、踢法和训练设置均可影响实际数值。",
+
 "opponentSearch":"搜索姓名、风格或号码",
 "opponentSelected":"已选对手",
 "opponentMore":"再显示{n}人",

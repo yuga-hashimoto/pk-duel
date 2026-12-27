@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Toleranță de bază a șutului ±{w} ms · întârzierea percepției CPU {r} ms",
+"difficultyKeepD":"Indiciu corporal de bază cu {l} ms înainte · viteză de bază a mingii {s} km/h",
+"difficultyBase":"Valori de bază la viteză 100%. Jucătorul, elanul, șutul și setările exercițiului le pot schimba.",
+
 "opponentSearch":"Caută nume, stil sau număr",
 "opponentSelected":"Adversar selectat",
 "opponentMore":"Arată încă {n}",

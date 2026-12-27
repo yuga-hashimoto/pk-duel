@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Alap rúgási tűrés ±{w} ms · CPU jelérzékelési késés {r} ms",
+"difficultyKeepD":"Alap testjelzés {l} ms-mal előbb · alap labdasebesség {s} km/h",
+"difficultyBase":"Alapértékek 100%-os sebességnél. A játékos, nekifutás, rúgás és edzésbeállítások módosíthatják.",
+
 "opponentSearch":"Név, stílus vagy szám keresése",
 "opponentSelected":"Kiválasztott ellenfél",
 "opponentMore":"További {n} megjelenítése",

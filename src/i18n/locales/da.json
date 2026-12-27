@@ -1,5 +1,9 @@
 {
 "ui":{
+"difficultyShootD":"Grundtolerance for spark ±{w} ms · CPU-signalforsinkelse {r} ms",
+"difficultyKeepD":"Grundlæggende forvarsel {l} ms · grundlæggende boldhastighed {s} km/t",
+"difficultyBase":"Grundværdier ved 100 % hastighed. Spiller, tilløb, spark og øvelsesindstillinger kan ændre dem.",
+
 "opponentSearch":"Søg navn, stil eller nummer",
 "opponentSelected":"Valgt modstander",
 "opponentMore":"Vis {n} flere",

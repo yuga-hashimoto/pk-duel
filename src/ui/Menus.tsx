@@ -5,7 +5,7 @@ import { opponentPage, OPPONENT_PAGE_SIZE } from '../app/rivals';
 import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
-import { DIFFICULTY_ORDER } from '../core/difficulty';
+import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
 import { TARGET_ZONES, type TargetZone } from '../core/targetDrill';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
@@ -132,9 +132,15 @@ export function Choice<V extends string | number>({ label, value, options, onPic
   return <div className={grid ? 'choice grid' : 'choice'} role="group" aria-label={label}><span>{label}</span><div>{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>;
 }
 
-function Difficulties({ value, onPick }: { value: Difficulty; onPick: (d: Difficulty) => void }) {
-  const t = useT();
-  return <section><h3>{t('difficulty')}</h3><div className="levels">{DIFFICULTY_ORDER.map((k, i) => <button key={k} aria-pressed={k === value} onClick={() => onPick(k)}><i style={{ height: `${28 + i * 18}%` }} />{t(k)}</button>)}</div></section>;
+function Difficulties({ value, onPick, mode }: { value: Difficulty; onPick: (d: Difficulty) => void; mode: 'shooter'|'keeper'|'shootout' }) {
+  const t = useT(),d=DIFFICULTIES[value],ms=(n:number)=>Math.round(n*1000);
+  return <section><h3>{t('difficulty')}</h3><div className="levels">{DIFFICULTY_ORDER.map((k, i) => <button key={k} aria-pressed={k === value} onClick={() => onPick(k)}><i style={{ height: `${28 + i * 18}%` }} />{t(k)}</button>)}</div>
+    <div className="difficulty-preview" aria-live="polite">
+      {mode!=='keeper'&&<p data-difficulty-role="shooter"><b>{t('shooter')}</b>{t('difficultyShootD',{w:ms(d.window),r:ms(d.reaction)})}</p>}
+      {mode!=='shooter'&&<p data-difficulty-role="keeper"><b>{t('keeper')}</b>{t('difficultyKeepD',{l:ms(d.tellLead),s:d.speed.map(n=>Math.round(n*3.6)).join('–')})}</p>}
+      <small>{t('difficultyBase')}</small>
+    </div>
+  </section>;
 }
 
 /** The number in `colour`, unless it would be lost on that shirt. */
@@ -175,7 +181,7 @@ export function Setup() {
   const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
   return (
     <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>
-      <section className="setup-options"><Difficulties value={difficulty} onPick={(d) => ctl.saveSettings({ difficulty: d })} />
+      <section className="setup-options"><Difficulties mode={mode} value={difficulty} onPick={(d) => ctl.saveSettings({ difficulty: d })} />
         {mode !== 'shootout' && <Choice label={t('kicks')} value={length} options={SOLO_LENGTHS.map(n=>[n,String(n)] as const)} onPick={soloLength=>ctl.saveSettings({soloLength})} />}
       </section>
       <Opponents key={mode} difficulty={difficulty} role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPick={(id) => useGame.getState().set({ opponent: id })} />
@@ -224,7 +230,7 @@ export function Practice() {
         {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
       {role === 'shooter' && <div className="practice-target-choice"><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const,['tour',t('targetTourT')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
         {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}</div>}
-      <Difficulties value={difficulty} onPick={setDifficulty} />
+      <Difficulties mode={role} value={difficulty} onPick={setDifficulty} />
       {recordKey&&<p className="note practice-personal-best">{t('practicePersonalBest',{n:best})}</p>}
       {tourBest>0&&<p className="note tour-personal-best">{t('tourPersonalBest',{n:tourBest})}</p>}
       <Opponents key={role} difficulty={difficulty} role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />

@@ -153,3 +153,8 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .opponent-count { color:var(--dim);font-size:12px;margin:0 0 6px; }
 .opponent-more { margin-top:8px;min-height:44px;width:100%; }
 .players .opponent-pinned { color:var(--lime);font-weight:700; }
+
+.difficulty-preview { display:grid;gap:5px;margin-top:8px;padding:8px 10px;background:#111a2d;border:1px solid var(--line);min-width:0; }
+.difficulty-preview p { display:grid;gap:2px;font-size:12px;line-height:1.35;color:var(--dim);margin:0;overflow-wrap:anywhere; }
+.difficulty-preview b { font-size:12px;color:var(--text); }
+.difficulty-preview small { font-size:11px;color:var(--dim);line-height:1.35;overflow-wrap:anywhere; }

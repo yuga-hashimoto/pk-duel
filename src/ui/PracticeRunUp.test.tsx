@@ -65,4 +65,20 @@ describe('practice run-up setup', () => {
     expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
   });
 
+  it('explains the real difficulty parameters for the chosen role without changing normal settings',()=>{
+    const preview=()=>host.querySelector('.difficulty-preview')!;
+    expect(preview()).not.toBeNull();
+    expect(preview().querySelector('[data-difficulty-role="keeper"]')?.textContent).toContain('660 ms');
+    expect(preview().querySelector('[data-difficulty-role="shooter"]')).toBeNull();
+    act(()=>[...host.querySelectorAll<HTMLButtonElement>('.levels button')].find(b=>b.textContent==='Legend')!.click());
+    expect(preview().textContent).toContain('470 ms');
+    expect(preview().textContent).toContain('79–95 km/h');
+    click('Role','Shooter');
+    expect(preview().querySelector('[data-difficulty-role="keeper"]')).toBeNull();
+    expect(preview().textContent).toContain('±31 ms');
+    expect(preview().textContent).toContain('200 ms');
+    expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
+    expect(startPractice).not.toHaveBeenCalled();
+  });
+
 });
