@@ -51,6 +51,35 @@ test('shooter: start and flick (or keys); the kick is recorded and survives a re
   await page.reload(); await page.waitForSelector('.title'); expect(await count()).toBe(1); expect(errors).toEqual([]);
 });
 
+test('the pause menu does not start a run-up or buffer a shot', async ({ page, isMobile }) => {
+  const errors = await open(page);
+  await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: 'mizuno' }));
+  await live(page);
+  await page.click('.pause');
+  await expect(page.locator('.veil')).toBeVisible();
+  await page.evaluate((mobile) => {
+    if (mobile) {
+      const stage = document.getElementById('stage')!;
+      const send = (type: string, x: number, y: number) => stage.dispatchEvent(new PointerEvent(type, { pointerId: 21, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      send('pointerdown', 160, 580); send('pointermove', 240, 500); send('pointerup', 260, 480);
+    } else {
+      for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', bubbles: true, cancelable: true }));
+    }
+  }, isMobile);
+  await page.click('.veil [data-primary]');
+  await expect(page.locator('.veil')).toHaveCount(0);
+  // Let the controller consume any events that were queued while the menu was open.
+  await page.evaluate(async () => { for (let i = 0; i < 5; i++) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve())); });
+  expect(await page.evaluate(() => window.__pk.controller.sim.phase)).toBe('ready');
+  // A new, deliberate action after resuming must still start the kick.
+  if (isMobile) await page.evaluate(() => {
+    const stage = document.getElementById('stage')!;
+    for (const type of ['pointerdown', 'pointerup']) stage.dispatchEvent(new PointerEvent(type, { pointerId: 22, pointerType: 'touch', clientX: 160, clientY: 580, bubbles: true, cancelable: true }));
+  }); else await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__pk.controller.sim.phase !== 'ready');
+  expect(errors).toEqual([]);
+});
+
 test('the run-up and the kinds of kick can be chosen, and nothing starts by accident', async ({ page, isMobile }) => {
   const errors = await open(page); await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: 'mizuno' })); await live(page);
   const runUp = () => page.evaluate(() => [window.__pk.controller.sim.phase, window.__pk.controller.sim.runUp, window.__pk.store.getState().hud.runUp]);

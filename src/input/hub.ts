@@ -52,7 +52,7 @@ export class InputHub {
   patient = false;
 
   private events: Ev[] = []; private started = false; private heldFrom: number | null = null;
-  private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false;
+  private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false; private paused = false;
   private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
   private readonly keys = new Set<string>();
   private readonly off: (() => void)[] = [];
@@ -63,8 +63,11 @@ export class InputHub {
     // Swipes may begin on the buttons of the HUD as well, so everything after the first contact is heard on the window.
     on(window, 'pointerdown', (e) => this.down(e)); on(window, 'pointermove', (e) => this.move(e)); on(window, 'pointerup', (e) => this.up(e, false)); on(window, 'pointercancel', (e) => this.up(e, true));
     on(el, 'contextmenu', (e) => e.preventDefault());
-    on(el, 'wheel', (e) => { e.preventDefault(); this.wheel += (e as WheelEvent).deltaY; if (Math.abs(this.wheel) > 40) { if (this.enabled && this.role === 'shooter') this.onKick?.(null, Math.sign(this.wheel)); this.wheel = 0; } });
+    on(el, 'wheel', (e) => { e.preventDefault(); this.wheel += (e as WheelEvent).deltaY; if (Math.abs(this.wheel) > 40) { if (this.enabled && !this.suspended && this.role === 'shooter') this.onKick?.(null, Math.sign(this.wheel)); this.wheel = 0; } });
     on(window, 'keydown', (e) => this.key(e, true)); on(window, 'keyup', (e) => this.key(e, false));
+    on(window, 'blur', () => this.interrupt());
+    const hidden = () => { if (document.hidden) this.interrupt(); };
+    document.addEventListener('visibilitychange', hidden); this.off.push(() => document.removeEventListener('visibilitychange', hidden));
   }
   dispose(): void { this.off.forEach((f) => f()); }
 
@@ -74,6 +77,26 @@ export class InputHub {
   }
   get enabled(): boolean { return this.open; }
   set enabled(v: boolean) { if (v && !this.open) this.renew(); this.open = v; }
+  /** A pause menu owns the controls, even in an online match that keeps ticking. */
+  get suspended(): boolean { return this.paused; }
+  set suspended(v: boolean) {
+    if (v === this.paused) return;
+    this.paused = v; this.interrupt();
+  }
+  /** Cancel uncommitted gestures on focus loss, not a shot or dive already queued before it. */
+  private interrupt(): void {
+    const g = this.touch; this.touch = null; this.swipe = []; this.cursor = null;
+    if (g) try { if (this.el.hasPointerCapture(g.id)) this.el.releasePointerCapture(g.id); } catch { /* capture may be gone */ }
+    this.keys.clear(); this.heldFrom = null; this.stick = [0, 0]; this.wheel = 0;
+    const pad = pads(); this.syncPad(pad);
+  }
+  /** Take the current button state without treating it as a gameplay edge. */
+  private syncPad(pad: Gamepad | null): void {
+    this.padWas = !!pad?.buttons[0]?.pressed || (pad?.buttons[7]?.value ?? 0) > 0.4;
+    this.padStart = !!pad?.buttons[9]?.pressed;
+    this.padSide = (pad?.buttons[5]?.pressed ? 1 : 0) - (pad?.buttons[4]?.pressed ? 1 : 0);
+    this.padUp = (pad?.buttons[13]?.pressed ? 1 : 0) - (pad?.buttons[12]?.pressed ? 1 : 0);
+  }
   private renew(): void {
     const g = this.touch; if (!g) return; const { x, y, t } = g.last;
     g.from = { x, y }; g.since = t; g.path = [{ x, y, t }]; g.old = true; g.spent = g.running = false; if (!g.on) this.swipe = g.path;
@@ -87,6 +110,7 @@ export class InputHub {
   private local(e: PointerEvent): Vec2 { const r = this.el.getBoundingClientRect(); this.w = r.width; this.h = r.height; return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   private down(e: PointerEvent): void {
+    if (this.suspended) return;
     const target = e.target instanceof Element ? e.target : null, stage = !!target && this.el.contains(target), button = stage ? null : target?.closest<HTMLElement>('[data-swipe]') ?? null;
     if (!stage && !button) return;
     this.device = e.pointerType === 'mouse' ? 'mouse' : 'touch';
@@ -102,6 +126,7 @@ export class InputHub {
   }
 
   private move(e: PointerEvent): void {
+    if (this.suspended) return;
     if (e.pointerType === 'mouse' && this.enabled) { this.device = 'mouse'; this.cursor = this.local(e); if (this.role !== 'shooter') return; }
     if (e.pointerId !== this.touch?.id) return;
     if (this.enabled) e.preventDefault();
@@ -160,7 +185,7 @@ export class InputHub {
   private read(path: readonly PathPoint[]): Shot | null { const sight = this.sight?.() ?? null; return readFlick(path, this.short, this.sensitivity, this.foot, sight) ?? (this.patient ? readDrag(path, this.short, this.sensitivity, sight) : null); }
   /** The kick that would come from lifting the finger now. */
   preview(): Shot | null { return this.role === 'shooter' && this.touch && !this.touch.spent && moved(this.touch) > TAP ? this.read(this.touch.path) : null; }
-  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && this.role === 'shooter') this.events.push({ at, type: 'look', dir: side }); }
+  look(side: -1 | 1, at = performance.now()): void { if (this.enabled && !this.suspended && this.role === 'shooter') this.events.push({ at, type: 'look', dir: side }); }
   /** The button is let go: direction keys or stick say where, the time it was held says how hard. */
   private keyShot(at: number): Shot | null {
     if (this.heldFrom === null) return null;
@@ -175,7 +200,7 @@ export class InputHub {
 
   /** Fake step towards a side of the screen (-1 left, 1 right). */
   feint(side: -1 | 1, at = performance.now()): void {
-    if (this.enabled && this.role === 'keeper') this.events.push({ at, type: 'feint', dir: side === 1 ? -1 : 1 });
+    if (this.enabled && !this.suspended && this.role === 'keeper') this.events.push({ at, type: 'feint', dir: side === 1 ? -1 : 1 });
   }
   /** Kick selection and fake steps. True when the key was one of them. */
   private extra(e: KeyboardEvent, down: boolean): boolean {
@@ -186,7 +211,13 @@ export class InputHub {
   }
 
   private key(e: KeyboardEvent, down: boolean): void {
-    if (e.code === 'Escape' && down) { this.onPause?.(); return; }
+    if (e.code === 'Escape' && down) { if (!e.repeat) this.onPause?.(); return; }
+    // Releases must clear held controls even during an introduction or a menu.
+    if (!down) {
+      this.keys.delete(e.code);
+      if ((!this.enabled || this.suspended) && (e.code === 'Space' || e.code === 'Enter')) this.heldFrom = null;
+    }
+    if (this.suspended) return;
     if (e.target instanceof HTMLElement && e.target.closest('button,input,select') && !this.enabled) return;
     if (this.enabled && this.extra(e, down)) { e.preventDefault(); return; }
     const strike = e.code === 'Space' || e.code === 'Enter';
@@ -210,6 +241,11 @@ export class InputHub {
 
   /** Once per frame: the gamepad, a finger that waits on the screen, and one that stopped without being lifted. */
   poll(now: number): void {
+    if (this.suspended) {
+      const pad = pads(), wasStart = this.padStart; this.syncPad(pad);
+      if (this.padStart && !wasStart) this.onPause?.();
+      return;
+    }
     if (!this.enabled) { this.padSkip(); return; }
     const g = this.touch;
     if (this.role === 'shooter' && g && !g.spent && !g.on) {
