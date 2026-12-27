@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Odveta se stejnými soupeři",
+"rematchPrevious":"Předchozí {n}/{m}",
 "practiceSummaryT":"Přehled tréninku",
 "finishPractice":"Ukončit cvičení",
 "practiceSummaryD":"Jen dokončené kopy, včetně opakování a změn tempa. Tyto statistiky se nepočítají do zápasových záznamů. Zobrazené tempo je konečné nastavení.",

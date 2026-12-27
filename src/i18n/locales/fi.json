@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Uusinta samoja vastustajia vastaan",
+"rematchPrevious":"Edellinen {n}/{m}",
 "practiceSummaryT":"Harjoituksen yhteenveto",
 "finishPractice":"Lopeta harjoitus",
 "practiceSummaryD":"Vain valmiit potkut, myös uusinnat ja nopeuden muutokset. Tilastoja ei lisätä ottelutietoihin. Näytetty nopeus on viimeinen asetus.",

@@ -112,3 +112,6 @@
 .res-review-actions { display:flex;flex-wrap:wrap;gap:6px;margin-top:4px; }
 .res-review-actions button { flex:1 1 auto;min-height:44px;overflow-wrap:anywhere; }
 .res-review > li > .opponent-scout { margin-top:8px;min-width:0; }
+
+.res-rematch { min-height:48px; width:100%; overflow-wrap:anywhere; border-color:var(--lime); }
+.res-rematch-comparison { margin:0; font-size:14px; font-weight:700; color:var(--lime); font-variant-numeric:tabular-nums; text-align:center; overflow-wrap:anywhere; }

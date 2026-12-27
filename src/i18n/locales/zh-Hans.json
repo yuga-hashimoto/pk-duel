@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"与相同对手再战",
+"rematchPrevious":"上次 {n}/{m}",
 "practiceSummaryT":"训练总结",
 "finishPractice":"结束训练",
 "practiceSummaryD":"只统计已完成的射门，包括重试和速度变化。本次训练数据不计入比赛战绩。显示的是最后的速度设置。",

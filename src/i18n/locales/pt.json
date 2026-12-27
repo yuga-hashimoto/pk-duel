@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Revanche contra os mesmos adversários",
+"rematchPrevious":"Anterior {n}/{m}",
 "practiceSummaryT":"Resumo do treino",
 "finishPractice":"Terminar exercício",
 "practiceSummaryD":"Apenas remates concluídos, incluindo repetições e alterações de ritmo. Estas estatísticas não contam para os jogos. O ritmo apresentado é a última definição.",

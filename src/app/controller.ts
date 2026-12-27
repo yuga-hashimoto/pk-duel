@@ -27,7 +27,7 @@ import { PLAIN_SHOOTER } from '../core/cards/skills';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
 import { counted, habits } from '../core/stats';
-import { switchSoloConfig, soloLength, type SoloLength } from '../core/soloSeries';
+import { switchSoloConfig, soloLength, soloRematch, type SoloRematch, type SoloLength } from '../core/soloSeries';
 import type { BallState, Difficulty, KickRecord, Outcome, Role, Technique, Vec3 } from '../core/types';
 import type { PkWorld } from '../core/world';
 import { translate, type Key } from '../i18n';
@@ -58,7 +58,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -120,10 +120,14 @@ export class GameController {
   }
 
   // ---- public actions -------------------------------------------------
-  startMatch(cfg: MatchConfig): void {
+  startMatch(cfg: MatchConfig): void { this.beginMatch(cfg); }
+  private beginMatch(cfg:MatchConfig,rematch?:SoloRematch):void {
     if (cfg.mode !== 'shootout') cfg = { ...cfg, soloLength: soloLength(cfg.soloLength ?? useGame.getState().settings.soloLength) };
     this.audio.play('confirm');
-    this.flow = { kind: 'match', cfg, shootout: cfg.mode === 'shootout' ? (cfg.suddenOnly ? createSuddenDeath : createShootout)(this.rand() < 0.5 ? 'you' : 'cpu') : null, kicks: [], setups: [], ...this.lineUp(cfg) };
+    const shootout=cfg.mode==='shootout'?(cfg.suddenOnly?createSuddenDeath:createShootout)(this.rand()<0.5?'you':'cpu'):null;
+    const lineup=this.lineUp(cfg);
+    if(rematch){if(cfg.mode==='shooter')lineup.keepers=[...rematch.opponents];else if(cfg.mode==='keeper')lineup.takers=[...rematch.opponents];}
+    this.flow = { kind: 'match', cfg, rematch, shootout, kicks: [], setups: [], ...lineup };
     this.metId = ''; this.weather();
     useGame.getState().set({ screen: 'play', paused: false,pauseReason:null, result: null });
     this.nextKick();
@@ -279,6 +283,13 @@ export class GameController {
   private get alternativeSoloConfig() { const f=this.flow;return f?.kind==='match'&&useGame.getState().screen==='result'?switchSoloConfig(f.cfg):null; }
   get nextSoloRole():Role|null { return this.alternativeSoloConfig?.mode??null; }
   switchSoloRole():void { const cfg=this.alternativeSoloConfig;if(cfg)this.startMatch(cfg); }
+  private get soloRematchPlan(){
+    const f=this.flow,g=useGame.getState();
+    if(f?.kind!=='match'||g.screen!=='result'||g.graphicsLost)return null;
+    return soloRematch(f.cfg,f.kicks,membersOf(useClub.getState().profile.squad));
+  }
+  get canRematchSolo():boolean{return this.soloRematchPlan!==null;}
+  rematchSolo():void{const f=this.flow,plan=this.soloRematchPlan;if(f?.kind==='match'&&plan)this.beginMatch(f.cfg,plan);}
   restart(): void { const f = this.flow; if (f?.kind === 'duel'||useGame.getState().graphicsLost) return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { if(f?.kind==='practice'&&!this.sim?.result){f.recordStreak=0;f.previousRecordKey=null;if(f.tourLap)f.tourLap.eligible=false;} useGame.getState().set({ paused: false,pauseReason:null, screen: 'play' }); this.nextKick(); } }
   /** The game keeps quiet while a video or a store's window is in front. */
   async quietly<T>(f: () => Promise<T>): Promise<T> { this.audio.suspend(); try { return await f(); } finally { this.audio.resume(); } }
@@ -684,7 +695,7 @@ export class GameController {
           survival = {score:survivalScore(streak),best,newBest:best>g.settings.survivalBest};
           this.saveSettings({survivalBest:best});
         }
-        g.set({ screen: 'result', result: { daily, survival, suddenOnly:f.cfg.suddenOnly, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) void this.club.cpuMatch();
+        g.set({ screen: 'result', result: { daily, survival, ...(f.rematch?{rematchPrevious:f.rematch.previous}:{}), suddenOnly:f.cfg.suddenOnly, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) void this.club.cpuMatch();
         this.finalWhistle(winner === 'cpu'); this.demo(); return;
       }
     }

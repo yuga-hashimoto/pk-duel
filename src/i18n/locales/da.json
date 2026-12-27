@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Omspil mod de samme modstandere",
+"rematchPrevious":"Forrige {n}/{m}",
 "practiceSummaryT":"Træningsoversigt",
 "finishPractice":"Afslut øvelse",
 "practiceSummaryD":"Kun afsluttede spark, inklusive gentagelser og temposkift. Disse sessionsdata tæller ikke i kampstatistikken. Vist tempo er den sidste indstilling.",

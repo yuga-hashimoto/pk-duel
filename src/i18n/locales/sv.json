@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Omspel mot samma motståndare",
+"rematchPrevious":"Förra {n}/{m}",
 "practiceSummaryT":"Träningssammanfattning",
 "finishPractice":"Avsluta övning",
 "practiceSummaryD":"Bara avslutade skott, inklusive omtag och fartändringar. Dessa sessionsdata räknas inte i matchstatistiken. Visat tempo är senaste inställningen.",

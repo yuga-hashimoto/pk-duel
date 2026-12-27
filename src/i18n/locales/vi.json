@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Tái đấu với cùng đối thủ",
+"rematchPrevious":"Lần trước {n}/{m}",
 "practiceSummaryT":"Tổng kết luyện tập",
 "finishPractice":"Kết thúc bài tập",
 "practiceSummaryD":"Chỉ tính cú sút đã hoàn thành, gồm lần thử lại và thay đổi tốc độ. Số liệu này không tính vào thành tích trận đấu. Tốc độ hiển thị là cài đặt cuối.",

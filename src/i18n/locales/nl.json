@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Rematch tegen dezelfde tegenstanders",
+"rematchPrevious":"Vorige {n}/{m}",
 "practiceSummaryT":"Trainingsoverzicht",
 "finishPractice":"Oefening afronden",
 "practiceSummaryD":"Alleen voltooide trappen, inclusief herhalingen en tempowisselingen. Deze sessiestatistieken tellen niet voor wedstrijden. Het getoonde tempo is de laatste instelling.",

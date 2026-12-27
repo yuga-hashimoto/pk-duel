@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Rivincita contro gli stessi avversari",
+"rematchPrevious":"Precedente {n}/{m}",
 "practiceSummaryT":"Riepilogo allenamento",
 "finishPractice":"Termina esercizio",
 "practiceSummaryD":"Solo tiri completati, inclusi tentativi ripetuti e cambi di ritmo. Queste statistiche non contano per le partite. Il ritmo mostrato è l’ultima impostazione.",

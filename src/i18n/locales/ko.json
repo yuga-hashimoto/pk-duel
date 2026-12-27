@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"같은 상대와 재대결",
+"rematchPrevious":"이전 {n}/{m}",
 "practiceSummaryT":"연습 결과",
 "finishPractice":"연습 종료",
 "practiceSummaryD":"반복과 속도 변경을 포함한 완료된 킥만 집계합니다. 대전 전적에는 반영되지 않습니다. 표시 속도는 마지막 설정입니다.",

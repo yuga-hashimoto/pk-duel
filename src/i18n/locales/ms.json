@@ -1,5 +1,7 @@
 {
 "ui":{
+"rematchSame":"Perlawanan semula dengan lawan yang sama",
+"rematchPrevious":"Sebelum ini {n}/{m}",
 "practiceSummaryT":"Ringkasan latihan",
 "finishPractice":"Tamatkan latihan",
 "practiceSummaryD":"Hanya sepakan selesai, termasuk ulangan dan perubahan rentak. Statistik ini tidak dikira dalam rekod perlawanan. Rentak dipapar ialah tetapan terakhir.",
