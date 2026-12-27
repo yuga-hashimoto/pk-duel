@@ -37,3 +37,17 @@ it('keeps result messages and cooldown across decorative replay cycles but clear
   internal.demo(true);expect(clear).not.toHaveBeenCalled();
   internal.demo();expect(clear).toHaveBeenCalledTimes(1);
 });
+
+it('allows a final CPU greeting after a declined rematch only while the room connection remains',()=>{
+  const {c,link}=fixture('over'),cpuMatch={...match,cpu:1 as const};
+  Object.assign(link.client,{match:cpuMatch});
+  useGame.getState().set({duel:{...useGame.getState().duel!,match:cpuMatch,again:{open:false,wants:[false,false],why:'left'}}});
+  vi.spyOn(Math,'random').mockReturnValue(.99);
+  const clock=vi.spyOn(performance,'now').mockReturnValue(100);
+  expect(c.emote(0,'hello')).toBe(true);
+  clock.mockReturnValue(1500);
+  expect(c.emote(4,'rematch')).toBe(false);
+  useGame.getState().set({duel:{...useGame.getState().duel!,broken:true}});
+  expect(c.emote(0,'hello')).toBe(false);
+  expect(link.emote.mock.calls).toEqual([[0,'hello']]);
+});

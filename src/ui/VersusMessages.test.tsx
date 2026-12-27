@@ -42,6 +42,12 @@ describe('online quick-chat',()=>{
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('負けないぞ！');
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('CPU');
   });
+  it('keeps farewell emojis available when the CPU declines, but removes the unavailable invitation',()=>{
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(1),phase:'over',again:{open:false,wants:[false,false],why:'left'},result:{won:true,reason:'score',reward:null}}}));
+    render(true);const chat=host.querySelector<HTMLButtonElement>('.duel-result-messages button')!;
+    expect(chat.disabled).toBe(false);act(()=>chat.click());
+    expect(button('再戦しよう！')).toBeUndefined();const wave=button('手を振る')!;expect(wave).toBeDefined();act(()=>wave.click());expect(emote).toHaveBeenCalledWith(0,undefined);
+  });
   it('offers an explicit rematch invitation without automatically requesting or paying for a rematch',()=>{
     act(()=>useGame.getState().set({screen:'result',duel:{...versus(),phase:'over',result:{won:true,reason:'score',reward:null}}}));
     render(true);

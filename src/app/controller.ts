@@ -883,14 +883,14 @@ export class GameController {
     const f = this.flow, d = useGame.getState().duel;
     if (f?.kind === 'duel') {
       const m = f.link.client.match;
-      if (!m || d?.broken || d?.away || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && d.again?.open !== false && d.mode !== 'weekly'))) return null;
+      if (!m || d?.broken || d?.away || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && (m.cpu!==null||d.again?.why!=='left') && d.mode !== 'weekly'))) return null;
       return m.cpu === null ? 'person' : 'cpu';
     }
     return f?.kind === 'match' && this.stage !== 'menu' && this.stage !== 'show' ? 'cpu' : null;
   }
   /** Online it shows when the server sends it back, as it does for the other one. */
   emote(i: number, preset?: EmotePreset): boolean {
-    const to = this.opposite, now = performance.now(); if (!to || !validEmote(i,preset) || now-this.stamped < STAMP_GAP * 1000) return false;
+    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='rematch'&&d?.phase==='over'&&d.again?.open===false) || now-this.stamped < STAMP_GAP * 1000) return false;
     const f = this.flow; if (f?.kind === 'duel') { if (!f.link.emote(i,preset)) return false; } else this.stamp(0,i,preset);
     this.stamped = now;
     if (to === 'cpu') {
@@ -898,7 +898,7 @@ export class GameController {
       if (this.stage === 'menu') {
         const d = useGame.getState().duel;
         if (this.quickReply !== null) clearTimeout(this.quickReply);
-        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && current?.again?.open!==false) this.stamp(1,answer); }, ANSWER*1000);
+        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away) this.stamp(1,answer); }, ANSWER*1000);
       } else this.answerLater(answer);
     }
     return true;
@@ -928,7 +928,7 @@ export class GameController {
   }
   private linked(s: LinkState): void {
     if (s.at === 'seeking') this.patchDuel({ code: s.code }); else if (s.at === 'playing') this.patchDuel({ broken: false });
-    else if (s.at === 'gone') { const a = useGame.getState().duel?.again; this.patchDuel({ again: { wants: [false, false], ...a, open: false } }); }
+    else if (s.at === 'gone') { const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,again: { wants: [false, false], ...a, open: false } }); }
     else { this.flow = null; useGame.getState().set({ screen: 'lobby' }); this.failed(s.why); if (this.stage !== 'menu') this.demo(); }
   }
   private heard(link: DuelLink, m: ServerMsg): void {

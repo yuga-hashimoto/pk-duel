@@ -18,7 +18,7 @@ export const AGAIN = { wait: 20_000, cpu: 4_500, cpuMin: 1_500, accept: 0.55 } a
 
 /** Two people and as many matches as both of them want. Each match is a `DuelRoom`; this remembers who is there and who wants more. */
 export class DuelTable {
-  room: DuelRoom; private booking = false; private maxStake: [number, number] = [0, 0]; private n = 0; private wants: [boolean, boolean] = [false, false]; private readonly here: [boolean, boolean] = [false, false]; private open = true; private asking = false; private closed = false; private closeWhy?: 'left'|'coins'; private renewing = false; private stop: (() => void) | null = null; private readonly o: RoomOptions; private cpuStop: (()=>void)|null = null; private lastEmote: [number,number] = [-Infinity,-Infinity];
+  room: DuelRoom; private booking = false; private maxStake: [number, number] = [0, 0]; private n = 0; private wants: [boolean, boolean] = [false, false]; private readonly here: [boolean, boolean] = [false, false]; private open = true; private asking = false; private chatting=false; private closed = false; private closeWhy?: 'left'|'coins'; private renewing = false; private stop: (() => void) | null = null; private readonly o: RoomOptions; private cpuStop: (()=>void)|null = null; private lastEmote: [number,number] = [-Infinity,-Infinity];
 
   constructor(private readonly world: PkWorld, private players: readonly [PlayerInfo, PlayerInfo], private readonly io: TableIo, o: RoomOptions) { this.o = { ...o, seen: [] }; this.room = this.deal({}); }
 
@@ -35,7 +35,7 @@ export class DuelTable {
 
   /** The match is over: from now on both may ask for another one. */
   private ask(gone: Seat | null): void {
-    this.asking = true; this.lastEmote = [-Infinity,-Infinity]; if (this.o.weekly !== undefined) this.open = false; this.maxStake = [0, 0]; this.wants = [false, false]; this.stop?.(); this.stop = this.io.after(AGAIN.wait, () => this.close());
+    this.asking = true; this.chatting=gone===null&&this.o.weekly===undefined; this.lastEmote = [-Infinity,-Infinity]; if (this.o.weekly !== undefined) this.open = false; this.maxStake = [0, 0]; this.wants = [false, false]; this.stop?.(); this.stop = this.io.after(AGAIN.wait, () => this.close());
     if (this.o.weekly !== undefined) { this.io.after(0, () => this.tell()); return; }
     if (gone !== null || ([0,1] as const).some(s=>s!==this.o.cpu&&!this.here[s])) { this.close('left'); return; }
     this.tell();
@@ -53,13 +53,13 @@ export class DuelTable {
   private close(why?: 'left' | 'coins'): void { if (!this.asking || this.closed) return; this.closed = true; this.closeWhy = why; this.open = false; this.tell(why); this.stop?.(); this.stop = null; this.cpuStop?.(); this.cpuStop = null; this.io.closed(); }
 
   join(seat: Seat): void { this.here[seat] = true; this.room.join(seat); if (this.asking) this.tell(this.closeWhy); }
-  drop(seat: Seat): void { this.here[seat] = false; if (this.asking && this.open && !this.renewing) { this.close('left'); } this.room.drop(seat); }
+  drop(seat: Seat): void { this.here[seat] = false; if(this.asking)this.chatting=false; if (this.asking && this.open && !this.renewing) { this.close('left'); } this.room.drop(seat); }
   message(seat: Seat, text: unknown): void {
     if (!this.asking) { this.room.message(seat, text); return; }
     const m = parseClient(text); if (!m || !this.here[seat] || seat === this.o.cpu) return;
     if (m.k === 'ping') this.io.send(seat, { k: 'pong', c: m.c, s: this.io.now() });
-    if (m.k === 'emote' && this.open && this.io.now() - this.lastEmote[seat] >= EMOTE_GAP) { this.lastEmote[seat] = this.io.now(); for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, {...m, seat}); }
-    if (m.k === 'leave' && this.open && !this.renewing) this.close('left');
+    if (m.k === 'emote' && this.chatting && (m.preset!=='rematch'||this.open) && (this.o.cpu===other(seat)||this.here[other(seat)]) && this.io.now() - this.lastEmote[seat] >= EMOTE_GAP) { this.lastEmote[seat] = this.io.now(); for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, {...m, seat}); }
+    if (m.k === 'leave') {this.chatting=false;if(this.open&&!this.renewing)this.close('left');}
     if (m.k === 'again' && this.open && !this.wants[seat]) { this.maxStake[seat] = m.maxStake ?? 0; this.wants[seat] = true; this.tell(); void this.deal2(); }
   }
   /** Both said yes: the one who kicked second begins. */
@@ -68,7 +68,7 @@ export class DuelTable {
     this.renewing = true; this.stop?.(); this.stop = null; this.cpuStop?.(); this.cpuStop = null; const first = other(this.room.first);
     let next: Awaited<ReturnType<TableIo['renew']>>; try { next = await this.io.renew(this.n + 1, this.players, this.maxStake); } catch (e) { console.error('no rematch', e); next = 'coins'; }
     this.renewing = false; if (next === 'coins') { this.close('coins'); return; }
-    this.asking = false; this.wants = [false, false]; this.n++; this.players = next; this.room = this.deal({ first, known: true });
+    this.asking = false; this.chatting=false; this.wants = [false, false]; this.n++; this.players = next; this.room = this.deal({ first, known: true });
     for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.room.join(s);
   }
 }

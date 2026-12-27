@@ -126,12 +126,12 @@ export function Versus() {
   const cpu=m.cpu===other(m.seat);
   return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/><QuickButtons disabled={d.broken||d.away}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
 }
-function ResultChat({cpu,disabled,expanded,onToggle}: {cpu:boolean;disabled:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
+function ResultChat({cpu,disabled,offerRematch,expanded,onToggle}: {cpu:boolean;disabled:boolean;offerRematch:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
   const t=useT();
   return <div className="duel-result-messages">
     <button className="quick-trigger" disabled={disabled} aria-expanded={expanded} aria-label={t('stamps')} onClick={()=>onToggle(!expanded)}>💬</button>
     <QuickMessages cpu={cpu}/>
-    {expanded && !disabled && <div className="quick-popover"><QuickButtons result onSent={()=>onToggle(false)}/></div>}
+    {expanded && !disabled && <div className="quick-popover"><QuickButtons result={offerRematch} onSent={()=>onToggle(false)}/></div>}
   </div>;
 }
 
@@ -197,7 +197,7 @@ export function DuelResult() {
       <footer className="res-foot">
         {why && <p className="note">{t(why)}</p>}
         <div className="duel-result-utility">
-          {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={!open||d.away||d.broken} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
+          {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={d.away||d.broken||(cpu===null&&again?.why==='left')} offerRematch={rematch} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
           <details ref={detail} className="duel-result-details" onToggle={e=>{if(e.currentTarget.open)setChatOpen(false);}}>
             <summary>{t('details')}</summary>
             <div className="duel-result-detail-panel">
