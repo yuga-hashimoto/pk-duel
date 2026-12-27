@@ -157,7 +157,7 @@ export function Setup() {
   // A choice made for the other role, or a card that has joined your team since, counts as no choice.
   const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
   return (
-    <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent, ...(mode === 'shootout' ? {} : { soloLength: length }) })}><b>{t('start')}</b></button>}>
+    <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>
       <section className="setup-options"><Difficulties />
         {mode !== 'shootout' && <Choice label={t('kicks')} value={length} options={SOLO_LENGTHS.map(n=>[n,String(n)] as const)} onPick={soloLength=>ctl.saveSettings({soloLength})} />}
       </section>
