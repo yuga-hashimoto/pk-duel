@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Hasta 20 tiros de CPU registrados, incluidos los desviados. Decisiones finales de CPU, no paradas.",
 "rvFeintFirst":"Primera finta aceptada",
 "rvFeintBaited":"Reaccionó a la finta",
 "rvFeintPunish":"Contrarrestó la decisión temprana",

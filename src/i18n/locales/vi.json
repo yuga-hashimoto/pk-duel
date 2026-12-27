@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Tối đa 20 cú sút CPU được ghi nhận, kể cả sút ra ngoài. Quyết định cuối của CPU, không phải cứu thua.",
 "rvFeintFirst":"Động tác giả đầu tiên được ghi nhận",
 "rvFeintBaited":"Phản ứng với động tác giả",
 "rvFeintPunish":"Khai thác quyết định sớm",

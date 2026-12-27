@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Până la 20 de șuturi CPU înregistrate, inclusiv ratări. Deciziile finale ale CPU, nu paradele.",
 "rvFeintFirst":"Prima fentă acceptată",
 "rvFeintBaited":"A reacționat la fentă",
 "rvFeintPunish":"A contracarat decizia timpurie",

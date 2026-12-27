@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Upp till 20 registrerade CPU-skott, även missar. CPU:s slutliga beslut, inte räddningar.",
 "rvFeintFirst":"Första godkända finten",
 "rvFeintBaited":"Reagerade på finten",
 "rvFeintPunish":"Utnyttjade det tidiga beslutet",

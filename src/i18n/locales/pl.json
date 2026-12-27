@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Do 20 zarejestrowanych strzałów CPU, także niecelnych. Końcowe decyzje CPU, nie obrony.",
 "rvFeintFirst":"Pierwszy zaakceptowany zwód",
 "rvFeintBaited":"Zareagował na zwód",
 "rvFeintPunish":"Skontrował wczesną decyzję",

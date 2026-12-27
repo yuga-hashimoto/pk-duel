@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Iskalalar dahil en fazla 20 kayıtlı CPU şutu. CPU’nun son kararları, kurtarışlar değil.",
 "rvFeintFirst":"İlk kabul edilen aldatma",
 "rvFeintBaited":"Aldatmaya tepki verdi",
 "rvFeintPunish":"Erken kararı tersine kullandı",

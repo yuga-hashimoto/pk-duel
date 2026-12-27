@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Op til 20 registrerede CPU-skud, også skud forbi. Viser CPU’ens endelige valg, ikke redninger.",
 "rvFeintFirst":"Første accepterede finte",
 "rvFeintBaited":"Reagerede på finten",
 "rvFeintPunish":"Udnyttede den tidlige bevægelse",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Bis zu 20 erfasste CPU-Schüsse, auch Fehlschüsse. Zeigt letzte CPU-Entscheidungen, nicht Paraden.",
 "rvFeintFirst":"Erste ausgeführte Finte",
 "rvFeintBaited":"Reagierte auf die Finte",
 "rvFeintPunish":"Konterte die frühe Festlegung",

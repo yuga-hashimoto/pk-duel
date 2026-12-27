@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Maximaal 20 geregistreerde CPU-schoten, ook missers. Laatste CPU-keuzes, geen reddingen.",
 "rvFeintFirst":"Eerste geaccepteerde schijnbeweging",
 "rvFeintBaited":"Reageerde op de schijnbeweging",
 "rvFeintPunish":"Counterde de vroege keuze",

@@ -14,10 +14,12 @@ test('actual CPU keeper commitment phases survive reload and show an independent
     c.startMatch({mode:'keeper',difficulty:'pro',opponent:'aoi',soloLength:3});
   });
   const finish=(timing:'before'|'after'|'none')=>page.evaluate(timing=>{
-    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
+    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;let fakeSent=false;
     for(let i=0;i<1600&&!s.result;i++){
       const dive=!s.keeper.dive&&((timing==='before'&&s.phase==='runup'&&s.t>=-.2)||(timing==='after'&&s.phase==='flight'))?{x:2.5,y:1}:null;
-      s.step({start:true,look:0,feint:0,shot:null,dive,pending:null});
+      const fake=timing==='before'&&s.phase==='runup'&&s.t>=-1&&!fakeSent;
+      if(fake)fakeSent=true;
+      s.step({start:true,look:0,feint:fake?1:0,shot:null,dive,pending:null});
     }
     if(!s.result)throw Error('Kick did not finish');
     c.onResult();c.advance();
@@ -39,6 +41,16 @@ test('actual CPU keeper commitment phases survive reload and show an independent
   await page.reload();await page.waitForSelector('.title');
   await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().set({screen:'stats'}));
   await page.locator('.tabs').getByRole('button',{name:'Goalkeeper',exact:true}).click();
+  const fakeForm=page.locator('.keeper-feint-form');
+  await expect(fakeForm.locator('[data-feint-used]')).toHaveText('1/3');
+  const detected=await page.evaluate(()=>{
+    const r=(window.__pk as unknown as Pk).store.getState().records[0]!;
+    const strategy=r.decisions.find(d=>d.by==='shooter')?.strategy;
+    return {count:r.keeperFeints?.count,strategy:strategy==='baited'||strategy==='punish'||strategy==='plan'?strategy:'unknown'};
+  });
+  expect(detected.count).toBe(1);
+  await expect(fakeForm.locator(`[data-feint-strategy="${detected.strategy}"] dd`)).toHaveText('1/1');
+  expect(await fakeForm.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   const report=page.locator('.keeper-read-form');
   await expect(report.locator('[data-read-rate]')).toHaveText(first.correct?'33%':'0%');
   await expect(report.locator('[data-read-count="correct"] dd')).toHaveText(first.correct?'1/3':'0/3');

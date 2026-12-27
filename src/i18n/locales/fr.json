@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Jusqu’à 20 tirs CPU enregistrés, même hors cadre. Décisions finales du CPU, pas les arrêts.",
 "rvFeintFirst":"Première feinte acceptée",
 "rvFeintBaited":"A réagi à la feinte",
 "rvFeintPunish":"A contré l’engagement précoce",

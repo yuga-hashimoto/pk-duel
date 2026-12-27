@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"最多统计最近20次有记录的CPU射门（含偏出）。显示CPU最终判断，不是扑救结果。",
 "rvFeintFirst":"首次有效假动作",
 "rvFeintBaited":"对假动作作出反应",
 "rvFeintPunish":"反制提前行动",

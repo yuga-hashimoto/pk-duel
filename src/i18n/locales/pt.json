@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Até 20 chutes registrados da CPU, incluindo erros. Decisões finais da CPU, não defesas.",
 "rvFeintFirst":"Primeira finta aceita",
 "rvFeintBaited":"Reagiu à finta",
 "rvFeintPunish":"Contrariou a decisão antecipada",

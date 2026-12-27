@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Až 20 sledovaných střel CPU včetně střel mimo. Konečná rozhodnutí CPU, nikoli zákroky.",
 "rvFeintFirst":"První přijatá finta",
 "rvFeintBaited":"Zareagoval na fintu",
 "rvFeintPunish":"Potrestal brzký pohyb",

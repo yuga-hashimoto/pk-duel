@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Hingga 20 tendangan CPU yang tercatat, termasuk yang meleset. Keputusan akhir CPU, bukan penyelamatan.",
 "rvFeintFirst":"Gerak tipu pertama yang diterima",
 "rvFeintBaited":"Bereaksi terhadap gerak tipu",
 "rvFeintPunish":"Membalas komitmen awal",

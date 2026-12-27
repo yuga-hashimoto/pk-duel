@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"Fino a 20 tiri CPU registrati, anche fuori. Decisioni finali della CPU, non parate.",
 "rvFeintFirst":"Prima finta accettata",
 "rvFeintBaited":"Ha reagito alla finta",
 "rvFeintPunish":"Ha contrastato la scelta anticipata",

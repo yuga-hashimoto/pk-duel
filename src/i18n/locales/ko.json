@@ -1,5 +1,6 @@
 {
 "ui":{
+"feintFormScope":"기록된 최근 CPU 슈팅 최대 20개(빗나간 슛 포함). 세이브가 아닌 CPU의 최종 판단입니다.",
 "rvFeintFirst":"첫 유효 페인트",
 "rvFeintBaited":"페인트에 반응",
 "rvFeintPunish":"이른 결정에 대응",

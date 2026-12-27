@@ -8,6 +8,7 @@ import { ResultActions } from './ResultActions';
 import { PracticeHistory } from './PracticeHistory';
 import { FormReport } from './FormReport';
 import { KeeperReadForm } from './KeeperReadForm';
+import { KeeperFeintForm } from './KeeperFeintForm';
 import { ShooterReleaseForm } from './ShooterReleaseForm';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
@@ -105,7 +106,7 @@ export function Stats() {
       <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => useGame.getState().set({statsRole:k})}>{t(k)}</button>)}</div>
       <PracticeHistory role={role} key={`training-${role}`} />
       <FormReport role={role} key={role} onTry={difficulty=>ctl.startMatch({mode:role,difficulty,opponent:null,soloLength:5})} />
-      {role==='keeper'?<KeeperReadForm/>:<ShooterReleaseForm/>}
+      {role==='keeper'?<><KeeperReadForm/><KeeperFeintForm/></>:<ShooterReleaseForm/>}
       <RoleReport role={role} />
       {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
     </Panel>
