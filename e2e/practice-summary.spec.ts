@@ -47,6 +47,17 @@ test('a finished drill summarizes completed objective attempts and can start a f
   expect(await recent.evaluateAll(rows=>rows.map(r=>[(r as HTMLElement).dataset.achieved,(r as HTMLElement).dataset.outcome,(r as HTMLElement).dataset.pace]))).toEqual([['true','saved','0.75'],['true','saved','0.75'],['true','saved','0.75'],['false','goal','1'],['false','goal','1']]);
   await expect(summary.locator('.practice-common-failure')).toContainText('Timing accuracy penalty');
   await expect(summary.locator('.practice-common-failure')).toContainText('2×');
+  const detail=summary.locator('.practice-recent-detail');
+  await expect(detail).toHaveAttribute('data-attempt','5');
+  await expect(detail).toContainText('Timing accuracy penalty');
+  await recent.first().locator('button').click();
+  await expect(detail).toHaveAttribute('data-attempt','1');
+  await expect(detail).toContainText('Within timing band 1/1');
+  await expect(detail).not.toContainText('Timing accuracy penalty');
+  await recent.nth(3).locator('button').click();
+  await expect(detail).toHaveAttribute('data-attempt','4');
+  await expect(detail).toContainText('100%');
+  await expect(detail).toContainText('Timing accuracy penalty');
   expect(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
   await page.locator('.practice-summary-repeat').click();
