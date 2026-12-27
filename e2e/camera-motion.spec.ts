@@ -87,3 +87,25 @@ test('manual camera shake choices persist and auto can be restored from the sett
   await expect.poll(() => motion(page)).toEqual({ hand: 0, roll: 0, shake: 0 });
   expect(errors).toEqual([]);
 });
+
+test('reduced motion disables decorative loops while keeping stationary stamps readable',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
+  // Exercise the real stylesheet classes without buying a pack or joining an online match.
+  await page.evaluate(()=>{
+    const host=document.createElement('div');host.id='motion-fixture';
+    host.innerHTML='<div class="card r5"><i class="shine"></i></div><button class="pack r5">Pack</button><span class="emote me">⚽</span>';
+    host.style.position='fixed';host.style.pointerEvents='none';document.body.append(host);
+  });
+  const style=(selector:string)=>page.locator('#motion-fixture '+selector).evaluate(el=>{
+    const s=getComputedStyle(el);return {name:s.animationName,opacity:s.opacity,transform:s.transform,iterations:s.animationIterationCount};
+  });
+  expect((await style('.shine')).name).toBe('none');
+  expect((await style('.pack')).name).toBe('none');
+  expect(await style('.emote')).toMatchObject({name:'calm-stamp',opacity:'1',transform:'none',iterations:'1'});
+  // Acknowledge the stamp for the same 2.2 seconds without any rotational/scale animation.
+  await expect.poll(async()=>Number((await style('.emote')).opacity),{timeout:5000}).toBe(0);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await expect.poll(async()=>(await style('.shine')).name).toBe('shine');
+  await expect.poll(async()=>(await style('.pack')).name).toContain('tremble');
+});
