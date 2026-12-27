@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act,useState } from 'react';
+import { act,useRef,useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
 import { useMenuNav } from './hooks';
@@ -10,6 +10,13 @@ function Menu({behind,resume,quit,modal=true,disclosure=false,editor=false}:{beh
     <div data-menu data-menu-modal={modal?'':undefined}><button id="resume" data-primary onClick={resume}>Resume</button>{disclosure&&<details id="disclosure"><summary id="summary">Scout</summary><button id="hidden">Rival</button></details>}{editor&&<><input id="range" type="range" min={0} max={1} step={.05} value={volume} onChange={e=>setVolume(Number(e.target.value))}/><output id="volume">{volume}</output><input id="search" type="search"/><textarea id="copy" readOnly value="score"/></>}<button id="quit" onClick={quit}>Quit</button></div></>;
 }
 
+function NativeDialog({close}:{close:()=>void}){
+  const ref=useRef<HTMLDialogElement>(null);
+  useMenuNav(true,close,ref);
+  return <dialog ref={ref} open data-menu data-menu-modal onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}}}>
+    <button id="resume">Close</button><button id="quit">Save</button>
+  </dialog>;
+}
 describe('menu navigation',()=>{
   let root:Root,host:HTMLDivElement,raf:FrameRequestCallback|null,pressed:boolean,connected:boolean,padIndex:number,padX:number,padY:number;
   const behind=vi.fn(),resume=vi.fn(),quit=vi.fn();
@@ -29,6 +36,16 @@ describe('menu navigation',()=>{
     host=document.createElement('div');document.body.append(host);root=createRoot(host);
   });
   afterEach(()=>{act(()=>root.unmount());host.remove();vi.restoreAllMocks();vi.unstubAllGlobals();});
+  it('navigates native dialog controls locally while preventing keys from reaching gameplay',()=>{
+    const close=vi.fn(),game=vi.fn();
+    act(()=>root.render(<NativeDialog close={close}/>));
+    window.addEventListener('keydown',game);
+    try{
+      button('resume').focus();key('ArrowDown');expect(document.activeElement).toBe(button('quit'));
+      key('ArrowUp');expect(document.activeElement).toBe(button('resume'));
+      key('Escape');expect(close).toHaveBeenCalledOnce();expect(game).not.toHaveBeenCalled();
+    }finally{window.removeEventListener('keydown',game);}
+  });
   it('does not move keyboard focus to controls behind a modal',()=>{
     render();button('resume').focus();key('ArrowUp');expect(document.activeElement).toBe(button('resume'));
     key('ArrowDown');expect(document.activeElement).toBe(button('quit'));

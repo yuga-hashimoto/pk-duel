@@ -66,12 +66,15 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
   await expect.poll(()=>preview.evaluate(img=>({width:(img as HTMLImageElement).naturalWidth,height:(img as HTMLImageElement).naturalHeight}))).toEqual({width:actual.width,height:actual.height});
   const shared=()=>page.evaluate(()=>(window as unknown as {__sharedReplay:unknown[]}).__sharedReplay);
   expect(await shared()).toEqual([]);
+  const save=dialog.getByRole('button',{name:'Save image',exact:true}),share=dialog.getByRole('button',{name:'Share image',exact:true});
+  await save.focus();await page.keyboard.press('ArrowRight');await expect(share).toBeFocused();
+  await page.keyboard.press('ArrowLeft');await expect(save).toBeFocused();
   const download=page.waitForEvent('download');
-  await dialog.getByRole('button',{name:'Save image',exact:true}).click();
+  await save.click();
   expect((await download).suggestedFilename()).toBe('pk-replay.png');
   await dialog.getByRole('button',{name:'Share image',exact:true}).click();
   await expect.poll(shared).toEqual([{name:'pk-replay.png',type:'image/png'}]);
-  await dialog.getByRole('button',{name:'Close',exact:true}).click();
+  await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   const after=await page.evaluate(()=>{const pk=window.__pk as unknown as Pk,g=pk.store.getState(),s=(pk.controller as unknown as ReplayCtl).sim;return {time:g.hud.reviewTimeline?.current,paused:g.hud.reviewPaused,seed:s.o.seed,outcome:s.result?.outcome,records:g.records.length};});
   expect(after).toEqual(actual.before);

@@ -53,7 +53,7 @@ export function CourseMap({result,role,release,targetZone,read}:{result:KickResu
 
 function CourseDialog({onClose,result,role,release,targetZone,read}:{onClose:()=>void;result:KickResult;role:Role;release?:ReleaseReport|null;targetZone?:TargetZone;read?:ReadDrillResult}) {
   const t=useT(),ref=useRef<HTMLDialogElement>(null);
-  useMenuNav(true,onClose);
+  useMenuNav(true,onClose,ref);
   useEffect(()=>{
     const el=ref.current;
     if(!el)return;

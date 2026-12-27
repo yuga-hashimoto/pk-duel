@@ -6,7 +6,7 @@ import './replay-still.css';
 function StillDialog({onClose}:{onClose:()=>void}){
   const t=useT(),ctl=useCtl(),ref=useRef<HTMLDialogElement>(null);
   const [image,setImage]=useState<{file:File;url:string}|null>(null),[failed,setFailed]=useState(false),[blocked,setBlocked]=useState(false);
-  useMenuNav(true,onClose);
+  useMenuNav(true,onClose,ref);
   useEffect(()=>{
     const dialog=ref.current;
     if(!dialog)return;

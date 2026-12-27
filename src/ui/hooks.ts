@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState,type RefObject } from 'react';
 import type { GameController } from '../app/controller';
 import { serverNow, useClub } from '../app/club';
 import { useGame } from '../app/store';
@@ -12,7 +12,7 @@ export function useT() { const lang = useGame((s) => s.lang); return useCallback
 export function useServerNow(): number { useClub((s) => s.at); const [, tick] = useState(0); useEffect(() => { const x = setInterval(() => tick((n) => n + 1), 10_000); return () => clearInterval(x); }, []); return serverNow(); }
 
 /** Arrow keys and the gamepad walk through buttons, so every menu works without a pointer. */
-export function useMenuNav(active: boolean, onBack?: () => void): void {
+export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefObject<HTMLElement|null>): void {
   useEffect(() => {
     if (!active) return;
     const modal = () => [...document.querySelectorAll<HTMLElement>('[data-menu-modal]')].filter(e=>e.offsetParent!==null||e.matches('dialog[open]')).at(-1);
@@ -58,7 +58,7 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
         (target instanceof HTMLInputElement&&!['checkbox','radio','file','button','submit','reset','image'].includes(target.type)));
       const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (d && !edits && !e.defaultPrevented) { e.preventDefault(); move(d[0]!, d[1]!); }
-      if (e.code === 'Escape' && onBack) { e.preventDefault(); onBack(); }
+      if (e.code === 'Escape' && onBack) { e.preventDefault();if(keyScope?.current)e.stopPropagation();onBack(); }
     };
     const padAction=():{identity:string;action:string}|null=>{
       let p:Gamepad|null=null;
@@ -94,7 +94,10 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
       }
       was=now;
     };
-    window.addEventListener('keydown', key); raf = requestAnimationFrame(pad);
-    return () => { window.removeEventListener('keydown', key); cancelAnimationFrame(raf); };
-  }, [active, onBack]);
+    // Native dialogs deliberately stop key bubbling to gameplay. Listen on
+    // their own element, before the React handler stops propagation.
+    const keyTarget=keyScope?.current??window,keyListener=key as EventListener;
+    keyTarget.addEventListener('keydown',keyListener);raf=requestAnimationFrame(pad);
+    return()=>{keyTarget.removeEventListener('keydown',keyListener);cancelAnimationFrame(raf);};
+  },[active,onBack,keyScope]);
 }
