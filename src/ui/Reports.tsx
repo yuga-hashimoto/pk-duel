@@ -6,7 +6,7 @@ import { ResultActions } from './ResultActions';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
-import { bestStreak, counted, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
+import { bestStreak, counted, keeperFocus, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
 import type { Role } from '../core/types';
 import { LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
@@ -28,6 +28,21 @@ function Goal({ zones, label }: { zones: readonly ZoneStat[]; label: string }) {
   return <figure className="goal"><figcaption>{label}</figcaption><div>{[3, 4, 5, 0, 1, 2].map((i) => { const z = zones[i]!, r = z.attempts ? z.success / z.attempts : 0; return <span key={i} aria-label={`${t(`z${i}` as Key)} ${z.success}/${z.attempts}`} style={{ background: z.attempts ? `rgba(200,255,46,${0.1 + r * 0.75})` : undefined, color: r > 0.45 ? '#0a1000' : undefined }}><b>{z.attempts ? pct(r) : '–'}</b>{z.success}/{z.attempts}</span>; })}</div></figure>;
 }
 
+/** Turn the report into an actionable, local practice session. */
+function KeeperFocus() {
+  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records), difficulty = useGame((s) => s.settings.difficulty);
+  const focus = keeperFocus(records, difficulty);
+  if (!focus) return null;
+  return <button className="line coach-drill" onClick={() => ctl.startPractice({
+    human: 'keeper', view: 'keeper', difficulty, shooter: 'aoi', keeper: 'mizuno',
+    patch: { feintRate: 0, punish: 0, bait: 0 }, scale: 0.75, marks: 'shooter',
+    gaze: false, technique: focus.technique,
+  })}>
+    <b>{t('drill')} · {t(kickKey(focus.technique))}</b>
+    <span>{t('weak', { z: t(kickKey(focus.technique)) })} · {t(difficulty)}<br />{t('saves')} {focus.success}/{focus.attempts}</span>
+  </button>;
+}
+
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
   const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
@@ -35,6 +50,7 @@ function RoleReport({ role }: { role: Role }) {
   return (
     <>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
+      {role === 'keeper' && <KeeperFocus />}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
