@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CharacterSpec } from './character';
 import { CLUBS, SHOOTERS } from '../core/roster';
 import { GameView } from './gameView';
+import {AdaptiveResolution} from './quality';
 
 vi.mock('./character', async () => {
   const { Group } = await import('three');
@@ -48,4 +49,16 @@ describe('characters between kicks', () => {
     expect(view.scene.children).toHaveLength(2);
     expect(view.scene.children.every(x=>x instanceof Group)).toBe(true);
   });
+});
+
+it('queues adaptive scale changes for the next draw rather than resizing immediately',()=>{
+  const adapt=new AdaptiveResolution(),invalidate=vi.fn(),applyScale=vi.fn();
+  const view=Object.assign(fakeView() as object,{adapt,invalidate,applyScale}) as unknown as GameView;
+  for(let i=0;i<60;i++)view.sampleResolution(1/60);
+  expect(invalidate).not.toHaveBeenCalled();expect(adapt.scale).toBe(1);
+  for(let i=0;i<90;i++)view.sampleResolution(1/30);
+  expect(adapt.scale).toBeLessThan(1);expect(invalidate).toHaveBeenCalled();
+  expect(applyScale).not.toHaveBeenCalled();
+  const before=adapt.scale,calls=invalidate.mock.calls.length;
+  view.sampleResolution(5);expect(adapt.scale).toBe(before);expect(invalidate).toHaveBeenCalledTimes(calls);
 });

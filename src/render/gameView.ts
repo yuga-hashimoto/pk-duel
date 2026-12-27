@@ -91,6 +91,11 @@ export class GameView {
   private resized = false;
   private readonly invalidate = (): void => { this.resized = true; };
   private readonly visibleAgain = (): void => { if (!document.hidden) this.invalidate(); };
+  /** Sample only continuous live-gameplay intervals, supplied by the controller.
+   * A resize is deferred until drawing so no cleared/black canvas is exposed. */
+  sampleResolution(seconds:number):void {
+    if(Number.isFinite(seconds)&&seconds>0&&this.adapt.sample(seconds))this.invalidate();
+  }
   /** Even a paused game must repaint after the canvas changes or is restored. */
   get needsDraw(): boolean { return this.resized; }
   get aspect(): number { return this.width / this.height; }
@@ -141,7 +146,7 @@ export class GameView {
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
     if(this.lost)return;
     // A new size wipes the canvas, so it may only change right before something is drawn: afterwards the screen would be black for a frame.
-    if ((o.real > 0 && this.adapt.sample(o.real)) || this.resized) { this.resized = false; this.applyScale(); }
+    if (this.resized) { this.resized = false; this.applyScale(); }
     this.shooter?.swing(dt); this.keeper?.swing(dt);
     this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;

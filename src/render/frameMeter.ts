@@ -8,12 +8,13 @@ export class GameplayFrameMeter {
   private count=0;private next=0;
   /** Exclude the interval spanning a menu, suspension, or other non-gameplay phase. */
   interrupt():void {this.continuous=false;}
-  observe(milliseconds:number,active:boolean):void {
-    if(!active){this.interrupt();return;}
-    if(!this.continuous){this.continuous=true;return;}
-    if(!Number.isFinite(milliseconds)||milliseconds<=0)return;
+  observe(milliseconds:number,active:boolean):number|null {
+    if(!active){this.interrupt();return null;}
+    if(!this.continuous){this.continuous=true;return null;}
+    if(!Number.isFinite(milliseconds)||milliseconds<=0)return null;
     this.intervals[this.next]=milliseconds;this.next=(this.next+1)%CAPACITY;
     this.count=Math.min(CAPACITY,this.count+1);
+    return milliseconds;
   }
   report():GameplayFrameReport|null {
     if(this.count<MIN_SAMPLES)return null;

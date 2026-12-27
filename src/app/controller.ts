@@ -517,7 +517,11 @@ export class GameController {
   frame(now: number): void {
     const elapsed=now-this.last,real=Math.min(0.1,Math.max(0,elapsed/1000));this.last=now;
     const {paused,screen,graphicsLost}=useGame.getState();
-    this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&!graphicsLost&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden)); this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
+    const sample=this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&!graphicsLost&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden));
+    // Use the real, continuous gameplay interval, never the capped simulation
+    // step or an interval that spans a menu/pause/background transition.
+    if(sample!==null)this.view.sampleResolution(sample/1000);
+    this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
     if(graphicsLost&&screen==='play'&&!paused&&this.flow?.kind!=='duel'){this.pause('graphics');return;}
     if (paused && this.flow?.kind !== 'duel') {
       // Leave the last picture on the canvas. Menus and gamepad input stay

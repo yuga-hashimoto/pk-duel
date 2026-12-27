@@ -104,3 +104,20 @@ test('a write failure after successful boot warns the player and disables a pote
   await expect(page.locator('.quality-apply')).toBeDisabled();
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).view.tier)).toBe('low');
 });
+
+test('adaptive resolution applies a queued scale change on the next real browser draw',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const result=await page.evaluate(()=>{
+    const {controller:c,view}=window.__pk as unknown as {controller:GameController;view:GameController['view']};
+    c.stop();c.frame(performance.now()+16);
+    const before=view.renderer.getPixelRatio();
+    for(let i=0;i<90;i++)view.sampleResolution(1/30);
+    const waiting=view.renderer.getPixelRatio();
+    c.frame(performance.now()+32);
+    const after=view.renderer.getPixelRatio();
+    return {before,waiting,after};
+  });
+  expect(result.waiting).toBe(result.before);
+  expect(result.after).toBeLessThan(result.before);
+  expect(result.after).toBeGreaterThanOrEqual(result.before*.5);
+});
