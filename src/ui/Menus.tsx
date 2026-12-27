@@ -4,6 +4,7 @@ import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
+import { SOLO_LENGTHS } from '../core/soloSeries';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
@@ -153,12 +154,14 @@ function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'
 }
 
 export function Setup() {
-  const t = useT(), ctl = useCtl(), mode = useGame((s) => s.setupMode), chosen = useGame((s) => s.opponent), difficulty = useGame((s) => s.settings.difficulty);
+  const t = useT(), ctl = useCtl(), mode = useGame((s) => s.setupMode), chosen = useGame((s) => s.opponent), difficulty = useGame((s) => s.settings.difficulty), length = useGame(s => s.settings.soloLength);
   // A choice made for the other role, or a card that has joined your team since, counts as no choice.
   const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
   return (
     <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>
-      <Difficulties />
+      <section className="setup-options"><Difficulties />
+        {mode !== 'shootout' && <Choice label={t('kicks')} value={length} options={SOLO_LENGTHS.map(n=>[n,String(n)] as const)} onPick={soloLength=>ctl.saveSettings({soloLength})} />}
+      </section>
       <Opponents role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPick={(id) => useGame.getState().set({ opponent: id })} />
     </Panel>
   );

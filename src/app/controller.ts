@@ -3,6 +3,7 @@ import { cuesFor, gladFor } from '../audio/cues';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { DIFFICULTIES, type DifficultyConfig } from '../core/difficulty';
+import { replayHasTime } from '../core/decisionReview';
 import { createShootout, isSuddenDeath, KICKS_EACH, kicksOf, nextTeam, recordKick, stakes, winnerOf, type Shootout } from '../core/match';
 import { clamp01, lerp, smooth } from '../core/mathx';
 import { canGesture, reactionPose } from '../core/motion/reactionMotion';
@@ -19,6 +20,7 @@ import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
 import { counted, habits } from '../core/stats';
+import { soloLength, type SoloLength } from '../core/soloSeries';
 import type { BallState, Difficulty, KickRecord, Outcome, Role, RunUp, Technique, Vec3 } from '../core/types';
 import type { PkWorld } from '../core/world';
 import { translate, type Key } from '../i18n';
@@ -40,7 +42,7 @@ import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './s
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
 
-export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number }
+export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; soloLength?: SoloLength }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
 type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
@@ -98,6 +100,7 @@ export class GameController {
 
   // ---- public actions -------------------------------------------------
   startMatch(cfg: MatchConfig): void {
+    if (cfg.mode !== 'shootout') cfg = { ...cfg, soloLength: soloLength(cfg.soloLength ?? useGame.getState().settings.soloLength) };
     this.audio.play('confirm');
     this.flow = { kind: 'match', cfg, shootout: cfg.mode === 'shootout' ? createShootout(this.rand() < 0.5 ? 'you' : 'cpu') : null, kicks: [], setups: [], ...this.lineUp(cfg) };
     this.metId = ''; this.weather();
@@ -160,6 +163,7 @@ export class GameController {
   practiceNext(): void { if (this.flow?.kind === 'practice') this.nextKick(); }
   practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false}); }
   practiceToggle(): void { if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return; this.reviewPaused = !this.reviewPaused; useGame.getState().patchHud({reviewPaused:this.reviewPaused}); }
+  practiceCanSeek(t: number | null): boolean { return this.flow?.kind === 'practice' && this.stage === 'replay' && replayHasTime(t, this.buffer.start, this.buffer.end); }
   practicePlant(): void { this.practiceSeek(this.buffer.plantTime); }
   practiceSeek(t: number): void { if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return; this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true; useGame.getState().patchHud({reviewPaused:true}); }
   practiceAngle(): void { if (this.flow?.kind === 'practice') this.reviewAngle = this.reviewAngle === 'strike' ? 'front' : this.reviewAngle === 'front' ? 'net' : 'strike'; }
@@ -252,7 +256,7 @@ export class GameController {
     this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) }, daily?.seeds[n0]);
     const youK = so ? kicksOf(so, 'you') : f.kicks.map((k) => k.success), n = so ? Math.floor(so.kicks.length / 2) + 1 : f.kicks.length + 1;
     const label: Key | null = !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
-    return { human, pressure, hud: { mode: cfg.mode, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(KICKS_EACH, n) : daily ? DAILY_KICKS : SERIES, stake: label, tutorial: null, notice: null } };
+    return { human, pressure, hud: { mode: cfg.mode, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(KICKS_EACH, n) : daily ? DAILY_KICKS : soloLength(cfg.soloLength ?? SERIES), stake: label, tutorial: null, notice: null } };
   }
 
   private stagedKick(s: Scenario, at: { course: Course; step: number } | null): { human: Role | null; pressure: number; hud: Partial<Hud> } {
@@ -483,7 +487,7 @@ export class GameController {
     }
     if (f?.kind === 'match') {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
-      if (winner || (!f.shootout && f.kicks.length >= (f.cfg.daily === undefined ? SERIES : DAILY_KICKS))) {
+      if (winner || (!f.shootout && f.kicks.length >= (f.cfg.daily === undefined ? soloLength(f.cfg.soloLength ?? SERIES) : DAILY_KICKS))) {
         let daily: {day:number;best:number}|undefined;
         if (f.cfg.daily !== undefined) {
           const updated = dailyBestAfter(g.settings.daily, f.cfg.daily, f.kicks.map(k=>k.success));

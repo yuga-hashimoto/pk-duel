@@ -6,6 +6,7 @@ import { DIFFICULTIES } from '../core/difficulty';
 import { cardText, reasonText } from '../i18n';
 import { Avatar } from './Avatar';
 import { PracticeCourseButton } from './CourseMap';
+import { ReplayDecisionReview } from './DecisionReview';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Feints, kickKey, KickPicker } from './Kicks';
 import { DuelBits, Matchup, Stamps, useTeamName, Versus } from './Online';
@@ -73,6 +74,7 @@ export function Play() {
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
       <Score />
+      {h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
       {h.intro && !h.tutorial && <div className={h.taker ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}

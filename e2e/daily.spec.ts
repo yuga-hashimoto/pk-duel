@@ -8,6 +8,8 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   await page.clock.setFixedTime(new Date(isMobile ? '2026-12-28T00:00:00Z' : '2026-12-27T00:00:00Z'));
   await page.goto('/?offline&quality=low&seed=7');
   await page.waitForSelector('.title');
+  // A short solo preference must never shorten the shared daily challenge.
+  await page.evaluate(()=>window.__pk.controller.saveSettings({soloLength:3}));
   await page.locator('.solo-line').click();
   const entry=page.locator('.daily-entry');
   await expect(entry).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);

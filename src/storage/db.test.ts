@@ -60,3 +60,7 @@ it('remembers a previous failed write even when a later settings write can succe
   expect(await a.flushForRestart({...DEFAULTS,quality:'low'})).toBe(false);
   a.close();
 });
+it('keeps a short solo series preference on the next launch',async()=>{
+  const a=await Storage.open('solo-length');await a.saveSettings({...DEFAULTS,soloLength:3});a.close();
+  const b=await Storage.open('solo-length');expect((await b.loadSettings()).soloLength).toBe(3);b.close();
+});

@@ -16,12 +16,14 @@ test('quick CPU entry → both roles → recommended exact retry → course map 
   await page.waitForSelector('.title');
   await page.evaluate(()=>{
     const {controller:c,club}=window.__pk as unknown as Pk;
-    c.saveSettings({tutorialDone:true,language:'ja'});club.getState().set({net:'connecting'});
+    c.saveSettings({tutorialDone:true,language:'ja',soloLength:3});club.getState().set({net:'connecting'});
   });
   const quick=page.locator('.title nav > .big');
   await expect(quick).toContainText('CPUと対戦');
   await quick.click();
   await expect(page.locator('.score .cpu')).toBeVisible();
+  // A quick SOLO preference must not change a standard penalty shootout.
+  await expect(page.locator('.score .side.you .dots i')).toHaveCount(5);
   const result=await page.evaluate(()=>{
     const {controller:c,store}=window.__pk as unknown as Pk;
     const shots:{seed:number;role:string|null;shooter:string;keeper:string;runUp:string}[]=[];
