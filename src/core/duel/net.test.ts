@@ -19,12 +19,12 @@ beforeAll(async () => { await initPhysics(); worlds = [new PkWorld(), new PkWorl
 class Net {
   t = 1_000_000; private q: { at: number; f: () => void; off: boolean }[] = []; readonly rng: Rng;
   readonly table: DuelTable; get room() { return this.table; } poor = false; closed = false; booked: number[] = []; clients: (DuelClient | null)[] = [null, null]; report: MatchReport | null = null; line = [true, true]; readonly heard: ServerMsg[][] = [[], []];
-  constructor(readonly o: { delay?: number; jitter?: number; seed?: number; cpu?: Seat | null; skew?: number; stake?: number; weekly?: number; again?: boolean } = {}) {
+  constructor(readonly o: { delay?: number; jitter?: number; seed?: number; cpu?: Seat | null; skew?: number; stake?: number; weekly?: number; again?: boolean; settle?: Promise<void> } = {}) {
     this.rng = new Rng(o.seed ?? 1);
     this.table = new DuelTable(worlds[2]!, [player('a'), player('b', 1200)], {
       now: () => this.t, after: (ms, f) => this.after(ms, f), random: () => this.rng.next(),
       send: (s, m) => { const json = JSON.stringify(m); this.after(this.lag(), () => { if (this.line[s]) { const x = JSON.parse(json) as ServerMsg; this.heard[s]!.push(x); this.clients[s]?.receive(x); } }); },
-      finished: async (n, _, r) => { this.report = r; this.booked.push(n); const rest = { rating: 1000, streak: 0, bonus: 0, card: null, rookie: null, piggy: 1 }; return [{ coins: 1, delta: 1, ...rest }, { coins: 2, delta: -1, ...rest }]; },
+      finished: async (n, _, r) => { this.report = r; this.booked.push(n); if(o.settle)await o.settle; const rest = { rating: 1000, streak: 0, bonus: 0, card: null, rookie: null, piggy: 1 }; return [{ coins: 1, delta: 1, ...rest }, { coins: 2, delta: -1, ...rest }]; },
       renew: async (_, players) => (this.poor ? 'coins' : [{ ...players[0], rating: players[0].rating + 7 }, players[1]]),
       closed: () => { this.closed = true; },
       ...(o.again === undefined ? {} : { wantsAgain: () => o.again! }),
@@ -171,24 +171,46 @@ describe('another match', () => {
   const messages = (n: Net, s: Seat, k: ServerMsg['k']) => n.heard[s]!.filter((m) => m.k === k);
   /** Lets time and promises go on after the end of a match. */
   const on = async (n: Net, ms: number, each?: () => void) => { for (let i = 0; i < 10; i++) { n.run(ms / 10, each, true); await tick(); } };
+  it('delivers fixed greetings even before the second player joins and limits repeated messages',()=>{
+    const n=new Net(), a=n.connect(0);n.run(100);
+    n.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));
+    n.room.message(0,JSON.stringify({k:'emote',i:2,preset:'challenge'}));
+    n.connect(1);n.run(100);
+    expect(messages(n,0,'emote')).toEqual([{k:'emote',seat:0,i:0,preset:'hello'}]);
+    expect(messages(n,1,'emote')).toEqual([{k:'emote',seat:0,i:0,preset:'hello'}]);
+    n.room.message(1,JSON.stringify({k:'emote',i:2,preset:'challenge'}));n.run(100);
+    expect(messages(n,0,'emote')).toHaveLength(2);expect(a.spec).toBeNull();
+  });
+  it('starts the CPU decision only after slow result booking and honours an early invitation',async()=>{
+    let release!:()=>void;const settle=new Promise<void>(r=>release=r);
+    const n=new Net({cpu:1,seed:5,again:true,settle}),a=n.connect(0);n.run(400000,people(n,0));
+    await on(n,AGAIN.cpu+200);expect(a.end).toBeNull();expect(a.again).toBeNull();
+    release();await on(n,200);expect(a.end).not.toBeNull();expect(a.again).toMatchObject({wants:[false,false],open:true});
+    a.want();await on(n,300);expect(a.again).toMatchObject({wants:[true,false],open:true});
+    await on(n,AGAIN.cpu+200);expect(a.end).toBeNull();expect(a.match).not.toBeNull();
+  },30000);
   it('begins as soon as both want it, and the other one kicks first', async () => {
     const n = new Net({ delay: 30, seed: 6, stake: 50 }), a = n.connect(0), b = n.connect(1); n.run(400_000, people(n)); await on(n, 400); expect(a.end).not.toBeNull(); const first = n.table.room.first, kicks = messages(n, 0, 'kick').length;
+    n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'rematch'})); await on(n,100);
+    expect(messages(n,0,'emote')).toEqual([{k:'emote',seat:0,i:4,preset:'rematch'}]);
+    expect(messages(n,1,'emote')).toEqual([{k:'emote',seat:0,i:4,preset:'rematch'}]);
+    expect(a.again).toMatchObject({wants:[false,false]});
     a.want(); await on(n, 300); expect(b.again).toMatchObject({ wants: [true, false], open: true }); expect(a.match!.stake).toBe(50); b.want(); await on(n, 300);
     expect(n.table.room.first).toBe(other(first)); for (const c of [a, b]) { expect(c.end).toBeNull(); expect(c.scored).toEqual([]); expect(c.match!.players[0].rating).toBe(1007); }
     await on(n, PACE.known + 200); expect(messages(n, 0, 'kick').length).toBe(kicks + 1); expect(a.spec).toMatchObject({ n: 0, shooter: other(first) });
     n.run(400_000, people(n)); await on(n, 400); expect(n.booked).toEqual([0, 1]); expect(a.end!.reason).toBe('score'); expect(a.scored).toEqual(b.scored);
   }, 40_000);
   it('comes from a CPU when it wants one, and never against the will of the player', async () => {
-    const n = new Net({ cpu: 1, seed: 5, again: true }), a = n.connect(0); n.run(400_000, people(n, 0)); await on(n, AGAIN.cpu + 200); expect(a.again).toMatchObject({ wants: [false, true] }); expect(a.end).not.toBeNull();
+    const n = new Net({ cpu: 1, seed: 5, again: true }), a = n.connect(0); n.run(400_000, people(n, 0)); await on(n,200); await on(n, AGAIN.cpu + 200); expect(a.again).toMatchObject({ wants: [false, true] }); expect(a.end).not.toBeNull();
     const kicks = () => messages(n, 0, 'kick').map((m) => (m.k === 'kick' ? m.spec.seen?.length ?? 0 : -1)), first = kicks(); expect(first).toEqual(first.map((_, i) => i)); // it remembers every kick of yours
     a.want(); await on(n, 100); expect(a.end).toBeNull(); expect(a.match).not.toBeNull(); await on(n, PACE.known + 200); expect(kicks()).toEqual([...first, first.length]); // and still does in the next match
   }, 30_000);
   it('does not come when somebody left, waited too long or cannot pay', async () => {
     const left = new Net(); left.connect(0); const b = left.connect(1); left.run(9000); left.room.message(0, '{"k":"leave"}'); await on(left, 100); expect(b.again).toMatchObject({ open: false, why: 'left' }); b.want(); await on(left, AGAIN.wait + 100); expect(left.booked).toEqual([0]); expect(left.closed).toBe(true);
     const end = () => { const n = new Net({ cpu: 1, seed: 5, again: true }); n.connect(0); n.run(400_000, people(n, 0)); return n; };
-    const late = end(); await on(late, AGAIN.wait + 300); expect(late.clients[0]!.again!.open).toBe(false); expect(late.closed).toBe(true); late.clients[0]!.want(); await on(late, 300); expect(late.clients[0]!.end).not.toBeNull();
-    const poor = end(); poor.poor = true; await on(poor, AGAIN.cpu + 200); poor.clients[0]!.want(); await on(poor, 200); expect(poor.clients[0]!.again).toMatchObject({ open: false, why: 'coins' });
-    const no = new Net({ cpu: 1, seed: 5, again: false }); const observer = no.connect(0); no.run(400_000, people(no, 0)); await on(no, AGAIN.cpu + 200); expect(observer.again).toMatchObject({ open: false, why: 'left' }); expect(no.closed).toBe(true);
+    const late = end(); await on(late,200); await on(late, AGAIN.wait + 300); expect(late.clients[0]!.again!.open).toBe(false); expect(late.closed).toBe(true); late.clients[0]!.want(); await on(late, 300); expect(late.clients[0]!.end).not.toBeNull();
+    const poor = end(); poor.poor = true; await on(poor,200); await on(poor, AGAIN.cpu + 200); poor.clients[0]!.want(); await on(poor, 200); expect(poor.clients[0]!.again).toMatchObject({ open: false, why: 'coins' });
+    const no = new Net({ cpu: 1, seed: 5, again: false }); const observer = no.connect(0); no.run(400_000, people(no, 0)); await on(no,200); await on(no, AGAIN.cpu + 200); expect(observer.again).toMatchObject({ open: false, why: 'left' }); expect(no.closed).toBe(true);
   }, 60_000);
 });
 

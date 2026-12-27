@@ -16,7 +16,7 @@ import { copyPose, createPose, lerpPose } from '../core/pose';
 import { cardOf, goalieProfile, goalieSkill, membersOf, takerProfile, takerSkill, type KeeperCard, type TakerCard, type Squad, type Owned } from '../core/cards';
 import type { KeeperSkill, ShooterSkill } from '../core/cards/skills';
 import type { ApiError } from '../core/account';
-import { takerAt, type ServerMsg } from '../core/duel/protocol';
+import { takerAt, validEmote, type EmotePreset, type ServerMsg } from '../core/duel/protocol';
 import { paceAt } from '../core/duel/timeline';
 import { affordable, dayOf } from '../core/economy';
 import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess, isDailyArchiveDay } from '../core/daily';
@@ -112,7 +112,7 @@ export class GameController {
   private specKey = ''; private frozenAt: number | null = null; private heart = 0;
   private seekRequest:object|null=null;
   /** what each side is acting out (your own, then the opponent's), and what the CPU is about to send */
-  private readonly gestures: [Gesture | null, Gesture | null] = [null, null]; private reply: { i: number; due: number } | null = null; private stamped = -STAMP_GAP; private readonly acted = createPose();
+  private readonly gestures: [Gesture | null, Gesture | null] = [null, null]; private reply: { i: number; due: number } | null = null; private stamped = -Infinity; private quickReply: ReturnType<typeof setTimeout>|null = null; private readonly acted = createPose();
 
   constructor(readonly view: GameView, private readonly audio: GameAudio, private readonly storage: Storage, readonly hub: InputHub, private readonly hud: HudCanvas, private readonly world: PkWorld, readonly club: Club, readonly qualityAtBoot: Settings['quality'] = useGame.getState().settings.quality) {
     hub.onSkip = () => this.skip();
@@ -441,7 +441,7 @@ export class GameController {
   private rand(): number { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; }
 
   private demo(): void {
-    this.gestures.fill(null); this.reply = null; useGame.getState().set({ emotes: [null, null] });
+    this.clearReactions();
     this.scenario = null; this.stage = 'menu'; this.restedMenu = null; this.view.only(null); this.showing = null; this.lead = null; this.merge = 1; this.weather();
     this.build(null, SHOOTERS[Math.floor(this.rand() * SHOOTERS.length)]!, KEEPERS[Math.floor(this.rand() * KEEPERS.length)]!, DIFFICULTIES.world, 'world', 0);
     this.hub.suspended = false; this.hub.enabled = false; this.audio.rest(false); this.audio.setTension(0.12); this.audio.sing(0); this.view.excite(0.08); this.scale = 1;
@@ -875,18 +875,40 @@ export class GameController {
   cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }
 
   // ---- reactions ------------------------------------------------------------
-  /** Who is across the pitch in the match being played; null outside a match (lessons, practice, the menus). */
-  private get opposite(): 'cpu' | 'person' | null { const f = this.flow; if (this.stage === 'menu' || this.stage === 'show') return null; return f?.kind === 'match' ? 'cpu' : f?.kind === 'duel' ? (f.link.client.match?.cpu === null ? 'person' : 'cpu') : null; }
-  /** Your reaction. Online it shows when the server sends it back, as it does for the other one. */
-  emote(i: number): void {
-    const to = this.opposite; if (!to || this.time - this.stamped < STAMP_GAP) return; this.stamped = this.time;
-    if (this.flow?.kind === 'duel') this.flow.link.emote(i); else this.stamp(0, i);
-    if (to === 'cpu') this.answerLater(cpuAnswer(i, Math.random));
+  private clearReactions(): void {
+    this.gestures.fill(null); this.reply = null; if (this.quickReply !== null) clearTimeout(this.quickReply); this.quickReply = null; this.stamped = -Infinity; useGame.getState().set({ emotes:[null,null] });
+  }
+  /** Who is across the pitch in the match being played. */
+  private get opposite(): 'cpu' | 'person' | null {
+    const f = this.flow, d = useGame.getState().duel;
+    if (f?.kind === 'duel') {
+      const m = f.link.client.match;
+      if (!m || d?.broken || d?.away || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && d.again?.open !== false && d.mode !== 'weekly'))) return null;
+      return m.cpu === null ? 'person' : 'cpu';
+    }
+    return f?.kind === 'match' && this.stage !== 'menu' && this.stage !== 'show' ? 'cpu' : null;
+  }
+  /** Online it shows when the server sends it back, as it does for the other one. */
+  emote(i: number, preset?: EmotePreset): boolean {
+    const to = this.opposite, now = performance.now(); if (!to || !validEmote(i,preset) || now-this.stamped < STAMP_GAP * 1000) return false;
+    const f = this.flow; if (f?.kind === 'duel') { if (!f.link.emote(i,preset)) return false; } else this.stamp(0,i,preset);
+    this.stamped = now;
+    if (to === 'cpu') {
+      const answer = preset === 'rematch' ? null : cpuAnswer(i,Math.random);
+      if (this.stage === 'menu') {
+        const d = useGame.getState().duel;
+        if (this.quickReply !== null) clearTimeout(this.quickReply);
+        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && current?.again?.open!==false) this.stamp(1,answer); }, ANSWER*1000);
+      } else this.answerLater(answer);
+    }
+    return true;
   }
   private answerLater(i: number | null): void { if (i !== null) this.reply = { i, due: this.time + ANSWER }; }
-  private stamp(side: 0 | 1, i: number): void {
-    const g = useGame.getState(), e = [...g.emotes] as [Stamp | null, Stamp | null]; e[side] = { i, at: this.time }; g.set({ emotes: e });
-    this.gestures[side] = { i, at: this.time, from: null, w: 0 }; this.audio.play('tick', 0.7);
+  private stamp(side: 0 | 1, i: number, preset?: EmotePreset): void {
+    if (!validEmote(i,preset)) return;
+    const g = useGame.getState(), e = [...g.emotes] as [Stamp | null, Stamp | null]; e[side] = { i, at: performance.now(), ...(preset ? {preset} : {}) }; g.set({ emotes: e });
+    if (this.stage !== 'menu' && this.stage !== 'show' && preset === undefined) this.gestures[side] = { i, at: this.time, from: null, w: 0 };
+    this.audio.play('tick', 0.7);
   }
   private isTaker(side: number): boolean { return (side === 0) === (this.role !== 'keeper'); }
   /** Lays the gestures over the two people about to be drawn. */
@@ -911,9 +933,9 @@ export class GameController {
   }
   private heard(link: DuelLink, m: ServerMsg): void {
     const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link) return; const c = link.client;
-    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
+    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
     else if (m.k === 'kick' || (m.k === 'state' && m.spec)) this.duelKick(f);
-    else if (m.k === 'emote') this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i);
+    else if (m.k === 'emote') this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset);
     else if (m.k === 'again') this.patchDuel({ again: m });
     else if (m.k === 'away') this.patchDuel({ away: c.awayUntil !== null });
     else if (m.k === 'end') {
@@ -925,7 +947,7 @@ export class GameController {
   }
   private duelKick(f: Extract<Flow, { kind: 'duel' }>): void {
     const c = f.link.client, sim = c.sim!, spec = c.spec!, first = this.stage === 'menu', role: Role = c.shooting ? 'shooter' : 'keeper', { you, cpu: them } = c.scoreRows();
-    if (first) this.weather();
+    if (first) { this.clearReactions(); this.weather(); }
     this.sim = sim; this.scenario = null; this.scale = 1; this.pace = 1; this.focused = false; this.merge = 1; this.lead = null; f.corrections = c.kick!.corrections; f.judged = -1;
     this.view.resetBall(); this.view.cheer(null); this.view.only(null); this.buffer.clear(); this.calm(); this.dressed(sim.o.shooter, sim.o.keeper, role); this.snap(); this.snap();
     const { plan } = this.intent, same = !first && spec.n === f.n; f.n = spec.n; // the line was down for a moment: what was chosen stays chosen

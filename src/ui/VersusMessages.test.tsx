@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import {act} from 'react';
+import {createRoot,type Root} from 'react-dom/client';
+import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
+import {STARTERS,STARTER_CARDS} from '../core/cards';
+import {useGame,type Duel} from '../app/store';
+import type {GameController} from '../app/controller';
+import {Ctl} from './hooks';
+import {Versus,DuelResult} from './Online';
+
+const players= [
+  {id:'a',name:'A',rating:1000,squad:STARTERS,levels:STARTER_CARDS},
+  {id:'b',name:'B',rating:1100,squad:STARTERS,levels:STARTER_CARDS},
+] as const;
+const versus=(cpu:null|1=null):Duel=>({phase:'versus',mode:'ranked',code:null,why:null,match:{k:'match',seat:0,players,cpu,friendly:false,stake:0,now:0},away:false,broken:false,again:null,result:null});
+
+describe('online quick-chat',()=>{
+  let root:Root,host:HTMLElement;
+  const emote=vi.fn();
+  const ctl={emote,rematch:vi.fn(),play:vi.fn(),quit:vi.fn(),leaveTable:vi.fn(),club:{friendAction:vi.fn()}} as unknown as GameController;
+  const render=(result=false)=>act(()=>root.render(<Ctl.Provider value={ctl}>{result?<DuelResult/>:<Versus/>}</Ctl.Provider>));
+  const button=(name:string)=>[...host.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name||b.textContent?.trim()===name);
+  beforeEach(()=>{
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
+    emote.mockReset();useGame.getState().set({lang:'ja',screen:'play',duel:versus(),emotes:[null,null]});
+    host=document.createElement('div');document.body.append(host);root=createRoot(host);
+  });
+  afterEach(()=>{act(()=>root.unmount());host.remove();useGame.getState().set({duel:null,screen:'title',emotes:[null,null]});vi.unstubAllGlobals();});
+  it('sends two localized fixed messages and the original emojis before play',()=>{
+    render();
+    const hello=button('よろしく！'),challenge=button('負けないぞ！'),wave=button('手を振る');
+    expect(hello).toBeDefined();expect(challenge).toBeDefined();expect(wave).toBeDefined();
+    act(()=>hello!.click());act(()=>challenge!.click());act(()=>wave!.click());
+    expect(emote.mock.calls).toEqual([[0,'hello'],[2,'challenge'],[0,undefined]]);
+    expect(host.querySelectorAll('.versus .card')).toHaveLength(12);
+  });
+  it('shows received preset text and explicitly marks a CPU opponent even before any reply',()=>{
+    act(()=>useGame.getState().set({duel:versus(1)}));render();
+    expect(host.querySelector('.versus .theirs')?.textContent).toContain('CPU');
+    act(()=>useGame.getState().set({emotes:[{i:0,at:1,preset:'hello'},{i:2,at:1,preset:'challenge'}]}));
+    expect(host.querySelector('[data-message-side="me"]')?.textContent).toContain('よろしく！');
+    expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('負けないぞ！');
+    expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('CPU');
+  });
+  it('offers an explicit rematch invitation without automatically requesting or paying for a rematch',()=>{
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(),phase:'over',result:{won:true,reason:'score',reward:null}}}));
+    render(true);
+    expect(host.querySelector('.duel-result')).not.toBeNull();
+    const chat=host.querySelector('.duel-result-messages button') as HTMLButtonElement;
+    expect(chat).not.toBeNull();act(()=>chat.click());
+    const invite=button('再戦しよう！');expect(invite).toBeDefined();
+    act(()=>invite!.click());expect(emote).toHaveBeenCalledWith(4,'rematch');expect(ctl.rematch).not.toHaveBeenCalled();
+  });
+});

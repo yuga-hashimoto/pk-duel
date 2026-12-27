@@ -4,7 +4,7 @@ import { trait } from '../stats';
 import type { RunUp } from '../types';
 import type { PkWorld } from '../world';
 import { DuelKick, ROLE_OF, type Stamped } from './duelKick';
-import { other, parseClient, setupOf, takerAt, type EndReason, type KickSpec, type PlayerInfo, type Reward, type Seat, type ServerMsg } from './protocol';
+import { EMOTE_GAP, other, parseClient, setupOf, takerAt, type EndReason, type KickSpec, type PlayerInfo, type Reward, type Seat, type ServerMsg } from './protocol';
 import { LAST_INPUT, lastShot } from './timeline';
 
 export interface RoomIo {
@@ -14,6 +14,7 @@ export interface RoomIo {
   send(seat: Seat, m: ServerMsg): void;
   random(): number;
   /** called once; the answer is what each player gets for the match */
+  ended?(r: MatchReport): void;
   finished(r: MatchReport): Promise<readonly [Reward | null, Reward | null]>;
 }
 export interface Tally { goals: number; saves: number; signature: number }
@@ -35,6 +36,8 @@ export class DuelRoom {
   private readonly here: [boolean, boolean]; private readonly awayUntil: [(() => void) | null, (() => void) | null] = [null, null];
   private readonly tally: [Tally, Tally] = [{ goals: 0, saves: 0, signature: 0 }, { goals: 0, saves: 0, signature: 0 }];
   private readonly seen: number[];
+  private readonly lastEmote: [number, number] = [-Infinity, -Infinity];
+  private readonly greeting: [Extract<ServerMsg, {k:'emote'}>|null, Extract<ServerMsg, {k:'emote'}>|null] = [null,null];
   private timer: (() => void) | null = null; private started = false; over = false; private result: readonly [ServerMsg, ServerMsg] | null = null;
 
   constructor(private readonly world: PkWorld, private readonly players: readonly [PlayerInfo, PlayerInfo], private readonly io: RoomIo, readonly o: RoomOptions) {
@@ -56,6 +59,7 @@ export class DuelRoom {
     this.here[seat] = true; this.awayUntil[seat]?.(); this.awayUntil[seat] = null;
     this.io.send(seat, this.opening(seat));
     if (this.started) { this.io.send(seat, { k: 'state', scored: this.scored, spec: this.spec, go: this.go, moves: this.moves }); this.io.send(other(seat), { k: 'away', seat, until: null }); }
+    if (!this.spec && this.greeting[other(seat)]) this.io.send(seat, this.greeting[other(seat)]!);
     if (!this.started && this.here[0] && this.here[1]) { this.started = true; this.later(this.o.known ? PACE.known : PACE.teams, () => this.nextKick()); }
   }
   /** Somebody comes after the end: they still learn how it went, now or as soon as the result is booked. */
@@ -73,10 +77,10 @@ export class DuelRoom {
   private gone(seat: Seat): void { if (!this.over && !this.here[seat]) void this.end(other(seat), this.started ? 'left' : 'absent'); }
 
   message(seat: Seat, text: unknown): void {
-    const m = parseClient(text); if (!m || this.over) return;
+    const m = parseClient(text); if (!m || this.over || !this.here[seat] || seat === this.o.cpu) return;
     if (m.k === 'ping') { this.io.send(seat, { k: 'pong', c: m.c, s: this.io.now() }); return; }
     if (m.k === 'leave') { void this.end(other(seat), 'left'); return; }
-    if (m.k === 'emote') { this.all({ k: 'emote', seat, i: m.i }); return; }
+    if (m.k === 'emote') { const now = this.io.now(); if (now - this.lastEmote[seat] < EMOTE_GAP) return; this.lastEmote[seat] = now; const reaction = {...m, seat}; if (!this.spec) this.greeting[seat] = reaction; this.all(reaction); return; }
     if (m.k === 'again' || !this.spec || m.n !== this.spec.n) return;
     if (m.k === 'start') { if (seat === this.spec.shooter && !this.go && this.io.now() >= this.spec.opens - 60) this.runUp(); return; }
     this.move(seat, m.m);
@@ -145,9 +149,11 @@ export class DuelRoom {
     this.over = true; this.timer?.(); this.awayUntil.forEach((c) => c?.());
     const goals = (s: Seat) => this.scored.filter((k) => k.seat === s && k.goal).length;
     let reward: readonly [Reward | null, Reward | null] = [null, null];
-    try { reward = await this.io.finished({ winner, reason, tally: this.tally, score: [goals(0), goals(1)], kicks: this.so.kicks.length }); } catch (e) { console.error('match result was not stored', e); }
+    const report: MatchReport = { winner, reason, tally: this.tally, score: [goals(0), goals(1)], kicks: this.so.kicks.length };
+    try { reward = await this.io.finished(report); } catch (e) { console.error('match result was not stored', e); }
     const result = [{ k: 'end', winner, reason, reward: reward[0], ...(this.o.weekly !== undefined && reason==='score' ? {weeklyScore:this.tally[0].goals+this.tally[0].saves} : {}) }, { k: 'end', winner, reason, reward: reward[1] }] as const; this.result = result;
     for (const s of [0, 1] as const) if (s !== this.o.cpu && this.here[s]) this.io.send(s, result[s]);
+    this.io.ended?.(report);
   }
 }
 

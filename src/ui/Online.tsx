@@ -4,7 +4,7 @@ import { useClub } from '../app/club';
 import { useGame,type Duel } from '../app/store';
 import { cardOf, squadStrength } from '../core/cards';
 import { affordable, PIGGY, STREAK } from '../core/economy';
-import { EMOTES, other, type PlayerInfo } from '../core/duel/protocol';
+import { EMOTES, EMOTE_PRESETS, other, type EmotePreset, type PlayerInfo } from '../core/duel/protocol';
 import { progress, tierOf, TIERS } from '../core/rating';
 import { table, type Key } from '../i18n';
 import { Avatar, Shun } from './Avatar';
@@ -103,14 +103,36 @@ export function Lobby() {
 /** Teams of the house have a name in both languages; people's names are shown as they are. */
 export const useTeamName = () => { const t = useT(); return (p: PlayerInfo): string => { const k = p.id.replace(':', '_'); return p.id.startsWith('house:') && k in table ? t(k as Key) : p.name; }; };
 
-function Side({ p, side }: { p: PlayerInfo; side: 'mine' | 'theirs' }) {
+function Side({ p, side, cpu }: { p: PlayerInfo; side: 'mine' | 'theirs'; cpu?: boolean }) {
   const t = useT(), named = useTeamName();
-  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
+  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}{cpu && <small className="versus-cpu">{t('cpu')}</small>}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
+}
+const QUICK_LABELS = {hello:'quickHello', challenge:'quickChallenge', rematch:'quickRematch'} as const;
+function QuickButtons({ result=false, disabled=false, onSent }: { result?: boolean; disabled?: boolean; onSent?:()=>void }) {
+  const t=useT(), ctl=useCtl();
+  const send=(i:number,preset?:EmotePreset)=>{ if (ctl.emote(i,preset)) onSent?.(); };
+  return <div className="quick-buttons">
+    <div className="quick-presets">{(result ? ['hello','challenge','rematch'] as const : ['hello','challenge'] as const).map(p=><button key={p} disabled={disabled} onPointerDown={e=>e.stopPropagation()} onClick={()=>send(EMOTE_PRESETS[p],p)}>{t(QUICK_LABELS[p])}</button>)}</div>
+    <div className="quick-emojis">{EMOTES.map((e,i)=><button key={i} disabled={disabled} aria-label={t(`stamp${i}` as Key)} title={t(`stamp${i}` as Key)} onPointerDown={x=>x.stopPropagation()} onClick={()=>send(i)}>{e}</button>)}</div>
+  </div>;
+}
+function QuickMessages({cpu}: {cpu:boolean}) {
+  const t=useT(), emotes=useGame(s=>s.emotes);
+  return <div className="quick-messages">{emotes.map((e,i)=>e && <span key={i} role="status" data-message-side={i===0?'me':'them'}><small>{t(i===0?'you':cpu?'cpu':'opponent')}</small><b>{EMOTES[e.i]} {e.preset ? t(QUICK_LABELS[e.preset]) : ''}</b></span>)}</div>;
 }
 /** Both teams, before the first kick. */
 export function Versus() {
-  const t = useT(), d = useGame((s) => s.duel), m = d?.match; if (d?.phase !== 'versus' || !m) return null;
-  return <div className="versus"><Side p={m.players[other(m.seat)]} side="theirs" /><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><Side p={m.players[m.seat]} side="mine" /></div>;
+  const t = useT(), d = useGame((s) => s.duel), m = d?.match; useMenuNav(d?.phase==='versus'); if (d?.phase !== 'versus' || !m) return null;
+  const cpu=m.cpu===other(m.seat);
+  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/><QuickButtons disabled={d.broken||d.away}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
+}
+function ResultChat({cpu,disabled,expanded,onToggle}: {cpu:boolean;disabled:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
+  const t=useT();
+  return <div className="duel-result-messages">
+    <button className="quick-trigger" disabled={disabled} aria-expanded={expanded} aria-label={t('stamps')} onClick={()=>onToggle(!expanded)}>💬</button>
+    <QuickMessages cpu={cpu}/>
+    {expanded && !disabled && <div className="quick-popover"><QuickButtons result onSent={()=>onToggle(false)}/></div>}
+  </div>;
 }
 
 /** The two cards of this kick, shown while everybody takes their place. */
@@ -141,7 +163,7 @@ export function Stamps() {
 
 /** The result, what it brought, and the next match one tap away: against the same person, or somebody else. */
 export function DuelResult() {
-  const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), p = useClub((s) => s.profile), rating = p.rating, venue = useGame((s) => s.settings.venue); useMenuNav(true); const [friendSent,setFriendSent] = useState(false), named = useTeamName();
+  const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), p = useClub((s) => s.profile), rating = p.rating, venue = useGame((s) => s.settings.venue); useMenuNav(true); const [friendSent,setFriendSent] = useState(false), [chatOpen,setChatOpen]=useState(false), detail=useRef<HTMLDetailsElement>(null), named = useTeamName();
   if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, { seat, cpu } = d.match, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now), absent = reason === 'absent';
   const me = d.match.players[seat], them = d.match.players[other(seat)], { again } = d, open = d.mode !== 'weekly' && !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
   const rookie = reward?.rookie?.left ?? p.rookie, cost = rookie ? 0 : d.match.stake, nextVenue = affordable(p.coins, venue, rookie), nextCost = d.mode !== 'ranked' ? 0 : rookie ? 0 : nextVenue?.stake;
@@ -149,9 +171,9 @@ export function DuelResult() {
   // The big button is always one that can be pressed: the rematch, or else another match, or else the way home, where the free coins are.
   const rematch = open && p.coins >= cost, onward = !rematch && nextCost !== undefined, home = !rematch && !onward, price = (n: number | undefined) => n ? <span className="coin">{n.toLocaleString()}</span> : null;
   const why = open && !rematch ? 'againCoins' : !open && again?.why && reason === 'score' ? (again.why === 'left' ? 'againLeft' : 'againCoins') : null;
-  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: named(x), face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
+  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: x===them && cpu!==null ? named(x)+' · '+t('cpu') : named(x), face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
   return (
-    <main className={`final duel ${absent ? 'none' : won ? 'good' : 'bad'}`} data-menu>
+    <main className={`final duel duel-result ${absent ? 'none' : won ? 'good' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
           <Headline text={d.mode==='weekly' ? t('weeklyResult') : absent ? t('absentT') : won ? 'WIN' : 'LOSE'} />
@@ -170,18 +192,26 @@ export function DuelResult() {
             {!card && <p className="res-row"><span className="res-pips">{Array.from({ length: STREAK.card }, (_, i) => <i key={i} data-on={i < into} />)}</span><span className="res-rest">{t('streakCard', { n: STREAK.card - into, s: STREAK.stars })}</span></p>}
             <p className="res-row"><b>{t('piggyT')}</b><i><u style={{ width: `${(reward.piggy / PIGGY.matches) * 100}%` }} /></i><span>{reward.piggy} / {PIGGY.matches}</span></p>
           </div>}
-          {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu, cpu: false }} />}
-          {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(them.id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
-          {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
         </div>
       </div>
       <footer className="res-foot">
         {why && <p className="note">{t(why)}</p>}
+        <div className="duel-result-utility">
+          {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={!open||d.away||d.broken} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
+          <details ref={detail} className="duel-result-details" onToggle={e=>{if(e.currentTarget.open)setChatOpen(false);}}>
+            <summary>{t('details')}</summary>
+            <div className="duel-result-detail-panel">
+              {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu, cpu: cpu!==null }} />}
+              {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(them.id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
+              {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
+              {them.id !== me.id && cpu===null && <Shun key={them.id} target={them.id} onDone={() => ctl.leaveTable()} />}
+            </div>
+          </details>
+        </div>
         {rematch && <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{theirs && !mine ? <span>{t('againAsked')}</span> : price(cost)}</button>}
         {onward && <button className="big" data-primary onClick={next}><b>{label}</b>{price(nextCost)}</button>}
         {home && <button className="big" data-primary onClick={() => ctl.quit()}><b>{t('home')}</b><span>{t('noFunds')}</span></button>}
         {!home && <div className="res-alt">{rematch && <button onClick={next} disabled={nextCost === undefined}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>}
-        {them.id !== me.id && <Shun key={them.id} target={them.id} onDone={() => ctl.leaveTable()} />}
       </footer>
     </main>
   );

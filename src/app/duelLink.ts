@@ -1,6 +1,6 @@
 import type { ApiError, QueueHello, QueueMsg } from '../core/account';
 import { DuelClient } from '../core/duel/client';
-import { PROTOCOL, type ServerMsg } from '../core/duel/protocol';
+import { PROTOCOL, validEmote, type EmotePreset, type ServerMsg } from '../core/duel/protocol';
 import type { PkWorld } from '../core/world';
 import { socketUrl } from './club';
 
@@ -84,7 +84,7 @@ export class DuelLink {
   private beat(s: WebSocket): void { this.later(2500, () => { if (this.room !== s || s.readyState !== WebSocket.OPEN) return; this.client.ping(); this.beat(s); }); }
   get broken(): boolean { return this.lostAt !== null; }
   leave(): void { if (this.room?.readyState === WebSocket.OPEN && !this.client.end) this.room.send('{"k":"leave"}'); this.close(); }
-  emote(i: number): void { if (this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN) this.room.send(JSON.stringify({ k: 'emote', i })); }
+  emote(i: number, preset?: EmotePreset): boolean { if (!validEmote(i,preset) || !this.room || this.confirmedRoom!==this.room || this.room.readyState!==WebSocket.OPEN) return false; try { this.room.send(JSON.stringify({ k: 'emote', i, preset })); return true; } catch { return false; } }
   close(): void { this.closed = true;this.confirmedRoom=null; this.timers.forEach(clearTimeout); this.timers.clear(); this.queue?.close(); this.room?.close(); }
 }
 

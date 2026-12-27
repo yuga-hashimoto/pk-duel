@@ -20,3 +20,13 @@ it('rookie quote becomes paid and invalid consent is not accepted',()=>{
  expect(parseClient('{"k":"again","maxStake":50}')).toEqual({k:'again',maxStake:50});
  expect(parseClient('{"k":"again","maxStake":-1}')).toEqual({k:'again'});
 });
+
+it('accepts only fixed quick-chat presets paired with their legacy emoji',()=>{
+  expect(parseClient('{"k":"emote","i":0,"preset":"hello"}')).toEqual({k:'emote',i:0,preset:'hello'});
+  expect(parseClient('{"k":"emote","i":2,"preset":"challenge"}')).toEqual({k:'emote',i:2,preset:'challenge'});
+  expect(parseClient('{"k":"emote","i":4,"preset":"rematch"}')).toEqual({k:'emote',i:4,preset:'rematch'});
+  expect(parseClient('{"k":"emote","i":1}')).toEqual({k:'emote',i:1});
+  expect(parseClient('{"k":"emote","i":0,"preset":"<script>"}')).toBeNull();
+  expect(parseClient('{"k":"emote","i":3,"preset":"hello"}')).toBeNull();
+  expect(parseClient('{"k":"emote","i":0,"preset":null}')).toBeNull();
+});

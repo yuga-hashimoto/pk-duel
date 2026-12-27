@@ -3,7 +3,7 @@ import type { ReplayAngle } from '../render/cameras';
 import { create } from 'zustand';
 import type { ApiError } from '../core/account';
 import type { Match } from '../core/duel/client';
-import type { EndReason, Reward, ServerMsg } from '../core/duel/protocol';
+import type { EmotePreset, EndReason, Reward, ServerMsg } from '../core/duel/protocol';
 import type { ReasonCode } from '../core/session';
 import type { FormId } from '../core/motion/forms';
 import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, Technique } from '../core/types';
@@ -78,7 +78,7 @@ export interface Duel {
   /** after the match: who wants another one */ again: Pick<Extract<ServerMsg, { k: 'again' }>, 'wants' | 'open' | 'why'> | null; result: { won: boolean; reason: EndReason; reward: Reward | null; weeklyScore?: number } | null;
 }
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
-export interface Stamp { i: number; at: number }
+export interface Stamp { i: number; at: number; preset?: EmotePreset }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
 export interface MatchResult { rematchPrevious?:number; suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number;archive?:true }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 

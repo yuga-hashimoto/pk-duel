@@ -12,6 +12,8 @@ import type { DuelSetup, Move, Stamped } from './duelKick';
 export const PROTOCOL = 5;
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
+export const EMOTE_PRESETS = { hello: 0, challenge: 2, rematch: 4 } as const;
+export type EmotePreset = keyof typeof EMOTE_PRESETS;
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;
 
 export interface PlayerInfo { id: string; name: string; /** see core/social; teams of the house have none */ avatar?: string; rating: number; squad: Squad; levels: Owned }
@@ -28,13 +30,15 @@ export type ServerMsg =
   | { k: 'go'; n: number; at: number; runUp: RunUp }
   | { k: 'move'; n: number; m: Stamped }
   | { k: 'verdict'; n: number; outcome: Outcome; moves: readonly Stamped[]; /** x, y, z in centimetres, 30 per second from the strike */ track: readonly number[]; scored: readonly { seat: Seat; goal: boolean }[] }
-  | { k: 'emote'; seat: Seat; i: number }
+  | { k: 'emote'; seat: Seat; i: number; preset?: EmotePreset }
   | { k: 'away'; seat: Seat; until: number | null }
   | { k: 'end'; winner: Seat; reason: EndReason; reward: Reward | null; weeklyScore?: number }
   /** after the end: who wants another match; `open` false = there will be none */
   | { k: 'again'; wants: readonly [boolean, boolean]; open: boolean; why?: 'left' | 'coins' }
   | { k: 'pong'; c: number; s: number };
-export type ClientMsg = { k: 'start'; n: number } | { k: 'move'; n: number; m: Stamped } | { k: 'emote'; i: number } | { k: 'ping'; c: number } | { k: 'leave' } | { k: 'again'; maxStake?: number };
+export const EMOTE_GAP = 1200;
+export function validEmote(i: unknown, preset: unknown): boolean { return typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < EMOTES.length && (preset === undefined || (typeof preset === 'string' && Object.prototype.hasOwnProperty.call(EMOTE_PRESETS, preset) && EMOTE_PRESETS[preset as EmotePreset] === i)); }
+export type ClientMsg = { k: 'start'; n: number } | { k: 'move'; n: number; m: Stamped } | { k: 'emote'; i: number; preset?: EmotePreset } | { k: 'ping'; c: number } | { k: 'leave' } | { k: 'again'; maxStake?: number };
 
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -55,7 +59,7 @@ export function parseClient(text: unknown): ClientMsg | null {
   if (v.k === 'ping') return num(v.c) ? { k: 'ping', c: v.c } : null;
   if (v.k === 'leave') return { k: v.k };
   if (v.k === 'again') return { k: v.k, ...(num(v.maxStake) && Number.isInteger(v.maxStake) && v.maxStake >= 0 ? { maxStake: v.maxStake } : {}) };
-  if (v.k === 'emote') return Number.isInteger(v.i) && (v.i as number) >= 0 && (v.i as number) < EMOTES.length ? { k: 'emote', i: v.i as number } : null;
+  if (v.k === 'emote') return validEmote(v.i, v.preset) ? { k: 'emote', i: v.i as number, ...(v.preset === undefined ? {} : {preset: v.preset as EmotePreset}) } : null;
   if (v.k === 'start') return whole ? { k: 'start', n: n as number } : null; // the card decides the run-up, whatever else is sent
   if (v.k !== 'move' || !whole || !obj(v.m) || !Number.isInteger(v.m.step)) return null;
   const move = cleanMove(v.m.move); return move ? { k: 'move', n: n as number, m: { step: v.m.step as number, move } } : null;

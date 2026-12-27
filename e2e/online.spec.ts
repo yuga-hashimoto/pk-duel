@@ -75,7 +75,13 @@ test('two people play a match by code, and both see the same score', async ({ br
   for (const [p, name] of [[a.p, 'ホスト'], [b.p, 'ゲスト']] as const) await p.evaluate((name) => (window as unknown as { __pk: { controller: { club: { rename(n: string): Promise<void> } } } }).__pk.controller.club.rename(name), name);
   await pk(a.p, (g) => void g.controller.seek({ mode: 'friend' })); await expect(a.p.locator('.seek .code')).toHaveValue(/^\d{4}$/); const code = await a.p.locator('.seek .code').inputValue();
   await go(b.p, /フレンド|Friends/); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
-  await Promise.all([a, b].map(async (x) => { await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }));
+  await Promise.all([a, b].map(x => expect(x.p.locator('.versus .card')).toHaveCount(12)));
+  await a.p.locator('.versus .quick-presets button').first().click({force:true});
+  await Promise.all([
+    expect(a.p.locator('.versus [data-message-side="me"]')).toContainText(/よろしく！|Good luck!/),
+    expect(b.p.locator('.versus [data-message-side="them"]')).toContainText(/よろしく！|Good luck!/),
+  ]);
+  await Promise.all([a, b].map(x=>playOn(x.p)));
   await expect(b.p.locator('.score .side.cpu b')).toHaveText('ホスト', { timeout: 40_000 }); await expect(b.p.locator('.score .side.cpu .avatar.photo')).toHaveCount(1); await expect(a.p.locator('.score .side.cpu b')).toHaveText('ゲスト', { timeout: 40_000 });
   const kicks = (p: Page) => pk(p, (g) => { const h = g.store.getState().hud; return [h.you, h.cpu]; });
   await expect.poll(async () => (await kicks(a.p)).flat().length, { timeout: 100_000 }).toBeGreaterThanOrEqual(1);
@@ -114,8 +120,8 @@ test('when a match is over, one tap brings another one against the same team', a
   const errors = await open(page); await page.click('.stage .big'); await expect(page.locator('.versus .card')).toHaveCount(12, { timeout: 20_000 }); await playOn(page, false);
   const seen = () => pk(page, (g) => { const { duel: d, screen } = g.store.getState(); return { screen, phase: d?.phase, rival: d?.match?.players[d.match.seat ? 0 : 1]?.id, over: !!d?.result }; });
   const { rival } = await seen(); expect(rival).toBeTruthy(); await expect(page.locator('.final')).toBeVisible({ timeout: 150_000 }); await expect(page.locator('.final .gains')).toBeVisible();
-  // A CPU sometimes asks for another match and sometimes leaves, like a person.
-  await expect.poll(() => pk(page, (g) => { const d = g.store.getState().duel; return d?.again ? (d.again.open ? 'asked' : 'left') : null; }), { timeout: 10_000 }).not.toBeNull();
+  // Wait for the CPU’s delayed in-game decision, not merely the open invitation window.
+  await expect.poll(() => pk(page, (g) => { const d = g.store.getState().duel; return d?.again && d.match ? (!d.again.open ? 'left' : d.again.wants[d.match.seat ? 0 : 1] ? 'asked' : null) : null; }), { timeout: 10_000 }).not.toBeNull();
   const again = await pk(page, (g) => g.store.getState().duel!.again!);
   if (again.open) {
     await expect(page.locator('.final .big')).toContainText(/もう一度|Play again/); await page.click('.final .big'); await expect(page.locator('.versus')).toBeVisible(); expect(await seen()).toEqual({ screen: 'play', phase: 'versus', rival, over: false });
