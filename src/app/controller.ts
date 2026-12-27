@@ -697,7 +697,7 @@ export class GameController {
     if (f?.kind === 'practice' && human && g.hud.outcome === null) {
       const achieved=baitDrill?baitDrill.grade==='baited':releaseDrill?releaseDrill.grade==='within':targetDrill?.hit??(readDrill?readDrill.result.verdict==='correct':success);
       f.progress=practiceAttempt(f.progress,achieved);
-      f.byPace=paceAttempt(f.byPace,f.s.scale,achieved,reaction);
+      f.byPace=paceAttempt(f.byPace,f.s.scale,achieved,reaction,human==='keeper'?r.outcome:undefined);
       const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
       f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
       f.paceStreak=practicePaceStreak(f.paceStreak,achieved?'success':human==='keeper'&&!readDrill&&!baitDrill&&r.outcome!=='goal'?'neutral':'failure');

@@ -97,3 +97,25 @@ it('returns a review practice summary to the preserved match result',()=>{
     expect(returnToResult).toHaveBeenCalledTimes(1);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+
+it('shows actual on-target save rate and no-goal rate separately from the bait objective',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const c={startPractice:vi.fn()} as unknown as GameController;
+  const s:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',scale:.75,marks:'shooter',gaze:false,patch:{},baitDrill:true};
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  const render=(saves:number,goals:number,offTarget:number)=>{
+    const attempts=saves+goals+offTarget;
+    const summary=createPracticeSummary(s,{attempts,successes:1,best:1,streak:0},null,[{scale:.75,attempts,successes:1,keeperOutcomes:{saves,goals,offTarget}}])!;
+    act(()=>{useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary});root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>);});
+  };
+  try{
+    render(2,1,2);
+    expect(host.querySelector('.practice-summary-score b')?.textContent).toBe('1/5');
+    expect(host.querySelector('[data-keeper-stat="on-target"] strong')?.textContent).toBe('67% · 2/3');
+    expect(host.querySelector('[data-keeper-stat="no-goal"] strong')?.textContent).toBe('80% · 4/5');
+    render(0,0,3);
+    expect(host.querySelector('[data-keeper-stat="on-target"] strong')?.textContent).toBe('– · 0/0');
+    expect(host.querySelector('[data-keeper-stat="no-goal"] strong')?.textContent).toBe('100% · 3/3');
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

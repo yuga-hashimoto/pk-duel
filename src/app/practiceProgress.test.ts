@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptyPractice, practiceAttempt, nextPracticeSpeed, paceAttempt, practicePaceStreak } from './practiceProgress';
+import { emptyPractice, practiceAttempt, nextPracticeSpeed, paceAttempt, practicePaceStreak, practiceKeeperOutcomes } from './practiceProgress';
 
 it('counts only completed attempts and retains the best streak after a miss', () => {
   const p = [true, true, false, true, false, true, true, true].reduce(practiceAttempt, emptyPractice());
@@ -54,4 +54,18 @@ it('offers slower practice only after three consecutive actionable misses at the
   expect(practicePaceStreak(-2,'success')).toBe(1);
   expect(practicePaceStreak(2,'failure')).toBe(-1);
   expect(practicePaceStreak(2,'success')).toBe(3);
+});
+
+
+it('retains the complete physical goalkeeper outcomes at every pace without changing drill objective counts',()=>{
+  let rows=paceAttempt([], .75, true, 200, 'goal');
+  const original=rows;
+  for(let i=0;i<23;i++)rows=paceAttempt(rows,.75,false,null,'miss');
+  rows=paceAttempt(rows,1,false,230,'saved');
+  rows=paceAttempt(rows,1,true,null,'post');
+  expect(practiceKeeperOutcomes(rows)).toEqual({goals:1,saves:1,offTarget:24});
+  expect(practiceKeeperOutcomes(original)).toEqual({goals:1,saves:0,offTarget:0});
+  expect(rows.map(r=>r.successes)).toEqual([1,1]);
+  expect(practiceKeeperOutcomes([])).toBeNull();
+  expect(practiceKeeperOutcomes(paceAttempt(rows,1,true))).toBeNull();
 });

@@ -29,17 +29,38 @@ export function nextPracticeSpeed(scale: number, streak: number): .5 | .75 | 1 |
   return null;
 }
 
-export interface PaceProgress {scale:number;attempts:number;successes:number;reactionSamples?:number;reactionTotalMs?:number;bestReactionMs?:number}
+export interface KeeperOutcomeCounts {saves:number;goals:number;offTarget:number}
+export interface PaceProgress {scale:number;attempts:number;successes:number;reactionSamples?:number;reactionTotalMs?:number;bestReactionMs?:number;keeperOutcomes?:KeeperOutcomeCounts}
 /** Counts separately at the pace used for the completed kick, with immutable snapshots.
  * Missing reactions never become zero or enter the average. */
-export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:boolean,reactionMs?:number|null):PaceProgress[]{
+export function paceAttempt(rows:readonly PaceProgress[],scale:number,success:boolean,reactionMs?:number|null,keeperOutcome?:Outcome):PaceProgress[]{
   const prior=rows.find(r=>r.scale===scale),row:PaceProgress={...prior,scale,attempts:(prior?.attempts??0)+1,successes:(prior?.successes??0)+Number(success)};
   if(typeof reactionMs==='number'&&Number.isFinite(reactionMs)&&reactionMs>0){
     row.reactionSamples=(prior?.reactionSamples??0)+1;
     row.reactionTotalMs=(prior?.reactionTotalMs??0)+reactionMs;
     row.bestReactionMs=Math.min(prior?.bestReactionMs??Infinity,reactionMs);
   }
+  if(keeperOutcome!==undefined){
+    const outcome:KeeperOutcomeCounts={...(prior?.keeperOutcomes??{saves:0,goals:0,offTarget:0})};
+    if(keeperOutcome==='saved')outcome.saves++;
+    else if(keeperOutcome==='goal')outcome.goals++;
+    else outcome.offTarget++;
+    row.keeperOutcomes=outcome;
+  }
   return prior?rows.map(r=>r===prior?row:r):[...rows,row];
+}
+
+/** Full-session outcome totals, independent of the capped recent-attempt list.
+ * Do not show an incomplete denominator for an untracked or mixed-role summary. */
+export function practiceKeeperOutcomes(rows:readonly PaceProgress[]):KeeperOutcomeCounts|null{
+  if(!rows.length)return null;
+  const total={saves:0,goals:0,offTarget:0};
+  for(const row of rows){
+    const o=row.keeperOutcomes;
+    if(!o||o.saves+o.goals+o.offTarget!==row.attempts)return null;
+    total.saves+=o.saves;total.goals+=o.goals;total.offTarget+=o.offTarget;
+  }
+  return total;
 }
 
 /** Actual completed objective results, never persistent or part of match rewards. */

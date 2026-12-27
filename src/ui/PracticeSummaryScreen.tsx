@@ -1,6 +1,7 @@
+import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {useId,useState} from 'react';
 import {useGame} from '../app/store';
-import {commonPracticeFailure,type PracticeResult} from '../app/practiceProgress';
+import {commonPracticeFailure,practiceKeeperOutcomes,type PracticeResult} from '../app/practiceProgress';
 import {practiceObjectiveKey} from '../app/practiceSummary';
 import {zoneForView} from '../core/targetDrill';
 import {cardOf} from '../core/cards';
@@ -16,7 +17,7 @@ export function PracticeSummaryScreen(){
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
-  const rate=Math.round(100*p.successes/p.attempts);
+  const rate=Math.round(100*p.successes/p.attempts),keeperOutcomes=s.human==='keeper'?practiceKeeperOutcomes(byPace):null;
   const backText=s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
   return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>summary.reference?ctl.startPractice(s,null,summary.reference):ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
@@ -28,6 +29,7 @@ export function PracticeSummaryScreen(){
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>
+      {keeperOutcomes&&keeperOutcomes.saves+keeperOutcomes.goals+keeperOutcomes.offTarget===p.attempts&&<KeeperOutcomeReport outcomes={keeperOutcomes}/>}
       {summary.recordImproved&&<p className="practice-new-best" role="status">{t('survivalNewBest')}</p>}
       {summary.previous&&<p className="res-rematch-comparison practice-set-comparison">{t('rematchPrevious',{n:summary.previous.successes,m:summary.previous.attempts})} → {p.successes}/{p.attempts}</p>}
       <dl className="stats">

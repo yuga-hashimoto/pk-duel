@@ -147,6 +147,9 @@ test('manual keeper bait practice measures the real CPU response and remembers t
   await page.locator('.drill-controls .practice-finish').click();
   await expect(page.locator('.practice-summary-score')).toContainText('Reacted to the feint');
   await expect(page.locator('.practice-summary-score b')).toHaveText(Number(result.success)+'/1');
+  // The physical result was deliberately the opposite of the bait objective.
+  await expect(page.locator('.practice-summary [data-keeper-stat="on-target"] strong')).toHaveText(result.success?'0% · 0/1':'100% · 1/1');
+  await expect(page.locator('.practice-summary [data-keeper-stat="no-goal"] strong')).toHaveText(result.success?'0% · 0/1':'100% · 1/1');
   await page.reload();await page.waitForSelector('.title');
   await page.locator('.solo-line').click();
   await expect(page.locator('.last-practice')).toContainText('Bait the shooter');

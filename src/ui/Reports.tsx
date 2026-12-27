@@ -1,3 +1,4 @@
+import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {recordsCsv,saveRecordsCsv} from '../app/recordExport';
 import { dailyScoreModel,survivalScoreModel,soloScoreModel } from '../app/shareScore';
 import { useEffect, useMemo, useState } from 'react';
@@ -94,16 +95,6 @@ function RivalCoach({role,difficulty}:{role:Role;difficulty:Difficulty}){
   </button>;
 }
 
-/** Saves are measured against shots on target; misses and posts are no-goal
- * kicks, not saves. Keep both denominators visible, without changing old records. */
-function KeeperOutcomeReport({outcomes}:{outcomes:{saves:number;goals:number;offTarget:number}}){
-  const t=useT(),{saves,goals,offTarget}=outcomes,onTarget=saves+goals,total=onTarget+offTarget,noGoal=saves+offTarget;
-  const ratio=(success:number,attempts:number)=>`${pct(attempts?success/attempts:null)} · ${success}/${attempts}`;
-  return <section className="keeper-outcome-report">
-    <div data-keeper-stat="on-target"><b>{t('saves')} · {t('rate')}</b><strong>{ratio(saves,onTarget)}</strong><small>{t('formScope')}</small></div>
-    <div data-keeper-stat="no-goal"><b>{t('noGoalKicks')}</b><strong>{ratio(noGoal,total)}</strong><small>{t('kicks')} {total}</small></div>
-  </section>;
-}
 
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), ctl=useCtl(), preferred=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records);

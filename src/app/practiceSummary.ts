@@ -24,7 +24,7 @@ export function createPracticeSummary(scenario:Scenario,progress:PracticeProgres
   const reference=scenario.manualRecord&&!tour&&scenario.limit===progress.attempts&&track?.eligible&&track.key
     ?{key:track.key,attempts:progress.attempts,successes:progress.successes}:undefined;
   const previous=reference&&prior&&prior.key===reference.key&&prior.attempts===reference.attempts?{...prior}:undefined;
-  return {...(recordImproved&&scenario.manualRecord?{recordImproved:true as const}:{}),...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row})),recentResults:recentResults.map(row=>({...row,...(row.failure?{failure:{...row.failure}}:{})}))};
+  return {...(recordImproved&&scenario.manualRecord?{recordImproved:true as const}:{}),...(reference?{reference}:{}),...(previous?{previous}:{}),scenario:{...scenario,...(scenario.trialCard?{trialCard:{...scenario.trialCard}}:{}),patch:{...scenario.patch},...(scenario.seeds?{seeds:[...scenario.seeds]}:{})},progress:{...progress},tour:tour?{...tour}:null,byPace:byPace.map(row=>({...row,...(row.keeperOutcomes?{keeperOutcomes:{...row.keeperOutcomes}}:{})})),recentResults:recentResults.map(row=>({...row,...(row.failure?{failure:{...row.failure}}:{})}))};
 }
 
 /** The success count is the selected training objective, not always a goal or save. */
