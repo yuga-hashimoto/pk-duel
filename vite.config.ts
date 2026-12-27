@@ -46,7 +46,15 @@ export default defineConfig(({ mode }) => ({
   resolve: { dedupe: ['three'] },
   // npm run server
   server: { proxy: { '/api': { target: 'http://localhost:8787', ws: true } } },
-  build: { target: 'es2022', chunkSizeWarningLimit: 3000 },
+  build: {
+    target: 'es2022', chunkSizeWarningLimit: 3000,
+    // Keep the large, rarely changed engines cacheable independently from
+    // frequently updated gameplay and UI. Workbox still precaches every chunk.
+    rolldownOptions: {output:{codeSplitting:{groups:[
+      {name:'physics-engine',test:/[\\/]node_modules[\\/]@dimforge[\\/]rapier3d-compat[\\/]/},
+      {name:'renderer-engine',test:/[\\/]node_modules[\\/]three[\\/]/},
+    ]}}},
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts'],
