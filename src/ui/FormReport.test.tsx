@@ -42,4 +42,14 @@ describe('recent form report', () => {
     render('shooter',[...row(20,20,{mode:'duel'}),...row(20,20,{mode:'tutorial'})]);
     expect(host.querySelector('.recent-form')).toBeNull();
   });
+  it('ignores an unrecognized latest difficulty and selects real comparable history',()=>{
+    render('shooter',[...row(3,2,{difficulty:'world'}),sample(false,{difficulty:'legacy' as KickRecord['difficulty']})]);
+    expect(host.querySelector('[aria-pressed=true]')?.textContent).toBe('World class');
+    expect(host.textContent).toContain('2/3');
+  });
+  it('does not crash on history with no recognized comparable difficulty',()=>{
+    render('shooter',row(10,5,{difficulty:'legacy' as KickRecord['difficulty']}));
+    expect(host.querySelector('.recent-form')).toBeNull();
+  });
+
 });

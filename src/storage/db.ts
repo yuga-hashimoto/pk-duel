@@ -4,7 +4,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { VENUES, type VenueId } from '../core/economy';
 import { soloLength, type SoloLength } from '../core/soloSeries';
-import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
+import { DIFFICULTY_ORDER } from '../core/difficulty';
+import type { Difficulty, GameMode, KickRecord, RunUp, Technique } from '../core/types';
 import { LANGS, type Lang } from '../i18n';
 import { EMPTY_DAILY_HISTORY, sanitizeDailyHistory, type DailyHistory } from '../core/dailyHistory';
 import type { CameraShakePreference } from '../render/motionPreference';
@@ -49,10 +50,12 @@ export function sanitize(raw: unknown): Settings {
     technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), runUp: oneOf(r.runUp, RUN_UP_ORDER, d.runUp), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience), venue: oneOf(r.venue, VENUES.map((v) => v.id), d.venue),
   };
 }
+const recordModes:readonly GameMode[]=['shooter','keeper','shootout','practice','tutorial','duel'];
 const point = (v: unknown): boolean => !!v && typeof v === 'object' && Number.isFinite((v as { x: number }).x) && Number.isFinite((v as { y: number }).y);
 export const validKick = (v: unknown): v is KickRecord => {
   const k = v as KickRecord;
-  return !!k && typeof k === 'object' && (k.role === 'shooter' || k.role === 'keeper') && typeof k.success === 'boolean' && ['goal', 'saved', 'post', 'miss'].includes(k.outcome) && point(k.target) && (k.crossing === null || point(k.crossing)) && typeof k.at === 'number';
+  return !!k && typeof k === 'object' && (k.role === 'shooter' || k.role === 'keeper') && typeof k.success === 'boolean' && ['goal', 'saved', 'post', 'miss'].includes(k.outcome) && point(k.target) && (k.crossing === null || point(k.crossing)) && Number.isFinite(k.at) && DIFFICULTY_ORDER.includes(k.difficulty) && recordModes.includes(k.mode)
+    && ((k.mode!=='shooter'&&k.mode!=='keeper')||k.mode===k.role);
 };
 
 interface Schema extends DBSchema { kicks: { key: number; value: KickRecord }; kv: { key: string; value: unknown } }
