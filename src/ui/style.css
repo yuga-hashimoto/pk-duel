@@ -121,3 +121,6 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .daily-week li span { font-size: 13px; line-height: 1; }
 .daily-week li b { font-size: 12px; white-space: nowrap; }
 @media (max-width: 360px) { .daily-week { padding: 8px 5px; } .daily-week ol { gap: 2px; } .daily-week li small { font-size: 9px; } }
+/* Keep a translated solo score label from squeezing the kick strip on a phone. */
+.solo-score { max-width: 100%; min-width: 0; } .solo-score .score-unit { min-width: 0; font-size: .9em; line-height: 1.1; overflow-wrap: anywhere; } .solo-score .dots, .solo-score strong { flex: none; }
+.survival-entry > * { min-width: 0; overflow-wrap: anywhere; }
