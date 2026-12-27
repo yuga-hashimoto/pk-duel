@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { scoreText, shareScore, dailyScoreModel, dailyScoreText } from './shareScore';
+import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText } from './shareScore';
 
 const text = scoreText([true, false, true, true, false, true], [false, true, true, true, false, false], 'You', 'CPU');
 
@@ -37,4 +37,15 @@ it('shares the exact current daily attempt with date, role and metric, without a
 it('does not generate sharing results from partial or malformed daily attempts',()=>{
   expect(dailyScoreModel([true,false],'2026-12-27','Daily','Shooter','Goals')).toBeNull();
   expect(dailyScoreModel([true,true,true,true,true],'bad-date','Daily','Shooter','Goals')).toBeNull();
+});
+
+it('shares the actual completed survival streak without account data or saved personal best',()=>{
+  const model=survivalScoreModel([true,true,false],'Clean-sheet streak challenge','Goalkeeper','No-goal kicks','Pro','Kicks');
+  expect(model).toEqual({challenge:'Clean-sheet streak challenge',role:'Goalkeeper',metric:'No-goal kicks',difficulty:'Pro',kicksLabel:'Kicks',score:2,attempts:3});
+  expect(survivalScoreText(model!,'PK Stars')).toBe('PK Stars · Clean-sheet streak challenge\nGoalkeeper · Pro\nNo-goal kicks 2 · Kicks 3');
+  expect(survivalScoreModel([false],'Goal streak challenge','Shooter','Goals','Pro','Kicks')?.score).toBe(0);
+  expect(survivalScoreModel(Array(100).fill(true),'Goal streak challenge','Shooter','Goals','Pro','Kicks')?.score).toBe(100);
+});
+it('refuses to share unfinished or malformed survival runs',()=>{
+  for(const kicks of [[],[true], [false,true],Array(101).fill(true),[1,false]])expect(survivalScoreModel(kicks as boolean[],'Challenge','Role','Metric','Pro','Kicks')).toBeNull();
 });

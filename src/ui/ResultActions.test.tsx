@@ -98,4 +98,10 @@ describe('post-match practice recommendation', () => {
     expect(practiceFromResult).toHaveBeenCalledWith(1);
   });
 
+  it('offers share for a finished survival streak with no invented opposing score',()=>{
+    act(()=>root.render(<Ctl.Provider value={ctl}><ResultActions survival={{challenge:'Clean-sheet streak challenge',role:'Goalkeeper',metric:'No-goal kicks',difficulty:'Pro',kicksLabel:'Kicks',score:2,attempts:3}}/></Ctl.Provider>));
+    expect(host.querySelector('.res-actions button')?.textContent).toContain('共有');
+    expect(coach()).toBeNull();
+  });
+
 });

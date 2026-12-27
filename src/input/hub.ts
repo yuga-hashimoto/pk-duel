@@ -257,7 +257,10 @@ export class InputHub {
       if ((!this.enabled || this.suspended) && (e.code === 'Space' || e.code === 'Enter') && this.held?.source===e.code) this.held = null;
     }
     if (this.suspended) return;
-    if (e.target instanceof HTMLElement && e.target.closest('button,input,select') && !this.enabled) return;
+    // Native interactive controls must receive their normal keyboard action.
+    // In particular, a focused <summary> is a disclosure button rather than a
+    // request to skip the game introduction.
+    if (e.target instanceof HTMLElement && e.target.closest('button,input,select,textarea,a[href],details > summary:first-of-type') && !this.enabled) return;
     if (this.enabled && this.extra(e, down)) { e.preventDefault(); return; }
     const strike = e.code === 'Space' || e.code === 'Enter';
     if (!strike && !(e.code in ARROWS) && !(e.code in KEY_DIVES)) return;

@@ -1,5 +1,6 @@
 import { DAILY_KICKS } from '../core/daily';
 import { KICKS_EACH } from '../core/match';
+import {SURVIVAL_LIMIT,survivalFinished,survivalScore} from '../core/survival';
 
 /** Accept only kick outcomes and generic translated labels. Never serialize a player or match. */
 export function scoreText(you: readonly boolean[], them: readonly boolean[], ownLabel: string, otherLabel: string, title = 'PK Stars') {
@@ -18,6 +19,18 @@ export function dailyScoreModel(kicks:readonly boolean[],date:string,challenge:s
 
 export function dailyScoreText(model:DailyScoreModel,title='PK Stars'):string {
   return `${title} · ${model.challenge} · ${model.date}\n${model.role} · ${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
+}
+
+export interface SurvivalScoreModel {challenge:string;role:string;metric:string;difficulty:string;kicksLabel:string;score:number;attempts:number}
+/** A completed run only: no account, saved best, ordinary records or invented opponent score. */
+export function survivalScoreModel(kicks:readonly boolean[],challenge:string,role:string,metric:string,difficulty:string,kicksLabel:string):SurvivalScoreModel|null{
+  if(!kicks.length||kicks.length>SURVIVAL_LIMIT||kicks.some(k=>typeof k!=='boolean')||!survivalFinished(kicks))return null;
+  const failure=kicks.indexOf(false);
+  if(failure>=0&&failure!==kicks.length-1)return null;
+  return {challenge,role,metric,difficulty,kicksLabel,score:survivalScore(kicks),attempts:kicks.length};
+}
+export function survivalScoreText(model:SurvivalScoreModel,title='PK Stars'):string{
+  return `${title} · ${model.challenge}\n${model.role} · ${model.difficulty}\n${model.metric} ${model.score} · ${model.kicksLabel} ${model.attempts}`;
 }
 
 interface ShareTarget {

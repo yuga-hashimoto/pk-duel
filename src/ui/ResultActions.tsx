@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { dailyScoreText, scoreText, shareScore, type DailyScoreModel, type ShareStatus } from '../app/shareScore';
+import { dailyScoreText, survivalScoreText, scoreText, shareScore, type DailyScoreModel, type SurvivalScoreModel, type ShareStatus } from '../app/shareScore';
 import { useGame, type ReviewedKick } from '../app/store';
 import { cardText,reasonText } from '../i18n';
 import { cardOf } from '../core/cards';
@@ -8,7 +8,7 @@ import { CourseMap } from './CourseMap';
 import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
 import { formKey,kickKey } from './Kicks';
-import { DailyScoreImage, ScoreImage } from './ScoreImage';
+import { DailyScoreImage, SurvivalScoreImage, ScoreImage } from './ScoreImage';
 
 const SHOOT_MISTAKES: readonly ReasonCode[] = ['releasedEarly', 'releasedLate', 'noRelease', 'overpowered', 'tooWeak', 'keeperRead', 'tooCentral', 'frame'];
 const KEEP_MISTAKES: readonly ReasonCode[] = ['divedEarly', 'fooled', 'wrongWay', 'tooLate', 'justShort', 'stayed'];
@@ -73,9 +73,10 @@ function ScorePreview({ text, children }: { text: string; children: ReactNode })
 }
 
 /** Online games have no local drill. Solo series have no opposing score. */
-export function ResultActions({ kicks, score, daily }: {
+export function ResultActions({ kicks, score, daily, survival }: {
   kicks?: readonly ReviewedKick[];
   daily?: DailyScoreModel|null;
+  survival?: SurvivalScoreModel|null;
   score?: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean };
 }) {
   const t = useT(), [open, setOpen] = useState<'review' | 'share' | null>(null);
@@ -83,11 +84,12 @@ export function ResultActions({ kicks, score, daily }: {
   return <section className="res-actions res-card">
     <div>
       {!!kicks?.length && <button aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
-      {(score||daily) && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
+      {(score||daily||survival) && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
     {open==='share'&&score&&<ScorePreview text={scoreText(score.you,score.them,t('you'),t(score.cpu?'cpu':'opponent'),t('appName'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={t(score.cpu?'cpu':'opponent')}/></ScorePreview>}
     {open==='share'&&!score&&daily&&<ScorePreview text={dailyScoreText(daily,t('appName'))}><DailyScoreImage model={daily}/></ScorePreview>}
+    {open==='share'&&!score&&!daily&&survival&&<ScorePreview text={survivalScoreText(survival,t('appName'))}><SurvivalScoreImage model={survival}/></ScorePreview>}
   </section>;
 }

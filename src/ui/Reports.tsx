@@ -1,5 +1,5 @@
 import {recordsCsv,saveRecordsCsv} from '../app/recordExport';
-import { dailyScoreModel } from '../app/shareScore';
+import { dailyScoreModel,survivalScoreModel } from '../app/shareScore';
 import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
@@ -151,6 +151,7 @@ export function Result() {
   const persistent=useGame(s=>s.persistent);
   const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
   const dailyShare=useMemo(()=>r?.daily&&!r.daily.archive&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
+  const survivalShare=useMemo(()=>r?.survival&&(r.mode==='shooter'||r.mode==='keeper')?survivalScoreModel(r.you,t(r.mode==='keeper'?'survivalKeeperT':'survivalT'),t(r.mode),t(scoreMetric(r.mode,true)),t('pro'),t('kicks')):null,[r,t]);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const metric = scoreMetric(r.mode, !!r.daily||!!r.survival);
@@ -182,7 +183,7 @@ export function Result() {
             </dl>
           </div>
           {ctl.canRematchSolo&&<button className="line res-rematch" onClick={()=>ctl.rematchSolo()}><b>{t('rematchSame')}</b></button>}
-          <ResultActions kicks={r.kicks} daily={dailyShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
+          <ResultActions kicks={r.kicks} daily={dailyShare} survival={survivalShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
         </div>
       </div>
       <footer className="res-foot">

@@ -82,6 +82,12 @@ test('clean-sheet survival rotates shooters and counts every no-goal kick withou
   await expect(page.locator('.res-score-unit')).toHaveText('No-goal kicks');
   await expect(page.locator('.res-kicks li')).toHaveCount(5);
   await expect(page.locator('.res-kicks li').last()).toHaveAttribute('data-goal','false');
+  await page.getByRole('button',{name:'Share score',exact:true}).click();
+  await expect(page.locator('.res-preview textarea')).toHaveValue(/Clean-sheet streak challenge[\s\S]*No-goal kicks 4 · Kicks 5/);
+  const image=page.locator('.score-image img');await expect(image).toBeVisible();
+  await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([1080,1080]);
+  const download=page.waitForEvent('download');await page.locator('.score-image button').first().click();
+  expect((await download).suggestedFilename()).toBe('pk-streak.png');
   await page.locator('.res-foot .big').click();
   expect(await play(['post','goal'])).toMatchObject({screen:'result',keeperBest:4,shooterBest:7,result:{score:1,best:4,newBest:false},score:1,records:0,coins:balance});
   await page.locator('.res-foot .big').click();

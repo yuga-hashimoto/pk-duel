@@ -21,6 +21,23 @@ describe('input interruption and pause', () => {
   });
   afterEach(()=>{hub.dispose();stage.remove();vi.unstubAllGlobals()});
 
+  it('leaves Enter and Space on a focused native disclosure to the browser instead of skipping gameplay',()=>{
+    hub.enabled=false;const skip=vi.fn();hub.onSkip=skip;
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Scout';details.append(summary);document.body.append(details);
+    try{
+      summary.focus();
+      for(const code of ['Enter','Space']){
+        const e=new KeyboardEvent('keydown',{code,bubbles:true,cancelable:true});
+        summary.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(false);
+        summary.dispatchEvent(new KeyboardEvent('keyup',{code,bubbles:true,cancelable:true}));
+      }
+      expect(skip).not.toHaveBeenCalled();
+      expect(hub.sample(100)).toMatchObject({start:false,shot:null,dive:null});
+    }finally{details.remove();}
+  });
+
   it('does not remember a direction released while the next kick is disabled',()=>{
     key('keydown','ArrowRight',1); hub.enabled=false; key('keyup','ArrowRight',2);
     hub.enabled=true; start(); key('keydown','Space',100); key('keyup','Space',200);
