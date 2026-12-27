@@ -63,6 +63,25 @@ describe('input interruption and pause', () => {
     ptr('pointerup',280,500,175); expect(hub.sample(180)).toMatchObject({shot:null,start:false});
   });
 
+
+  it('reads the stage rectangle once per coalesced pointer event and preserves every sample and timestamp',()=>{
+    let left=10,top=20;
+    const rect=vi.fn(()=>new DOMRect(left,top,390,844));stage.getBoundingClientRect=rect;
+    ptr('pointerdown',180,600,100);rect.mockClear();
+    const sample=(x:number,y:number,t:number)=>{
+      const e=new PointerEvent('pointermove',{pointerId:1,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true});
+      Object.defineProperty(e,'timeStamp',{value:t});return e;
+    };
+    const move=sample(220,560,140);
+    Object.defineProperty(move,'getCoalescedEvents',{value:()=>[sample(190,590,110),sample(200,580,120),sample(210,570,130),sample(220,560,140)]});
+    stage.dispatchEvent(move);
+    expect(rect).toHaveBeenCalledTimes(1);
+    expect(hub.swipe).toEqual([{x:170,y:580,t:100},{x:180,y:570,t:110},{x:190,y:560,t:120},{x:200,y:550,t:130},{x:210,y:540,t:140}]);
+    // A later browser event uses fresh layout rather than a stale cached rectangle.
+    left=20;top=30;rect.mockClear();stage.dispatchEvent(sample(230,550,150));
+    expect(rect).toHaveBeenCalledTimes(1);expect(hub.swipe.at(-1)).toEqual({x:210,y:520,t:150});
+  });
+
   it('ignores new keyboard and touch gameplay actions while the pause menu is open',()=>{
     start(); hub.suspended=true;
     key('keydown','ArrowRight',100); key('keydown','Space',110); key('keyup','Space',150);

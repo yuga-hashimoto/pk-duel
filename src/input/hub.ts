@@ -134,7 +134,8 @@ export class InputHub {
   get drawing(): boolean { return !!this.touch && !this.touch.spent && moved(this.touch) > TAP; }
 
   private get short(): number { return Math.min(this.w, this.h); }
-  private local(e: PointerEvent): Vec2 { const r = this.el.getBoundingClientRect(); this.w = r.width; this.h = r.height; return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  private bounds(): DOMRect {const r=this.el.getBoundingClientRect();this.w=r.width;this.h=r.height;return r;}
+  private local(e: PointerEvent,r=this.bounds()): Vec2 { return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   private down(e: PointerEvent): void {
     if (this.suspended) return;
@@ -154,11 +155,15 @@ export class InputHub {
 
   private move(e: PointerEvent): void {
     if (this.suspended) return;
-    if (e.pointerType === 'mouse' && this.enabled) { this.device = 'mouse'; this.cursor = this.local(e); if (this.role !== 'shooter') return; }
+    let rect: DOMRect|undefined;
+    if (e.pointerType === 'mouse' && this.enabled) { this.device = 'mouse'; rect=this.bounds();this.cursor = this.local(e,rect); if (this.role !== 'shooter') return; }
     if (e.pointerId !== this.touch?.id) return;
     if (this.enabled) e.preventDefault();
     const list = e.getCoalescedEvents?.() ?? [];
-    for (const c of list.length ? list : [e]) this.touchMove(this.local(c), c.timeStamp);
+    // Coalesced hardware samples share one synchronous browser event. Read layout
+    // once, preserve every sample/timestamp, and refresh on the next native event.
+    rect??=this.bounds();
+    for (const c of list.length ? list : [e]) this.touchMove(this.local(c,rect), c.timeStamp);
   }
 
   private touchMove(p: Vec2, t: number): void {
