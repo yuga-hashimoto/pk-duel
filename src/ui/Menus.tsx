@@ -5,13 +5,13 @@ import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
-import { TECHNIQUE_ORDER } from '../core/kick';
+import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
-import type { Difficulty, Technique } from '../core/types';
+import type { Difficulty, RunUp, Technique } from '../core/types';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
 import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
-import { kickKey } from './Kicks';
+import { kickKey, runKey } from './Kicks';
 import { TierBadge } from './Online';
 import { Gift, toNext, waiting } from './Road';
 import { useMoney } from '../app/money';
@@ -165,12 +165,12 @@ export function Setup() {
 
 export function Practice() {
   const t = useT(), ctl = useCtl(), difficulty = useGame((s) => s.settings.difficulty);
-  const [role, setRole] = useState<'shooter' | 'keeper'>('keeper'), [scale, setScale] = useState(0.75), [marks, setMarks] = useState<'on' | 'off'>('on'), [feints, setFeints] = useState<'on' | 'off'>('off'), [kick, setKick] = useState<Technique | 'any'>('any');
+  const [role, setRole] = useState<'shooter' | 'keeper'>('keeper'), [scale, setScale] = useState(0.75), [marks, setMarks] = useState<'on' | 'off'>('on'), [feints, setFeints] = useState<'on' | 'off'>('off'), [kick, setKick] = useState<Technique | 'any'>('any'), [runUp, setRunUp] = useState<RunUp | 'any'>('any');
   const [opp, setOpp] = useState<Record<'shooter' | 'keeper', string>>({ shooter: 'mizuno', keeper: 'aoi' });
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}) };
+    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}) };
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;
@@ -179,7 +179,9 @@ export function Practice() {
       <Choice label={t('role')} value={role} options={[['keeper', t('keeper')], ['shooter', t('shooter')]]} onPick={setRole} />
       <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']]} onPick={setScale} />
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
-      {role === 'keeper' && <Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />}
+      {role === 'keeper' && <><Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
+        <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
+        {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
       <Difficulties />
       <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>

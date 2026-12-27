@@ -229,7 +229,7 @@ export class GameController {
     const past = counted(this.storage.all()).filter((k) => k.difficulty === difficulty);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const options: KickOptions = { world: this.world, cfg, seed: Math.floor(this.rand() * 4294967296), habits: habits(this.scenario ? [] : past), pressure, shooter, keeper, human, skill, playerFoot: skill.shooter ? shooter.foot : settings.foot,
-      ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal' } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
+      ...(this.scenario ? { technique: this.scenario.technique ?? null, runUp: this.scenario.runUp ?? 'normal', cpuRunUp: this.scenario.cpuRunUp } : human === 'shooter' ? { runUp: settings.runUp } : {}) };
     const practice = this.flow?.kind === 'practice';
     this.sim = new KickSim(practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options);
     if (practice) this.practiceOptions = this.sim.o; this.retryPractice = false;

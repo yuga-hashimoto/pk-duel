@@ -9,6 +9,8 @@ export interface Scenario {
   scale: number; marks: 'shooter' | 'keeper' | null; gaze: boolean; seeds?: readonly number[];
   /** the kick a CPU shooter must use */
   technique?: Technique; runUp?: RunUp;
+  /** Fixed approach for goalkeeper timing drills; unset keeps the opponent’s repertoire. */
+  cpuRunUp?: RunUp;
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
 }
