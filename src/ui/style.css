@@ -52,7 +52,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .slide input { width: 100%; height: 44px; margin: 0; accent-color: var(--lime); } .slide b { text-align: right; font-variant-numeric: tabular-nums; }
 .tabs { display: flex; background: #111a2d; } .tabs button { flex: 1; min-height: 44px; font-size: 15px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 14px 18px; } dt { font-size: 12.5px; color: var(--dim); } dd { font-size: 29px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.goal div { display: grid; grid-template-columns: repeat(3, 1fr); border: 5px solid #f4f6fa; border-bottom: 0; aspect-ratio: 3; } .goal figcaption { font-size: 14px; font-weight: 700; color: var(--dim); margin-bottom: 8px; } .goal span { display: grid; place-content: center; text-align: center; font-size: 12.5px; line-height: 1.25; border: 1px solid rgba(255, 255, 255, .1); } .goal b { font: 800 21px/1.1 var(--cond); }
+.goal div { display: grid; grid-template-columns: repeat(3, 1fr); border: 5px solid #f4f6fa; border-bottom: 0; aspect-ratio: 3; } .goal figcaption { font-size: 14px; font-weight: 700; color: var(--dim); margin-bottom: 8px; } .goal > div > :is(span,button) { display: grid; place-content: center; text-align: center; font-size: 12.5px; line-height: 1.25; border: 1px solid rgba(255, 255, 255, .1); } .goal b { font: 800 21px/1.1 var(--cond); }
 .verdict { display: flex; flex-wrap: wrap; gap: 6px 22px; font-weight: 700; } .verdict span:first-child { color: var(--lime); } .verdict span:last-child { color: #ff8c82; }
 .recent, .dots { display: flex; gap: 4px; flex-wrap: wrap; } .recent i, .dots i { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .35); } [data-k=in] { background: var(--lime); box-shadow: none !important; } [data-k=out] { box-shadow: inset 0 0 0 2px var(--coral) !important; background: linear-gradient(45deg, transparent 42%, var(--coral) 42% 58%, transparent 58%); }
 .bars li { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 12px; min-height: 30px; font-size: 14px; } .bars i { height: 8px; background: #16213a; } .bars u { display: block; height: 100%; background: var(--lime); } .bars b { text-align: right; font-variant-numeric: tabular-nums; }
@@ -164,3 +164,6 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 
 .release-drill-result { color:#ffdb6a;overflow-wrap:anywhere; }
 .release-drill-result[data-correct=true] { color:var(--lime); }
+
+.goal-practice-caption { display:block; color:var(--lime); font:inherit; margin-top:4px; }
+.goal [data-practice-zone] { position:relative; min-height:44px; } .goal [data-practice-zone] i { position:absolute; right:6px; bottom:4px; font:700 18px/1 var(--body); } .goal [data-practice-zone]:focus-visible { outline:2px solid var(--lime); outline-offset:-3px; }

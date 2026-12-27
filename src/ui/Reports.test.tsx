@@ -90,4 +90,21 @@ describe('personal shooter placement drill from the stats screen', () => {
     act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
     expect(drill()).toBeNull();
   });
+  it('starts any visible goal-map area, including an unattempted one, without changing manual settings',()=>{
+    const records=shots(1,{role:'shooter',difficulty:'pro',mode:'shooter',outcome:'saved',target:{x:2.3,y:2}});
+    act(()=>useGame.getState().set({records}));
+    const old=useGame.getState().settings.practice;
+    const cells=host.querySelectorAll<HTMLButtonElement>('.goal [data-practice-zone]');
+    expect([...cells].map(c=>c.dataset.practiceZone)).toEqual(['3','4','5','0','1','2']);
+    expect(cells[3]!.textContent).toContain('0/0');
+    act(()=>cells[3]!.click());
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({human:'shooter',view:'shooter',targetZone:0,difficulty:'pro',scale:.75,choose:true,marks:'keeper'}));
+    expect(useGame.getState().settings.practice).toEqual(old);
+    expect(useGame.getState().records).toEqual(records);
+    act(()=>useGame.getState().set({records:[...records,kick()]}));
+    act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
+    expect(host.querySelectorAll('.goal [data-practice-zone]')).toHaveLength(0);
+    expect(host.querySelectorAll('.goal span')).toHaveLength(6);
+  });
+
 });

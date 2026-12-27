@@ -14,7 +14,9 @@ import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
 import { soloSeriesGood } from '../core/soloSeries';
 import { bestStreak, counted, keeperFocus, shooterFocus, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
-import type { Role } from '../core/types';
+import type { Difficulty, Role } from '../core/types';
+import type { TargetZone } from '../core/targetDrill';
+import type { Scenario } from '../app/scenarios';
 import { LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
 import { Avatar } from './Avatar';
@@ -32,10 +34,21 @@ const ms = (v: number | null) => (v === null ? '–' : `${Math.round(v)}ms`);
 const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="stat"><dt>{label}</dt><dd>{value}</dd></div>;
 
 /** Goal seen by the shooter; colour strength = success rate, number = successes / attempts. */
-function Goal({ zones, label }: { zones: readonly ZoneStat[]; label: string }) {
-  const t = useT();
-  return <figure className="goal"><figcaption>{label}</figcaption><div>{[3, 4, 5, 0, 1, 2].map((i) => { const z = zones[i]!, r = z.attempts ? z.success / z.attempts : 0; return <span key={i} aria-label={`${t(`z${i}` as Key)} ${z.success}/${z.attempts}`} style={{ background: z.attempts ? `rgba(200,255,46,${0.1 + r * 0.75})` : undefined, color: r > 0.45 ? '#0a1000' : undefined }}><b>{z.attempts ? pct(r) : '–'}</b>{z.success}/{z.attempts}</span>; })}</div></figure>;
+function Goal({ zones, label, onPractice }: { zones: readonly ZoneStat[]; label: string; onPractice?: (zone:TargetZone)=>void }) {
+  const t=useT();
+  return <figure className="goal"><figcaption>{label}{onPractice&&<small className="goal-practice-caption">{t('practice')} · {t('targetDrillT')}</small>}</figcaption>
+    <div>{([3,4,5,0,1,2] as const).map(i=>{
+      const z=zones[i]!,r=z.attempts?z.success/z.attempts:0,area=t(`z${i}`),count=`${z.success}/${z.attempts}`;
+      const style={background:z.attempts?`rgba(200,255,46,${0.1+r*.75})`:undefined,color:r>.45?'#0a1000':undefined};
+      const content=<><b>{z.attempts?pct(r):'–'}</b>{count}</>;
+      return onPractice?<button key={i} type="button" data-practice-zone={i} aria-label={`${t('practice')} · ${area} ${count}`} style={style} onClick={()=>onPractice(i)}>{content}<i aria-hidden="true">›</i></button>:<span key={i} aria-label={`${area} ${count}`} style={style}>{content}</span>;
+    })}</div></figure>;
 }
+
+const placementScenario=(difficulty:Difficulty,targetZone:TargetZone):Scenario=>({
+  human:'shooter',view:'shooter',difficulty,shooter:'aoi',keeper:'mizuno',
+  patch:{feintRate:0},scale:.75,marks:'keeper',gaze:false,choose:true,targetZone,
+});
 
 /** Turn the report into an actionable, local practice session. */
 function KeeperFocus() {
@@ -58,10 +71,7 @@ function ShooterFocus() {
   const focus = shooterFocus(records, difficulty);
   if (!focus) return null;
   const label = t(`z${focus.zone}`), rate = `${focus.success}/${focus.attempts}`;
-  return <button className="line coach-drill" onClick={() => ctl.startPractice({
-    human: 'shooter', view: 'shooter', difficulty, shooter: 'aoi', keeper: 'mizuno',
-    patch: { feintRate: 0 }, scale: 0.75, marks: 'keeper', gaze: false, choose: true, targetZone: focus.zone,
-  })}>
+  return <button className="line coach-drill" onClick={() => ctl.startPractice(placementScenario(difficulty,focus.zone))}>
     <b>{t('drill')} · {t('targetDrillT')}</b>
     <span>{t('weak', { z: label })} · {t(difficulty)}<br />{t('goals')} {rate}</span>
     <small>{t('targetDrillD')}</small>
@@ -69,14 +79,14 @@ function ShooterFocus() {
 }
 
 function RoleReport({ role }: { role: Role }) {
-  const t = useT(), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
+  const t = useT(), ctl=useCtl(), difficulty=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
   const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
   if (!s.kicks) return <p className="note">{t('noData')}</p>;
   return (
     <>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
       {role === 'keeper' && <KeeperFocus />}
-      <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
+      <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
       {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       {role === 'shooter' && <ShooterFocus />}

@@ -47,3 +47,27 @@ test('shooter report launches its weak-area practice without changing manual set
   await dialog.getByRole('button',{name:'Close',exact:true}).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test('a goal-map area opens the exact placement drill, including a course with no attempts',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&seed=17&quality=low');await page.waitForSelector('.title');
+  const record:KickRecord={at:1,mode:'shooter',role:'shooter',difficulty:'pro',opponentId:'mizuno',success:false,outcome:'saved',
+    target:{x:2.4,y:2},crossing:{x:-2.4,y:.5},speed:20,keeperTarget:null,keeperCommitAt:null,
+    shooterLockedAt:-.1,reactionMs:100,timingErrorMs:0,decisions:[]};
+  const before=await page.evaluate(record=>{
+    window.__pk.controller.saveSettings({language:'en',difficulty:'pro',tutorialDone:true});
+    const g=(window.__pk.store as unknown as typeof useGame).getState();
+    g.set({records:[record],screen:'stats'});return g.settings.practice;
+  },record);
+  const cells=page.locator('.goal [data-practice-zone]');
+  await expect(cells).toHaveCount(6);
+  const zone=page.locator('.goal [data-practice-zone="0"]');
+  await expect(zone).toContainText('0/0');
+  await expect(zone).toHaveAccessibleName(/Practice.*low left/i);
+  await zone.click();
+  await expect(page.locator('.target-drill-aim')).toContainText('low left');
+  expect(await page.evaluate(()=>{
+    const g=(window.__pk.store as unknown as typeof useGame).getState();
+    return {target:g.hud.targetDrill,mode:g.hud.mode,difficulty:g.hud.difficulty,records:g.records,practice:g.settings.practice};
+  })).toEqual({target:{zone:0,hit:null},mode:'practice',difficulty:'pro',records:[record],practice:before});
+});
