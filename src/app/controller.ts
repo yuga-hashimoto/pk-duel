@@ -37,7 +37,7 @@ import type { Aim, HudCanvas } from './hudCanvas';
 import { copyBall, lerpVec, ReplayBuffer } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { emptyPractice, practiceAttempt, type PracticeProgress } from './practiceProgress';
-import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './store';
+import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud, type Screen } from './store';
 
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
@@ -70,7 +70,7 @@ const vec = (): Vec3 => ({ x: 0, y: 0, z: 0 });
 /** Runs the game: fixed-step simulation, cameras, sound, replays and match flow. No React in here. */
 export class GameController {
   sim: KickSim | null = null;
-  private stage: Stage = 'menu'; private stageT = 0; private flow: Flow = null; private scenario: Scenario | null = null;
+  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private flow: Flow = null; private scenario: Scenario | null = null;
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
@@ -224,7 +224,7 @@ export class GameController {
 
   private demo(): void {
     this.gestures.fill(null); this.reply = null; useGame.getState().set({ emotes: [null, null] });
-    this.scenario = null; this.stage = 'menu'; this.view.only(null); this.showing = null; this.lead = null; this.merge = 1; this.weather();
+    this.scenario = null; this.stage = 'menu'; this.restedMenu = null; this.view.only(null); this.showing = null; this.lead = null; this.merge = 1; this.weather();
     this.build(null, SHOOTERS[Math.floor(this.rand() * SHOOTERS.length)]!, KEEPERS[Math.floor(this.rand() * KEEPERS.length)]!, DIFFICULTIES.world, 'world', 0);
     this.hub.suspended = false; this.hub.enabled = false; this.audio.rest(false); this.audio.setTension(0.12); this.audio.sing(0); this.view.excite(0.08); this.scale = 1;
   }
@@ -331,6 +331,17 @@ export class GameController {
       }
       return;
     }
+    // Low quality prioritizes responsive menus and battery life. Keep the
+    // stadium visible, but stop spending physics/GPU time on the background
+    // demo behind menus. Title, card showcases, and all gameplay keep moving.
+    if (this.view.tier === 'low' && this.stage === 'menu' && screen !== 'title' && screen !== 'boot' && screen !== 'play') {
+      this.hub.poll(now);
+      const redraw = this.restedMenu !== screen || this.view.needsDraw;
+      this.restedMenu = screen;
+      if (redraw) this.render(0, 0);
+      return;
+    }
+    this.restedMenu = null;
     this.time += real; this.stageT += real; this.hub.poll(now);
     if (this.reply && this.time >= this.reply.due) { this.stamp(1, this.reply.i); this.reply = null; }
     if (this.flow?.kind === 'duel' && this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }
