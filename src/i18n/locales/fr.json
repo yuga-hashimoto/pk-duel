@@ -317,6 +317,8 @@
 "strong":"Point fort : {z}",
 "weak":"Point faible : {z}",
 "needMore":"Les points forts apparaissent après trois tirs par zone.",
+"suddenChallengeT":"Défi de mort subite",
+"suddenChallengeD":"Un tir chacun · égalité : on continue · sans récompense",
 "z0":"en bas à gauche",
 "z1":"en bas au centre",
 "z2":"en bas à droite",

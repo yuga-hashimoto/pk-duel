@@ -14,6 +14,8 @@ export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lob
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
   practice?: PracticeProgress | null;
+  /** Offline one-pair-at-a-time pressure training. */
+  suddenOnly?: boolean;
   /** kicks so far: true = good for that side */
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;
@@ -46,7 +48,7 @@ export interface Duel {
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
-export interface MatchResult { daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface MatchResult { suddenOnly?: boolean; daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 

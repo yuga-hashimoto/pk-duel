@@ -317,6 +317,8 @@
 "strong":"Sterk: {z}",
 "weak":"Svak: {z}",
 "needMore":"Styrker vises etter tre skudd i en sone.",
+"suddenChallengeT":"Sudden death-utfordring",
+"suddenChallengeD":"Ett spark hver · uavgjort fortsetter · ingen belønning",
 "z0":"nede til venstre",
 "z1":"nede i midten",
 "z2":"nede til høyre",

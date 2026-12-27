@@ -317,6 +317,8 @@
 "strong":"擅長：{z}",
 "weak":"弱點：{z}",
 "needMore":"各區域滿3球後顯示強弱項。",
+"suddenChallengeT":"突然死亡挑戰",
+"suddenChallengeD":"雙方各踢一球 · 平局繼續 · 無獎勵",
 "z0":"左下",
 "z1":"中下",
 "z2":"右下",

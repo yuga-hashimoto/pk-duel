@@ -317,6 +317,8 @@
 "strong":"Forte: {z}",
 "weak":"Debole: {z}",
 "needMore":"I punti di forza compaiono dopo tre tiri per zona.",
+"suddenChallengeT":"Sfida a oltranza",
+"suddenChallengeD":"Un tiro a testa · si continua in parità · nessuna ricompensa",
 "z0":"in basso a sinistra",
 "z1":"in basso al centro",
 "z2":"in basso a destra",

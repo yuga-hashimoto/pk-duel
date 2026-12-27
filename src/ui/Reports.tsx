@@ -88,6 +88,7 @@ export function Result() {
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
+          {r.suddenOnly && <p className="res-stage">{t('suddenChallengeT')}</p>}
           {r.daily && <p className="res-stage">{t('dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />

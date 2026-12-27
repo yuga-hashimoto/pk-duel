@@ -317,6 +317,8 @@
 "strong":"Mạnh: {z}",
 "weak":"Yếu: {z}",
 "needMore":"Điểm mạnh hiện ra sau ba quả ở mỗi góc.",
+"suddenChallengeT":"Thử thách sudden death",
+"suddenChallengeD":"Mỗi bên một lượt sút · hòa thì tiếp tục · không thưởng",
 "z0":"thấp trái",
 "z1":"thấp giữa",
 "z2":"thấp phải",

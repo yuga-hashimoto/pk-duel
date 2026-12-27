@@ -317,6 +317,8 @@
 "strong":"Punct forte: {z}",
 "weak":"Punct slab: {z}",
 "needMore":"Punctele forte apar după trei lovituri într-o zonă.",
+"suddenChallengeT":"Provocare moarte subită",
+"suddenChallengeD":"Câte un șut · la egalitate se continuă · fără recompense",
 "z0":"stânga jos",
 "z1":"centru jos",
 "z2":"dreapta jos",

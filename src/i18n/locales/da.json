@@ -317,6 +317,8 @@
 "strong":"Stærk: {z}",
 "weak":"Svag: {z}",
 "needMore":"Styrker vises efter tre spark i en zone.",
+"suddenChallengeT":"Sudden death-udfordring",
+"suddenChallengeD":"Ét spark hver · uafgjort fortsætter · ingen belønning",
 "z0":"nederst til venstre",
 "z1":"nederst i midten",
 "z2":"nederst til højre",

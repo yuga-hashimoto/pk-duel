@@ -317,6 +317,8 @@
 "strong":"Fuerte: {z}",
 "weak":"Débil: {z}",
 "needMore":"Los puntos fuertes aparecen tras tres tiros por zona.",
+"suddenChallengeT":"Desafío de muerte súbita",
+"suddenChallengeD":"Un penalti por lado · los empates continúan · sin recompensas",
 "z0":"abajo a la izquierda",
 "z1":"abajo al centro",
 "z2":"abajo a la derecha",

@@ -23,10 +23,11 @@ function Score() {
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span>
     {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span></div>}
   </div>;
+  const slots=so ? (h.mode==='shootout'&&h.suddenOnly?Math.min(KICKS_EACH,Math.max(1,h.kick)):KICKS_EACH) : h.total;
   return (
     <div className="score">
-      <div className="side you">{m && face(m.seat)}<b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : h.total} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
+      <div className="side you">{m && face(m.seat)}<b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={slots} /><strong>{count(h.you)}</strong></div>
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={slots} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
   );

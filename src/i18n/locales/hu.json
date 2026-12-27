@@ -317,6 +317,8 @@
 "strong":"Erősség: {z}",
 "weak":"Gyengeség: {z}",
 "needMore":"Az erősségek zónánként három lövés után látszanak.",
+"suddenChallengeT":"Hirtelen halál kihívás",
+"suddenChallengeD":"Egy-egy lövés · döntetlennél folytatás · nincs jutalom",
 "z0":"bal alsó",
 "z1":"középen lent",
 "z2":"jobb alsó",

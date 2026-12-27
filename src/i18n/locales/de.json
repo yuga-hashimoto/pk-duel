@@ -317,6 +317,8 @@
 "strong":"Stark: {z}",
 "weak":"Schwach: {z}",
 "needMore":"Stärken erscheinen ab drei Schüssen je Zone.",
+"suddenChallengeT":"Sudden-Death-Herausforderung",
+"suddenChallengeD":"Ein Schuss pro Seite · bei Gleichstand weiter · keine Belohnungen",
 "z0":"unten links",
 "z1":"unten Mitte",
 "z2":"unten rechts",

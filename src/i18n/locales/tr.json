@@ -317,6 +317,8 @@
 "strong":"Güçlü: {z}",
 "weak":"Zayıf: {z}",
 "needMore":"Güçlü yanlar bir bölgede üç vuruştan sonra görünür.",
+"suddenChallengeT":"Ani ölüm mücadelesi",
+"suddenChallengeD":"Her iki tarafa bir vuruş · beraberlikte devam · ödül yok",
 "z0":"sol alt",
 "z1":"orta alt",
 "z2":"sağ alt",
