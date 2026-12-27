@@ -67,9 +67,16 @@ export class GameView {
   }
   setPlayers(s: CharacterSpec, k: CharacterSpec, mates: readonly [Kit, Kit]): void {
     this.extras.dress(...mates);
-    this.shooter?.dispose(); this.keeper?.dispose();
-    this.shooter = new Character(s, this.q.detail); this.keeper = new Character(k, this.q.detail);
-    this.scene.add(this.shooter.root, this.keeper.root);
+    // A shootout often rotates takers while the keeper stays the same. Avoid rebuilding
+    // the unchanged body, skeleton and textures on the main thread at every transition.
+    this.shooter = this.player(this.shooter, s);
+    this.keeper = this.player(this.keeper, k);
+  }
+  private player(old: Character | null, spec: CharacterSpec): Character {
+    if (old?.appearanceKey === JSON.stringify(spec)) { old.resetForKick(); return old; }
+    old?.dispose();
+    const character = new Character(spec, this.q.detail); this.scene.add(character.root);
+    return character;
   }
 
   resize(w: number, h: number): void {
