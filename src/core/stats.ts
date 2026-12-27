@@ -18,20 +18,27 @@ export const counted = (r: readonly KickRecord[]) => r.filter((k) => k.mode !== 
 export function summarize(records: readonly KickRecord[], by: { role?: Role; difficulty?: Difficulty } = {}): Summary {
   const r = records.filter((k) => (!by.role || k.role === by.role) && (!by.difficulty || k.difficulty === by.difficulty));
   const success = r.filter((k) => k.success).length;
-  const reactions = r.flatMap((k) => (k.reactionMs !== null && k.reactionMs > 0 ? [k.reactionMs] : []));
+  const reactions = r.flatMap((k) => (k.reactionMs !== null && Number.isFinite(k.reactionMs) && k.reactionMs > 0 ? [k.reactionMs] : []));
   return {
     kicks: r.length, success, rate: r.length ? success / r.length : null, reactionMs: mean(reactions),
     bestReactionMs: reactions.length ? Math.min(...reactions) : null,
-    leadMs: mean(r.flatMap((k) => (k.timingErrorMs !== null ? [Math.max(0, -IDEAL_RELEASE * 1000 - k.timingErrorMs)] : []))),
+    leadMs: mean(r.flatMap((k) => (k.timingErrorMs !== null && Number.isFinite(k.timingErrorMs) ? [Math.max(0, -IDEAL_RELEASE * 1000 - k.timingErrorMs)] : []))),
   };
 }
 
-/** Shooter: where you aimed. Keeper: where the ball went. */
+/** Diagnostic breakdowns have a narrower denominator than the match score itself. */
+const analyzable = (k:KickRecord,role:Role):boolean => k.role===role && (role==='keeper'
+  ? k.outcome==='goal'||k.outcome==='saved'
+  : Number.isFinite(k.timingErrorMs)&&Number.isFinite(k.target.x)&&Number.isFinite(k.target.y));
+
+/** Shooter: where you actually aimed. Keeper: on-target shots, using actual crossing when available. */
 export function zoneStats(records: readonly KickRecord[], role: Role): ZoneStat[] {
   const z = ZONES.map(() => ({ attempts: 0, success: 0 }));
   for (const k of records) {
-    if (k.role !== role || (role === 'keeper' && k.outcome === 'miss')) continue;
-    const s = z[zoneIndex(role === 'shooter' ? k.target : (k.crossing ?? k.target))]!;
+    if (!analyzable(k,role)) continue;
+    const point=role==='shooter'?k.target:(k.crossing??k.target);
+    if(!Number.isFinite(point.x)||!Number.isFinite(point.y))continue;
+    const s = z[zoneIndex(point)]!;
     s.attempts++; if (k.success) s.success++;
   }
   return z;
@@ -41,7 +48,7 @@ export function zoneStats(records: readonly KickRecord[], role: Role): ZoneStat[
 export function techniqueStats(records: readonly KickRecord[], role: Role): Partial<Record<Technique, ZoneStat>> {
   const out: Partial<Record<Technique, ZoneStat>> = {};
   for (const k of records) {
-    if (k.role !== role || !k.technique) continue;
+    if (!analyzable(k,role)||!k.technique||!TECHNIQUE_ORDER.includes(k.technique)) continue;
     const s = out[k.technique] ?? { attempts: 0, success: 0 };
     out[k.technique] = { attempts: s.attempts + 1, success: s.success + (k.success ? 1 : 0) };
   }
