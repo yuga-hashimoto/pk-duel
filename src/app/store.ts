@@ -74,7 +74,8 @@ export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', d
 
 interface State {
   bootFailure: 'engine' | 'graphics' | null;
-  pauseReason:'controller'|null;
+  pauseReason:'controller'|'graphics'|null;
+  graphicsLost:boolean;
   screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
   /** latest stamp in the match being played: your own, then the opponent's */
   emotes: readonly [Stamp | null, Stamp | null];
@@ -82,7 +83,7 @@ interface State {
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  bootFailure: null, pauseReason:null, screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null, emotes: [null, null],
+  bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
 

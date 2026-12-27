@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D-weergave onderbroken. Wachten op herstel.",
+"graphicsRestored":"3D-weergave hersteld. Ga verder wanneer je klaar bent.",
+"graphicsOnline":"3D-weergave onderbroken. De online wedstrijd gaat door.",
+"graphicsReload":"Spel herladen (beëindigt de wedstrijd)",
 "padLostPause":"Controller losgekoppeld. Verbind hem opnieuw of speel verder met andere bediening.",
 "tourPersonalBest":"Tourrecord: {n} schoten",
 "tourRecordIneligible":"Opnieuw proberen, herstarten of gewijzigde omstandigheden sluiten deze ronde uit van het record.",

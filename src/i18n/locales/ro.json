@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Grafica 3D a fost întreruptă. Se așteaptă recuperarea.",
+"graphicsRestored":"Grafica 3D a fost restabilită. Reia când ești gata.",
+"graphicsOnline":"Grafica 3D a fost întreruptă. Meciul online continuă.",
+"graphicsReload":"Reîncarcă jocul (încheie meciul curent)",
 "padLostPause":"Controler deconectat. Reconectează-l sau continuă cu alte comenzi.",
 "tourPersonalBest":"Record traseu: {n} șuturi",
 "tourRecordIneligible":"Reîncercările, repornirile sau schimbarea condițiilor exclud această rundă din record.",

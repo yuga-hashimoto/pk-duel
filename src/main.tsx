@@ -59,10 +59,12 @@ async function boot(): Promise<void> {
   const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); };
   size(); new ResizeObserver(size).observe(stage);
   const c = new GameController(view, audio, storage, hub, hud, new PkWorld(), club, savedQuality);
+  view.onContextChange=lost=>c.graphicsChanged(lost);
+  if(view.contextLost||view.renderer.getContext().isContextLost())c.graphicsChanged(true);
   if (q.has('seed')) c.setSeed(Number(q.get('seed')));
-  c.frame(performance.now()); view.warmUp();
+  c.frame(performance.now()); if(!useGame.getState().graphicsLost)view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
-  document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel) c.pause(); audio.suspend(); } else audio.resume(); });
+  document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); audio.suspend(); } else audio.resume(); });
   g.set({ screen: 'title' }); draw(c); c.run();
   void nativeShell(club); if (!q.has('offline')) void club.connect();
   (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, money: useMoney, view };

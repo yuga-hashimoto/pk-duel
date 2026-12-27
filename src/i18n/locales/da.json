@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D-grafikken er afbrudt. Afventer gendannelse.",
+"graphicsRestored":"3D-grafikken er gendannet. Fortsæt, når du er klar.",
+"graphicsOnline":"Grafikken er afbrudt. Onlinekampen fortsætter.",
+"graphicsReload":"Genindlæs spillet (afslutter kampen)",
 "padLostPause":"Controlleren blev afbrudt. Tilslut den igen, eller fortsæt med andre kontroller.",
 "tourPersonalBest":"Tourrekord: {n} spark",
 "tourRecordIneligible":"Gentagelse, genstart eller ændrede betingelser udelukker denne runde fra rekorden.",

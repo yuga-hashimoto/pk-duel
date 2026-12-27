@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"3D-grafiken avbröts. Väntar på återställning.",
+"graphicsRestored":"3D-grafiken är återställd. Fortsätt när du är redo.",
+"graphicsOnline":"3D-grafiken avbröts. Onlinematchen fortsätter.",
+"graphicsReload":"Ladda om spelet (avslutar matchen)",
 "padLostPause":"Handkontrollen kopplades bort. Anslut den igen eller fortsätt med annan styrning.",
 "tourPersonalBest":"Tourrekord: {n} skott",
 "tourRecordIneligible":"Omförsök, omstart eller ändrade villkor utesluter denna runda från rekordet.",

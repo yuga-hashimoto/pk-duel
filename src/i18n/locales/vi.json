@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"Đồ họa 3D bị gián đoạn. Đang chờ khôi phục.",
+"graphicsRestored":"Đồ họa 3D đã khôi phục. Tiếp tục khi sẵn sàng.",
+"graphicsOnline":"Đồ họa 3D bị gián đoạn. Trận trực tuyến vẫn tiếp tục.",
+"graphicsReload":"Tải lại trò chơi (kết thúc trận hiện tại)",
 "padLostPause":"Tay cầm đã ngắt kết nối. Kết nối lại hoặc tiếp tục bằng cách điều khiển khác.",
 "tourPersonalBest":"Kỷ lục vòng: {n} cú sút",
 "tourRecordIneligible":"Thử lại, bắt đầu lại hoặc đổi điều kiện khiến vòng này không tính vào kỷ lục.",

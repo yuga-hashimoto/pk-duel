@@ -1,5 +1,9 @@
 {
 "ui":{
+"graphicsWaiting":"A 3D grafika megszakadt. Várakozás a helyreállításra.",
+"graphicsRestored":"A 3D grafika helyreállt. Folytasd, ha készen állsz.",
+"graphicsOnline":"A 3D grafika megszakadt. Az online mérkőzés folytatódik.",
+"graphicsReload":"Játék újratöltése (befejezi a mérkőzést)",
 "padLostPause":"A vezérlő megszakadt. Csatlakoztasd újra, vagy folytasd más irányítással.",
 "tourPersonalBest":"Körrekord: {n} lövés",
 "tourRecordIneligible":"Az ismétlés, újraindítás vagy feltételváltás kizárja ezt a kört a rekordból.",

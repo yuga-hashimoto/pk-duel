@@ -16,7 +16,7 @@ import { Team } from './Team';
 import { Result, SettingsScreen, Stats } from './Reports';
 
 export function App({ controller }: { controller: GameController | null }) {
-  const screen = useGame((s) => s.screen), lang = useGame((s) => s.lang), duel = useGame((s) => s.duel !== null),bootFailure=useGame(s=>s.bootFailure),quality=useGame(s=>s.settings.quality);
+  const screen = useGame((s) => s.screen), lang = useGame((s) => s.lang), duel = useGame((s) => s.duel !== null),bootFailure=useGame(s=>s.bootFailure),quality=useGame(s=>s.settings.quality),graphicsLost=useGame(s=>s.graphicsLost);
   useEffect(() => { document.title = translate(lang, 'appName'); }, [lang]);
   if(screen==='error'){
     const graphics=bootFailure==='graphics',retryLow=graphics&&bootQuality(quality,location.search)!=='low';
@@ -32,6 +32,7 @@ export function App({ controller }: { controller: GameController | null }) {
       {screen === 'title' && <Title />}{screen === 'road' && <Road />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen === 'play' && <Play />}
       {screen === 'solo' && <Solo />}{screen === 'team' && <Team />}{screen === 'shop' && <Shop />}{screen === 'lobby' && <Lobby />}{screen === 'ranking' && <Ranking />}
       {screen === 'result' && (duel ? <DuelResult /> : <Result />)}{screen === 'stats' && <Stats />}{screen === 'settings' && <SettingsScreen />}{screen === 'profile' && <ProfileScreen />}
+      {graphicsLost&&screen!=='play'&&<p className="graphics-warning" role="status">{translate(lang,'graphicsWaiting')}</p>}
       <Dock />
     </Ctl.Provider>
   );

@@ -232,7 +232,7 @@ export class GameController {
   /** Only a selected recorded pose can be captured. Redraw at zero elapsed time;
    * copying the framebuffer happens synchronously, before PNG compression. */
   async practiceCaptureFrame():Promise<File|null>{
-    if(this.flow?.kind!=='practice'||this.stage!=='replay'||!this.reviewPaused||!this.sim?.result||useGame.getState().paused)return null;
+    if(this.flow?.kind!=='practice'||this.stage!=='replay'||!this.reviewPaused||!this.sim?.result||useGame.getState().paused||useGame.getState().graphicsLost)return null;
     try{
       this.playReplay(0);
       if(this.stage!=='replay')return null;
@@ -269,11 +269,19 @@ export class GameController {
   private get alternativeSoloConfig() { const f=this.flow;return f?.kind==='match'&&useGame.getState().screen==='result'?switchSoloConfig(f.cfg):null; }
   get nextSoloRole():Role|null { return this.alternativeSoloConfig?.mode??null; }
   switchSoloRole():void { const cfg=this.alternativeSoloConfig;if(cfg)this.startMatch(cfg); }
-  restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { if(f?.kind==='practice'&&!this.sim?.result){f.recordStreak=0;f.previousRecordKey=null;if(f.tourLap)f.tourLap.eligible=false;} useGame.getState().set({ paused: false,pauseReason:null, screen: 'play' }); this.nextKick(); } }
+  restart(): void { const f = this.flow; if (f?.kind === 'duel'||useGame.getState().graphicsLost) return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { if(f?.kind==='practice'&&!this.sim?.result){f.recordStreak=0;f.previousRecordKey=null;if(f.tourLap)f.tourLap.eligible=false;} useGame.getState().set({ paused: false,pauseReason:null, screen: 'play' }); this.nextKick(); } }
   /** The game keeps quiet while a video or a store's window is in front. */
   async quietly<T>(f: () => Promise<T>): Promise<T> { this.audio.suspend(); try { return await f(); } finally { this.audio.resume(); } }
-  pause(reason:'controller'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
-  resume(): void { this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
+  /** Losing a renderer must not cost an offline kick. Restoration deliberately
+   * leaves the game paused so a player can read the scene before resuming. */
+  graphicsChanged(lost:boolean):void {
+    const g=useGame.getState();
+    if(g.graphicsLost===lost)return;
+    g.set({graphicsLost:lost});
+    if(lost&&g.screen==='play'&&this.flow?.kind!=='duel'&&!g.paused)this.pause('graphics');
+  }
+  pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
+  resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
   quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
@@ -418,13 +426,14 @@ export class GameController {
   // ---- frame --------------------------------------------------------------
   frame(now: number): void {
     const elapsed=now-this.last,real=Math.min(0.1,Math.max(0,elapsed/1000));this.last=now;
-    const {paused,screen}=useGame.getState();
-    this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden)); this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
+    const {paused,screen,graphicsLost}=useGame.getState();
+    this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&!graphicsLost&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden)); this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
+    if(graphicsLost&&screen==='play'&&!paused&&this.flow?.kind!=='duel'){this.pause('graphics');return;}
     if (paused && this.flow?.kind !== 'duel') {
       // Leave the last picture on the canvas. Menus and gamepad input stay
       // responsive, without simulating or submitting the 3D scene every frame.
       this.hub.poll(now);
-      if (this.view.needsDraw) {
+      if (!graphicsLost&&this.view.needsDraw) {
         if (this.stage === 'replay') this.playReplay(0);
         else this.render(0, 0);
       }
