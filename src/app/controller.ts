@@ -45,7 +45,7 @@ import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyReplayStill } from './replayStill';
-import { advancePracticeReplay, copyBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
+import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, ReplayBuffer, type PracticeReplayRate } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
 import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, appendPracticeResult, practiceFailure, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
@@ -1002,7 +1002,7 @@ export class GameController {
     const f = buffer.at(this.replayT), goal = s.result!.outcome === 'goal';
     if (!f || (!practice && this.replayT >= Math.min(buffer.end, loose === null ? 1.05 : Math.max(1.05, loose + REBOUND)))) { this.advance(); return; }
     const snd = buffer.soundBetween(from, this.replayT); if (snd === 'kick' || snd === 'post' || snd === 'glove') this.audio.play(snd, 0.9, 1, this.view.side(this.ball.pos));
-    lerpPose(f.a.shooter, f.b.shooter, f.k, this.outS); lerpPose(f.a.keeper, f.b.keeper, f.k, this.outK); copyBall(f.a.ball, this.ball); lerpVec(f.a.ball.pos, f.b.ball.pos, f.k, this.ball.pos); this.locate();
+    lerpPose(f.a.shooter, f.b.shooter, f.k, this.outS); lerpPose(f.a.keeper, f.b.keeper, f.k, this.outK); interpolateReplayBall(f.a.ball,f.b.ball,f.k,this.ball); this.locate();
     this.angle = practice ? this.reviewAngle : this.replayT < 0.05 ? 'strike' : goal ? 'net' : 'front';
     view.pose(this.outS, this.outK, this.ball); if (view.keeper) view.keeper.opacity = 1;
     const cue = f.k < .5 ? f.a : f.b;

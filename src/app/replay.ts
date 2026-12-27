@@ -1,3 +1,4 @@
+import {Quaternion} from 'three';
 import { copyPose, createPose } from '../core/pose';
 import type { KickSim, SimEvent } from '../core/session';
 import type { BallState, Pose, Vec3 } from '../core/types';
@@ -5,7 +6,7 @@ import type { BallState, Pose, Vec3 } from '../core/types';
 export interface Frame { t: number; shooter: Pose; keeper: Pose; ball: BallState; hip: number; plant: number; shift: number; load: boolean; sound: SimEvent['type'] | 'post' | 'glove' | null }
 const CAP = 330;
 const ballState = (): BallState => ({ pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 }, quat: [0, 0, 0, 1] });
-export function copyBall(a: BallState, b: BallState): void { Object.assign(b.pos, a.pos); Object.assign(b.vel, a.vel); for (let i = 0; i < 4; i++) b.quat[i] = a.quat[i]!; }
+export function copyBall(a: BallState, b: BallState): void { Object.assign(b.pos, a.pos); Object.assign(b.vel, a.vel); Object.assign(b.spin,a.spin); for (let i = 0; i < 4; i++) b.quat[i] = a.quat[i]!; }
 
 /** The last seconds of a kick, stored without allocating during play. */
 export class ReplayBuffer {
@@ -32,6 +33,15 @@ export class ReplayBuffer {
   soundBetween(from: number, to: number): Frame['sound'] { for (let i = 0; i < this.n; i++) { const f = this.get(i); if (f.sound && f.t > from && f.t <= to) return f.sound; } return null; }
 }
 export const lerpVec = (a: Vec3, b: Vec3, k: number, o: Vec3): Vec3 => { o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k; o.z = a.z + (b.z - a.z) * k; return o; };
+const qa=new Quaternion(),qb=new Quaternion();
+/** Blend the recorded ball state at the playback cursor. No simulation or
+ * additional allocation, and quaternion slerp follows the shortest arc. */
+export function interpolateReplayBall(a:BallState,b:BallState,k:number,out:BallState):void {
+  lerpVec(a.pos,b.pos,k,out.pos);lerpVec(a.vel,b.vel,k,out.vel);lerpVec(a.spin,b.spin,k,out.spin);
+  qa.fromArray(a.quat).slerp(qb.fromArray(b.quat),k);
+  out.quat[0]=qa.x;out.quat[1]=qa.y;out.quat[2]=qa.z;out.quat[3]=qa.w;
+}
+
 
 
 

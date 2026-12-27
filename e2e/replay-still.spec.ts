@@ -2,8 +2,10 @@ import {expect,test} from '@playwright/test';
 import type {GameController} from '../src/app/controller';
 import type {Input,KickSim} from '../src/core/session';
 import type {useGame} from '../src/app/store';
+import type {ReplayBuffer} from '../src/app/replay';
+import type {BallState} from '../src/core/types';
 interface Pk {controller:GameController;store:typeof useGame}
-interface ReplayCtl {sim:KickSim;tape(s:KickSim):void;onResult():void;afterResult(skip:boolean):void}
+interface ReplayCtl {sim:KickSim;buffer:ReplayBuffer;ball:BallState;playReplay(real:number):void;tape(s:KickSim):void;onResult():void;afterResult(skip:boolean):void}
 test('actual replay frame produces a nonblank PNG without changing cursor, seed, result or records',async({page,isMobile})=>{
   await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
   await page.addInitScript(()=>{
@@ -25,6 +27,17 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
     if(!s.result)throw Error('No kick result');
     r.onResult();r.afterResult(false);c.practiceReview();
     const live=await c.practiceCaptureFrame();
+    // The actual rendered halfway frame must rotate halfway between recorded
+    // orientations, rather than stepping from one sample to the next.
+    let spinError:number|null=null;
+    for(let t=.05;t<Math.min(.5,r.buffer.end);t+=.007){
+      const f=r.buffer.at(t);if(!f||f.b.t<=f.a.t)continue;
+      const a=f.a.ball.quat,b=f.b.ball.quat,dot=a.reduce((sum,x,i)=>sum+x*b[i]!,0);
+      if(Math.abs(dot)>=.9999)continue;
+      const half=a.map((x,i)=>x+Math.sign(dot||1)*b[i]!);const norm=Math.hypot(...half);
+      c.practiceSeek((f.a.t+f.b.t)/2);r.playReplay(0);
+      spinError=Math.abs(1-Math.abs(r.ball.quat.reduce((sum,x,i)=>sum+x*half[i]!/norm,0)));break;
+    }
     c.practiceSeek(-.2);
     const state=()=>{const g=store.getState();return {time:g.hud.reviewTimeline?.current,paused:g.hud.reviewPaused,seed:r.sim.o.seed,outcome:r.sim.result?.outcome,records:g.records.length};};
     const before=state(),file=await c.practiceCaptureFrame();
@@ -35,9 +48,10 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
     const pixels=ctx.getImageData(0,0,16,16).data,colors=new Set<string>();
     for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]!>0)colors.add([pixels[i],pixels[i+1],pixels[i+2]].join(','));
     const size={width:bitmap.width,height:bitmap.height};bitmap.close();
-    return {before,after:state(),live:!!live,type:file.type,bytes:file.size,colors:colors.size,...size};
+    return {before,after:state(),live:!!live,spinError,type:file.type,bytes:file.size,colors:colors.size,...size};
   });
   expect(actual.live).toBe(false);
+  expect(actual.spinError).not.toBeNull();expect(actual.spinError!).toBeLessThan(1e-6);
   expect(actual.type).toBe('image/png');expect(actual.bytes).toBeGreaterThan(1000);expect(actual.colors).toBeGreaterThan(5);
   expect(actual.width).toBeGreaterThan(0);expect(actual.height).toBeGreaterThan(0);
   expect(Math.max(actual.width,actual.height)).toBeLessThanOrEqual(2160);
