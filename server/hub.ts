@@ -8,7 +8,7 @@ import { withoutMine } from '../src/core/cpu';
 import { Rng } from '../src/core/rng';
 import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { closest, distance } from '../src/core/duel/matchmaking';
-import { houseTeam } from './house';
+import { botPool, botTeam } from './bots';
 import { adCallback, KEYS_URL } from './admob';
 import { syncPurchases, webhook } from './revenuecat';
 import { jpegSize, PHOTO } from '../src/core/social';
@@ -171,7 +171,7 @@ export class Hub extends DurableObject<Env> {
     if (h.mode === 'weekly') {
       const weekly = weekOf(Date.now()), loan = {...me,squad:STARTERS,levels:STARTER_CARDS,rating:1000};
       // the same team for everybody all week, and nobody of the team on loan
-      const rng = new Rng(weekly), cpu = {...houseTeam(1000,()=>0),...withoutMine({squad:STARTERS,levels:STARTER_CARDS},STARTERS,()=>rng.next()),rating:1100+(weekly%4)*100};
+      const rng = new Rng(weekly), cpu = {...botTeam(1000,()=>0),...withoutMine({squad:STARTERS,levels:STARTER_CARDS},STARTERS,()=>rng.next()),rating:1100+(weekly%4)*100};
       return this.pair([{ws,me:loan,maxStake:0},{ws:null,me:cpu,maxStake:0}],1,null,weekly);
     }
     if (h.mode === 'friend') return this.friend(ws, id, me, typeof h.code === 'string' ? h.code : '', typeof h.target === 'string' ? h.target : undefined);
@@ -191,12 +191,13 @@ export class Hub extends DurableObject<Env> {
     }, LOOK) });
     this.tell(ws, { k: 'waiting' });
   }
-  /** A team for the CPU to play with: somebody's from the table, or one of the house. The dearer the place, the better it has to be. */
+  /** A team for the CPU to play with: somebody's from the table, or one of the many bots. The dearer the place, the better it has to be. */
   private stranger(a: { id: string; me: PlayerInfo; rookie: boolean; since: number }, venue: Venue): PlayerInfo {
     const near = Math.max(a.me.rating, venue.level), p = this.accounts.neighbour(a.id, near);
-    const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK));
-    const house = houseTeam(near, random);
-    const team = p && safe(p) ? p : safe(house) ? house : { ...a.me, id: house.id, name: house.name, avatar: '', rating: near }; // too strong for the house: your own strength, its name
+    const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK)) && !this.accounts.blocked(a.id, me.id);
+    const human = p && safe(p) ? p : null, bot = botPool(near, random, safe), fallback = botPool(near, random, (b) => !this.accounts.blocked(a.id, b.id)) ?? botTeam(near, random);
+    // Mostly the bots (there are many of them, so opponents vary), now and then a real team from the table.
+    const team = human && bot ? (random() < 0.4 ? human : bot) : human ?? bot ?? { ...a.me, id: fallback.id, name: fallback.name, avatar: fallback.avatar, rating: near };
     return { ...team, ...withoutMine(team, a.me.squad, random) };
   }
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {

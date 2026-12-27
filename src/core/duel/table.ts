@@ -10,9 +10,11 @@ export interface TableIo extends Omit<RoomIo, 'finished'> {
   renew(n: number, players: readonly [PlayerInfo, PlayerInfo], maxStake: readonly [number, number]): Promise<readonly [PlayerInfo, PlayerInfo] | 'coins'>;
   /** nobody will play here any more */
   closed(): void;
+  /** whether the CPU wants another match; by default it is a coin toss */
+  wantsAgain?: () => boolean;
 }
-/** ms: how long the answer to "another one?" may take, and how long a CPU pretends to think about it */
-export const AGAIN = { wait: 20_000, cpu: 700 } as const;
+/** ms: how long the answer to "another one?" may take, and the longest time a CPU pretends to think about it; chance of accepting a rematch */
+export const AGAIN = { wait: 20_000, cpu: 1_800, accept: 0.55 } as const;
 
 /** Two people and as many matches as both of them want. Each match is a `DuelRoom`; this remembers who is there and who wants more. */
 export class DuelTable {
@@ -35,7 +37,15 @@ export class DuelTable {
     this.asking = true; if (this.o.weekly !== undefined) this.open = false; this.maxStake = [0, 0]; this.wants = [false, false]; this.stop?.(); this.stop = this.io.after(AGAIN.wait, () => this.close());
     if (this.o.weekly !== undefined) { this.io.after(0, () => this.tell()); return; }
     if (gone !== null) { this.open = false; this.io.after(0, () => this.tell('left')); return; }
-    const { cpu } = this.o; if (cpu !== null) this.io.after(AGAIN.cpu, () => { if (this.asking && this.open) { this.wants[cpu] = true; this.tell(); void this.deal2(); } });
+    const { cpu } = this.o; if (cpu !== null) {
+      const accepts = this.io.wantsAgain ? this.io.wantsAgain() : this.io.random() < AGAIN.accept;
+      const delay = AGAIN.cpu * (0.35 + this.io.random() * 0.65);
+      this.io.after(delay, () => {
+        if (!this.asking || !this.open) return;
+        if (!accepts) { this.close('left'); return; }
+        this.wants[cpu] = true; this.tell(); void this.deal2();
+      });
+    }
   }
   private close(why?: 'left' | 'coins'): void { if (!this.asking) return; this.open = false; this.tell(why); this.stop?.(); this.stop = null; this.io.closed(); }
 
