@@ -12,7 +12,7 @@ import { Practice } from './Menus';
 describe('practice run-up setup', () => {
   let root: Root, host: HTMLDivElement;
   const startPractice = vi.fn();
-  const ctl = { startPractice } as unknown as GameController;
+  const ctl = { startPractice, saveSettings: vi.fn() } as unknown as GameController;
   const click = (group: string, label: string) => {
     const b = [...host.querySelectorAll<HTMLButtonElement>(`[aria-label="${group}"] button`)].find(b => b.textContent === label);
     expect(b).toBeDefined();
