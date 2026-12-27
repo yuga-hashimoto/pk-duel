@@ -11,17 +11,17 @@ function Menu({behind,resume,quit,modal=true}:{behind:()=>void;resume:()=>void;q
 }
 
 describe('menu navigation',()=>{
-  let root:Root,host:HTMLDivElement,raf:FrameRequestCallback|null,pressed:boolean;
+  let root:Root,host:HTMLDivElement,raf:FrameRequestCallback|null,pressed:boolean,connected:boolean,padIndex:number;
   const behind=vi.fn(),resume=vi.fn(),quit=vi.fn();
   const button=(id:string)=>host.querySelector<HTMLButtonElement>('#'+id)!;
   const key=(code:string,shiftKey=false)=>{const e=new KeyboardEvent('keydown',{code,key:code,shiftKey,bubbles:true,cancelable:true});document.activeElement!.dispatchEvent(e);return e;};
   const frame=()=>{const next=raf;raf=null;act(()=>next?.(10));};
   const render=(modal=true)=>act(()=>root.render(<Menu {...{behind,resume,quit,modal}}/>));
   beforeEach(()=>{
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;raf=null;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;raf=null;
     vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{raf=f;return 1;});
     vi.stubGlobal('cancelAnimationFrame',()=>{raf=null;});
-    vi.stubGlobal('navigator',{getGamepads:()=>[{connected:true,buttons:[{pressed}],axes:[0,0]}]});
+    vi.stubGlobal('navigator',{getGamepads:()=>connected?[{connected:true,index:padIndex,id:'controller-'+padIndex,buttons:[{pressed}],axes:[0,0]}]:[]});
     vi.spyOn(HTMLElement.prototype,'offsetParent','get').mockReturnValue(document.body);
     vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(this:HTMLElement){
       const y=this.id==='behind'?0:this.id==='resume'?100:200;return new DOMRect(0,y,60,30);
@@ -44,6 +44,18 @@ describe('menu navigation',()=>{
   it('does not click a focused button behind a modal with the gamepad',()=>{
     render();button('behind').focus();pressed=true;frame();expect(behind).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(button('resume'));
+    pressed=false;frame();pressed=true;frame();expect(resume).toHaveBeenCalledOnce();
+  });
+  it('does not resume a paused kick from a held button on controller reconnection',()=>{
+    render();button('resume').focus();connected=false;frame();pressed=true;connected=true;frame();
+    expect(resume).not.toHaveBeenCalled();pressed=false;frame();pressed=true;frame();expect(resume).toHaveBeenCalledOnce();
+  });
+  it('does not activate a focused action when a replacement controller is already held',()=>{
+    render();button('quit').focus();padIndex=1;pressed=true;frame();expect(quit).not.toHaveBeenCalled();
+    pressed=false;frame();pressed=true;frame();expect(quit).toHaveBeenCalledOnce();
+  });
+  it('waits for a fresh press when the first controller joins an open menu',()=>{
+    connected=false;render();button('resume').focus();connected=true;pressed=true;frame();expect(resume).not.toHaveBeenCalled();
     pressed=false;frame();pressed=true;frame();expect(resume).toHaveBeenCalledOnce();
   });
   it('keeps directional navigation across normal non-modal menus',()=>{

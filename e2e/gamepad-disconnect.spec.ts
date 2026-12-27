@@ -9,7 +9,7 @@ test('offline practice freezes immediately on controller loss and can resume wit
   await page.addInitScript(()=>{
     const disconnected={value:false};
     const pad={connected:true,index:0,id:'test controller',axes:[.8,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
-    Object.assign(window,{__controllerDisconnected:disconnected});
+    Object.assign(window,{__controllerDisconnected:disconnected,__controllerPad:pad});
     Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>disconnected.value?[]:[pad]});
   });
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
@@ -29,6 +29,15 @@ test('offline practice freezes immediately on controller loss and can resume wit
   expect(state.paused).toBe(true);expect(state.reason).toBe('controller');expect(state.after).toBe(state.before);expect(state.device).not.toBe('gamepad');
   await expect(page.getByRole('status').filter({hasText:'Controller disconnected'})).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>{const {controller:c}=window.__pk as unknown as Pk;return(c as unknown as Ctl).sim.t;})).toBe(state.before);
+  // A replacement/reconnected controller with A already held must not
+  // accidentally activate the focused resume button.
+  await page.evaluate(()=>{
+    const w=window as unknown as {__controllerDisconnected:{value:boolean};__controllerPad:{buttons:{pressed:boolean}[]}};
+    w.__controllerPad.buttons[0]!.pressed=true;w.__controllerDisconnected.value=false;
+  });
+  await page.waitForTimeout(150);
+  expect(await page.evaluate(()=>{const {controller:c,store}=window.__pk as unknown as Pk;return {paused:store.getState().paused,time:(c as unknown as Ctl).sim.t};})).toEqual({paused:true,time:state.before});
+  await page.evaluate(()=>{(window as unknown as {__controllerPad:{buttons:{pressed:boolean}[]}}).__controllerPad.buttons[0]!.pressed=false;});
   await page.getByRole('button',{name:'Resume',exact:true}).click();
   await expect(page.getByRole('status').filter({hasText:'Controller disconnected'})).toHaveCount(0);
   const resumed=await page.evaluate(()=>{const {controller:c,store}=window.__pk as unknown as Pk;return {paused:store.getState().paused,reason:store.getState().pauseReason,seed:(c as unknown as Ctl).sim.o.seed};});
