@@ -576,6 +576,8 @@
 "rvStop":"Pause",
 "rvPlant":"Pose d’appui",
 "rvStrike":"Frappe",
+"rvAngleNet":"Derrière le but",
+"rvAngleWide":"Vue large",
 "rvAngle":"Angle",
 "rvReview":"Revoir",
 "rvRetry":"Refaire à l’identique",

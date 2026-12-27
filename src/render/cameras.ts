@@ -82,9 +82,12 @@ export function followShot(base: Shot, ball: Vec3, aspect: number, behind: boole
   return mixShot(base, { pos, look, fov }, w);
 }
 
-export type ReplayAngle = 'strike' | 'net' | 'front';
+export type ReplayAngle = 'strike' | 'net' | 'front' | 'wide';
+const REPLAY_ANGLES=['strike','front','net','wide'] as const;
+export const nextReplayAngle=(angle:ReplayAngle):ReplayAngle=>REPLAY_ANGLES[(REPLAY_ANGLES.indexOf(angle)+1)%REPLAY_ANGLES.length]!;
 export function replayShot(angle: ReplayAngle, ball: Vec3, keeper: Vec3, foot: Foot, aspect: number): Shot {
   const k = foot === 'right' ? 1 : -1;
+  if (angle === 'wide') return {pos:{x:18*k,y:10,z:8},look:{x:0,y:1.1,z:8},fov:fit(35,62,aspect)};
   if (angle === 'strike') return { pos: { x: 3.4 * k, y: 1.05, z: 8.4 }, look: { x: 0, y: 0.85, z: 11.5 }, fov: fit(30, 27, aspect) };
   if (angle === 'net') return { pos: { x: -Math.sign(keeper.x || 1) * 1.9, y: 0.75, z: -3.4 }, look: { x: ball.x * 0.7, y: Math.max(0.6, ball.y * 0.7), z: Math.max(0, ball.z * 0.35) }, fov: fit(46, 48, aspect) };
   return { pos: { x: keeper.x * 0.35, y: 1.25, z: 7.6 }, look: { x: keeper.x * 0.8 + ball.x * 0.1, y: Math.max(0.7, keeper.y), z: 0 }, fov: fit(27, 30, aspect) };

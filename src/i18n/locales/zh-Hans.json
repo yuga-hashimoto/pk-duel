@@ -576,6 +576,8 @@
 "rvStop":"暂停",
 "rvPlant":"支撑脚瞬间",
 "rvStrike":"触球",
+"rvAngleNet":"球门后方",
+"rvAngleWide":"全景视角",
 "rvAngle":"视角",
 "rvReview":"回看",
 "rvRetry":"相同条件再试",

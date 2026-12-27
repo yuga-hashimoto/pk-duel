@@ -33,7 +33,7 @@ import { FINAL_FROM, Intent } from '../input/intent';
 import { pickAmbience } from '../render/ambience';
 import { cameraShakeEnabled, reducedMotionQuery } from '../render/motionPreference';
 import type { CharacterSpec } from '../render/character';
-import { followShot, heroShot, keeperShot, showShot, menuShot, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
+import { followShot, heroShot, keeperShot, showShot, menuShot, nextReplayAngle, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
 import type { GameView, Marker } from '../render/gameView';
 import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
@@ -197,12 +197,16 @@ export class GameController {
     }
     this.nextKick();
   }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewAngle:this.reviewAngle}); }
   practiceToggle(): void { if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return; this.reviewPaused = !this.reviewPaused; useGame.getState().patchHud({reviewPaused:this.reviewPaused}); }
   practiceCanSeek(t: number | null): boolean { return this.flow?.kind === 'practice' && this.stage === 'replay' && replayHasTime(t, this.buffer.start, this.buffer.end); }
   practicePlant(): void { this.practiceSeek(this.buffer.plantTime); }
   practiceSeek(t: number): void { if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return; this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true; useGame.getState().patchHud({reviewPaused:true}); }
-  practiceAngle(): void { if (this.flow?.kind === 'practice') this.reviewAngle = this.reviewAngle === 'strike' ? 'front' : this.reviewAngle === 'front' ? 'net' : 'strike'; }
+  practiceAngle(): void {
+    if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
+    this.reviewAngle=nextReplayAngle(this.reviewAngle);
+    useGame.getState().patchHud({reviewAngle:this.reviewAngle});
+  }
   /** The just-finished CPU match owns these setups. Never persist or send them. */
   practiceFromResult(index: number): void {
     const f = this.flow;

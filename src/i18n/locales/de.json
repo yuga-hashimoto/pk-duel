@@ -576,6 +576,8 @@
 "rvStop":"Pause",
 "rvPlant":"Standbein",
 "rvStrike":"Schuss",
+"rvAngleNet":"Hinter dem Tor",
+"rvAngleWide":"Weitwinkel",
 "rvAngle":"Blickwinkel",
 "rvReview":"Ansehen",
 "rvRetry":"Gleich nochmal",

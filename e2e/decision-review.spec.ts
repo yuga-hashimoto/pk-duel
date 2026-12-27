@@ -46,6 +46,20 @@ test('practice replay jumps to the actual opponent decision and then the player 
   await expect.poll(clock).toEqual({at:timing.own,paused:true});
   await page.locator('.decision-toggle').click();
   await expect(body).toHaveCount(0);
+
+  const angle=page.locator('.drill-controls button').filter({hasText:/^視点/});
+  await expect(angle).toContainText('キック');
+  await angle.click();await expect(angle).toContainText('ゴールキーパー');
+  await angle.click();await expect(angle).toContainText('ゴール裏');
+  await angle.click();await expect(angle).toContainText('全体');
+  await expect.poll(clock).toEqual({at:timing.own,paused:true});
+  await expect.poll(()=>page.evaluate(()=>{
+    const {view}=window.__pk as unknown as {view:{camera:{position:{x:number}};project(x:number,y:number,z:number,out:{x:number;y:number}):{x:number;y:number}}};
+    const stage=document.getElementById('stage')!,w=stage.clientWidth,h=stage.clientHeight;
+    const points=[[-3.72,0,0],[3.72,2.5,0],[0,.11,11],[0,1.9,17]];
+    const inside=points.every(p=>{const v=view.project(p[0]!,p[1]!,p[2]!,{x:0,y:0});return v.x>=0&&v.x<=w&&v.y>=0&&v.y<=h;});
+    return Math.abs(view.camera.position.x)>15&&inside;
+  })).toBe(true);
   await page.locator('.drill-controls button').filter({hasText:'同じ条件で再挑戦'}).click();
   await expect(page.locator('.decision-review')).toHaveCount(0);
   expect(await page.evaluate(()=>window.__pk.store.getState().records.length)).toBe(0);
