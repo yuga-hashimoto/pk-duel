@@ -16,6 +16,7 @@ import { takerAt, type ServerMsg } from '../core/duel/protocol';
 import { paceAt } from '../core/duel/timeline';
 import { affordable, dayOf } from '../core/economy';
 import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess } from '../core/daily';
+import { dailyHistoryAfter } from '../core/dailyHistory';
 import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
@@ -499,8 +500,9 @@ export class GameController {
       if (winner || (!f.shootout && f.kicks.length >= (f.cfg.daily === undefined ? soloLength(f.cfg.soloLength ?? SERIES) : DAILY_KICKS))) {
         let daily: {day:number;best:number}|undefined;
         if (f.cfg.daily !== undefined) {
-          const updated = dailyBestAfter(g.settings.daily, f.cfg.daily, f.kicks.map(k=>k.success));
-          this.saveSettings({daily:updated});
+          const results = f.kicks.map(k=>k.success), updated = dailyBestAfter(g.settings.daily, f.cfg.daily, results);
+          const history = dailyHistoryAfter(g.settings.dailyHistory, g.settings.daily, f.cfg.daily, results);
+          this.saveSettings({daily:updated,dailyHistory:history});
           daily = {day:f.cfg.daily,best:updated.day===f.cfg.daily?updated.best:f.kicks.filter(k=>k.success).length};
         }
         g.set({ screen: 'result', result: { daily, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined) void this.club.cpuMatch();

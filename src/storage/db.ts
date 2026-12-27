@@ -6,9 +6,12 @@ import { VENUES, type VenueId } from '../core/economy';
 import { soloLength, type SoloLength } from '../core/soloSeries';
 import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
 import { LANGS, type Lang } from '../i18n';
+import { EMPTY_DAILY_HISTORY, sanitizeDailyHistory, type DailyHistory } from '../core/dailyHistory';
 
 export interface Settings {
   daily: DailyBest;
+  /** Best scores for the most recent seven JST calendar days. */
+  dailyHistory: DailyHistory;
   cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: boolean;
@@ -19,7 +22,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street' };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street' };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -28,8 +31,9 @@ const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 export function sanitize(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = DEFAULTS;
   const c = (r.cup && typeof r.cup === 'object' ? r.cup : {}) as Record<string,unknown>;
+  const daily = sanitizeDailyBest(r.daily);
   return {
-    daily: sanitizeDailyBest(r.daily),
+    daily, dailyHistory: sanitizeDailyHistory(r.dailyHistory, daily),
     cup: {stage: Math.floor(num(c.stage,0,2,0)),best:Math.floor(num(c.best,0,3,0)),medals:Math.floor(num(c.medals,0,1e6,0))},
     ballStyle: oneOf(r.ballStyle,['classic','ocean','sunset'],d.ballStyle), kitStyle:oneOf(r.kitStyle,['original','ice','ember'],d.kitStyle),
     language: oneOf(r.language, ['auto', ...LANGS], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
