@@ -11,6 +11,7 @@ import { EMPTY_DAILY_HISTORY, sanitizeDailyHistory, type DailyHistory } from '..
 import { EMPTY_DAILY_STREAK, sanitizeDailyStreak, type DailyStreak } from '../core/dailyStreak';
 import type { CameraShakePreference } from '../render/motionPreference';
 import { sanitizeSurvivalBest } from '../core/survival';
+import { sanitizePracticeRecords, type PracticeRecords } from '../app/practiceRecord';
 import { DEFAULT_PRACTICE, sanitizePractice, type PracticeSetup } from './practiceSetup';
 
 export interface Settings {
@@ -30,10 +31,11 @@ export interface Settings {
   ambience: 'auto' | 'day' | 'dusk' | 'night' | 'rain';
   /** Last manually started practice, entirely separate from match preferences. */
   practice: PracticeSetup;
+  practiceRecords: PracticeRecords;
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceRecords: [] };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -46,7 +48,7 @@ export function sanitize(raw: unknown): Settings {
   const daily = sanitizeDailyBest(r.daily), dailyHistory=sanitizeDailyHistory(r.dailyHistory,daily);
   return {
     daily, dailyHistory, dailyStreak:sanitizeDailyStreak(r.dailyStreak,daily,dailyHistory), survivalBest: sanitizeSurvivalBest(r.survivalBest),
-    practice: sanitizePractice(r.practice, difficulty),
+    practice: sanitizePractice(r.practice, difficulty), practiceRecords: sanitizePracticeRecords(r.practiceRecords),
     cup: {stage: Math.floor(num(c.stage,0,2,0)),best:Math.floor(num(c.best,0,3,0)),medals:Math.floor(num(c.medals,0,1e6,0))},
     ballStyle: oneOf(r.ballStyle,['classic','ocean','sunset'],d.ballStyle), kitStyle:oneOf(r.kitStyle,['original','ice','ember'],d.kitStyle),
     language: oneOf(r.language, ['auto', ...LANGS], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),

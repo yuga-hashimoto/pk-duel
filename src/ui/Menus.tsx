@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
+import { keyForPractice, practiceBest } from '../app/practiceRecord';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
@@ -180,8 +181,11 @@ export function Practice() {
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
+  const s: Scenario = { manualRecord:true, human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role==='shooter'&&targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof targetZone==='number'?{targetZone}:{}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
+  const settings=useGame(s=>s.settings), squad=useClub(s=>s.profile.squad);
+  const recordKey=keyForPractice(s,role==='shooter'?squad.takers[0]!:s.shooter,role==='keeper'?squad.keeper:s.keeper,settings.foot,settings.aid);
+  const best=practiceBest(settings.practiceRecords,recordKey);
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role==='shooter'&&targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof targetZone==='number'?{targetZone}:{}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
     ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, targetZone, keeperObjective, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
     ctl.startPractice(s);
@@ -199,6 +203,7 @@ export function Practice() {
       {role === 'shooter' && <div className="practice-target-choice"><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const,['tour',t('targetTourT')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
         {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}</div>}
       <Difficulties value={difficulty} onPick={setDifficulty} />
+      {recordKey&&<p className="note practice-personal-best">{t('practicePersonalBest',{n:best})}</p>}
       <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>
   );
