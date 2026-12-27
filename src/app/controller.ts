@@ -17,7 +17,7 @@ import type { ApiError } from '../core/account';
 import { takerAt, type ServerMsg } from '../core/duel/protocol';
 import { paceAt } from '../core/duel/timeline';
 import { affordable, dayOf } from '../core/economy';
-import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess } from '../core/daily';
+import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess, isDailyArchiveDay } from '../core/daily';
 import { dailyHistoryAfter } from '../core/dailyHistory';
 import { dailyStreakAfter } from '../core/dailyStreak';
 import { survivalBestAfter, survivalFinished, survivalScore } from '../core/survival';
@@ -57,7 +57,7 @@ import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud, type Scree
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
 
-export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
+export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; dailyArchive?:true; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
 type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
@@ -192,6 +192,12 @@ export class GameController {
   startDaily(): void {
     const c = dailyChallenge(dayOf(Date.now()));
     this.startMatch({ mode:c.role, difficulty:'pro', opponent:null, daily:c.day });
+  }
+  /** A past deterministic challenge is always practice; no streak, best or match record mutation. */
+  startDailyArchive(day:number):void {
+    if(!isDailyArchiveDay(day,dayOf(Date.now())))return;
+    const c=dailyChallenge(day);
+    this.startMatch({mode:c.role,difficulty:'pro',opponent:null,daily:day,dailyArchive:true});
   }
   /** Fixed Pro, level-one taker: separate from coin matches and the regular series. */
   startSurvival(): void { this.startMatch({mode:'shooter',difficulty:'pro',opponent:null,survival:true}); }
@@ -408,7 +414,7 @@ export class GameController {
     const mine = cardOf(mineId)!, level = daily || cfg.survival ? 1 : owned[mineId] ?? 1;
     this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) }, daily?.seeds[n0]);
     const youK = so ? kicksOf(so, 'you') : f.kicks.map((k) => k.success), n = so ? Math.floor(so.kicks.length / 2) + 1 : f.kicks.length + 1;
-    const label: Key | null = cfg.survival ? 'survivalT' : !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
+    const label: Key | null = cfg.dailyArchive?'dailyArchive':cfg.survival ? 'survivalT' : !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
     return { human, pressure, hud: { mode: cfg.mode, daily: !!daily, role: human, difficulty: cfg.difficulty, opponent: (human === 'shooter' ? keeper : shooter).id, taker: human === 'shooter' ? mineId : shooter.id, goalie: human === 'keeper' ? mineId : keeper.id, foot: this.sim!.o.playerFoot, you: youK, cpu: so ? kicksOf(so, 'cpu') : [], kick: n, total: so ? Math.max(cfg.suddenOnly ? 1 : KICKS_EACH, n) : cfg.survival ? KICKS_EACH : daily ? DAILY_KICKS : soloLength(cfg.soloLength ?? SERIES), stake: label, tutorial: null, notice: null } };
   }
 
@@ -716,13 +722,17 @@ export class GameController {
       const winner = f.shootout ? winnerOf(f.shootout) : null;
       const streak = f.cfg.survival ? f.kicks.map(k=>k.success) : null;
       if (winner || (!f.shootout && (streak ? survivalFinished(streak) : f.kicks.length >= (f.cfg.daily === undefined ? soloLength(f.cfg.soloLength ?? SERIES) : DAILY_KICKS)))) {
-        let daily: {day:number;best:number}|undefined;
+        let daily: {day:number;best:number;archive?:true}|undefined;
         if (f.cfg.daily !== undefined) {
-          const results = f.kicks.map(k=>k.success), updated = dailyBestAfter(g.settings.daily, f.cfg.daily, results);
-          const history = dailyHistoryAfter(g.settings.dailyHistory, g.settings.daily, f.cfg.daily, results);
-          const dailyStreak=dailyStreakAfter(g.settings.dailyStreak,g.settings.daily,g.settings.dailyHistory,f.cfg.daily,results);
-          this.saveSettings({daily:updated,dailyHistory:history,dailyStreak});
-          daily = {day:f.cfg.daily,best:updated.day===f.cfg.daily?updated.best:f.kicks.filter(k=>k.success).length};
+          const results = f.kicks.map(k=>k.success);
+          if(f.cfg.dailyArchive)daily={day:f.cfg.daily,best:results.filter(Boolean).length,archive:true};
+          else {
+            const updated = dailyBestAfter(g.settings.daily, f.cfg.daily, results);
+            const history = dailyHistoryAfter(g.settings.dailyHistory, g.settings.daily, f.cfg.daily, results);
+            const dailyStreak=dailyStreakAfter(g.settings.dailyStreak,g.settings.daily,g.settings.dailyHistory,f.cfg.daily,results);
+            this.saveSettings({daily:updated,dailyHistory:history,dailyStreak});
+            daily = {day:f.cfg.daily,best:updated.day===f.cfg.daily?updated.best:results.filter(Boolean).length};
+          }
         }
         let survival: {score:number;best:number;newBest:boolean}|undefined;
         if (streak) {

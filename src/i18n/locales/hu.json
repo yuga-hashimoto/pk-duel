@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Korábbi büntetők (gyakorlás)",
+"dailyArchiveD":"Ismételd meg a korábbi napok azonos öt rúgását. A legjobb eredmények, sorozatok és statisztikák nem változnak.",
 "practiceUnlimited":"Korlátlan",
 "practiceSetComplete":"Edzéssorozat teljesítve!",
 "baitDrillD":"Gyakorolj szándékosan cselre fogékony CPU ellen. A cselre adott reakciókat számold, ne a védéseket.",

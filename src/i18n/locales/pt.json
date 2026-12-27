@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Penáltis anteriores (treino)",
+"dailyArchiveD":"Repita os mesmos cinco remates de dias anteriores. As melhores pontuações, sequências e estatísticas não mudam.",
 "practiceUnlimited":"Sem limite",
 "practiceSetComplete":"Série de treino concluída!",
 "baitDrillD":"Treine com uma CPU deliberadamente suscetível a fintas. Conte reações, não defesas.",

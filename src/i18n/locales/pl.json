@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Poprzednie karne (trening)",
+"dailyArchiveD":"Powtórz te same pięć strzałów z poprzednich dni. Najlepsze wyniki, serie i statystyki pozostają bez zmian.",
 "practiceUnlimited":"Bez limitu",
 "practiceSetComplete":"Seria treningowa ukończona!",
 "baitDrillD":"Ćwicz z CPU celowo podatnym na zwody. Licz reakcje na zwód, nie obrony.",

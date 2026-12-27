@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Penalti sebelumnya (latihan)",
+"dailyArchiveD":"Ulangi lima tendangan yang sama dari hari sebelumnya untuk latihan. Skor terbaik, rentetan, dan catatan tidak berubah.",
 "practiceUnlimited":"Tanpa batas",
 "practiceSetComplete":"Set latihan selesai!",
 "baitDrillD":"Berlatih dengan CPU yang sengaja mudah terkecoh. Hitung respons terhadap gerak tipu, bukan penyelamatan.",

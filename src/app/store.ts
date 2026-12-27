@@ -75,7 +75,7 @@ export interface Duel {
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
-export interface MatchResult { rematchPrevious?:number; suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface MatchResult { rematchPrevious?:number; suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number;archive?:true }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', form: 'classic', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 

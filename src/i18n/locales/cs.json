@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Minulé penalty (trénink)",
+"dailyArchiveD":"Zopakujte stejných pět kopů z minulého dne. Nejlepší skóre, série a záznamy se nezmění.",
 "practiceUnlimited":"Bez omezení",
 "practiceSetComplete":"Tréninková série dokončena!",
 "baitDrillD":"Trénujte s CPU, které je záměrně náchylné na finty. Počítejte reakce na fintu, ne zákroky.",

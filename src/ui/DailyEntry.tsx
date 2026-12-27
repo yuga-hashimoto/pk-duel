@@ -38,9 +38,14 @@ export function DailyEntry() {
     <div className="daily-week" role="group" aria-label={t('dailyWeek')}>
       <header><b>{t('dailyWeek')}</b><span>{t('dailyWeekProgress',{n:completed})}</span></header>
       <div className="daily-streak"><b data-current>{t('dailyStreakNow',{n:activeDailyStreak(streak,day)})}</b><span data-best>{t('dailyStreakBest',{n:streak.best})}</span></div>
-      <ol>{week.map(d=><li key={d.day} data-day={d.day} data-today={d.day===day} data-complete={d.best!==null} aria-label={`${dailyDate(d.day)} · ${t(d.role)} · ${d.best===null?t('dailyNotPlayed'):t('dailyBest',{n:d.best})}`}>
-        <small>{dailyDate(d.day).slice(5).replace('-', '/')}</small><span aria-hidden="true">{d.role==='shooter'?'⚽':'🧤'}</span><b>{d.best===null?'–':`${d.best}/5`}</b>
-      </li>)}</ol>
+      <p className="note daily-archive-note">{t('dailyArchiveD')}</p>
+      <ol>{week.map(d=>{
+        const label=`${dailyDate(d.day)} · ${t(d.role)} · ${d.best===null?t('dailyNotPlayed'):t('dailyBest',{n:d.best})}`;
+        const tile=<><small>{dailyDate(d.day).slice(5).replace('-', '/')}</small><span aria-hidden="true">{d.role==='shooter'?'⚽':'🧤'}</span><b>{d.best===null?'–':`${d.best}/5`}</b></>;
+        return <li key={d.day} data-day={d.day} data-today={d.day===day} data-complete={d.best!==null} aria-label={label}>
+          {d.day<day&&d.day>=0?<button className="daily-archive" aria-label={`${t('dailyArchive')} · ${label}`} onClick={()=>ctl.startDailyArchive(d.day)}>{tile}</button>:tile}
+        </li>;
+      })}</ol>
     </div>
   </section>;
 }

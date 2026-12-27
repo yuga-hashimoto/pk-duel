@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"PK các ngày trước (luyện tập)",
+"dailyArchiveD":"Luyện lại năm cú sút giống hệt của ngày trước. Điểm cao nhất, chuỗi ngày và thống kê không thay đổi.",
 "practiceUnlimited":"Không giới hạn",
 "practiceSetComplete":"Đã hoàn thành lượt tập!",
 "baitDrillD":"Luyện với CPU được điều chỉnh dễ phản ứng với động tác giả. Tính phản ứng, không tính cứu thua.",

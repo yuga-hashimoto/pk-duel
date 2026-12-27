@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"往日十二碼（練習）",
+"dailyArchiveD":"練習往日相同的五次十二碼。最高分、連續天數和戰績不會改變。",
 "practiceUnlimited":"不限次數",
 "practiceSetComplete":"完成本組訓練！",
 "baitDrillD":"使用特意容易回應假動作的CPU練習。統計對假動作的反應，而非撲救。",

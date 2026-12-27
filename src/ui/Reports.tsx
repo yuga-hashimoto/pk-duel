@@ -116,7 +116,7 @@ export function Stats() {
 export function Result() {
   const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), me = useClub((s) => s.profile); useMenuNav(true);
   const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
-  const dailyShare=useMemo(()=>r?.daily&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
+  const dailyShare=useMemo(()=>r?.daily&&!r.daily.archive&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const metric = scoreMetric(r.mode, !!r.daily);
@@ -129,7 +129,7 @@ export function Result() {
         <div className="res-top">
           {r.survival && <p className="res-stage">{t('survivalT')} · {t('pro')}</p>}
           {r.suddenOnly && <p className="res-stage">{t('suddenChallengeT')}</p>}
-          {r.daily && <p className="res-stage">{t('dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
+          {r.daily && <p className="res-stage">{t(r.daily.archive?'dailyArchive':'dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
           {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><p className="res-score-unit">{t(metric)}</p><KickRow kicks={r.you} metric={metric} />{r.rematchPrevious!==undefined&&<p className="res-rematch-comparison">{t('rematchPrevious',{n:r.rematchPrevious,m:r.you.length})} → {n(r.you)}/{r.you.length}</p>}</div>
@@ -137,7 +137,8 @@ export function Result() {
         </div>
         <div className="res-mid">
           {r.survival && <p className="res-medal survival-best">{r.survival.newBest && <>{t('survivalNewBest')} · </>}{t('weeklyBest',{n:r.survival.best})}</p>}
-          {r.daily && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}{dailyStreak.day===r.daily.day&&<span className="daily-result-streak"> · {t('dailyStreakNow',{n:dailyStreak.current})}</span>}</p>}
+          {r.daily?.archive&&<p className="note daily-archive-result">{t('dailyArchiveD')}</p>}
+          {r.daily&&!r.daily.archive && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}{dailyStreak.day===r.daily.day&&<span className="daily-result-streak"> · {t('dailyStreakNow',{n:dailyStreak.current})}</span>}</p>}
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
             <dl className="stats">

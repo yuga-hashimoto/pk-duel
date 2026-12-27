@@ -115,6 +115,10 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .daily-week header span { color: var(--dim); }
 .daily-week ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0; list-style: none; }
 .daily-week li { min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 5px 1px; color: var(--dim); border: 1px solid #344158; background: #0d1423; border-radius: 4px; font-variant-numeric: tabular-nums; }
+.daily-week li:has(.daily-archive) { padding: 0; }
+.daily-archive { display: grid; justify-items: center; gap: 2px; width: 100%; padding: 5px 1px; border-radius: 4px; color: inherit; background: transparent; }
+.daily-archive:hover,.daily-archive:focus-visible { outline: 1px solid var(--lime); outline-offset: -1px; }
+.daily-archive-note { margin: 5px 0; font-size: 12px; }
 .daily-week li[data-today=true] { border-color: var(--lime); }
 .daily-week li[data-complete=true] b { color: var(--lime); }
 .daily-week li small { font-size: 10px; white-space: nowrap; }

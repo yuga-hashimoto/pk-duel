@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Aiemmat rankkarit (harjoitus)",
+"dailyArchiveD":"Harjoittele aiempien päivien samoja viittä potkua. Ennätystulokset, putket ja tilastot eivät muutu.",
 "practiceUnlimited":"Rajaton",
 "practiceSetComplete":"Harjoitussarja valmis!",
 "baitDrillD":"Harjoittele tarkoituksella harhautukselle alttiin CPU:n kanssa. Laske reaktiot, älä torjuntoja.",

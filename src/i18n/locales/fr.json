@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Penalties passés (entraînement)",
+"dailyArchiveD":"Rejouez les cinq mêmes tirs des jours précédents. Les meilleurs scores, séries et statistiques restent inchangés.",
 "practiceUnlimited":"Illimité",
 "practiceSetComplete":"Série d’entraînement terminée !",
 "baitDrillD":"Entraînement avec un CPU volontairement sensible aux feintes. Compte les réactions, pas les arrêts.",

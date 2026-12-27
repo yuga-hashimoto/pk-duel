@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Geçmiş penaltılar (antrenman)",
+"dailyArchiveD":"Önceki günlerin aynı beş vuruşunu tekrarla. En iyi skorlar, seriler ve kayıtlar değişmez.",
 "practiceUnlimited":"Sınırsız",
 "practiceSetComplete":"Antrenman seti tamamlandı!",
 "baitDrillD":"Aldatmalara özellikle duyarlı CPU ile çalış. Kurtarışları değil, aldatmaya tepkileri say.",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Tidligere straffe (træning)",
+"dailyArchiveD":"Spil de samme fem spark fra en tidligere dag igen. Bedste resultater, stimer og statistikker ændres ikke.",
 "practiceUnlimited":"Ubegrænset",
 "practiceSetComplete":"Træningssæt fuldført!",
 "baitDrillD":"Træn mod en CPU, der bevidst er modtagelig for finter. Tæl reaktioner på finten, ikke redninger.",

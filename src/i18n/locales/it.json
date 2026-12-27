@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Rigori passati (allenamento)",
+"dailyArchiveD":"Ripeti gli stessi cinque tiri dei giorni precedenti. Punteggi migliori, serie e statistiche restano invariati.",
 "practiceUnlimited":"Illimitato",
 "practiceSetComplete":"Serie di allenamento completata!",
 "baitDrillD":"Allenati con una CPU volutamente sensibile alle finte. Conta le reazioni alla finta, non le parate.",

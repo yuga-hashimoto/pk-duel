@@ -1,5 +1,7 @@
 {
 "ui":{
+"dailyArchive":"Penaltis anteriores (práctica)",
+"dailyArchiveD":"Repite los mismos cinco tiros de días anteriores para practicar. Las mejores puntuaciones, rachas y estadísticas no cambian.",
 "practiceUnlimited":"Sin límite",
 "practiceSetComplete":"¡Serie de práctica completada!",
 "baitDrillD":"Practica con una CPU deliberadamente susceptible a las fintas. Cuenta las reacciones, no las paradas.",
