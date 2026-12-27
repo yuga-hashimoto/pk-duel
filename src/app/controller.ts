@@ -239,7 +239,7 @@ export class GameController {
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
     const met = f.kind === 'match' && s.hud.opponent !== this.metId; this.metId = s.hud.opponent ?? ''; this.introFor = met ? CARD : INTRO;
     this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
-    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -391,7 +391,7 @@ export class GameController {
     if (n === MAX_STEPS) this.acc = 0; // fell far behind: slow down instead of spiralling
     if (this.stage === 'live') {
       const g = useGame.getState(), h = this.hint(); if (h !== g.hud.hint) g.patchHud({ hint: h });
-      const keys = this.hub.device === 'keyboard' || this.hub.device === 'gamepad'; if (keys !== g.hud.keys) g.patchHud({ keys });
+      const device = this.hub.device, keys = keysOf(device); if (keys !== g.hud.keys || device !== g.hud.device) g.patchHud({ keys, device });
       if (g.hud.choosing && s.phase !== 'ready') g.patchHud({ choosing: false });
       if (g.hud.canFeint !== this.feintable) g.patchHud({ canFeint: this.feintable });
     }
@@ -595,7 +595,7 @@ export class GameController {
     this.hub.reset(role); this.intent.reset(); if (same) this.intent.plan = plan; this.impact = 0; this.asked = null; this.hub.enabled = false; this.hub.foot = sim.o.playerFoot; this.hub.sensitivity = useGame.getState().settings.sensitivity; this.hub.kind = useGame.getState().settings.technique;
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.expect(spec.pressure); this.view.excite(0.12 + spec.pressure * 0.12); this.patchDuel({ phase: 'playing' });
     const mine = c.shooting, stake: Key | null = spec.pressure === 0.8 ? 'sudden' : spec.pressure === 1 ? (mine ? 'must' : 'saveWin') : spec.pressure === 0.7 ? (mine ? 'win' : 'saveMust') : null;
-    useGame.getState().patchHud({ mode: 'duel', role, difficulty: 'pro', opponent: (mine ? sim.o.keeper : sim.o.shooter).id, taker: sim.o.shooter.id, goalie: sim.o.keeper.id, foot: sim.o.playerFoot, you, cpu: them, kick: Math.floor(c.scored.length / 2) + 1, total: Math.max(KICKS_EACH, Math.floor(c.scored.length / 2) + 1), stake, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: false, signature: false, notice: null, tutorial: null, runUp: useGame.getState().settings.runUp, technique: useGame.getState().settings.technique });
+    useGame.getState().patchHud({ mode: 'duel', role, difficulty: 'pro', opponent: (mine ? sim.o.keeper : sim.o.shooter).id, taker: sim.o.shooter.id, goalie: sim.o.keeper.id, foot: sim.o.playerFoot, you, cpu: them, kick: Math.floor(c.scored.length / 2) + 1, total: Math.max(KICKS_EACH, Math.floor(c.scored.length / 2) + 1), stake, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: false, signature: false, notice: null, tutorial: null, device: this.hub.device, keys: keysOf(this.hub.device), runUp: useGame.getState().settings.runUp, technique: useGame.getState().settings.technique });
     if (mine) c.stand(useGame.getState().settings.runUp);
   }
 
@@ -614,7 +614,7 @@ export class GameController {
     // When the server's path ends, the ball goes on from where it is shown and the difference melts away.
     this.lead = at ? { off: was?.off ?? vec(), at, w: Math.min(1, (was?.w ?? 0) + real / 0.12) } : was && was.w > 0 ? { off: was.off, at: null, w: was.w - real / 0.3 } : null;
     if (this.stage === 'live') {
-      const h = this.hint(); if (h !== g.hud.hint) g.patchHud({ hint: h }); const keys = keysOf(this.hub.device); if (keys !== g.hud.keys) g.patchHud({ keys });
+      const h = this.hint(); if (h !== g.hud.hint) g.patchHud({ hint: h }); const device = this.hub.device, keys = keysOf(device); if (keys !== g.hud.keys || device !== g.hud.device) g.patchHud({ keys, device });
       if (g.hud.choosing && c.go) g.patchHud({ choosing: false }); const can = this.feintable && c.elapsed > 0; if (g.hud.canFeint !== can) g.patchHud({ canFeint: can });
     }
     if (s.result && c.verdict && f.judged !== c.spec!.n) { f.judged = c.spec!.n; s.result.outcome = c.verdict.outcome; this.onResult(); g.patchHud(c.scoreRows()); }

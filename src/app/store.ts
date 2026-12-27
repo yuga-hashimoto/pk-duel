@@ -5,6 +5,7 @@ import type { EndReason, Reward, ServerMsg } from '../core/duel/protocol';
 import type { ReasonCode } from '../core/session';
 import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
 import type { Key, Lang } from '../i18n';
+import type { InputHub } from '../input/hub';
 import { DEFAULTS, type Settings } from '../storage/db';
 import type { Course } from './scenarios';
 import type { PracticeProgress } from './practiceProgress';
@@ -23,6 +24,8 @@ export interface Hud {
   choosing: boolean; technique: Technique; runUp: RunUp;
   /** keys or a gamepad are used: kicks are picked from the list instead of being flicked */
   keys: boolean;
+  /** Last actual gameplay input; tutorial instructions follow the active device. */
+  device: InputHub['device'];
   /** the player in goal may fake a step */
   canFeint: boolean;
   /** first meeting with this opponent: show the card */
@@ -45,7 +48,7 @@ export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
 export interface MatchResult { daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
-export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
+export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 
 interface State {
   screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;

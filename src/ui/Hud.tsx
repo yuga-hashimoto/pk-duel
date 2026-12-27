@@ -1,4 +1,5 @@
 import { COURSES } from '../app/scenarios';
+import { tutorialInstructions } from '../app/tutorialInstructions';
 import { useGame } from '../app/store';
 import { KICKS_EACH } from '../core/match';
 import { cardOf } from '../core/cards';
@@ -55,9 +56,11 @@ export function TutorialCard() {
   useMenuNav(interactiveResult && !paused);
   if (!tu || h.replay) return null;
   const course = COURSES[tu.course], s = course[tu.step]!, last = tu.step === course.length - 1;
+  const instructions = tutorialInstructions(s, h.device);
   return (
     <aside className="tut" data-menu>
-      <small>{tu.step + 1} / {course.length}</small><h3>{t(s.title)}</h3><p>{t(s.body)}</p>
+      <small>{tu.step + 1} / {course.length}</small><h3>{t(instructions.title)}</h3><p>{instructions.body.map(key => t(key)).join(' ')}</p>
+      {instructions.otherControls && !interactiveResult && <span className="tut-other">{t('tOtherControls')}</span>}
       {interactiveResult && tu.readSide !== undefined && <p className="tut-read">{t('trueTell')}: <b>{t(tu.readSide < 0 ? 'left' : tu.readSide > 0 ? 'right' : 'readCenter')}</b> · {tu.done ? reasonText(lang, 'goodRead') : t('tryAgain')}</p>}
       <div className="tut-actions">
         {(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}

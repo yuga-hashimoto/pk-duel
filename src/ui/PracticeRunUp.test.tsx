@@ -5,14 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NEWCOMER, useClub } from '../app/club';
 import type { GameController } from '../app/controller';
 import { useGame } from '../app/store';
-import { DEFAULTS } from '../storage/db';
+import { DEFAULTS, type Settings } from '../storage/db';
 import { Ctl } from './hooks';
 import { Practice } from './Menus';
 
 describe('practice run-up setup', () => {
   let root: Root, host: HTMLDivElement;
   const startPractice = vi.fn();
-  const ctl = { startPractice } as unknown as GameController;
+  const saveSettings = vi.fn((p: Partial<Settings>) => useGame.getState().set({ settings: { ...useGame.getState().settings, ...p } }));
+  const ctl = { startPractice, saveSettings } as unknown as GameController;
   const click = (group: string, label: string) => {
     const b = [...host.querySelectorAll<HTMLButtonElement>(`[aria-label="${group}"] button`)].find(b => b.textContent === label);
     expect(b).toBeDefined();
@@ -34,6 +35,7 @@ describe('practice run-up setup', () => {
     click('Kicks', 'Power');
     start();
     expect(startPractice.mock.calls[0]![0]).toMatchObject({ human: 'keeper', cpuRunUp: 'hop', technique: 'instep' });
+    expect(useGame.getState().settings.practice).toMatchObject({ role: 'keeper', runUp: 'hop', technique: 'instep' });
   });
   it('defaults to any run-up and never forces it when playing as the shooter', () => {
     start();
@@ -43,5 +45,7 @@ describe('practice run-up setup', () => {
     expect(host.querySelector('[aria-label="Run-up"]')).toBeNull();
     start();
     expect(startPractice.mock.calls[1]![0].cpuRunUp).toBeUndefined();
+    expect(useGame.getState().settings.practice).toMatchObject({ role: 'shooter', runUp: 'hop' });
+    expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
   });
 });
