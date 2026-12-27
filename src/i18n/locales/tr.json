@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Kişisel antrenman rekorları",
+"practiceHistoryD":"Rekorlarını incele ve aynı alıştırmaları tekrar dene.",
+"practiceHistoryRetry":"Bu alıştırmayı dene",
+"practiceHistoryChanged":"Tekrar için kadroyu, vuruş ayağını ve ağır çekimi rekorla eşleştir.",
+"practiceHistoryMore":"Daha fazla göster",
 "graphicsWaiting":"3D grafik kesintiye uğradı. Düzelmesi bekleniyor.",
 "graphicsRestored":"3D grafik geri geldi. Hazır olunca devam et.",
 "graphicsOnline":"3D grafik kesintiye uğradı. Çevrimiçi maç sürüyor.",

@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Rekod peribadi latihan",
+"practiceHistoryD":"Semak rekod dan cuba latihan yang sama sekali lagi.",
+"practiceHistoryRetry":"Cuba latihan ini",
+"practiceHistoryChanged":"Padankan barisan, kaki sepakan dan tetapan gerak perlahan dengan rekod.",
+"practiceHistoryMore":"Tunjuk lagi",
 "graphicsWaiting":"Grafik 3D terganggu. Menunggu pemulihan.",
 "graphicsRestored":"Grafik 3D dipulihkan. Teruskan apabila bersedia.",
 "graphicsOnline":"Grafik 3D terganggu. Perlawanan dalam talian diteruskan.",

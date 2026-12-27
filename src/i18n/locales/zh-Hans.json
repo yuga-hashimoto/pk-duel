@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"训练个人最佳",
+"practiceHistoryD":"回顾个人纪录，并再次挑战相同训练。",
+"practiceHistoryRetry":"挑战此训练",
+"practiceHistoryChanged":"请将阵容、惯用脚和慢动作设置调整为纪录时的条件。",
+"practiceHistoryMore":"查看更多",
 "graphicsWaiting":"3D画面暂时中断，正在等待恢复。",
 "graphicsRestored":"3D画面已恢复，准备好后请继续。",
 "graphicsOnline":"3D画面暂时中断，在线比赛仍在进行。",

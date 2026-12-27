@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Osobní rekordy tréninku",
+"practiceHistoryD":"Prohlédněte si rekordy a zkuste stejná cvičení znovu.",
+"practiceHistoryRetry":"Zkusit toto cvičení",
+"practiceHistoryChanged":"Pro opakování nastavte původní sestavu, nohu a zpomalení.",
+"practiceHistoryMore":"Zobrazit více",
 "graphicsWaiting":"3D grafika byla přerušena. Čeká se na obnovení.",
 "graphicsRestored":"3D grafika obnovena. Pokračujte, až budete připraveni.",
 "graphicsOnline":"3D grafika přerušena. Online zápas pokračuje.",

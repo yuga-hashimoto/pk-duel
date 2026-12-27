@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Kỷ lục luyện tập cá nhân",
+"practiceHistoryD":"Xem kỷ lục và thử lại cùng bài tập.",
+"practiceHistoryRetry":"Thử bài tập này",
+"practiceHistoryChanged":"Khớp đội hình, chân sút và thiết lập quay chậm theo kỷ lục để thử lại.",
+"practiceHistoryMore":"Xem thêm",
 "graphicsWaiting":"Đồ họa 3D bị gián đoạn. Đang chờ khôi phục.",
 "graphicsRestored":"Đồ họa 3D đã khôi phục. Tiếp tục khi sẵn sàng.",
 "graphicsOnline":"Đồ họa 3D bị gián đoạn. Trận trực tuyến vẫn tiếp tục.",

@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Személyes edzésrekordok",
+"practiceHistoryD":"Nézd meg a rekordjaidat és próbáld újra ugyanazokat a gyakorlatokat.",
+"practiceHistoryRetry":"Gyakorlat újrapróbálása",
+"practiceHistoryChanged":"Állítsd vissza a rekordhoz tartozó felállást, lábat és lassítási beállítást.",
+"practiceHistoryMore":"Továbbiak",
 "graphicsWaiting":"A 3D grafika megszakadt. Várakozás a helyreállításra.",
 "graphicsRestored":"A 3D grafika helyreállt. Folytasd, ha készen állsz.",
 "graphicsOnline":"A 3D grafika megszakadt. Az online mérkőzés folytatódik.",

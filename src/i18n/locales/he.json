@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"שיאי אימון אישיים",
+"practiceHistoryD":"עיינו בשיאים ונסו שוב את אותם תרגילים.",
+"practiceHistoryRetry":"נסו תרגיל זה",
+"practiceHistoryChanged":"התאימו את ההרכב, רגל הבעיטה וההילוך האיטי לתנאי השיא.",
+"practiceHistoryMore":"הצג עוד",
 "graphicsWaiting":"תצוגת התלת־ממד הופסקה. ממתינים להתאוששות.",
 "graphicsRestored":"התצוגה שוחזרה. המשיכו כשתהיו מוכנים.",
 "graphicsOnline":"התצוגה הופסקה. המשחק המקוון ממשיך.",

@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"훈련 개인 최고 기록",
+"practiceHistoryD":"최고 기록을 확인하고 같은 훈련에 다시 도전하세요.",
+"practiceHistoryRetry":"이 조건으로 도전",
+"practiceHistoryChanged":"다시 도전하려면 기록 당시의 선수 구성, 주발, 슬로 모션 설정을 맞추세요.",
+"practiceHistoryMore":"더 보기",
 "graphicsWaiting":"3D 표시가 중단되었습니다. 복구를 기다립니다.",
 "graphicsRestored":"3D 표시가 복구되었습니다. 준비되면 재개하세요.",
 "graphicsOnline":"3D 표시가 중단되었습니다. 온라인 경기는 계속됩니다.",

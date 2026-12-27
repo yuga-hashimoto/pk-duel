@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Records personnels d’entraînement",
+"practiceHistoryD":"Consultez vos records et retentez les mêmes exercices.",
+"practiceHistoryRetry":"Retenter cet exercice",
+"practiceHistoryChanged":"Pour réessayer, retrouvez la composition, le pied et le ralenti du record.",
+"practiceHistoryMore":"Voir plus",
 "graphicsWaiting":"Affichage 3D interrompu. En attente du rétablissement.",
 "graphicsRestored":"Affichage 3D rétabli. Reprenez quand vous êtes prêt.",
 "graphicsOnline":"Affichage 3D interrompu. Le match en ligne continue.",

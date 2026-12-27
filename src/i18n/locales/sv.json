@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Personliga träningsrekord",
+"practiceHistoryD":"Se dina rekord och prova samma övningar igen.",
+"practiceHistoryRetry":"Prova denna övning",
+"practiceHistoryChanged":"Matcha uppställning, sparkfot och slowmotion med rekordet.",
+"practiceHistoryMore":"Visa fler",
 "graphicsWaiting":"3D-grafiken avbröts. Väntar på återställning.",
 "graphicsRestored":"3D-grafiken är återställd. Fortsätt när du är redo.",
 "graphicsOnline":"3D-grafiken avbröts. Onlinematchen fortsätter.",
