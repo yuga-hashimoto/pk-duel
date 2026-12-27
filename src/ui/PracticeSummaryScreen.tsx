@@ -12,9 +12,9 @@ export function PracticeSummaryScreen(){
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
-  const back=()=>useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});
+  const back=()=>{if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
   const rate=Math.round(100*p.successes/p.attempts);
-  const backText=s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
+  const backText=s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
   return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>summary.reference?ctl.startPractice(s,null,summary.reference):ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
       {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}

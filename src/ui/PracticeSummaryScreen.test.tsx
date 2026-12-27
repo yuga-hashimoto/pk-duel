@@ -58,3 +58,17 @@ it('shows only a comparable previous set and passes the fresh reference when rep
     expect(c.startPractice).toHaveBeenCalledWith(summary.scenario,null,summary.reference);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('returns a review practice summary to the preserved match result',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const returnToResult=vi.fn(),c={startPractice:vi.fn(),canReturnToResult:true,returnToResult} as unknown as GameController;
+  const s:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',scale:1,marks:'shooter',gaze:false,patch:{},returnToResult:true};
+  useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:createPracticeSummary(s,{attempts:1,successes:1,best:1,streak:1},null)});
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  try{
+    act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
+    expect(host.querySelector('.practice-summary-back')?.textContent).toBe('Back · Result');
+    act(()=>host.querySelector<HTMLButtonElement>('.practice-summary-back')!.click());
+    expect(returnToResult).toHaveBeenCalledTimes(1);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

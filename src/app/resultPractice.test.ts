@@ -15,14 +15,14 @@ it('retains the original selected kick conditions without keeping the live physi
   const taker=cardOf('aoi')!;if(taker.kind!=='taker')throw Error('test card');
   const options:KickOptions={world:{} as PkWorld,seed:33,cfg:{...DIFFICULTIES.pro,feintRate:.77},habits:habits([]),pressure:.8,shooter:takerProfile('aoi'),keeper:goalieProfile('silva'),human:'shooter',skill:{shooter:takerSkill(taker,3)},playerFoot:'left'};
   Object.assign(c,{flow:{kind:'match',kicks:[{role:'shooter',difficulty:'pro'}],setups:[options]},startPractice});
-  useGame.getState().set({screen:'result'});
+  useGame.getState().set({screen:'result',result:{mode:'shooter',won:null,kicks:[],you:[true],cpu:[]}});
   c.practiceFromResult(0);
   const [s,first]=startPractice.mock.calls[0]!;
   expect(first).toBe(options);
   expect(s.replaySetup).toMatchObject({cfg:options.cfg,pressure:.8,shooter:options.shooter,keeper:options.keeper,habits:options.habits,skill:options.skill,playerFoot:'left',human:'shooter'});
   expect(s.replaySetup).not.toHaveProperty('world');expect(s.replaySetup).not.toHaveProperty('seed');
   expect(s.manualRecord).toBeUndefined();
-  expect(s.trialCard).toBeUndefined();
+  expect(s.trialCard).toBeUndefined();expect(s.returnToResult).toBe(true);
 });
 
 it('builds a fresh next kick from the captured conditions, rather than current lineup, AI habits or foot',()=>{
@@ -35,4 +35,19 @@ it('builds a fresh next kick from the captured conditions, rather than current l
   build.call(c,'shooter',takerProfile('sato'),goalieProfile('mizuno'),DIFFICULTIES.pro,'pro',0);
   expect(c.sim?.o).toMatchObject({...replaySetup,seed:Math.floor(.42*4294967296)});
   expect(c.sim?.o.world).toBe(world);expect(storage).not.toHaveBeenCalled();
+});
+
+it('returns from result-launched practice to the exact previous result and setup list without replaying the match',()=>{
+  const c=Object.create(GameController.prototype) as GameController;
+  const flow={kind:'match',cfg:{mode:'shooter'},kicks:[],setups:[]},result={mode:'shooter' as const,won:null,kicks:[],you:[true,false],cpu:[]};
+  const quit=vi.fn(()=>{Object.assign(c,{flow:null,reviewedMatch:null});useGame.getState().set({screen:'title',paused:false});});
+  Object.assign(c,{flow:{kind:'practice',s:{returnToResult:true}},reviewedMatch:{flow,result},quit});
+  const settings=useGame.getState().settings,records=useGame.getState().records;
+  useGame.getState().set({screen:'play',result:null,paused:true});
+  expect(c.canReturnToResult).toBe(true);c.returnToResult();
+  expect(quit).toHaveBeenCalledTimes(1);
+  expect((c as unknown as {flow:unknown}).flow).toBe(flow);
+  expect(useGame.getState()).toMatchObject({screen:'result',result,settings,records,paused:false});
+  expect(c.canReturnToResult).toBe(false);
+  c.returnToResult();expect(quit).toHaveBeenCalledTimes(1);
 });

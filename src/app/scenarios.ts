@@ -26,6 +26,8 @@ export interface Scenario {
   trialCard?:{id:string;level:number};
   /** Result-launched practice keeps the original simulation conditions, but fresh kicks use a new seed. Never persisted. */
   replaySetup?:Omit<KickOptions,'world'|'seed'>;
+  /** Return to the in-memory result and its other kicks after review practice. */
+  returnToResult?:true;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
   /** A scout-launched drill may return to the unchanged match setup. */

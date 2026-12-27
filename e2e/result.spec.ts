@@ -71,4 +71,14 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   void runUp;
   expect(fresh.seed).not.toBe(seed);
   expect(fresh).toMatchObject({...conditions,records:0});
+  await page.locator('.pause').click();
+  await page.locator('.veil .result-return').click();
+  await expect(page.locator('.res-title')).toHaveText('優勝');
+  await expect(page.locator('.res-medal')).toContainText('メダル合計 4枚');
+  await page.getByRole('button',{name:'1本ずつ振り返る'}).click();
+  await expect(page.locator('.res-review > li')).toHaveCount(6);
+  await page.locator('.res-review > li').nth((setup.index+1)%6).locator('.review-retry').click();
+  await expect(page.locator('.score.solo')).toContainText('練習');
+  expect(await page.evaluate(()=>(window.__pk as unknown as MatchPage).store.getState().settings.cup)).toEqual({stage:0,best:3,medals:4});
+
 });
