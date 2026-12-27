@@ -18,10 +18,13 @@ it('opens at the precise opponent decision and will not jump outside the recorde
     expect(host.textContent).toContain('自分の操作が 150ms 先');
     expect(host.textContent).toContain('相手の最新観測: -570ms');
     expect(host.querySelectorAll<HTMLButtonElement>('.decision-jumps button')[1]!.disabled).toBe(true);
+    expect(host.querySelector<HTMLButtonElement>('.decision-observed')?.disabled).toBe(true);
     expect(host.textContent).toContain('記録範囲外');
     act(()=>root.render(<DecisionReviewPanel result={result} role="keeper" canSeek={()=>true} seek={seek}/>));
     act(()=>host.querySelectorAll<HTMLButtonElement>('.decision-jumps button')[1]!.click());
     expect(seek).toHaveBeenLastCalledWith(-.45);
+    const observed=host.querySelector<HTMLButtonElement>('.decision-observed')!;
+    expect(observed.disabled).toBe(false);act(()=>observed.click());expect(seek).toHaveBeenLastCalledWith(-.57);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
 

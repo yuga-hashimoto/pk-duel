@@ -32,7 +32,7 @@ test('practice replay jumps to the actual opponent decision and then the player 
     const own=s.o.human==='keeper'?s.result.keeperCommitAt:s.result.shooterLockedAt;
     if(!decision||own===null)throw Error('Missing actual decision or input');
     c.onResult();c.afterResult(false);
-    return {opponent:Math.round(decision.lockedAt*1000)+'ms',own:Math.round(own*1000)+'ms',records:store.getState().records.length,firstFeint:s.result.keeperFeints?.firstAt??null,feints:s.result.keeperFeints?.count??0};
+    return {opponent:Math.round(decision.lockedAt*1000)+'ms',own:Math.round(own*1000)+'ms',records:store.getState().records.length,observed:Number.isFinite(decision.newestObservation)?decision.newestObservation:null,firstFeint:s.result.keeperFeints?.firstAt??null,feints:s.result.keeperFeints?.count??0};
   });
   expect(timing.records).toBe(0);
   await page.locator('.drill-controls button').filter({hasText:'見返す'}).click();
@@ -43,6 +43,10 @@ test('practice replay jumps to the actual opponent decision and then the player 
   await expect(body).toContainText('相手の決定');
   await expect(body).toContainText('自分の操作');
   expect(await body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  expect(timing.observed).not.toBeNull();
+  const observed=body.locator('.decision-observed');
+  await expect(observed).toBeEnabled();await observed.click();
+  await expect.poll(clock).toEqual({at:Math.round(timing.observed!*1000)+'ms',paused:true});
   await body.locator('.decision-jumps button').nth(1).click();
   await expect.poll(clock).toEqual({at:timing.own,paused:true});
   if(isMobile){

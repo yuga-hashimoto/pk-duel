@@ -13,6 +13,7 @@ export function DecisionReviewPanel({result,role,canSeek,seek}:{result:KickResul
   const {opponentAt,ownAt,observedAt,reactionMs,offsetMs}=review;
   const cpuAvailable=canSeek(opponentAt),ownAvailable=canSeek(ownAt),feint=role==='keeper'?feintReview(result):null;
   const feintAvailable=feint!==null&&canSeek(feint.firstAt);
+  const observationAvailable=observedAt!==null&&canSeek(observedAt);
   const toggle=()=>{setOpen(!open);if(!open&&cpuAvailable)seek(opponentAt);};
   return <aside className="decision-review" data-menu onPointerDown={e=>e.stopPropagation()}>
     <button className="decision-toggle" aria-expanded={open} onClick={toggle}>{t('rvDecisionReview')}</button>
@@ -27,8 +28,8 @@ export function DecisionReviewPanel({result,role,canSeek,seek}:{result:KickResul
         {feint.strategy&&<p className="decision-feint-strategy">{t('rvCpuDecision')}: {t(feint.strategy==='baited'?'rvFeintBaited':feint.strategy==='punish'?'rvFeintPunish':'rvFeintPlan')}</p>}
       </div>}
       {offsetMs!==null&&<p className="decision-offset">{t(offsetMs<0?'rvEarlier':offsetMs>0?'rvLater':'rvSame',offsetMs===0?undefined:{n:Math.abs(offsetMs)})}</p>}
-      {observedAt!==null&&reactionMs!==null&&<p>{t('rvObservation',{at:ms(observedAt),n:reactionMs})}</p>}
-      {(!cpuAvailable||(ownAt!==null&&!ownAvailable)||(feint!==null&&!feintAvailable))&&<p>{t('rvOutside')}</p>}
+      {observedAt!==null&&reactionMs!==null&&<button className="decision-observed" disabled={!observationAvailable} onClick={()=>seek(observedAt)}>{t('rvObservation',{at:ms(observedAt),n:reactionMs})}</button>}
+      {(!cpuAvailable||(ownAt!==null&&!ownAvailable)||(feint!==null&&!feintAvailable)||(observedAt!==null&&!observationAvailable))&&<p>{t('rvOutside')}</p>}
     </div>}
   </aside>;
 }

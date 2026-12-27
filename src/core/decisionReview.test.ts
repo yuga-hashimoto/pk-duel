@@ -17,6 +17,8 @@ describe('practice decision timeline',()=>{
     expect(decisionReview({...result,decisions:[]},'keeper')).toBeNull();
     expect(decisionReview({...result,decisions:[{...shooter,lockedAt:NaN}]},'keeper')).toBeNull();
     expect(decisionReview({...result,decisions:[{...shooter,newestObservation:-Infinity}]},'keeper')).toMatchObject({observedAt:null});
+    expect(decisionReview({...result,decisions:[{...shooter,newestObservation:-.4}]},'keeper')).toMatchObject({observedAt:null});
+    expect(decisionReview({...result,decisions:[{...shooter,reactionDelay:-1}]},'keeper')).toMatchObject({observedAt:null,reactionMs:null});
   });
   it('only seeks an actual recorded time, not a clamped substitute',()=>{
     expect(replayHasTime(-.3,-1,1)).toBe(true);expect(replayHasTime(-1,-1,1)).toBe(true);

@@ -7,10 +7,11 @@ export function decisionReview(result:Pick<KickResult,'decisions'|'keeperCommitA
   if(!cpu||!finite(cpu.lockedAt))return null;
   const own=role==='keeper'?result.keeperCommitAt:result.timingErrorMs===null?null:result.shooterLockedAt;
   const ownAt=finite(own)?own:null;
+  const delay=finite(cpu.reactionDelay)&&cpu.reactionDelay>=0?cpu.reactionDelay:null;
   return {
     opponentAt:cpu.lockedAt,ownAt,
-    observedAt:finite(cpu.newestObservation)&&cpu.newestObservation<=cpu.lockedAt?cpu.newestObservation:null,
-    reactionMs:finite(cpu.reactionDelay)&&cpu.reactionDelay>=0?Math.round(cpu.reactionDelay*1000):null,
+    observedAt:delay!==null&&finite(cpu.newestObservation)&&cpu.newestObservation<=cpu.lockedAt-delay+1e-9?cpu.newestObservation:null,
+    reactionMs:delay===null?null:Math.round(delay*1000),
     offsetMs:ownAt===null?null:Math.round((ownAt-cpu.lockedAt)*1000),
   };
 }
