@@ -9,6 +9,7 @@ import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Dra
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, RunUp, Technique } from '../core/types';
+import type { PracticeSpeed } from '../storage/practiceSetup';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
 import { OpponentScout } from './OpponentScout';
@@ -126,9 +127,9 @@ export function Choice<V extends string | number>({ label, value, options, onPic
   return <div className={grid ? 'choice grid' : 'choice'} role="group" aria-label={label}><span>{label}</span><div>{options.map(([v, l]) => <button key={v} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div></div>;
 }
 
-function Difficulties() {
-  const t = useT(), ctl = useCtl(), d = useGame((s) => s.settings.difficulty);
-  return <section><h3>{t('difficulty')}</h3><div className="levels">{DIFFICULTY_ORDER.map((k, i) => <button key={k} aria-pressed={k === d} onClick={() => ctl.saveSettings({ difficulty: k })}><i style={{ height: `${28 + i * 18}%` }} />{t(k)}</button>)}</div></section>;
+function Difficulties({ value, onPick }: { value: Difficulty; onPick: (d: Difficulty) => void }) {
+  const t = useT();
+  return <section><h3>{t('difficulty')}</h3><div className="levels">{DIFFICULTY_ORDER.map((k, i) => <button key={k} aria-pressed={k === value} onClick={() => onPick(k)}><i style={{ height: `${28 + i * 18}%` }} />{t(k)}</button>)}</div></section>;
 }
 
 /** The number in `colour`, unless it would be lost on that shirt. */
@@ -159,7 +160,7 @@ export function Setup() {
   const opponent = useRivals(mode === 'keeper' ? 'shooter' : 'keeper').some((c) => c.id === chosen) ? chosen : null;
   return (
     <Panel split title={t(mode)} onBack={toSolo} foot={<button className="big" data-primary onClick={() => ctl.startMatch({ mode, difficulty, opponent })}><b>{t('start')}</b></button>}>
-      <section className="setup-options"><Difficulties />
+      <section className="setup-options"><Difficulties value={difficulty} onPick={(d) => ctl.saveSettings({ difficulty: d })} />
         {mode !== 'shootout' && <Choice label={t('kicks')} value={length} options={SOLO_LENGTHS.map(n=>[n,String(n)] as const)} onPick={soloLength=>ctl.saveSettings({soloLength})} />}
       </section>
       <Opponents role={mode === 'keeper' ? 'shooter' : 'keeper'} value={opponent} random onPick={(id) => useGame.getState().set({ opponent: id })} />
@@ -168,25 +169,29 @@ export function Setup() {
 }
 
 export function Practice() {
-  const t = useT(), ctl = useCtl(), difficulty = useGame((s) => s.settings.difficulty);
-  const [role, setRole] = useState<'shooter' | 'keeper'>('keeper'), [scale, setScale] = useState(0.75), [marks, setMarks] = useState<'on' | 'off'>('on'), [feints, setFeints] = useState<'on' | 'off'>('off'), [kick, setKick] = useState<Technique | 'any'>('any'), [runUp, setRunUp] = useState<RunUp | 'any'>('any');
-  const [opp, setOpp] = useState<Record<'shooter' | 'keeper', string>>({ shooter: 'mizuno', keeper: 'aoi' });
+  const t = useT(), ctl = useCtl(), saved = useGame((s) => s.settings.practice);
+  const [difficulty, setDifficulty] = useState(saved.difficulty);
+  const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
+  const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
+  const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty: difficulty as Difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}) };
+    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}) };
+    // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
+    ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;
   return (
     <Panel title={t('drill')} onBack={toSolo} foot={<button className="big" data-primary onClick={start}><b>{t('start')}</b></button>}>
       <Choice label={t('role')} value={role} options={[['keeper', t('keeper')], ['shooter', t('shooter')]]} onPick={setRole} />
-      <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']]} onPick={setScale} />
+      <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']] as const} onPick={setScale} />
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
       {role === 'keeper' && <><Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
         <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
         {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
-      <Difficulties />
+      <Difficulties value={difficulty} onPick={setDifficulty} />
       <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>
   );

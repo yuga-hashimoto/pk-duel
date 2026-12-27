@@ -1,0 +1,31 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { DEFAULTS, sanitize, Storage } from './db';
+import { DEFAULT_PRACTICE, sanitizePractice } from './practiceSetup';
+
+describe('manual practice preferences', () => {
+  it('uses the old difficulty for an existing player, without changing match settings', () => {
+    const s = sanitize({ difficulty: 'world', foot: 'left' });
+    expect(s.difficulty).toBe('world');
+    expect(s.practice).toEqual({ ...DEFAULT_PRACTICE, difficulty: 'world' });
+    expect(s.foot).toBe('left');
+    expect(sanitize(null).practice).toEqual(DEFAULT_PRACTICE);
+  });
+  it('repairs invalid values and rejects opponents of the wrong role', () => {
+    expect(sanitizePractice({
+      role: 'duel', speed: .3, marks: true, feints: 'maybe', technique: 'unknown',
+      runUp: 'unknown', difficulty: 'ultra', opponents: { shooter: 'aoi', keeper: 'mizuno' },
+    }, 'pro')).toEqual({ ...DEFAULT_PRACTICE, difficulty: 'pro' });
+    expect(sanitizePractice(42, 'amateur')).toEqual(DEFAULT_PRACTICE);
+  });
+  it('remembers a complete started drill across database sessions without changing normal match difficulty or records', async () => {
+    const practice = { ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', difficulty: 'beginner', opponents: { shooter: 'brandt', keeper: 'okoro' } } as const;
+    const a = await Storage.open('practice-prefs-v1');
+    await a.saveSettings({ ...DEFAULTS, difficulty: 'legend', practice }); a.close();
+    const b = await Storage.open('practice-prefs-v1');
+    const saved = await b.loadSettings();
+    expect(saved.practice).toEqual(practice);
+    expect(saved.difficulty).toBe('legend');
+    expect(b.all()).toHaveLength(0); b.close();
+  });
+});

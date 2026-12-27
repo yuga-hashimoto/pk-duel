@@ -103,3 +103,6 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .tut .tut-actions { flex-wrap: wrap; gap: 6px; } .tut .tut-actions button { padding: 0 10px; min-width: 0; white-space: normal; } .tut .secondary { background: #233045; color: var(--text); } .tut .tut-read { color: var(--lime); margin: 5px 0; }
 
 .graphics-choice { display: grid; gap: 8px; } .graphics-choice p { color: var(--dim); font-size: 13px; } .graphics-choice .quality-apply { min-height: 44px; padding: 9px 12px; color: var(--lime); border: 1px solid var(--line); text-align: left; } .graphics-choice .quality-apply:disabled { opacity: .45; cursor: default; } .graphics-choice [role=alert] { color: #ffc27a; }
+
+/* First-visit alternative inputs are discoverable without another button or dialog. */
+.tut .tut-other { display: block; margin-top: 6px; font-size: 12px; color: var(--dim); font-weight: 500; }

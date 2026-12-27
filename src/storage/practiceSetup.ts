@@ -1,0 +1,44 @@
+import { cardOf } from '../core/cards';
+import { DIFFICULTY_ORDER } from '../core/difficulty';
+import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
+import type { Difficulty, Role, RunUp, Technique } from '../core/types';
+
+export type PracticeSpeed = 0.5 | 0.75 | 1;
+export interface PracticeSetup {
+  role: Role;
+  speed: PracticeSpeed;
+  marks: 'on' | 'off';
+  feints: 'on' | 'off';
+  technique: Technique | 'any';
+  /** A fixed CPU run-up, when the drill offers that option. */
+  runUp: RunUp | 'any';
+  difficulty: Difficulty;
+  /** Opponent ids indexed by the human player's role, not the opponent role. */
+  opponents: Readonly<Record<Role, string>>;
+}
+export const DEFAULT_PRACTICE: PracticeSetup = {
+  role: 'keeper', speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any',
+  difficulty: 'amateur', opponents: { shooter: 'mizuno', keeper: 'aoi' },
+};
+
+const object = (v: unknown): Record<string, unknown> => v && typeof v === 'object' ? v as Record<string, unknown> : {};
+const oneOf = <T extends string | number>(v: unknown, all: readonly T[], fallback: T): T => all.includes(v as T) ? v as T : fallback;
+const opponent = (value: unknown, role: Role, fallback: string): string => typeof value === 'string' && cardOf(value)?.kind === (role === 'shooter' ? 'keeper' : 'taker') ? value : fallback;
+
+/** Missing preferences inherit the old match difficulty once. Later practices are independent. */
+export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): PracticeSetup {
+  const r = object(raw), ids = object(r.opponents), d = DEFAULT_PRACTICE;
+  return {
+    role: oneOf(r.role, ['shooter', 'keeper'], d.role),
+    speed: oneOf(r.speed, [0.5, 0.75, 1], d.speed),
+    marks: oneOf(r.marks, ['on', 'off'], d.marks),
+    feints: oneOf(r.feints, ['on', 'off'], d.feints),
+    technique: oneOf(r.technique, ['any', ...TECHNIQUE_ORDER], d.technique),
+    runUp: oneOf(r.runUp, ['any', ...RUN_UP_ORDER], d.runUp),
+    difficulty: oneOf(r.difficulty, DIFFICULTY_ORDER, difficultyFallback),
+    opponents: {
+      shooter: opponent(ids.shooter, 'shooter', d.opponents.shooter),
+      keeper: opponent(ids.keeper, 'keeper', d.opponents.keeper),
+    },
+  };
+}
