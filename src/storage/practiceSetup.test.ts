@@ -68,3 +68,11 @@ it('restores finite practice lengths and defaults legacy or invalid settings to 
   expect(sanitize({practice:{...prior,length:undefined},practiceStarted:true}).practiceStarted).toBe(true);
   expect(sanitize({practice:{...prior,length:6},practiceStarted:true}).practiceStarted).toBe(false);
 });
+
+it('persists a manual keeper bait drill and accepts it in a preset without changing match difficulty',async()=>{
+  const bait={...DEFAULT_PRACTICE,keeperObjective:'bait',length:5,difficulty:'world'} as const;
+  expect(sanitizePractice(bait,'pro')).toEqual(bait);
+  const a=await Storage.open('practice-bait-v1');await a.saveSettings({...DEFAULTS,difficulty:'pro',practice:bait,practiceStarted:true,practicePresets:[bait,null,null]});a.close();
+  const b=await Storage.open('practice-bait-v1'),s=await b.loadSettings();
+  expect(s.practice).toEqual(bait);expect(s.practiceStarted).toBe(true);expect(s.practicePresets[0]).toEqual(bait);expect(s.difficulty).toBe('pro');b.close();
+});

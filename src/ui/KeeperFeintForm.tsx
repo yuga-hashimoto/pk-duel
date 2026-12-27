@@ -1,3 +1,4 @@
+import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
 import {useMemo,useState} from 'react';
 import {useGame} from '../app/store';
 import {DIFFICULTY_ORDER} from '../core/difficulty';
@@ -25,6 +26,6 @@ export function KeeperFeintForm(){
       <p className="read-form-rate"><span>{t('feints')}</span><b data-feint-used>{form.used}/{form.attempts}</b></p>
       {form.used>0&&<dl className="read-form-counts">{(Object.keys(strategies) as (keyof typeof strategies)[]).map(k=><div key={k} data-feint-strategy={k}><dt>{t(strategies[k])}</dt><dd>{form[k]}/{form.used}</dd></div>)}</dl>}
     </>}
-    <button className="line read-form-drill bait-form-drill" onClick={()=>ctl.startPractice({human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:active,patch:{bait:5,punish:0,feintRate:0},scale:.75,marks:'shooter',gaze:false,baitDrill:true,returnToStats:true})}><b>{t('drill')} · {t('t10')}</b><span>{t(active)} · 75%</span><small>{t('baitDrillD')}</small></button>
+    <button className="line read-form-drill bait-form-drill" onClick={()=>ctl.startPractice({human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:active,patch:{...BAIT_TRAINING_PATCH,feintRate:0},scale:.75,marks:'shooter',gaze:false,baitDrill:true,returnToStats:true})}><b>{t('drill')} · {t('t10')}</b><span>{t(active)} · 75%</span><small>{t('baitDrillD')}</small></button>
   </section>;
 }

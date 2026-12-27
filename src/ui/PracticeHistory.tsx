@@ -17,7 +17,7 @@ export function PracticeHistory({role}:{role:Role}){
   const [limit,setLimit]=useState(PAGE),history=useMemo(()=>practiceHistory(records,role),[records,role]);
   if(!history.length)return null;
   const name=(id:string)=>{const card=cardOf(id);return card?cardText(lang,card.profile,'name'):t('unknown');};
-  const objective=(r:PracticeRecordDetails):Key=>r.role==='keeper'?(r.objective===true?'readDrillT':'saves'):r.objective==='timing'?'releaseReportT':r.objective==='tour'?'targetTourT':typeof r.objective==='number'?`z${r.objective}` as Key:'targetDrillFree';
+  const objective=(r:PracticeRecordDetails):Key=>r.role==='keeper'?(r.objective==='bait'?'t10':r.objective===true?'readDrillT':'saves'):r.objective==='timing'?'releaseReportT':r.objective==='tour'?'targetTourT':typeof r.objective==='number'?`z${r.objective}` as Key:'targetDrillFree';
   const repeat=(r:PracticeRecordDetails)=>{
     const s=useGame.getState().settings;
     const scenario=repeatPracticeRecord(r,{squad:useClub.getState().profile.squad,foot:s.foot,aid:s.aid});

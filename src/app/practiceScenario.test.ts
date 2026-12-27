@@ -31,3 +31,14 @@ it('only applies a finite kick limit to non-tour manual sessions',()=>{
   expect(scenarioForPractice({...setup,length:10,role:'shooter',targetZone:'tour'}).limit).toBeUndefined();
   expect(scenarioForPractice({...setup,length:0}).limit).toBeUndefined();
 });
+
+it('exposes a distinct keeper bait objective without leaking the training patch into normal save or shooter drills',()=>{
+  const bait={...setup,role:'keeper',keeperObjective:'bait',length:5,technique:'curl',runUp:'hop'} as const;
+  const scenario=scenarioForPractice(bait);
+  expect(scenario).toMatchObject({manualRecord:true,baitDrill:true,limit:5,technique:'curl',cpuRunUp:'hop',patch:{bait:5,punish:0}});
+  expect(scenario.readDrill).toBeUndefined();
+  expect(lastPracticeScenario(true,bait,STARTERS)).toEqual(scenario);
+  for(const other of [scenarioForPractice({...bait,keeperObjective:'save'}),scenarioForPractice({...bait,role:'shooter'})]){
+    expect(other.baitDrill).toBeUndefined();expect(other.patch.bait).toBeUndefined();expect(other.patch.punish).toBeUndefined();
+  }
+});

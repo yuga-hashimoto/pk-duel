@@ -12,7 +12,7 @@ export function PracticePresetPanel({presets,save,load}:{presets:PracticePresets
     <button type="button" className="line practice-presets-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}><b>{t('practicePresets')}</b><span>{presets.filter(Boolean).length}/3 {open?'▴':'▾'}</span></button>
     {open&&<ol aria-label={t('practicePresets')}>{([0,1,2] as const).map(i=>{
       const p=presets[i],opponent=p&&cardOf(p.opponents[p.role]);
-      const objective=p&&(p.role==='keeper'?t(p.keeperObjective==='read'?'readDrillT':'saves'):t(p.targetZone==='timing'?'releaseReportT':p.targetZone==='tour'?'targetTourT':p.targetZone==='free'?'targetDrillFree':`z${p.targetZone}`));
+      const objective=p&&(p.role==='keeper'?t(p.keeperObjective==='bait'?'t10':p.keeperObjective==='read'?'readDrillT':'saves'):t(p.targetZone==='timing'?'releaseReportT':p.targetZone==='tour'?'targetTourT':p.targetZone==='free'?'targetDrillFree':`z${p.targetZone}`));
       return <li key={i} data-preset={i}>
         <div><b>#{i+1} {p?<>{t(p.role)} · {t(p.difficulty)} · {Math.round(p.speed*100)}%{p.length&&!(p.role==='shooter'&&p.targetZone==='tour')?` · ${t('kicks')} ${p.length}`:''}</>:'—'}</b>
           {p&&<small>{objective}{opponent&&` · ${cardText(lang,opponent.profile,'name')}`}</small>}

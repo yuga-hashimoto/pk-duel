@@ -19,7 +19,7 @@ export interface PracticeSetup {
   /** Shooter objective: free goals, physical area/tour, or timing independent of goals. */
   targetZone: TargetZone | 'free' | 'tour' | 'timing';
   /** Keeper training can assess a save or a truthful pre-contact direction read. */
-  keeperObjective: 'save' | 'read';
+  keeperObjective: 'save' | 'read' | 'bait';
   difficulty: Difficulty;
   /** Opponent ids indexed by the human player's role, not the opponent role. */
   opponents: Readonly<Record<Role, string>>;
@@ -45,7 +45,7 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
     technique: oneOf(r.technique, ['any', ...TECHNIQUE_ORDER], d.technique),
     runUp: oneOf(r.runUp, ['any', ...RUN_UP_ORDER], d.runUp),
     targetZone: r.targetZone==='tour'||r.targetZone==='timing'||isTargetZone(r.targetZone) ? r.targetZone : d.targetZone,
-    keeperObjective: oneOf(r.keeperObjective,['save','read'],d.keeperObjective),
+    keeperObjective: oneOf(r.keeperObjective,['save','read','bait'],d.keeperObjective),
     difficulty: oneOf(r.difficulty, DIFFICULTY_ORDER, difficultyFallback),
     opponents: {
       shooter: opponent(ids.shooter, 'shooter', d.opponents.shooter),

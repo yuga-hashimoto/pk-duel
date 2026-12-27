@@ -91,3 +91,41 @@ test('a five-kick practice set retains the final replay and ends with exactly fi
   const second=await page.locator('.practice-summary-score b').textContent();
   await expect(page.locator('.practice-set-comparison')).toHaveText('Previous '+first+' → '+second);
 });
+
+test('manual keeper bait practice measures the real CPU response and remembers the objective',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true,difficulty:'world'}));
+  await page.locator('.solo-line').click();await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
+  await page.getByRole('group',{name:'Role',exact:true}).getByRole('button',{name:'Goalkeeper',exact:true}).click();
+  await page.getByRole('group',{name:'Drill objective',exact:true}).getByRole('button',{name:'Bait the shooter',exact:true}).click();
+  await page.locator('.practice-presets-toggle').click();
+  await page.locator('[data-preset="0"] .preset-save').click();
+  await expect(page.locator('[data-preset="0"]')).toContainText('Bait the shooter');
+  await page.locator('.panel footer .big').click();
+  await expect(page.locator('.practice-progress')).toContainText('Reacted to the feint 0/0');
+  const result=await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
+    let sent=false;
+    for(let i=0;i<1600&&!s.result;i++){
+      const feint=s.phase==='runup'&&s.t>=-1.25&&!sent?1:0;if(feint)sent=true;
+      s.step({start:true,look:0,feint,shot:null,dive:null,pending:null});
+    }
+    if(!s.result)throw Error('Kick did not finish');
+    const success=s.result.decisions.some(d=>d.by==='shooter'&&d.strategy==='baited')&&(s.result.keeperFeints?.count??0)>0;
+    s.result.outcome=success?'goal':'saved';c.onResult();c.afterResult(false);
+    const g=store.getState();
+    return {success,bait:s.o.cfg.bait,punish:s.o.cfg.punish,feints:s.result.keeperFeints?.count,progress:g.hud.practice,records:g.records.length,practiceRecords:g.settings.practiceRecords,objective:g.settings.practice.keeperObjective,difficulty:g.settings.difficulty};
+  });
+  expect(result).toMatchObject({bait:5,punish:0,feints:1,records:0,objective:'bait',difficulty:'world',progress:{attempts:1,successes:Number(result.success)}});
+  expect(result.practiceRecords).toHaveLength(Number(result.success));
+  if(result.success)expect(JSON.parse(result.practiceRecords[0]!.key)[11]).toBe('bait');
+  await page.locator('.drill-controls .practice-finish').click();
+  await expect(page.locator('.practice-summary-score')).toContainText('Reacted to the feint');
+  await expect(page.locator('.practice-summary-score b')).toHaveText(Number(result.success)+'/1');
+  await page.reload();await page.waitForSelector('.title');
+  await page.locator('.solo-line').click();
+  await expect(page.locator('.last-practice')).toContainText('Bait the shooter');
+  await page.locator('.last-practice').click();
+  await expect(page.locator('.practice-progress')).toContainText('Reacted to the feint 0/0');
+});

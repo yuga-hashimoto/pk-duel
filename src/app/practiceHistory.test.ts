@@ -33,3 +33,13 @@ it('never silently changes a card, rival, kicking foot or slow-motion preference
   const unknown=keyForPractice({...keeper,shooter:'missing-card'},'missing-card',keeper.keeper,'right','auto')!;
   expect(repeatPracticeRecord(describePracticeRecord({key:unknown,best:5})!,current)).toBeNull();
 });
+
+it('repeats the distinct bait record with the original training rules and not a save drill',()=>{
+  const bait:Scenario={...keeper,readDrill:false,baitDrill:true,patch:{feintRate:1.5,bait:5,punish:0}};
+  const key=keyForPractice(bait,bait.shooter,bait.keeper,'right','auto')!;
+  expect(key).not.toBeNull();const detail=describePracticeRecord({key,best:2})!;
+  expect(detail.objective).toBe('bait');
+  const retry=repeatPracticeRecord(detail,current)!;
+  expect(retry).toMatchObject({baitDrill:true,patch:{feintRate:1.5,bait:5,punish:0},technique:'curl',cpuRunUp:'hop',manualRecord:true});
+  expect(retry.readDrill).toBeUndefined();expect(keyForPractice(retry,retry.shooter,retry.keeper,'right','auto')).toBe(key);
+});

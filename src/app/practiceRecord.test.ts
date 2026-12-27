@@ -62,3 +62,13 @@ it('keeps the lowest completed six-zone attempt count, excluding repeated or cha
   expect(practiceRecordAttempt(records,a,0,a,true).records).toBe(records);
   expect(sanitizePracticeRecords([{key:a,best:12},{key:a,best:7},{key:a,best:5},{key:key()!,best:3},{key:key()!,best:5}])).toEqual([{key:a,best:7},{key:key()!,best:5}]);
 });
+
+it('keeps manual bait streaks separate from saves and direction reads and rejects incompatible patches',()=>{
+  const bait=key({baitDrill:true,patch:{bait:5,punish:0,feintRate:0}})!;
+  expect(bait).not.toBeNull();expect(bait).not.toBe(key());expect(bait).not.toBe(key({readDrill:true}));
+  expect(sanitizePracticeRecords([{key:bait,best:3}])).toEqual([{key:bait,best:3}]);
+  expect(practiceRecordAttempt([],null,0,bait,true)).toEqual({records:[{key:bait,best:1}],streak:1});
+  expect(key({baitDrill:true,patch:{bait:5,punish:1,feintRate:0}})).toBeNull();
+  expect(key({baitDrill:true,readDrill:true,patch:{bait:5,punish:0,feintRate:0}})).toBeNull();
+  expect(key({baitDrill:true,patch:{bait:5,punish:0,feintRate:0,feintStrength:1}})).toBeNull();
+});
