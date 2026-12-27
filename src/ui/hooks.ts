@@ -16,7 +16,7 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
   useEffect(() => {
     if (!active) return;
     const modal = () => [...document.querySelectorAll<HTMLElement>('[data-menu-modal]')].filter(e=>e.offsetParent!==null||e.matches('dialog[open]')).at(-1);
-    const controls = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), details > summary:first-of-type';
+    const controls = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), details > summary:first-of-type';
     const menuControls=controls.split(', ').map(selector=>`[data-menu] ${selector}`).join(', ');
     const visible = (el: HTMLElement) => {
       if(el.offsetParent===null||el.closest('[inert]'))return false;
@@ -51,8 +51,13 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
         }
         if((e.code==='Enter'||e.code==='Space')&&(!focused||!scope.contains(focused))) { e.preventDefault();primary(items());return; }
       }
-      const range = (e.target as HTMLElement).tagName === 'INPUT', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
-      if (d && !(range && d[0])) { e.preventDefault(); move(d[0]!, d[1]!); }
+      // Preserve native slider increments, text selection and select options.
+      // Tab still leaves an editor; directional navigation remains on buttons.
+      const target=e.target;
+      const edits=target instanceof HTMLElement&&(target.isContentEditable||target.matches('textarea,select')||
+        (target instanceof HTMLInputElement&&!['checkbox','radio','file','button','submit','reset','image'].includes(target.type)));
+      const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+      if (d && !edits && !e.defaultPrevented) { e.preventDefault(); move(d[0]!, d[1]!); }
       if (e.code === 'Escape' && onBack) { e.preventDefault(); onBack(); }
     };
     const padAction=():{identity:string;action:string}|null=>{
