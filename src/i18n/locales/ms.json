@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Toleransi sepakan asas ±{w} ms · kelewatan isyarat CPU {r} ms",
+"difficultyShootD":"kelewatan isyarat CPU {r} ms",
 "difficultyKeepD":"Isyarat badan asas {l} ms sebelum sentuhan · kelajuan asas bola {s} km/j",
 "difficultyBase":"Nilai asas pada kelajuan 100%. Pemain, larian, sepakan dan tetapan latihan boleh mengubahnya.",
 

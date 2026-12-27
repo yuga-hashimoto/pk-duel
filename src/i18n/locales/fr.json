@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Tolérance de frappe de base ±{w} ms · délai de perception IA {r} ms",
+"difficultyShootD":"délai de perception IA {r} ms",
 "difficultyKeepD":"Indice corporel de base {l} ms avant · vitesse de balle de base {s} km/h",
 "difficultyBase":"Valeurs de base à 100 % de vitesse. Le joueur, l’élan, la frappe et les réglages d’exercice peuvent les modifier.",
 

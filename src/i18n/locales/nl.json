@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Basis timingmarge ±{w} ms · CPU-signaalvertraging {r} ms",
+"difficultyShootD":"CPU-signaalvertraging {r} ms",
 "difficultyKeepD":"Basislichaamssignaal {l} ms vooraf · basisbalsnelheid {s} km/u",
 "difficultyBase":"Basiswaarden bij 100% snelheid. Speler, aanloop, trap en oefeninstellingen kunnen ze veranderen.",
 

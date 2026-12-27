@@ -20,9 +20,9 @@ test('difficulty selection explains the real role-specific base settings on phon
   await choose('Beginner');
   await expect(keeper).toContainText('760 ms');
   await page.getByRole('group',{name:'Role',exact:true}).getByRole('button',{name:'Shooter',exact:true}).click();
-  await expect(keeper).toHaveCount(0);await expect(shooter).toContainText('±60 ms');await expect(shooter).toContainText('420 ms');
+  await expect(keeper).toHaveCount(0);await expect(shooter).toContainText('60 ms after ideal');await expect(shooter).toContainText('420 ms');
   expect(await page.evaluate(()=>(window.__pk as unknown as {store:typeof useGame}).store.getState().settings.difficulty)).toBe('legend');
   await page.locator('.panel header .back').click();
   await page.locator('.panel .big').click();
-  await expect(shooter).toContainText('±31 ms');await expect(keeper).toContainText('470 ms');
+  await expect(shooter).toContainText('31 ms after ideal');await expect(keeper).toContainText('470 ms');
 });

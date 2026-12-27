@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Tolerancia base del tiro ±{w} ms · retardo de percepción CPU {r} ms",
+"difficultyShootD":"retardo de percepción CPU {r} ms",
 "difficultyKeepD":"Señal corporal base {l} ms antes · velocidad base del balón {s} km/h",
 "difficultyBase":"Valores base al 100% de velocidad. El jugador, la carrera, el tiro y los ajustes del ejercicio pueden variarlos.",
 

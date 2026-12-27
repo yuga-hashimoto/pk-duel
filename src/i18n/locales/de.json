@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Basis-Timingfenster ±{w} ms · CPU-Signalverzögerung {r} ms",
+"difficultyShootD":"CPU-Signalverzögerung {r} ms",
 "difficultyKeepD":"Basis-Körpersignal {l} ms vorher · Basis-Balltempo {s} km/h",
 "difficultyBase":"Basiswerte bei 100 % Tempo. Spieler, Anlauf, Schuss und Trainingseinstellungen können sie verändern.",
 

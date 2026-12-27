@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Grunntoleranse for skudd ±{w} ms · CPU-signalforsinkelse {r} ms",
+"difficultyShootD":"CPU-signalforsinkelse {r} ms",
 "difficultyKeepD":"Grunnleggende kroppsvarsel {l} ms før · grunnfart på ballen {s} km/t",
 "difficultyBase":"Grunnverdier ved 100 % hastighet. Spiller, tilløp, skudd og øvingsinnstillinger kan endre dem.",
 

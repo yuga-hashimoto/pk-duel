@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Alap rúgási tűrés ±{w} ms · CPU jelérzékelési késés {r} ms",
+"difficultyShootD":"CPU jelérzékelési késés {r} ms",
 "difficultyKeepD":"Alap testjelzés {l} ms-mal előbb · alap labdasebesség {s} km/h",
 "difficultyBase":"Alapértékek 100%-os sebességnél. A játékos, nekifutás, rúgás és edzésbeállítások módosíthatják.",
 

@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"किक की मूल सहनशीलता ±{w} ms · CPU संकेत विलंब {r} ms",
+"difficultyShootD":"CPU संकेत विलंब {r} ms",
 "difficultyKeepD":"शरीर का मूल संकेत {l} ms पहले · गेंद की मूल गति {s} km/h",
 "difficultyBase":"100% गति पर मूल मान। खिलाड़ी, रन-अप, किक और अभ्यास सेटिंग इन्हें बदल सकती हैं।",
 

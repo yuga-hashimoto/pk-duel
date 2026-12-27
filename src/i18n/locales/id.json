@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Toleransi waktu dasar ±{w} ms · jeda isyarat CPU {r} ms",
+"difficultyShootD":"jeda isyarat CPU {r} ms",
 "difficultyKeepD":"Isyarat tubuh dasar {l} ms sebelum kontak · kecepatan dasar bola {s} km/j",
 "difficultyBase":"Nilai dasar pada kecepatan 100%. Pemain, awalan, tendangan, dan pengaturan latihan dapat mengubahnya.",
 

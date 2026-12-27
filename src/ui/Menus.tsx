@@ -136,7 +136,7 @@ function Difficulties({ value, onPick, mode }: { value: Difficulty; onPick: (d: 
   const t = useT(),d=DIFFICULTIES[value],ms=(n:number)=>Math.round(n*1000);
   return <section><h3>{t('difficulty')}</h3><div className="levels">{DIFFICULTY_ORDER.map((k, i) => <button key={k} aria-pressed={k === value} onClick={() => onPick(k)}><i style={{ height: `${28 + i * 18}%` }} />{t(k)}</button>)}</div>
     <div className="difficulty-preview" aria-live="polite">
-      {mode!=='keeper'&&<p data-difficulty-role="shooter"><b>{t('shooter')}</b>{t('difficultyShootD',{w:ms(d.window),r:ms(d.reaction)})}</p>}
+      {mode!=='keeper'&&<p data-difficulty-role="shooter"><b>{t('shooter')}</b><span>{t('releaseLimit',{n:ms(d.window)})} · {t('difficultyShootD',{r:ms(d.reaction)})}</span></p>}
       {mode!=='shooter'&&<p data-difficulty-role="keeper"><b>{t('keeper')}</b>{t('difficultyKeepD',{l:ms(d.tellLead),s:d.speed.map(n=>Math.round(n*3.6)).join('–')})}</p>}
       <small>{t('difficultyBase')}</small>
     </div>

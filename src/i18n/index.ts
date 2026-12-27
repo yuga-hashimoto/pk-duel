@@ -14,7 +14,7 @@ const T = {
   difficulty: ['難易度', 'Difficulty'], opponent: ['対戦相手', 'Opponent'], random: ['おまかせ', 'Surprise me'], scouting: ['攻略メモ', 'Scouting note'],
   opponentSearch:['名前・特徴・背番号で検索','Search name, style or number'],opponentSelected:['現在選択中','Selected opponent'],opponentMore:['さらに{n}人表示','Show {n} more'],
   scoutBase: ['基本傾向。試合状況や練習設定で変化します。', 'Base tendencies; vary with play and drill settings.'], scoutEarly: ['早く飛ぶ', 'Dive early'], scoutRead: ['読んで飛ぶ', 'Read and dive'], scoutLate: ['遅く飛ぶ', 'Dive late'], scoutHold: ['中央に残る', 'Stay central'],
-  difficultyShootD:['キックの基準許容幅 ±{w}ms ・ CPUの情報反映遅延 {r}ms','Base kick tolerance ±{w} ms · CPU cue delay {r} ms'],
+  difficultyShootD:['CPUの情報反映遅延 {r}ms','CPU cue delay {r} ms'],
   difficultyKeepD:['身体のサイン 基準{l}ms前 ・ 基準球速 {s}km/h','Base body cue lead {l} ms · base ball speed {s} km/h'],
   difficultyBase:['100%速度時の基準値。選手・助走・蹴り方・練習設定で変化します。','Base values at 100% speed. Player, run-up, kick and drill settings can change them.'],
   beginner: ['初心者', 'Beginner'], amateur: ['アマチュア', 'Amateur'], pro: ['プロ', 'Pro'], world: ['ワールドクラス', 'World class'], legend: ['レジェンド', 'Legend'],

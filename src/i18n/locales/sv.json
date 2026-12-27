@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Grundtolerans för skott ±{w} ms · CPU-signalens fördröjning {r} ms",
+"difficultyShootD":"CPU-signalens fördröjning {r} ms",
 "difficultyKeepD":"Grundläggande kroppssignal {l} ms före · grundhastighet på bollen {s} km/h",
 "difficultyBase":"Grundvärden vid 100 % hastighet. Spelare, ansats, skott och träningsinställningar kan ändra dem.",
 

@@ -75,8 +75,9 @@ describe('practice run-up setup', () => {
     expect(preview().textContent).toContain('79–95 km/h');
     click('Role','Shooter');
     expect(preview().querySelector('[data-difficulty-role="keeper"]')).toBeNull();
-    expect(preview().textContent).toContain('±31 ms');
+    expect(preview().textContent).toContain('31 ms after ideal');
     expect(preview().textContent).toContain('200 ms');
+    expect(preview().textContent).not.toContain('±');
     expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
     expect(startPractice).not.toHaveBeenCalled();
   });

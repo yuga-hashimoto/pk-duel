@@ -1,6 +1,6 @@
 {
 "ui":{
-"difficultyShootD":"Bazowa tolerancja strzału ±{w} ms · opóźnienie odczytu CPU {r} ms",
+"difficultyShootD":"opóźnienie odczytu CPU {r} ms",
 "difficultyKeepD":"Bazowa wskazówka ciała {l} ms wcześniej · bazowa prędkość piłki {s} km/h",
 "difficultyBase":"Wartości bazowe przy prędkości 100%. Zawodnik, rozbieg, strzał i ustawienia treningu mogą je zmieniać.",
 
