@@ -1,8 +1,9 @@
 import {expect,it,vi} from 'vitest';
 import type {Scenario} from './scenarios';
-import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison,focusedRunUpScenario} from './practiceSummary';
+import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison,focusedRunUpScenario,focusedOpponentScenario} from './practiceSummary';
 import {GameController} from './controller';
-import {appendPracticeResult,practiceFailure,commonPracticeFailure,runUpAttempt} from './practiceProgress';
+import {appendPracticeResult,practiceFailure,commonPracticeFailure,runUpAttempt,opponentAttempt} from './practiceProgress';
+import {STARTERS} from '../core/cards';
 import {useGame} from './store';
 import {beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,TARGET_TOUR_ORDER} from '../core/targetTour';
 
@@ -138,4 +139,19 @@ it('stores the full mixed-approach results by actual approach and pace, then iso
   expect(focusedRunUpScenario(summary,'long',.5)).toBeNull();
   expect(focusedRunUpScenario({...summary,scenario:{...s,human:'shooter'}},'hop',.5)).toBeNull();
   rows[0]!.attempts=99;expect(summary.byRunUp[0]!.attempts).not.toBe(99);
+});
+
+
+it('keeps mixed-opponent results per actual pace and starts only still-eligible rival drills',()=>{
+  const s:Scenario={...scenario,human:'keeper',view:'keeper',releaseDrill:undefined,readDrill:true,mixedOpponent:true,mixedRunUp:true,scale:.75};
+  const rows=Array.from({length:28},(_,i)=>i).reduce((a,i)=>opponentAttempt(a,i%2?'vega':'aoi',i<10?.5:1,i%3===0),[] as import('./practiceProgress').OpponentProgress[]);
+  expect(rows.reduce((n,r)=>n+r.attempts,0)).toBe(28);
+  expect(rows.find(r=>r.opponentId==='vega'&&r.scale===.5)).toMatchObject({attempts:5,successes:2});
+  const summary=createPracticeSummary(s,{attempts:28,successes:10,best:1,streak:0},null,[],undefined,[],false,[],rows)!;
+  const next=focusedOpponentScenario(summary,'vega',.5,STARTERS)!;
+  expect(next).toMatchObject({human:'keeper',shooter:'vega',keeper:STARTERS.keeper,scale:.5,mixedRunUp:true,readDrill:true});
+  expect(next.mixedOpponent).toBeUndefined();expect(next.manualRecord).toBeUndefined();
+  expect(focusedOpponentScenario(summary,'vega',.5,{keeper:STARTERS.keeper,takers:['vega',...STARTERS.takers.slice(1)]})).toBeNull();
+  expect(focusedOpponentScenario(summary,'vega',.75,STARTERS)).toBeNull();
+  rows[0]!.attempts=100;expect(summary.byOpponent[0]!.attempts).not.toBe(100);
 });

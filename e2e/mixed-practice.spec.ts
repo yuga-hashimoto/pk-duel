@@ -43,6 +43,15 @@ test('mixed-opponent practice changes the eligible CPU, retains exact retries an
   await summary.locator('.practice-recent li button').first().click();
   await expect(summary.locator('.practice-recent-detail .practice-recent-opponent')).toContainText(cardOf(first.id)!.profile.name.en);
   expect(await page.evaluate(()=>{const s=(window.__pk as unknown as Pk).store.getState();return {records:s.records.length,bests:s.settings.practiceRecords.length};})).toEqual({records:0,bests:0});
+  const rivals=summary.locator('.practice-rival-breakdown li');
+  await expect(rivals).toHaveCount(2);
+  const chosen=summary.locator(`.practice-rival-breakdown li[data-practice-rival="${first.id}"]`);
+  await expect(chosen.locator('b')).toHaveText('2/2');
+  await chosen.getByRole('button').click();
+  const focused=await setup();expect(focused.id).toBe(first.id);expect(focused.choice).toBe('random');
+  await finish();
+  await page.locator('.practice-review-return').click();
+  await expect(summary.locator('.practice-summary-score b')).toHaveText('3/3');
   await summary.locator('.practice-summary-back').click();
   await expect(page.locator('.last-practice')).toContainText('Surprise me');
 });

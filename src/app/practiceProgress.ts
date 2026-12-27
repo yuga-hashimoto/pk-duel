@@ -72,6 +72,13 @@ export function runUpAttempt(rows:readonly RunUpProgress[],runUp:RunUp,scale:num
   return prior?rows.map(r=>r===prior?row:r):[...rows,row];
 }
 
+export interface OpponentProgress {opponentId:string;scale:number;attempts:number;successes:number}
+export function opponentAttempt(rows:readonly OpponentProgress[],opponentId:string,scale:number,achieved:boolean):OpponentProgress[]{
+  const prior=rows.find(r=>r.opponentId===opponentId&&r.scale===scale);
+  const row={opponentId,scale,attempts:(prior?.attempts??0)+1,successes:(prior?.successes??0)+Number(achieved)};
+  return prior?rows.map(r=>r===prior?row:r):[...rows,row];
+}
+
 /** Actual completed objective results, never persistent or part of match rewards. */
 export type PracticeFailure={kind:'label';key:Key}|{kind:'reason';key:ReasonCode};
 export type PracticeRetrySetup=Omit<KickOptions,'world'>;

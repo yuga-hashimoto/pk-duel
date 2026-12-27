@@ -2,6 +2,8 @@
 import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {expect,it,vi} from 'vitest';
+import {NEWCOMER,useClub} from '../app/club';
+import {cardOf} from '../core/cards';
 import {useGame} from '../app/store';
 import {createPracticeSummary} from '../app/practiceSummary';
 import type {Scenario} from '../app/scenarios';
@@ -123,7 +125,7 @@ it('shows actual on-target save rate and no-goal rate separately from the bait o
 
 it('displays actual run-up results by pace and starts a focused follow-up without changing the mixed settings',()=>{
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
-  const startPractice=vi.fn(),c={startPractice} as unknown as GameController;
+  const startPractice=vi.fn(),c={focusPracticeFromSummary:startPractice} as unknown as GameController;
   const s:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',scale:1,marks:'shooter',gaze:false,patch:{},mixedRunUp:true,manualRecord:true,readDrill:true};
   const summary=createPracticeSummary(s,{attempts:5,successes:2,best:1,streak:0},null,[],undefined,[],false,[
     {runUp:'hop',scale:.5,attempts:2,successes:2},{runUp:'hop',scale:1,attempts:2,successes:0},{runUp:'stop',scale:1,attempts:1,successes:0}
@@ -139,5 +141,26 @@ it('displays actual run-up results by pace and starts a focused follow-up withou
     expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({cpuRunUp:'hop',scale:1,readDrill:true}));
     expect(startPractice.mock.calls[0]![0].mixedRunUp).toBeUndefined();expect(startPractice.mock.calls[0]![0].manualRecord).toBeUndefined();
     expect(useGame.getState().practiceSummary?.scenario.mixedRunUp).toBe(true);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});
+
+
+it('shows opponent-specific counts from mixed practice and offers a focus drill without changing the saved preset',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const focusPracticeFromSummary=vi.fn(),c={focusPracticeFromSummary} as unknown as GameController;
+  const s:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',scale:1,marks:'shooter',gaze:false,patch:{},mixedOpponent:true,manualRecord:true};
+  const summary=createPracticeSummary(s,{attempts:5,successes:2,best:1,streak:0},null,[],undefined,[],false,[],[
+    {opponentId:'aoi',scale:.5,attempts:2,successes:2},{opponentId:'aoi',scale:1,attempts:2,successes:0},{opponentId:'vega',scale:1,attempts:1,successes:0}
+  ])!;
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  try{
+    useClub.getState().set({profile:NEWCOMER});
+    useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary});
+    act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
+    const row=host.querySelector('[data-practice-rival="aoi"][data-pace="1"]')!;
+    expect(row.textContent).toContain(cardOf('aoi')!.profile.name.en);expect(row.textContent).toContain('0/2');expect(row.textContent).toContain('100%');
+    act(()=>row.querySelector('button')!.click());
+    expect(focusPracticeFromSummary).toHaveBeenCalledWith(expect.objectContaining({shooter:'aoi',scale:1}));
+    expect(focusPracticeFromSummary.mock.calls[0]![0].mixedOpponent).toBeUndefined();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
