@@ -2,6 +2,7 @@ import {useId,useState} from 'react';
 import {useGame} from '../app/store';
 import {commonPracticeFailure,type PracticeResult} from '../app/practiceProgress';
 import {practiceObjectiveKey} from '../app/practiceSummary';
+import {zoneForView} from '../core/targetDrill';
 import {cardOf} from '../core/cards';
 import {TARGET_TOUR_ORDER,targetTourCompleted} from '../core/targetTour';
 import {cardText,reasonText,type Key} from '../i18n';
@@ -23,6 +24,7 @@ export function PracticeSummaryScreen(){
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
       {s.trialCard&&<p className="note trial-card-label">{t('cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}</p>}
       <p className="note">{s.mixedOpponent?<>{t('opponent')}: {t('random')} · </>:opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
+      {s.keeperZone!==undefined&&<p className="note">{t('zonesKeep')} · {t(`z${zoneForView(s.keeperZone,'keeper')}`)}</p>}
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>

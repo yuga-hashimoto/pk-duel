@@ -7,6 +7,7 @@ import { ReplayScrubber } from './ReplayScrubber';
 import { COURSES } from '../app/scenarios';
 import { tutorialInstructions } from '../app/tutorialInstructions';
 import { useGame } from '../app/store';
+import {zoneForView} from '../core/targetDrill';
 import { KICKS_EACH } from '../core/match';
 import { cardOf } from '../core/cards';
 import { releaseFeedbackKey } from '../core/releaseReport';
@@ -31,6 +32,7 @@ function Score() {
   const metric = scoreMetric(h.mode, h.daily||!!h.survival);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.trialCard?'cardTrial':h.mode)}</b>{h.trialCard&&<span className="trial-card-label">{cardText(lang,cardOf(h.trialCard.id)!.profile,'name')} · {t('levelN',{n:h.trialCard.level})}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span>
+    {h.mode==='practice'&&h.keeperPracticeZone!=null&&<span className="keeper-practice-zone">{t('zonesKeep')} · {t(`z${zoneForView(h.keeperPracticeZone,'keeper')}`)}</span>}
     {h.mode === 'practice' && h.targetDrill && <span className="target-drill-aim">{t('targetDrillAim',{z:t(`z${h.targetDrill.zone}`)})}</span>}
     {h.mode === 'practice' && h.practice && <div className="practice-progress">{h.practiceLimit&&<span className="practice-set-progress">{t('kicks')} <strong>{h.practice.attempts}/{h.practiceLimit}</strong></span>}<span>{t(h.baitDrill?'rvFeintBaited':h.releaseDrill?'releaseWithin':h.targetDrill ? 'targetDrillHits' : h.readDrill ? 'readDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span>{h.outcome&&!h.replay&&h.practiceRecord!=null&&<span className="practice-personal-best">{t('practicePersonalBest',{n:h.practiceRecord})}{h.practiceRecordNew&&<strong role="status"> · {t('survivalNewBest')}</strong>}</span>}{h.targetTour&&<span className="target-tour-progress">{t('targetTourT')} <strong>{targetTourCompleted(h.targetTour)}/{TARGET_TOUR_ORDER.length}</strong></span>}{h.outcome&&!h.replay&&h.tourRecord&&(h.tourRecord.best>0||!h.tourRecord.eligible)&&<span className="tour-personal-best">{h.tourRecord.best>0&&t('tourPersonalBest',{n:h.tourRecord.best})}{h.tourRecord.newBest&&<strong role="status"> · {t('survivalNewBest')}</strong>}{!h.tourRecord.eligible&&<span className="tour-ineligible"> {t('tourRecordIneligible')}</span>}</span>}{h.practicePace&&<span className="practice-pace">{t('gameSpeed')} <strong>{Math.round(h.practicePace.current*100)}%</strong></span>}</div>}
   </div>;

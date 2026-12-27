@@ -46,7 +46,7 @@ import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyReplayStill } from './replayStill';
 import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, replayNetPath, ReplayBuffer, type PracticeReplayRate } from './replay';
-import { mixedPracticeOpponent } from './practiceScenario';
+import { mixedPracticeOpponent,shooterForKeeperZone } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
 import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
@@ -429,7 +429,7 @@ export class GameController {
     const readDrill=f.kind==='practice'&&f.s.human==='keeper'&&f.s.readDrill?{result:null}:null;
     const baitDrill=f.kind==='practice'&&f.s.human==='keeper'&&f.s.baitDrill?{grade:null}:null;
     const releaseDrill=f.kind==='practice'&&f.s.human==='shooter'&&f.s.releaseDrill?{grade:null}:null;
-    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, practiceLimit:f.kind==='practice'&&!f.tour?f.s.limit??null:null,trialCard:f.kind==='practice'?f.s.trialCard??null:null, practiceRecordNew:false, tourRecord:f.kind==='practice'&&f.tourLap?.key?{best:practiceBest(g.settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:false}:null, practiceRecord:f.kind==='practice'&&f.recordKey?practiceBest(g.settings.practiceRecords,f.recordKey):null, practicePace:f.kind==='practice'?{current:f.s.scale,next:null}:null, targetTour:f.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, suddenOnly:f.kind==='match'&&!!f.cfg.suddenOnly, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false,signatureTechnique:s.human==='shooter'?this.sim!.o.skill?.shooter?.signature??null:null, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, form: this.sim!.form, ...s.hud });
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, practiceLimit:f.kind==='practice'&&!f.tour?f.s.limit??null:null,keeperPracticeZone:f.kind==='practice'?f.s.keeperZone??null:null,trialCard:f.kind==='practice'?f.s.trialCard??null:null, practiceRecordNew:false, tourRecord:f.kind==='practice'&&f.tourLap?.key?{best:practiceBest(g.settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:false}:null, practiceRecord:f.kind==='practice'&&f.recordKey?practiceBest(g.settings.practiceRecords,f.recordKey):null, practicePace:f.kind==='practice'?{current:f.s.scale,next:null}:null, targetTour:f.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, suddenOnly:f.kind==='match'&&!!f.cfg.suddenOnly, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false,signatureTechnique:s.human==='shooter'?this.sim!.o.skill?.shooter?.signature??null:null, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, form: this.sim!.form, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -456,8 +456,9 @@ export class GameController {
     const previous=s.human==='keeper'?this.practiceOptions?.shooter.id:this.practiceOptions?.keeper.id;
     const mixed=s.mixedOpponent&&s.human&&!trial&&!baseline
       ?this.retryPractice&&previous?previous:mixedPracticeOpponent(s.human,s.difficulty,squad,previous??null,()=>this.rand()):null;
-    const shooter = baseline?.shooter??(s.human === 'shooter'&&!trial ? takerProfile(squad.takers[0]!) : takerProfile(s.human==='keeper'&&mixed?mixed:s.shooter)),
+    const candidate = baseline?.shooter??(s.human === 'shooter'&&!trial ? takerProfile(squad.takers[0]!) : takerProfile(s.human==='keeper'&&mixed?mixed:s.shooter)),
       keeper = baseline?.keeper??(s.human === 'keeper'&&!trial ? goalieProfile(squad.keeper) : goalieProfile(s.human==='shooter'&&mixed?mixed:s.keeper));
+    const shooter=s.human==='keeper'&&s.keeperZone!==undefined&&!trial&&!baseline?shooterForKeeperZone(candidate,s.keeperZone):candidate;
     // Standard drills isolate mechanics; a card trial uses the actual card skill.
     this.build(s.human, shooter, keeper, baseline?.cfg??{ ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, baseline?.pressure??0, baseline?.skill??trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}));
     return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false,survival:false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };

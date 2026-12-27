@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import {rivalFocus} from '../app/rivals';
-import {rivalPracticeScenario} from '../app/practiceScenario';
+import {rivalPracticeScenario,keeperZoneScenario} from '../app/practiceScenario';
 import {GOALIES,TAKERS,membersOf} from '../core/cards';
 import { CUP, cupFinish } from '../core/cup';
 import { dailyDate, DailyArchiveResult } from './DailyEntry';
@@ -20,7 +20,7 @@ import { REAL } from '../core/realData';
 import { soloSeriesGood } from '../core/soloSeries';
 import { keeperFocus, shooterFocus, summarize, roleReportStats, type ZoneStat } from '../core/stats';
 import type { Difficulty, Role } from '../core/types';
-import type { TargetZone } from '../core/targetDrill';
+import {zoneForView,type TargetZone} from '../core/targetDrill';
 import type { Scenario } from '../app/scenarios';
 import { cardText,LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
@@ -37,10 +37,6 @@ import { GraphicsChoice } from './Graphics';
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 const ms = (v: number | null) => (v === null ? '–' : `${Math.round(v)}ms`);
 const Stat = ({ label, value }: { label: string; value: string | number }) => <div className="stat"><dt>{label}</dt><dd>{value}</dd></div>;
-
-/** Stored zones use the shooter's world coordinates. The keeper faces
- * the opposite direction (the transform is its own inverse). */
-const zoneForView=(zone:number,role:Role):TargetZone=>(role==='keeper'?Math.floor(zone/3)*3+2-zone%3:zone) as TargetZone;
 
 /** Goal seen by the active player; colour = success rate, number = successes / attempts. */
 function Goal({ zones, label, role,onPractice }: { zones: readonly ZoneStat[]; label: string; role:Role;onPractice?: (zone:TargetZone)=>void }) {
@@ -125,7 +121,7 @@ function RoleReport({ role }: { role: Role }) {
       {keeperOutcomes&&<KeeperOutcomeReport outcomes={keeperOutcomes} />}
       <RivalCoach role={role} difficulty={difficulty}/>
       {role === 'keeper' && <KeeperFocus difficulty={difficulty}/>}
-      <Goal zones={z} role={role} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={role==='shooter'?zone=>ctl.startPractice(placementScenario(difficulty,zone)):undefined} />
+      <Goal zones={z} role={role} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} onPractice={zone=>{const drill=role==='shooter'?placementScenario(difficulty,zone):keeperZoneScenario(difficulty,zone,useClub.getState().profile.squad);if(drill)ctl.startPractice(drill);}} />
       {role==='keeper'&&<p className="note analysis-scope">{t('formScope')}</p>}
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${zoneForView(best.best,role)}` as Key) })}</span><span>{t('weak', { z: t(`z${zoneForView(best.worst,role)}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       {role === 'shooter' && <ShooterFocus difficulty={difficulty}/>}

@@ -1,12 +1,16 @@
 import { GOAL_HALF_W, GOAL_H } from './constants';
 import { zoneIndex, ZONE_SIDE, ZONE_HEIGHT } from './stats';
-import type { KickResult } from './types';
+import type { KickResult,Role } from './types';
 
 export const TARGET_ZONES = [0,1,2,3,4,5] as const;
 export type TargetZone = typeof TARGET_ZONES[number];
 export function isTargetZone(value: unknown): value is TargetZone {
   return typeof value === 'number' && TARGET_ZONES.includes(value as TargetZone);
 }
+
+/** World zone and active player's screen zone are related by the same
+ * involution; the keeper faces the opposite direction. */
+export const zoneForView=(zone:number,role:Role):TargetZone=>(role==='keeper'?Math.floor(zone/3)*3+2-zone%3:zone) as TargetZone;
 
 export function targetBounds(zone: TargetZone) {
   const col = zone % 3, upper = zone >= 3;

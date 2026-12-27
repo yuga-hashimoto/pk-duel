@@ -28,9 +28,9 @@ test('the goalkeeper goal map and strength labels use the goalkeeper camera pers
     window.__pk.controller.saveSettings({language:'en',tutorialDone:true});
     (window.__pk.store as unknown as typeof useGame).getState().set({screen:'stats',statsRole:'keeper',records});
   },records);
-  const cells=page.locator('.goal div > span');
-  await expect(cells.nth(3)).toHaveAttribute('aria-label','low left 3/3');
-  await expect(cells.nth(5)).toHaveAttribute('aria-label','low right 0/3');
+  const cells=page.locator('.goal [data-practice-zone]');
+  await expect(cells.nth(3)).toHaveAttribute('aria-label',/low left 3\/3/);
+  await expect(cells.nth(5)).toHaveAttribute('aria-label',/low right 0\/3/);
   await expect(page.locator('.verdict')).toContainText('Strong: low left');
   await expect(page.locator('.verdict')).toContainText('Weak: low right');
 });

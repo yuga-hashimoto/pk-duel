@@ -4,6 +4,8 @@ import type {Difficulty,Role} from '../core/types';
 import {cpuPool} from '../core/cpu';
 import {DEFAULT_PRACTICE,RANDOM_PRACTICE_OPPONENT,type PracticeSetup} from '../storage/practiceSetup';
 import type {Key} from '../i18n';
+import type {ShooterProfile} from '../core/roster';
+import {zoneForView,type TargetZone} from '../core/targetDrill';
 import type {Scenario} from './scenarios';
 
 /** One translation of a manual practice setup, used by both the editor and
@@ -44,6 +46,22 @@ export function mixedPracticeOpponent(role:Role,difficulty:Difficulty,squad:Squa
   if(!pool.length)pool=(kind==='keeper'?GOALIES:TAKERS).filter(c=>!taken.has(c.id)).map(c=>c.id);
   const fresh=pool.filter(id=>id!==previous),choices=fresh.length?fresh:pool;
   return choices.length?choices[Math.min(choices.length-1,Math.max(0,Math.floor(random()*choices.length)))]??null:null;
+}
+
+/** A reach/timing exercise, not a prediction test: the intended shot region
+ * is known, but physical execution error and the real kicker motion remain. */
+export function keeperZoneScenario(difficulty:Difficulty,zone:TargetZone,squad:Squad):Scenario|null{
+  const shooter=mixedPracticeOpponent('keeper',difficulty,squad,null,()=>0);
+  if(!shooter)return null;
+  return {human:'keeper',view:'keeper',shooter,keeper:squad.keeper,difficulty,keeperZone:zone,technique:'inside',
+    patch:{feintRate:0,bait:0,punish:0},scale:.75,marks:'shooter',gaze:false,returnToStats:true};
+}
+/** Profile zone weights are natural-side first, not world order for a
+ * left-footer. Clone only for this drill and leave real execution scatter. */
+export function shooterForKeeperZone(profile:ShooterProfile,zone:TargetZone):ShooterProfile{
+  const weights:[number,number,number,number,number,number]=[0,0,0,0,0,0];
+  weights[zoneForView(zone,profile.foot==='left'?'keeper':'shooter')]=1;
+  return {...profile,zones:weights};
 }
 
 /** The same isolated rival exercise from match setup or the records coach. */

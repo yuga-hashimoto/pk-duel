@@ -16,6 +16,8 @@ export interface Scenario {
   cpuRunUp?: RunUp;
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
+  /** Intended world zone for an isolated goalkeeper reach drill. */
+  keeperZone?:TargetZone;
   /** Optional fixed physical goal area for shooter placement practice. */
   targetZone?: TargetZone;
   /** Clear all six physical zones, advancing only after a successful goal. */

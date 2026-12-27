@@ -69,12 +69,15 @@ describe('personal keeper drill from the stats screen', () => {
     act(()=>useGame.getState().set({lang:'en'}));
     record([...shots(3,{...saved,target:{x:2.5,y:.5},crossing:{x:2.5,y:.5}}),
       ...shots(3,{outcome:'goal',target:{x:-2.5,y:.5},crossing:{x:-2.5,y:.5}})]);
-    const cells=host.querySelectorAll('.goal div > span');
-    expect(cells[3]?.getAttribute('aria-label')).toBe('low left 3/3');
+    const cells=host.querySelectorAll<HTMLButtonElement>('.goal [data-practice-zone]');
+    expect(cells[3]?.getAttribute('aria-label')).toContain('low left 3/3');
     expect(cells[3]?.textContent).toContain('100%');
-    expect(cells[5]?.getAttribute('aria-label')).toBe('low right 0/3');
+    expect(cells[5]?.getAttribute('aria-label')).toContain('low right 0/3');
     expect(host.querySelector('.verdict')?.textContent).toContain('Strong: low left');
     expect(host.querySelector('.verdict')?.textContent).toContain('Weak: low right');
+    act(()=>cells[3]!.click());
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({human:'keeper',keeperZone:2,technique:'inside',returnToStats:true}));
+
   });
 
   it('offers a one-tap drill for a repeatedly conceded shot type at the selected difficulty', () => {
@@ -179,8 +182,7 @@ describe('personal shooter placement drill from the stats screen', () => {
     expect(useGame.getState().records).toEqual(records);
     act(()=>useGame.getState().set({records:[...records,kick()]}));
     act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
-    expect(host.querySelectorAll('.goal [data-practice-zone]')).toHaveLength(0);
-    expect(host.querySelectorAll('.goal span')).toHaveLength(6);
+    expect(host.querySelectorAll('.goal [data-practice-zone]')).toHaveLength(6);
   });
 
 });
