@@ -22,7 +22,7 @@ import { AD } from '../core/shop';
 import { useVideo } from './Store';
 import { Opening } from './Scout';
 import { clock, Fillers } from './Shop';
-import { DailyEntry } from './DailyEntry';
+import { DailyEntry, DailyQuickEntry } from './DailyEntry';
 
 const go = (screen: Screen) => useGame.getState().set({ screen });
 const toSolo = () => go('solo');
@@ -100,6 +100,7 @@ export function Title() {
       <nav>
         {net === 'online' && done && <Fillers onCard={setCard} />}
         <Stage />
+        {done && <DailyQuickEntry />}
         {net === 'online' && done && <SeasonBar />}
         <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b></button>
         <InstallHint />

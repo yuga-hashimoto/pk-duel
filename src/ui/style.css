@@ -121,3 +121,6 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 .daily-week li span { font-size: 13px; line-height: 1; }
 .daily-week li b { font-size: 12px; white-space: nowrap; }
 @media (max-width: 360px) { .daily-week { padding: 8px 5px; } .daily-week ol { gap: 2px; } .daily-week li small { font-size: 9px; } }
+
+/* Daily challenge is a compact secondary home action, not another primary CTA. */
+.daily-home > * { min-width: 0; overflow-wrap: anywhere; } .daily-home span { flex: 0 1 auto; }

@@ -1,15 +1,33 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../app/store';
-import { dailyChallenge } from '../core/daily';
+import { dailyChallenge, dailyRole } from '../core/daily';
 import { dailyWeek } from '../core/dailyHistory';
 import { dayOf } from '../core/economy';
 import { useCtl, useT } from './hooks';
 
 export const dailyDate = (day:number) => new Date(day*86_400_000).toISOString().slice(0,10);
 
+function useDailyDay(): number {
+  const [day,setDay]=useState(()=>dayOf(Date.now()));
+  useEffect(()=>{
+    const refresh=()=>setDay(dayOf(Date.now())),timer=setInterval(refresh,15_000);
+    document.addEventListener('visibilitychange',refresh);window.addEventListener('focus',refresh);
+    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh);};
+  },[]);
+  return day;
+}
+
+/** A one-tap, offline-capable entry for returning players, without a setup menu. */
+export function DailyQuickEntry() {
+  const t=useT(),ctl=useCtl(),day=useDailyDay(),latest=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory);
+  const best=latest.day===day?latest.best:history.find(d=>d.day===day)?.best??null;
+  return <button className="line daily-home" onClick={()=>ctl.startDaily()}>
+    <b>{t('dailyChallenge')}</b><span>{t(dailyRole(day))} · {best===null?t('dailyNotPlayed'):t('dailyBest',{n:best})}</span>
+  </button>;
+}
+
 export function DailyEntry() {
-  const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),[day,setDay]=useState(()=>dayOf(Date.now()));
-  useEffect(()=>{const timer=setInterval(()=>setDay(dayOf(Date.now())),15_000);return()=>clearInterval(timer);},[]);
+  const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),day=useDailyDay();
   const c=dailyChallenge(day), week=dailyWeek(history,day), completed=week.filter(d=>d.best!==null).length;
   return <section className="daily-block"><button className="line daily-entry" onClick={()=>ctl.startDaily()}>
     <b>{t('dailyChallenge')}</b>
