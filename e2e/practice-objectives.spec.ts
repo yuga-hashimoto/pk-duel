@@ -31,4 +31,20 @@ test('shooter-placement, keeper-read, and ordinary drills reset their own object
   await page.evaluate(s=>(window.__pk as unknown as Pk).controller.startPractice(s),base);
   await expect(progress).toContainText('Goals 0/0');
   expect(await page.evaluate(()=>({target:(window.__pk as unknown as Pk).store.getState().hud.targetDrill,read:(window.__pk as unknown as Pk).store.getState().hud.readDrill,records:(window.__pk as unknown as Pk).store.getState().records.length}))).toEqual({target:null,read:null,records:0});
+  const fixed=await page.evaluate(scenario=>{
+    const {controller:c,store}=window.__pk as unknown as Pk,out=[];
+    for(const technique of ['curl','panenka'] as const)for(const side of [-1,1]){
+      c.startPractice({...scenario,human:'keeper',view:'keeper',technique,patch:{punish:5,bait:0}});
+      const s=c.sim;let sent=false;
+      for(let i=0;i<1600&&!s.result;i++){
+        const dive=!sent&&s.phase==='runup'&&s.t> -1.4?{x:side*2.5,y:.6}:null;
+        if(dive)sent=true;
+        s.step({start:true,look:0,feint:0,shot:null,dive,pending:null});
+      }
+      if(!s.result||!sent)throw Error('Keeper drill did not finish');
+      c.onResult();out.push(s.result.technique);
+    }
+    return {out,records:store.getState().records.length};
+  },base);
+  expect(fixed).toEqual({out:['curl','curl','panenka','panenka'],records:0});
 });

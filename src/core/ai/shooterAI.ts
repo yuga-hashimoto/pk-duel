@@ -36,7 +36,7 @@ export class ShooterAI {
   private readonly punishes: boolean;
   private sawFake = false;
 
-  constructor(private readonly me: ShooterProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, forced: Technique | null = null, run?: RunUp) {
+  constructor(private readonly me: ShooterProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, private readonly forced: Technique | null = null, run?: RunUp) {
     this.eyes = new CueBuffer<KeeperCues>(cfg.reaction);
     this.punishes = rng.chance(cfg.punish * lerp(0.5, 1.4, me.waits));
     const mem = cfg.memory * past.weight, central = past.dives[1];
@@ -80,20 +80,20 @@ export class ShooterAI {
     if (seen && this.punishes && !this.switched) {
       const side = readKeeper(seen.cues);
       const near = Math.abs(this.aim.x) < 1 || Math.sign(this.aim.x) === side;
-      if (side !== 0 && near) { this.technique = 'inside'; this.aim = this.point(-side, this.rng.chance(0.7) ? 0 : 1); this.switched = true; }
+      if (side !== 0 && near) { if(!this.forced)this.technique = 'inside'; this.aim = this.point(-side, this.rng.chance(0.7) ? 0 : 1); this.switched = true; }
     }
     if (t >= (this.cfg.lock ?? SHOOTER_LOCK)) {
       this.log = { by: 'shooter', lockedAt: t, reactionDelay: this.cfg.reaction, newestObservation: this.eyes.newest, target: { ...this.aim }, strategy: this.switched ? 'punish' : this.baited ? 'baited' : 'plan' };
     }
   }
 
-  /** A convincing fake step makes some takers choose the side the keeper seems to leave. One look per kick. */
+  /** A convincing fake step can change the aim, but a forced practice technique cannot change. One look per kick. */
   private meetFake(side: -1 | 0 | 1): void {
     if (side === 0) return;
     this.sawFake = true;
     if (!this.rng.chance(this.cfg.bait * lerp(0.75, 1.3, this.me.waits))) return;
     this.baited = true;
-    if (this.technique === 'panenka') this.technique = 'inside';
+    if (this.technique === 'panenka'&&!this.forced) this.technique = 'inside';
     if (Math.abs(this.aim.x) < 1 || Math.sign(this.aim.x) === side) this.aim = this.point(-side, this.rng.chance(0.75) ? 0 : 1);
   }
 
