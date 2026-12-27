@@ -91,6 +91,7 @@ export function Result() {
       <div className="res-scroll">
         <div className="res-top">
           {r.survival && <p className="res-stage">{t('survivalT')} · {t('pro')}</p>}
+          {r.suddenOnly && <p className="res-stage">{t('suddenChallengeT')}</p>}
           {r.daily && <p className="res-stage">{t('dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />

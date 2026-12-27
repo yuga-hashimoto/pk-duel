@@ -97,6 +97,9 @@ export class KickSim {
   private speed = 0; private intended: Vec2 = { x: 0, y: 0 };
   private tellT: number | null = null; private loadSeen: { at: number; side: number } | null = null; private flickedAt: number | null = null;
   private keeperCommitT: number | null = null; private keeperTarget: Vec2 | null = null;
+  private keeperCommitBeforeContact: boolean | null = null;
+  /** Actual simulation phase of the accepted commitment, not rounded kick time. */
+  get keeperBeforeContact(): boolean | null { return this.keeperCommitBeforeContact; }
   private readonly from = createPose(); private readonly shown = createPose(); private blend = 1;
   private stepIndex = 0; private landed = false;
 
@@ -215,7 +218,7 @@ export class KickSim {
 
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
-    this.keeperCommitT = this.t; this.keeperTarget = { ...target };
+    this.keeperCommitT = this.t; this.keeperTarget = { ...target }; this.keeperCommitBeforeContact = this.phase === 'runup';
     this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : this.o.heavy ? { maxLoad: LOAD.slow + this.o.heavy } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.gloves.reach * smooth(1.2, 2.4, Math.abs(target.x)) + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
     this.emit('dive', 1);
   }

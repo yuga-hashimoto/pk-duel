@@ -23,7 +23,7 @@ import { AD } from '../core/shop';
 import { useVideo } from './Store';
 import { Opening } from './Scout';
 import { clock, Fillers } from './Shop';
-import { DailyEntry } from './DailyEntry';
+import { DailyEntry, DailyQuickEntry } from './DailyEntry';
 
 const go = (screen: Screen) => useGame.getState().set({ screen });
 const toSolo = () => go('solo');
@@ -101,6 +101,7 @@ export function Title() {
       <nav>
         {net === 'online' && done && <Fillers onCard={setCard} />}
         <Stage />
+        {done && <DailyQuickEntry />}
         {net === 'online' && done && <SeasonBar />}
         <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b></button>
         <InstallHint />
@@ -113,9 +114,9 @@ export function Title() {
 /** Everything that needs no opponent. */
 export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
-  const cup = useGame(s=>s.settings.cup), survivalBest = useGame(s=>s.settings.survivalBest);
+  const cup = useGame(s=>s.settings.cup), survivalBest = useGame(s=>s.settings.survivalBest), difficulty=useGame(s=>s.settings.difficulty);
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
-  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><div className="modes">{modes.map(([k, f]) => <button key={k} onClick={f}><b>{t(k)}</b></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
+  return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><div className="modes">{modes.map(([k, f]) => <button key={k} onClick={f}><b>{t(k)}</b></button>)}</div><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 
 /** `docked`: one of the five places, so the way back is always at the bottom of the screen. */
@@ -175,13 +176,14 @@ export function Practice() {
   const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
   const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
   const [targetZone, setTargetZone] = useState<TargetZone | 'free'>(saved.targetZone);
+  const [keeperObjective,setKeeperObjective]=useState(saved.keeperObjective);
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role === 'shooter' && targetZone !== 'free' ? {targetZone} : {}) };
+    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role === 'shooter' && targetZone !== 'free' ? {targetZone} : {}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
-    ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, targetZone, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
+    ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, targetZone, keeperObjective, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;
@@ -190,7 +192,8 @@ export function Practice() {
       <Choice label={t('role')} value={role} options={[['keeper', t('keeper')], ['shooter', t('shooter')]]} onPick={setRole} />
       <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']] as const} onPick={setScale} />
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
-      {role === 'keeper' && <><Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
+      {role === 'keeper' && <><Choice label={t('readDrillObjective')} value={keeperObjective} options={[[ 'save',t('saves')],['read',t('readDrillT')]] as const} onPick={setKeeperObjective} />
+        {keeperObjective==='read'&&<p className="note">{t('readDrillD')}</p>}<Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
         <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
         {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
       {role === 'shooter' && <><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />

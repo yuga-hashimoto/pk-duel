@@ -63,4 +63,13 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','true');
   await expect(week.locator('[data-complete=true]')).toHaveCount(2);
   await expect(week.locator(`[data-day="${day}"] b`)).toHaveText('3/5');
+  // Returning players can start the same five-kick daily directly from home.
+  await page.locator('.panel header .back').click();
+  await expect(page.locator('.daily-home')).toHaveCount(0);
+  await page.evaluate(()=>window.__pk.controller.saveSettings({tutorialDone:true}));
+  const homeDaily=page.locator('.daily-home');
+  await expect(homeDaily).toContainText('0/5');
+  expect(await homeDaily.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await homeDaily.click();
+  await expect(page.locator('.score .dots i')).toHaveCount(5);
 });

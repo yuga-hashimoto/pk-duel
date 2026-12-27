@@ -25,12 +25,13 @@ function Score() {
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span>
     {h.mode === 'practice' && h.targetDrill && <span className="target-drill-aim">{t('targetDrillAim',{z:t(`z${h.targetDrill.zone}`)})}</span>}
-    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.targetDrill ? 'targetDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span></div>}
+    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.targetDrill ? 'targetDrillHits' : h.readDrill ? 'readDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span></div>}
   </div>;
+  const slots=so ? (h.mode==='shootout'&&h.suddenOnly?Math.min(KICKS_EACH,Math.max(1,h.kick)):KICKS_EACH) : h.total;
   return (
     <div className="score">
-      <div className={`side you${so ? '' : ' solo-score'}`}>{m && face(m.seat)}<b className={so ? undefined : 'score-unit'}>{m ? m.players[m.seat].name : t(so ? 'you' : metric)}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : h.total} metric={metric} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} metric="goals" /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
+      <div className={`side you${so ? '' : ' solo-score'}`}>{m && face(m.seat)}<b className={so ? undefined : 'score-unit'}>{m ? m.players[m.seat].name : t(so ? 'you' : metric)}</b><Dots kicks={h.you} slots={slots} metric={metric} /><strong>{count(h.you)}</strong></div>
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={slots} metric="goals" /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
   );
@@ -45,6 +46,9 @@ function Banner() {
       <strong>{t(h.outcome)}</strong>
       {h.reason && <p>{reasonText(lang, h.reason)}</p>}
       {drill && h.targetDrill?.hit != null && <p className="target-drill-result" data-hit={h.targetDrill.hit}>{t(h.targetDrill.hit ? 'targetDrillHit' : 'targetDrillMiss')}</p>}
+      {drill && h.readDrill?.result && <p className="read-drill-result" data-correct={h.readDrill.result.verdict==='correct'}>
+        {t('trueTell')}: {t(h.readDrill.result.side<0?'left':h.readDrill.result.side>0?'right':'readCenter')} · {t(({correct:'readDrillCorrect',wrong:'readDrillWrong',late:'readDrillLate',noCommit:'readDrillNoCommit'} as const)[h.readDrill.result.verdict])}
+      </p>}
       <div className="chips">
         {h.signature && <span className="sig">{t('sigUsed')}</span>}{drill && <span>{t(kickKey(h.technique))}</span>}
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}

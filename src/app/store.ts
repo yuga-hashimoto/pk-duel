@@ -5,6 +5,7 @@ import type { EndReason, Reward, ServerMsg } from '../core/duel/protocol';
 import type { ReasonCode } from '../core/session';
 import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
+import type { ReadDrillResult } from '../core/readDrill';
 import type { Key, Lang } from '../i18n';
 import type { InputHub } from '../input/hub';
 import { DEFAULTS, type Settings } from '../storage/db';
@@ -19,6 +20,10 @@ export interface Hud {
   practice?: PracticeProgress | null;
   /** Only present for a placement drill; null hit while the kick is live. */
   targetDrill?: {zone: TargetZone; hit: boolean | null} | null;
+  /** Only present during keeper direction-read practice. */
+  readDrill?: { result: ReadDrillResult | null } | null;
+  /** Offline one-pair-at-a-time pressure training. */
+  suddenOnly?: boolean;
   /** kicks so far: true = good for that side */
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;
@@ -51,7 +56,7 @@ export interface Duel {
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
-export interface MatchResult { survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface MatchResult { suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 

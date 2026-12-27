@@ -128,3 +128,11 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 /* A shape-marked target uses a different colour from the player's aim ring. */
 .target-drill-aim { flex-basis: 100%; min-width: 0; font: 700 13px/1.2 var(--body); color: #ffdb6a; overflow-wrap: anywhere; }
 .target-drill-result { color: #ffdb6a; } .target-drill-result[data-hit=true] { color: var(--lime); }
+
+/* Daily challenge is a compact secondary home action, not another primary CTA. */
+.daily-home > * { min-width: 0; overflow-wrap: anywhere; } .daily-home span { flex: 0 1 auto; }
+
+/* The direction read is an independent training verdict, not the save result. */
+.read-drill-result { color: #ffdb6a; overflow-wrap: anywhere; } .read-drill-result[data-correct=true] { color: var(--lime); }
+
+.sudden-entry > * { min-width: 0; overflow-wrap: anywhere; }
