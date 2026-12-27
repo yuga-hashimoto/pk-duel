@@ -3,6 +3,7 @@ import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import { CUP, cupFinish } from '../core/cup';
 import { ResultActions } from './ResultActions';
+import { FormReport } from './FormReport';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
@@ -50,6 +51,7 @@ export function Stats() {
   return (
     <Panel title={t('stats')}>
       <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => setRole(k)}>{t(k)}</button>)}</div>
+      <FormReport role={role} key={role} />
       <RoleReport role={role} />
       {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
     </Panel>
