@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Kontrolcü bağlantısı kesildi. Yeniden bağlayın veya başka kontrollerle devam edin.",
 "readCenter":"Orta",
 "online":"Çevrim içi oyna",
 "scout":"Transfer",

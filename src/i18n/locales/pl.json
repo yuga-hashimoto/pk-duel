@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Kontroler został odłączony. Podłącz go ponownie lub kontynuuj innym sterowaniem.",
 "readCenter":"Środek",
 "online":"Graj online",
 "scout":"Transfery",

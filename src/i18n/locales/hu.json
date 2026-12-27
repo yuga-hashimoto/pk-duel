@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"A vezérlő megszakadt. Csatlakoztasd újra, vagy folytasd más irányítással.",
 "readCenter":"Közép",
 "online":"Online játék",
 "scout":"Igazolás",

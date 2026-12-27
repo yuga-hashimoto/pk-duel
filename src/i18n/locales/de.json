@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Controller getrennt. Verbinde ihn erneut oder setze das Spiel mit anderer Steuerung fort.",
 "readCenter":"Mitte",
 "online":"Online spielen",
 "scout":"Transfers",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Handkontrollen kopplades bort. Anslut den igen eller fortsätt med annan styrning.",
 "readCenter":"Mitten",
 "online":"Spela online",
 "scout":"Värva",

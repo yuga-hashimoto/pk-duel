@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Controller disconnesso. Ricollegalo o riprendi con altri comandi.",
 "readCenter":"Centro",
 "online":"Gioca online",
 "scout":"Mercato",

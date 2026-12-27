@@ -108,6 +108,7 @@ export function Play() {
 export function Pause() {
   const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null), h=useGame(s=>s.hud);
   const [scout,setScout]=useState(false);useMenuNav(true);
+  const pauseReason=useGame(s=>s.pauseReason);
   const opponent=!duel&&h.mode!=='tutorial'&&h.mode!=='duel'?cardOf(h.opponent):null;
   if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
   if(scout&&opponent)return <div className="veil pause-scout" data-menu>
@@ -117,6 +118,6 @@ export function Pause() {
     </div>
     <div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
   </div>;
-  return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
+  return <div className="veil" data-menu><h2>{t('pause')}</h2>{pauseReason==='controller'&&<p role="status">{t('padLostPause')}</p>}<button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
 

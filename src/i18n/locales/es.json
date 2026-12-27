@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Se desconectó el mando. Vuelve a conectarlo o continúa con otros controles.",
 "readCenter":"Centro",
 "online":"Jugar online",
 "scout":"Fichajes",

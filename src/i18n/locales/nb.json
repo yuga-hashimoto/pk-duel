@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Kontrolleren ble frakoblet. Koble til igjen eller fortsett med andre kontroller.",
 "readCenter":"Midten",
 "online":"Spill på nett",
 "scout":"Signering",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Ohjain irrotettiin. Liitä se uudelleen tai jatka muilla ohjaustavoilla.",
 "readCenter":"Keskelle",
 "online":"Pelaa verkossa",
 "scout":"Hankinnat",

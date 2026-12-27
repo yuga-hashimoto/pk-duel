@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"手柄已中斷連線。請重新連接，或使用其他操作方式繼續。",
 "readCenter":"中央",
 "online":"對戰",
 "scout":"球探",

@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Controlleren blev afbrudt. Tilslut den igen, eller fortsæt med andre kontroller.",
 "readCenter":"Midten",
 "online":"Spil online",
 "scout":"Scouting",

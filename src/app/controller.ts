@@ -104,7 +104,8 @@ export class GameController {
   private readonly gestures: [Gesture | null, Gesture | null] = [null, null]; private reply: { i: number; due: number } | null = null; private stamped = -STAMP_GAP; private readonly acted = createPose();
 
   constructor(readonly view: GameView, private readonly audio: GameAudio, private readonly storage: Storage, readonly hub: InputHub, private readonly hud: HudCanvas, private readonly world: PkWorld, readonly club: Club, readonly qualityAtBoot: Settings['quality'] = useGame.getState().settings.quality) {
-    hub.onSkip = () => this.skip(); hub.onPause = () => { const s = useGame.getState(); if (s.screen === 'play') { if (s.paused) this.resume(); else this.pause(); } };
+    hub.onSkip = () => this.skip();
+    hub.onGamepadLost=()=>{if(this.stage==='live'&&this.flow?.kind!=='duel'&&!useGame.getState().paused)this.pause('controller');}; hub.onPause = () => { const s = useGame.getState(); if (s.screen === 'play') { if (s.paused) this.resume(); else this.pause(); } };
     hub.onKick = (i, step) => { const h = useGame.getState().hud, n = TECHNIQUE_ORDER.length; this.choose(TECHNIQUE_ORDER[i ?? (TECHNIQUE_ORDER.indexOf(h.technique) + step + n) % n]!, h.runUp); };
     hub.onRunUp = (step) => { const h = useGame.getState().hud, n = RUN_UP_ORDER.length; this.choose(h.technique, RUN_UP_ORDER[(RUN_UP_ORDER.indexOf(h.runUp) + step + n) % n]!); };
     hub.sight = () => ({ ball: view.project(0, BALL_R, SPOT_Z, { x: 0, y: 0 }), goal: (p) => view.onGoal(p) });
@@ -117,7 +118,7 @@ export class GameController {
     this.audio.play('confirm');
     this.flow = { kind: 'match', cfg, shootout: cfg.mode === 'shootout' ? (cfg.suddenOnly ? createSuddenDeath : createShootout)(this.rand() < 0.5 ? 'you' : 'cpu') : null, kicks: [], setups: [], ...this.lineUp(cfg) };
     this.metId = ''; this.weather();
-    useGame.getState().set({ screen: 'play', paused: false, result: null });
+    useGame.getState().set({ screen: 'play', paused: false,pauseReason:null, result: null });
     this.nextKick();
   }
   /** Your run-up, and the kind of kick for keys and gamepads (a flick chooses its own). Ignored once the run-up has begun. */
@@ -141,7 +142,7 @@ export class GameController {
     return { keepers: this.shuffle(cpuPool('keeper', cfg.difficulty, mine)), takers: this.shuffle(cpuPool('taker', cfg.difficulty, mine)) };
   }
   private weather(): void { const now = pickAmbience(useGame.getState().settings.ambience, this.rand()); this.view.setAmbience(now); this.audio.setRain(now === 'rain'); }
-  startTutorial(course: Course, step = 0): void { this.flow = { kind: 'tutorial', course, step }; useGame.getState().set({ screen: 'play', paused: false }); this.nextKick(); }
+  startTutorial(course: Course, step = 0): void { this.flow = { kind: 'tutorial', course, step }; useGame.getState().set({ screen: 'play', paused: false,pauseReason:null }); this.nextKick(); }
   tutorialNext(): void {
     if (this.flow?.kind !== 'tutorial') return;
     const h = useGame.getState().hud; if (!h.tutorial || h.replay || (!h.tutorial.watch && !h.tutorial.done)) return;
@@ -219,18 +220,18 @@ export class GameController {
     this.practiceOptions = setup; this.retryPractice = !!setup;
     const tour=s.human==='shooter'&&s.targetTour?beginTargetTour():null;
     this.flow = { kind: 'practice', s:tour?{...s,targetZone:targetTourZone(tour)}:s, progress: emptyPractice(), paceStreak: 0,tour };
-    useGame.getState().set({ screen: 'play', paused: false, result: null });
+    useGame.getState().set({ screen: 'play', paused: false,pauseReason:null, result: null });
     this.nextKick();
   }
   private get alternativeSoloConfig() { const f=this.flow;return f?.kind==='match'&&useGame.getState().screen==='result'?switchSoloConfig(f.cfg):null; }
   get nextSoloRole():Role|null { return this.alternativeSoloConfig?.mode??null; }
   switchSoloRole():void { const cfg=this.alternativeSoloConfig;if(cfg)this.startMatch(cfg); }
-  restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { useGame.getState().set({ paused: false, screen: 'play' }); this.nextKick(); } }
+  restart(): void { const f = this.flow; if (f?.kind === 'duel') return; if (f?.kind === 'match') { if (f.cfg.cup !== undefined) this.startCup(); else this.startMatch({ ...f.cfg }); } else { useGame.getState().set({ paused: false,pauseReason:null, screen: 'play' }); this.nextKick(); } }
   /** The game keeps quiet while a video or a store's window is in front. */
   async quietly<T>(f: () => Promise<T>): Promise<T> { this.audio.suspend(); try { return await f(); } finally { this.audio.resume(); } }
-  pause(): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true }); this.audio.rest(true); }
-  resume(): void { this.hub.suspended = false; useGame.getState().set({ paused: false }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false }); this.demo(); }
+  pause(reason:'controller'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
+  resume(): void { this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
+  quit(): void { if (this.flow?.kind === 'tutorial') this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     if (this.stage === 'intro' && this.stageT > 0.35) { this.stageT = 99; return; }
@@ -390,7 +391,11 @@ export class GameController {
       return;
     }
     this.restedMenu = null; this.restedShake = null;
-    this.time += real; this.stageT += real; this.hub.poll(now);
+    this.hub.poll(now);
+    // The input poll can pause an offline kick (Start or controller loss).
+    // Do not consume even one extra simulation step after that decision.
+    if(useGame.getState().paused&&this.flow?.kind!=='duel')return;
+    this.time += real; this.stageT += real;
     if (this.reply && this.time >= this.reply.due) { this.stamp(1, this.reply.i); this.reply = null; }
     if (this.flow?.kind === 'duel' && this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }
     if (this.stage === 'show') { this.showFrame(real); return; }
@@ -649,7 +654,7 @@ export class GameController {
   }
   private heard(link: DuelLink, m: ServerMsg): void {
     const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link) return; const c = link.client;
-    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false }); this.audio.play('confirm'); } }
+    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
     else if (m.k === 'kick' || (m.k === 'state' && m.spec)) this.duelKick(f);
     else if (m.k === 'emote') this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i);
     else if (m.k === 'again') this.patchDuel({ again: m });
@@ -708,7 +713,7 @@ export class GameController {
   }
   private duelOver(): void {
     const f = this.flow; if (f?.kind !== 'duel') return;
-    this.hub.reset('none'); this.hub.enabled = false; this.intent.reset(); const won = !!useGame.getState().duel?.result?.won; this.patchDuel({ phase: 'over' }); useGame.getState().set({ screen: 'result', result: null, paused: false });
+    this.hub.reset('none'); this.hub.enabled = false; this.intent.reset(); const won = !!useGame.getState().duel?.result?.won; this.patchDuel({ phase: 'over' }); useGame.getState().set({ screen: 'result', result: null, paused: false,pauseReason:null });
     this.audio.setSlow(false); this.finalWhistle(!won); this.demo(); void this.club.connect();
   }
 

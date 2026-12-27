@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Manette déconnectée. Reconnectez-la ou reprenez avec d’autres commandes.",
 "readCenter":"Centre",
 "online":"Jouer en ligne",
 "scout":"Recrutement",

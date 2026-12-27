@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Ovladač byl odpojen. Připojte jej znovu nebo pokračujte jiným ovládáním.",
 "readCenter":"Střed",
 "online":"Hrát online",
 "scout":"Přestupy",

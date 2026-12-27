@@ -47,3 +47,19 @@ describe('paused rendering', () => {
     expect(hub.suspended).toBe(true);
   });
 });
+
+it('does not advance offline time or physics on the same frame that controller input opens pause',()=>{
+  const {frame,controller,hub,render}=setup('match','live');
+  const simulate=vi.fn(),focus=vi.fn();
+  Object.assign(controller,{focus,simulate});useGame.getState().set({paused:false,screen:'play'});
+  hub.poll.mockImplementation(()=>useGame.getState().set({paused:true}));
+  frame(16);
+  expect(simulate).not.toHaveBeenCalled();expect(focus).not.toHaveBeenCalled();
+  expect(render).not.toHaveBeenCalled();expect(controller.time).toBe(0);expect(controller.stageT).toBe(0);
+});
+it('continues a duel frame despite a local pause request from input',()=>{
+  const {frame,controller,hub,duelFrame}=setup('duel','live');
+  useGame.getState().set({paused:false,screen:'play'});
+  hub.poll.mockImplementation(()=>useGame.getState().set({paused:true}));
+  frame(16);expect(duelFrame).toHaveBeenCalledTimes(1);expect(controller.stageT).toBeGreaterThan(0);
+});

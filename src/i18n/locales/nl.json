@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Controller losgekoppeld. Verbind hem opnieuw of speel verder met andere bediening.",
 "readCenter":"Midden",
 "online":"Online spelen",
 "scout":"Scouten",

@@ -5,6 +5,8 @@ import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START, SWIPE_SUR
 
 type Role = 'shooter' | 'keeper' | 'none';
 type ChargeSource = 'Space'|'Enter'|'gamepad';
+const pointerDevice=(): 'mouse'|'touch'=>typeof matchMedia==='function'&&matchMedia('(pointer: fine)').matches?'mouse':'touch';
+const padIdentity=(pad:Gamepad|null):string|null=>pad&&Number.isInteger(pad.index)?`${pad.index}:${pad.id}`:null;
 type Ev = { at: number; type: 'start' } | { at: number; type: 'stay' } | { at: number; type: 'shot'; shot: Shot } | { at: number; type: 'dive'; target: Vec2 } | { at: number; type: 'feint'; dir: -1 | 1 } | { at: number; type: 'look'; dir: -1 | 1 };
 /** What the hands did since the last step. Whether the moment is right for it is decided in `intent.ts`. */
 export interface Asked extends Input { /** a tap by the keeper: hold the middle */ stay: boolean }
@@ -37,12 +39,14 @@ export class InputHub {
   /** the kind of kick used with keys and gamepads; a flick chooses its own */
   kind: Technique = 'inside';
   /** last pointer kind, so the UI can show matching help */
-  device: 'touch' | 'mouse' | 'keyboard' | 'gamepad' = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches ? 'mouse' : 'touch';
+  device: 'touch' | 'mouse' | 'keyboard' | 'gamepad' = pointerDevice();
   cursor: Vec2 | null = null;
   /** finger path being drawn on the HUD, CSS pixels */
   swipe: PathPoint[] = [];
   onSkip: (() => void) | null = null;
   onPause: (() => void) | null = null;
+  /** An actively used controller vanished or was replaced during gameplay. */
+  onGamepadLost: (() => void) | null = null;
   /** direct choice (index) or a step through the list of kicks; run-ups only step */
   onKick: ((index: number | null, step: number) => void) | null = null;
   onRunUp: ((step: number) => void) | null = null;
@@ -54,6 +58,7 @@ export class InputHub {
 
   private events: Ev[] = []; private started = false; private held: {at:number;source:ChargeSource}|null = null;
   private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false; private paused = false;
+  private padIdentity:string|null=null;
   private padPresent = false; private padEverSeen = false; private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
   private readonly keys = new Set<string>();
   private readonly off: (() => void)[] = [];
@@ -91,9 +96,17 @@ export class InputHub {
     this.keys.clear(); this.held = null; this.stick = [0, 0]; this.wheel = 0;
     const pad = pads(); this.syncPad(pad);
   }
+  private padReplaced(pad:Gamepad|null):boolean {
+    const identity=padIdentity(pad);
+    return this.padPresent&&(!pad||(this.padIdentity!==null&&identity!==null&&identity!==this.padIdentity));
+  }
   /** Take the current button state without treating it as a gameplay edge. */
   private syncPad(pad: Gamepad | null): void {
-    this.padPresent=!!pad;this.padEverSeen ||= !!pad;
+    if(this.padReplaced(pad)){
+      this.stick=[0,0];if(this.held?.source==='gamepad')this.held=null;
+      if(this.device==='gamepad')this.device=pointerDevice();
+    }
+    this.padPresent=!!pad;this.padEverSeen ||= !!pad;this.padIdentity=padIdentity(pad);
     if(!pad){this.stick=[0,0];if(this.held?.source==='gamepad')this.held=null;}
     this.padWas = !!pad?.buttons[0]?.pressed || (pad?.buttons[7]?.value ?? 0) > 0.4;
     this.padStart = !!pad?.buttons[9]?.pressed;
@@ -252,7 +265,7 @@ export class InputHub {
   /** Once per frame: the gamepad, a finger that waits on the screen, and one that stopped without being lifted. */
   poll(now: number): void {
     if (this.suspended) {
-      const pad = pads(), wasStart = this.padStart, fresh=this.padPresent||!this.padEverSeen; this.syncPad(pad);
+      const pad = pads(), wasStart = this.padStart, fresh=(this.padPresent||!this.padEverSeen)&&!this.padReplaced(pad); this.syncPad(pad);
       if (fresh && this.padStart && !wasStart) this.onPause?.();
       return;
     }
@@ -263,22 +276,28 @@ export class InputHub {
       else if (!this.patient && now - g.last.t > FINISHED && moved(g) > this.short * 0.2) { const shot = this.read(g.path); if (shot) { g.spent = true; this.begin(now); this.events.push({ at: now, type: 'shot', shot }); } }
     }
     const pad = pads();
-    if (!pad) { if(this.padPresent)this.syncPad(null);return; }
+    if(this.padReplaced(pad)){
+      const active=this.device==='gamepad';
+      this.syncPad(pad);
+      if(active)this.onGamepadLost?.();
+      return;
+    }
+    if (!pad) return;
     if (pad) {
-      if(!this.padPresent){if(this.padEverSeen)this.syncPad(pad);else{this.padPresent=true;this.padEverSeen=true;}}
+      if(!this.padPresent){if(this.padEverSeen)this.syncPad(pad);else{this.padPresent=true;this.padEverSeen=true;this.padIdentity=padIdentity(pad);}}
       const px = dead(pad.axes[0] ?? 0), py = -dead(pad.axes[1] ?? 0), a = !!pad.buttons[0]?.pressed || (pad.buttons[7]?.value ?? 0) > 0.4;
       if (px || py || a) this.device = 'gamepad';
       this.stick = [px, py];
       if (a !== this.padWas) { this.padWas = a; if (this.role === 'shooter') this.button(a, now,'gamepad'); else if (this.role === 'keeper' && a) this.dive(directionDive(px, py), now); }
       const side = (pad.buttons[5]?.pressed ? 1 : 0) - (pad.buttons[4]?.pressed ? 1 : 0), up = (pad.buttons[13]?.pressed ? 1 : 0) - (pad.buttons[12]?.pressed ? 1 : 0);
       if (side && side !== this.padSide) { this.device = 'gamepad'; if (this.role === 'shooter') { if (this.started) this.look(side > 0 ? 1 : -1, now); else this.onKick?.(null, side); } else this.feint(side > 0 ? 1 : -1, now); }
-      if (up && up !== this.padUp && this.role === 'shooter') this.onRunUp?.(up);
+      if (up && up !== this.padUp && this.role === 'shooter') { this.device='gamepad';this.onRunUp?.(up); }
       this.padSide = side; this.padUp = up;
       const st = !!pad.buttons[9]?.pressed; if (st && !this.padStart) this.onPause?.(); this.padStart = st;
     }
   }
   private padSkip():void {
-    const pad=pads(),was=this.padWas,present=this.padPresent||!this.padEverSeen;
+    const pad=pads(),was=this.padWas,present=(this.padPresent||!this.padEverSeen)&&!this.padReplaced(pad);
     this.syncPad(pad);
     if(present&&pad?.buttons[0]?.pressed&&!was)this.onSkip?.();
   }

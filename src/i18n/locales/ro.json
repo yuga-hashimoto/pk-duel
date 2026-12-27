@@ -1,5 +1,6 @@
 {
 "ui":{
+"padLostPause":"Controler deconectat. Reconectează-l sau continuă cu alte comenzi.",
 "readCenter":"Centru",
 "online":"Joacă online",
 "scout":"Transferuri",
