@@ -94,8 +94,9 @@ export function Play() {
   useMenuNav(h.mode==='practice'&&h.outcome!==null&&!paused&&!courseOpen);
   if (versus) return <div className="hud"><div className="hud-content" inert={paused}><Versus /></div>{paused && <Pause />}</div>;
   return (
-    <div className={`hud ${h.replay&&!clean ? 'letter' : ''}`}>
+    <div className={`hud ${h.replay&&!clean ? 'letter' : ''} ${clean?'clean-replay':''}`}>
       <div className="hud-content" inert={paused}>
+      {clean&&<div aria-hidden="true" className="replay-reveal-surface" onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();ctl.practiceToggleControls();}}/>}
       {!clean&&<Score />}
       {!clean&&h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>

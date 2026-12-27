@@ -45,6 +45,11 @@ test('clean practice replay hides the overlays and a stage tap restores them wit
   await expect.poll(markerCount).toBe(0);expect(await state()).toEqual(before);
   await page.getByRole('button',{name:'Show signs · Off',exact:true}).click();
   await expect.poll(markerCount).toBeGreaterThan(0);expect(await state()).toEqual(before);
+  // Tap precisely where the range slider will be restored. The revealing
+  // gesture itself must not fall through to that newly mounted control.
+  const slider=await page.locator('.replay-scrubber input').boundingBox();
+  expect(slider).not.toBeNull();
+  const tapX=slider!.x+slider!.width*.75,tapY=slider!.y+slider!.height/2;
   await page.getByRole('button',{name:'Hide controls',exact:true}).click();
   const show=page.getByRole('button',{name:'Show controls',exact:true});
   await expect(show).toBeVisible();
@@ -52,7 +57,7 @@ test('clean practice replay hides the overlays and a stage tap restores them wit
   await expect.poll(markerCount).toBe(0);
   expect(await state()).toEqual({...before,hidden:true});
   const box=await show.boundingBox();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(size.width);
-  if(isMobile)await page.touchscreen.tap(size.width/2,size.height/2);else await page.mouse.click(size.width/2,size.height/2);
+  if(isMobile)await page.touchscreen.tap(tapX,tapY);else await page.mouse.click(tapX,tapY);
   await expect(page.locator('.review-info')).toContainText(time);
   expect(await state()).toEqual(before);
   await expect.poll(markerCount).toBeGreaterThan(0);
