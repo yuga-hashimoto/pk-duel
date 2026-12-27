@@ -179,10 +179,20 @@ export function Result() {
           {r.daily&&!r.daily.archive && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}{dailyStreak.day===r.daily.day&&<span className="daily-result-streak"> · {t('dailyStreakNow',{n:dailyStreak.current})}</span>}</p>}
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
-            <dl className="stats">
+            {r.mode==='shootout'?(['shooter','keeper'] as const).map(role=>{
+              const own=summarize(r.kicks,{role}),count=role==='shooter'?own.success:r.kicks.filter(k=>k.role===role&&k.outcome==='saved').length;
+              return <section className="res-role-summary" data-match-role={role} key={role}>
+                <h3>{t(role)}</h3>
+                <dl className="stats">
+                  <Stat label={t(role==='shooter'?'goals':'saves')} value={`${count}/${own.kicks}`}/>
+                  <Stat label={t('avgReaction')} value={ms(own.reactionMs)}/>
+                  {role==='shooter'&&<Stat label={t('avgTiming')} value={ms(own.leadMs)}/>}
+                </dl>
+              </section>;
+            }):<dl className="stats">
               {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.outcome === 'saved').length} />}
               <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
-            </dl>
+            </dl>}
           </div>
           {ctl.canRematchSolo&&<button className="line res-rematch" onClick={()=>ctl.rematchSolo()}><b>{t('rematchSame')}</b></button>}
           <ResultActions kicks={r.kicks} daily={dailyShare} survival={survivalShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
