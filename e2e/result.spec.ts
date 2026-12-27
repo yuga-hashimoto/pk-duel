@@ -25,7 +25,6 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
     const shots = [];
     while (store.getState().screen === 'play' && shots.length < 10) {
       const s = c.sim, o = s.o;
-      if (o.human === 'shooter') s.choose('hop');
       shots.push({ seed: o.seed, shooter: o.shooter.id, keeper: o.keeper.id, skill: o.skill,
         pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp });
       for (let i = 0; i < 1200 && !s.result; i++) s.step({ start: true, look: 0, feint: 0, shot: null, dive: null, pending: null });

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /* Real browser, real events. Input is fired inside the page so that automation latency does not decide the kick. */
-interface Sim { t: number; phase: string; runUp: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
-interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void; saveSettings(s: object): void }; store: { getState(): { records: unknown[]; hud: { runUp: string }; set(p: object): void } } }
+interface Sim { t: number; phase: string; form: string; result: { outcome: string; target: { x: number } } | null; shooter: { cues: { hipYaw: number } } }
+interface Pk { controller: { sim: Sim; hub: { enabled: boolean }; startMatch(c: object): void; saveSettings(s: object): void }; store: { getState(): { records: unknown[]; hud: { form: string }; set(p: object): void } } }
 declare global { interface Window { __pk: Pk } }
 
 async function open(page: Page) {
@@ -80,11 +80,11 @@ test('the pause menu does not start a run-up or buffer a shot', async ({ page, i
   expect(errors).toEqual([]);
 });
 
-test('the run-up and the kinds of kick can be chosen, and nothing starts by accident', async ({ page, isMobile }) => {
+test('the player has their own form, the kinds of kick can be chosen, and nothing starts by accident', async ({ page, isMobile }) => {
   const errors = await open(page); await page.evaluate(() => window.__pk.controller.startMatch({ mode: 'shooter', difficulty: 'beginner', opponent: 'mizuno' })); await live(page);
-  const runUp = () => page.evaluate(() => [window.__pk.controller.sim.phase, window.__pk.controller.sim.runUp, window.__pk.store.getState().hud.runUp]);
-  await page.click('.tools button'); await page.locator('.runlist button').nth(2).click(); await expect(page.locator('.sheet')).toHaveCount(0); expect(await runUp()).toEqual(['ready', 'hop', 'hop']);
-  await page.click('.tools button'); await expect(page.locator('.sheet li')).toHaveCount(7); await page.locator('.sheet').click({ position: { x: 8, y: 8 } }); await expect(page.locator('.sheet')).toHaveCount(0); expect((await runUp())[0]).toBe('ready');
+  const form = () => page.evaluate(() => [window.__pk.controller.sim.phase, window.__pk.controller.sim.form === window.__pk.store.getState().hud.form]);
+  expect(await form()).toEqual(['ready', true]); await expect(page.locator('.tools button b')).not.toBeEmpty();
+  await page.click('.tools button'); await expect(page.locator('.sheet li')).toHaveCount(7); await page.locator('.sheet').click({ position: { x: 8, y: 8 } }); await expect(page.locator('.sheet')).toHaveCount(0); expect((await form())[0]).toBe('ready');
   if (!isMobile) { await page.keyboard.press('Digit3'); await expect(page.locator('.kicks [aria-pressed=true] kbd')).toHaveText('3'); }
   expect(errors).toEqual([]);
 });

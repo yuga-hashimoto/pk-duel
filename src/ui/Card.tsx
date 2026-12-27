@@ -3,7 +3,7 @@ import { useGame } from '../app/store';
 import { cardText, type Key } from '../i18n';
 import { useT } from './hooks';
 
-export const portrait = (id: string): string => `./cards/${id}.webp?v=2`;
+export const portrait = (id: string): string => `./cards/${id}.webp?v=3`;
 export const figureKeys = (c: Card): readonly Key[] => (c.kind === 'taker' ? TAKER_FIGURES : KEEPER_FIGURES).map((f) => `f_${f}` as Key);
 export const Stars = ({ n }: { n: number }) => <span className="stars" aria-label={`${n}`}>{'★'.repeat(n)}</span>;
 

@@ -4,8 +4,8 @@ import { cardOf, CARDS, MAX_LEVEL, ofRarity, type Card, type Owned, type Rarity 
 export const PRICE = { one: 100, ten: 1000 } as const;
 /** chance of each rarity, percent, one to five stars */
 export const ODDS: Readonly<Record<Rarity, number>> = { 1: 42.5, 2: 34.5, 3: 19, 4: 3, 5: 1 };
-/** Goes along with every wish for a draw: whoever was shown other odds has to update first. */
-export const ODDS_SHOWN = Object.values(ODDS).join(' ');
+/** Goes along with every wish for a card: whoever was shown other odds, or knows other players, has to update first. */
+export const ODDS_SHOWN = [...Object.values(ODDS), CARDS.length].join(' ');
 /** The five-star card comes with this draw at the latest. */
 export const PITY = 80;
 /** The featured card's share of the five-star odds. */

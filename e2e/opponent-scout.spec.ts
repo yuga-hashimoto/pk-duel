@@ -12,7 +12,7 @@ test('opponent selection shows authentic CPU tendencies beside either role on na
   await vega.click();
   await expect(scout).toBeVisible();
   await expect(scout).toContainText(/強打88%|Power88%/);
-  await expect(scout).toContainText(/長い75%|Long75%/);
+  await expect(scout).toContainText(/フォーム 全力疾走助走 長い|Form Full SprintRun-up Long/);
   expect(await scout.evaluate(el=>el.previousElementSibling?.getAttribute('data-opponent'))).toBe('vega');
   expect(await scout.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.locator('.panel header .back').click();

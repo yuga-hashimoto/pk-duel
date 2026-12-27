@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GOALIES, TAKERS } from './cards';
-import { RUN_UP_ORDER, TECHNIQUE_ORDER } from './kick';
+import { TECHNIQUE_ORDER } from './kick';
 import { tendencies } from './scouting';
 import type { Strategy } from './roster';
 const STRATEGIES = ['early','read','late','hold'] as const satisfies readonly Strategy[];
@@ -14,12 +14,10 @@ describe('CPU scouting weights', () => {
   });
   it('matches every actual shooter and keeper profile, including character cards', () => {
     for(const c of TAKERS) {
-      const {kicks,runUps}=c.profile;
-      for(const result of [tendencies(TECHNIQUE_ORDER,kicks),tendencies(RUN_UP_ORDER,runUps)]) {
-        expect(result.length,c.id).toBeGreaterThan(0);
-        expect(result.reduce((n,x)=>n+x.fraction,0),c.id).toBeCloseTo(1);
-      }
-      expect(tendencies(TECHNIQUE_ORDER,kicks)[0]!.fraction).toBeCloseTo(Math.max(...Object.values(kicks))/Object.values(kicks).reduce((n,x)=>n+x,0));
+      const {kicks}=c.profile, result=tendencies(TECHNIQUE_ORDER,kicks);
+      expect(result.length,c.id).toBeGreaterThan(0);
+      expect(result.reduce((n,x)=>n+x.fraction,0),c.id).toBeCloseTo(1);
+      expect(result[0]!.fraction).toBeCloseTo(Math.max(...Object.values(kicks))/Object.values(kicks).reduce((n,x)=>n+x,0));
     }
     for(const c of GOALIES) expect(tendencies(STRATEGIES,c.profile.strategy).reduce((n,x)=>n+x.fraction,0),c.id).toBeCloseTo(1);
   });

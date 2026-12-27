@@ -1,3 +1,4 @@
+import { Color } from 'three';
 import type { Gear, GearKind } from '../../core/cards/art';
 import { HEAD, ramp, type Forge, type V3 } from './forge';
 
@@ -29,7 +30,13 @@ export const HATS: Partial<Record<GearKind, Make>> = {
     for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2; f.add('head', f.ball(0.052, 14), a, { at: H(Math.cos(t) * 0.055, 0.145, Math.sin(t) * 0.058 - 0.004) }); }
     f.add('head', f.ball(0.075, 16), a, { at: H(0, 0.16, -0.004), scale: [1, 0.7, 1] });
   },
-  cap: (f, a, b) => {
+  cap: (f, a, b, c) => {
+    if (c === 'knit') { // a soft cap with ribs and a rolled edge, no peak
+      const dark = `#${new Color(a).multiplyScalar(0.62).getHexString()}`, rib = (p: { x: number; z: number }) => (Math.sin(Math.atan2(p.x, p.z) * 22) > 0.2 ? 0.7 : 0);
+      f.add('head', f.dome(0.1, 0.5, 44), a, { at: H(0, 0.042, -0.008), scale: [0.95, 1.02, 1.1], turn: [-0.16, 0, 0], to: [dark, rib] });
+      f.add('head', f.ring(0.0975, 0.014, 56), a, { at: H(0, 0.044, -0.008), turn: [Math.PI / 2 - 0.16, 0, 0], scale: [0.95, 1.1, 1], to: [dark, (p) => (Math.sin(Math.atan2(p.x, p.z) * 34) > 0 ? 0.7 : 0)] });
+      return;
+    }
     f.add('head', f.dome(0.1, 0.5), a, { at: H(0, 0.036, -0.008), scale: [0.94, 1, 1.08], turn: [-0.05, 0, 0] });
     f.add('head', f.sheet(5, 16, (u, v) => { const t = (u - 0.5) * 2.1; return H(Math.sin(t) * (0.09 + v * 0.008), 0.05 - v * 0.012 - Math.abs(t) * v * 0.012, Math.cos(t) * (0.103 + v * 0.085) - 0.006); }), b);
     f.add('head', f.ball(0.01, 8), b, { at: H(0, 0.131, -0.012), scale: [1, 0.6, 1] });
@@ -85,9 +92,28 @@ export const HATS: Partial<Record<GearKind, Make>> = {
     for (const s of [1, -1]) f.add('head', f.sheet(6, 2, (u, v) => [s * (0.01 + v * 0.05) + (u - 0.5) * 0.03, 1.765 - v * 0.2, -0.11 - v * 0.06]), a, { loose: (p) => ramp(1.76, 1.58, p.y) * 1.8 });
   },
   scarf: (f, a, b, c) => {
+    if (c === 'bib') { // tied round the neck, hanging round on the chest
+      f.add('chest', f.ring(0.084, 0.017, 30), a, { at: [0, 1.55, -0.004], turn: [Math.PI / 2 + 0.16, 0, 0], scale: [1.05, 1.02, 1] });
+      f.add('chest', f.sheet(14, 22, (u, v) => { const s = (u - 0.5) * 2, y = 1.548 - v * (0.07 + 0.115 * Math.sqrt(1 - s * s * 0.94)); return [s * (0.082 + 0.05 * ramp(0, 0.55, v)), y, 0.074 + 0.084 * ramp(1.545, 1.4, y) - s * s * 0.024]; }), a, { to: [`#${new Color(a).multiplyScalar(0.8).getHexString()}`, (p) => (Math.sin(p.y * 420) > 0.5 ? 1 : 0)] });
+      return;
+    }
     f.add('chest', f.ring(0.082, 0.026, 26), a, { at: [0, 1.548, 0.002], turn: [Math.PI / 2 + 0.12, 0, 0], scale: [1.08, 1.12, 1.15] }); f.add('chest', f.ring(0.092, 0.02, 26), a, { at: [0, 1.522, 0.004], turn: [Math.PI / 2 - 0.1, 0.1, 0], scale: [1.08, 1.12, 1.1] });
     const long = c === 'long' ? 0.72 : 0.24;
     for (const s of c === 'long' ? [1, -1] : [1]) f.add('chest', c === 'long' ? f.sheet(14, 3, (u, v) => [s * (0.03 + v * 0.05) + (u - 0.5) * 0.075, 1.54 - v * long, -0.11 - v * 0.1 - Math.sin(v * 7) * 0.02]) : f.sheet(8, 3, (u, v) => [0.045 + (u - 0.5) * 0.06, 1.53 - v * long, 0.115 + Math.sin(v * 3) * 0.02]), a, { loose: (p) => ramp(1.5, 1.5 - long, p.y) * (c === 'long' ? 2.4 : 1.2), to: [b, () => 0] });
+  },
+  beetleHorn: (f, a, b) => {
+    f.add('head', f.dome(0.108, 0.52), a, { at: H(0, 0.036, -0.008), scale: [0.94, 1.02, 1.08], turn: [-0.12, 0, 0], mat: 'metal' });
+    f.add('head', f.ring(0.107, 0.008, 34), b, { at: H(0, 0.034, -0.008), turn: [Math.PI / 2 - 0.12, 0, 0], scale: [0.94, 1.08, 1], mat: 'metal' });
+    f.add('head', f.horn([H(0, 0.146, 0.01), H(0, 0.13, -0.07), H(0, 0.07, -0.115)], [0.004, 0.004, 0.003], 6, 10), b, { mat: 'metal' }); // where the wing cases meet
+    // The forked horn: one stem, two branches, each split again.
+    f.add('head', f.horn([H(0, 0.085, 0.08), H(0, 0.15, 0.135), H(0, 0.201, 0.15), H(0, 0.235, 0.14)], [0.034, 0.025, 0.019, 0.017], 12, 14), b, { mat: 'metal' });
+    for (const s of [1, -1]) {
+      f.add('head', f.horn([H(0, 0.228, 0.142), H(s * 0.04, 0.252, 0.14), H(s * 0.068, 0.272, 0.13)], [0.017, 0.012, 0.01], 9, 9), b, { mat: 'metal' });
+      f.add('head', f.horn([H(s * 0.062, 0.268, 0.132), H(s * 0.102, 0.274, 0.135), H(s * 0.118, 0.293, 0.128)], [0.01, 0.007, 0.001], 7, 7), b, { mat: 'metal' });
+      f.add('head', f.horn([H(s * 0.062, 0.268, 0.132), H(s * 0.062, 0.293, 0.122), H(s * 0.048, 0.31, 0.11)], [0.01, 0.007, 0.001], 7, 7), b, { mat: 'metal' });
+      f.add('head', f.horn([H(s * 0.05, 0.08, 0.085), H(s * 0.095, 0.12, 0.11), H(s * 0.125, 0.11, 0.12)], [0.005, 0.004, 0.008], 6, 8), a, { mat: 'metal' });
+    }
+    f.add('head', f.horn([H(0, 0.135, 0.02), H(0, 0.177, 0.03), H(0, 0.191, 0.065)], [0.022, 0.012, 0.002], 9, 9), b, { mat: 'metal' });
   },
   topknot: (f, a) => { f.add('head', f.horn([H(0, 0.1, -0.05), H(0, 0.14, -0.05), H(0, 0.146, -0.01), H(0, 0.13, 0.045)], [0.026, 0.022, 0.026, 0.02], 12, 12), a, { scale: [1, 1, 1] }); f.add('head', f.ring(0.024, 0.005, 14), '#e9e4d8', { at: H(0, 0.12, -0.05), turn: [Math.PI / 2, 0, 0] }); for (const s of [1, -1]) f.add('head', f.ball(0.04, 14), a, { at: H(s * 0.058, 0.03, -0.045), scale: [0.8, 1.2, 1.1] }); },
   crown: (f, a, b) => {

@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { STARTER_CARDS, STARTERS } from '../cards';
+import { STARTER_CARDS, STARTERS, takerProfile } from '../cards';
 import { LAST_RELEASE } from '../constants';
+import { FORMS } from '../motion/forms';
 import { Rng } from '../rng';
 import { initPhysics, PkWorld } from '../world';
 import { DuelClient } from './client';
 import { KeeperPerson, TakerPerson } from './people';
-import { other, type ClientMsg, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
+import { other, takerAt, type ClientMsg, type PlayerInfo, type Seat, type ServerMsg } from './protocol';
 import { PACE, type MatchReport } from './room';
 import { AGAIN, DuelTable } from './table';
 import { LAST_INPUT } from './timeline';
@@ -147,13 +148,22 @@ describe('trouble', () => {
   it('a rival who never arrives does not block the other', () => { const n = new Net(); n.connect(0); n.run(PACE.away + 200); expect(n.report).toMatchObject({ winner: 0, reason: 'absent' }); });
   it('rubbish, moves of the other role, the future and the distant past change nothing', () => {
     const n = new Net({ seed: 2 }); const c = n.connect(0); n.connect(1); n.run(PACE.teams + PACE.kick + 500); const spec = c.spec!, s = spec.shooter, k = other(s);
-    for (const x of [undefined, 7, '', '{', 'null', '[]', '{"k":"move"}', '{"k":"start","n":0,"runUp":"fly"}', '{"k":"start","n":3,"runUp":"normal"}', 'x'.repeat(9999), `{"k":"move","n":0,"m":{"step":1e99,"move":{"k":"dive","x":1,"y":1}}}`]) n.room.message(s, x);
-    n.room.message(k, `{"k":"start","n":0,"runUp":"normal"}`); n.run(300); expect(c.go).toBeNull();
-    n.room.message(s, `{"k":"start","n":0,"runUp":"normal"}`); n.run(1500); expect(c.go).not.toBeNull();
+    for (const x of [undefined, 7, '', '{', 'null', '[]', '{"k":"move"}', '{"k":"start"}', '{"k":"start","n":3}', 'x'.repeat(9999), `{"k":"move","n":0,"m":{"step":1e99,"move":{"k":"dive","x":1,"y":1}}}`]) n.room.message(s, x);
+    n.room.message(k, `{"k":"start","n":0}`); n.run(300); expect(c.go).toBeNull();
+    n.room.message(s, `{"k":"start","n":0}`); n.run(1500); expect(c.go).not.toBeNull();
     const move = (seat: Seat, step: number, m: object) => n.room.message(seat, JSON.stringify({ k: 'move', n: 0, m: { step, move: m } }));
     const dive = { k: 'dive', x: 99, y: -4 }, moves = () => (n.heard[s]!.filter((m) => m.k === 'move'));
     move(s, 100, dive); move(k, 5000, dive); move(k, -3, dive); move(k, 100, { k: 'dive', x: 'a', y: 1 }); n.run(40); expect(moves()).toHaveLength(0);
     move(k, 10, dive); move(k, 150, dive); n.run(40); expect(moves()).toHaveLength(1); const got = moves()[0]!; if (got.k === 'move') { expect(got.m.step).toBeGreaterThan(60); expect(got.m.move).toEqual({ k: 'dive', x: 3.6, y: 0.16 }); }
+  });
+});
+
+describe('the run-up', () => {
+  it('comes from the card of the taker: the server ignores what a client asks for', () => {
+    const n = new Net({ seed: 2 }); const c = n.connect(0); n.connect(1); n.run(PACE.teams + PACE.kick + 500);
+    const s = c.spec!.shooter, form = takerProfile(takerAt(c.match!.players[s], 0)).form, want = FORMS[form].runUp;
+    n.room.message(s, JSON.stringify({ k: 'start', n: 0, runUp: want === 'long' ? 'short' : 'long' })); n.run(600);
+    for (const x of n.clients) { expect(x!.go!.runUp).toBe(want); expect([x!.sim!.runUp, x!.sim!.form]).toEqual([want, form]); }
   });
 });
 

@@ -23,11 +23,12 @@ describe('opponent scouting', () => {
   afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();});
   const pick = (id:string) => act(()=>host.querySelector<HTMLButtonElement>(`[data-opponent="${id}"]`)!.click());
   const scout = () => host.querySelector('.opponent-scout');
-  it('reveals the selected taker’s actual kick and approach weights next to their button',()=>{
+  it('reveals the selected taker’s actual kick weights and their own form next to their button',()=>{
     expect(scout()).toBeNull(); pick('vega');
     expect(scout()?.previousElementSibling?.getAttribute('data-opponent')).toBe('vega');
     expect(scout()?.textContent).toContain('Power88%');
-    expect(scout()?.textContent).toContain('Long75%');
+    expect(scout()?.textContent).toContain('Form Full Sprint');
+    expect(scout()?.textContent).toContain('Run-up Long');
     expect(scout()?.textContent).toContain('Kicking foot');
     act(()=>host.querySelector<HTMLButtonElement>('footer button')!.click());
     expect(startMatch).toHaveBeenCalledWith({mode:'keeper',difficulty:DEFAULTS.difficulty,opponent:'vega'});
