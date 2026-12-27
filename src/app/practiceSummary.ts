@@ -15,6 +15,7 @@ export function createPracticeSummary(scenario:Scenario,progress:PracticeProgres
 /** The success count is the selected training objective, not always a goal or save. */
 export function practiceObjectiveKey(s:Scenario):Key{
   if(s.human==='shooter'&&s.releaseDrill)return 'releaseWithin';
+  if(s.human==='keeper'&&s.baitDrill)return 'rvFeintBaited';
   if(s.human==='keeper'&&s.readDrill)return 'readDrillHits';
   if(s.human==='shooter'&&(s.targetTour||s.targetZone!==undefined))return 'targetDrillHits';
   return s.view==='keeper'?'saves':'goals';

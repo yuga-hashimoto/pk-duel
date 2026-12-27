@@ -28,6 +28,8 @@ export interface Scenario {
   returnToStats?: true;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
+  /** Guided CPU bait training, independently from saves. */
+  baitDrill?:true;
   /** Count actual within-band shooter releases, regardless of goal or save. */
   releaseDrill?: boolean;
 }

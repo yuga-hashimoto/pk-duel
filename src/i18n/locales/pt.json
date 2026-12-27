@@ -1,5 +1,6 @@
 {
 "ui":{
+"baitDrillD":"Treine com uma CPU deliberadamente suscetível a fintas. Conte reações, não defesas.",
 "feintFormScope":"Até 20 chutes registrados da CPU, incluindo erros. Decisões finais da CPU, não defesas.",
 "rvFeintFirst":"Primeira finta aceita",
 "rvFeintBaited":"Reagiu à finta",

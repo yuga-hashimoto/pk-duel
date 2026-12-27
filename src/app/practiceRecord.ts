@@ -28,7 +28,7 @@ const isTourKey=(key:string):boolean=>{
 /** Only intentionally configured, fresh, single-objective drills are comparable. Version
  * the key so a future gameplay rules change can keep incompatible records separate. */
 export function keyForPractice(s:Scenario,shooter:string,keeper:string,foot:Foot,aid:'auto'|'on'|'off'):string|null {
-  if(!s.manualRecord||!s.human||s.targetTour)return null;
+  if(!s.manualRecord||!s.human||s.targetTour||s.baitDrill)return null;
   return JSON.stringify([1,s.human,shooter,keeper,s.difficulty,s.scale,s.marks,s.gaze,s.patch.feintRate??null,
     s.human==='keeper'?(s.technique??null):null,s.human==='keeper'?(s.cpuRunUp??null):null,
     s.human==='keeper'?!!s.readDrill:s.releaseDrill?'timing':s.targetZone??null,foot,aid]);

@@ -1,5 +1,6 @@
 {
 "ui":{
+"baitDrillD":"Harjoittele tarkoituksella harhautukselle alttiin CPU:n kanssa. Laske reaktiot, älä torjuntoja.",
 "feintFormScope":"Enintään 20 kirjattua CPU-laukausta, myös ohi menneet. Näyttää CPU:n lopulliset päätökset, ei torjuntoja.",
 "rvFeintFirst":"Ensimmäinen hyväksytty harhautus",
 "rvFeintBaited":"Reagoi harhautukseen",

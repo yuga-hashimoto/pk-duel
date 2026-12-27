@@ -67,4 +67,23 @@ test('actual CPU keeper commitment phases survive reload and show an independent
   await expect(page.locator('.tabs').getByRole('button',{name:'Goalkeeper',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(report).toBeVisible();
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(3);
+  await page.locator('.keeper-feint-form .bait-form-drill').click();
+  await expect(page.locator('.practice-progress')).toContainText('Reacted to the feint 0/0');
+  const bait=await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;let sent=false;
+    for(let i=0;i<1600&&!s.result;i++){
+      const feint=s.phase==='runup'&&s.t>=-1.25&&!sent?1:0;if(feint)sent=true;
+      s.step({start:true,look:0,feint,shot:null,dive:null,pending:null});
+    }
+    if(!s.result)throw Error('Kick did not finish');
+    const success=s.result.decisions.some(d=>d.by==='shooter'&&d.strategy==='baited')&&(s.result.keeperFeints?.count??0)>0;
+    // Deliberately use the opposite scoring outcome: the drill must count the real CPU decision.
+    s.result.outcome=success?'goal':'saved';c.onResult();
+    const g=store.getState();
+    return {success,progress:g.hud.practice,recordCount:g.records.length,bait:s.o.cfg.bait,feints:s.result.keeperFeints?.count};
+  });
+  expect(bait.bait).toBe(5);expect(bait.feints).toBe(1);
+  expect(bait.progress?.attempts).toBe(1);
+  expect(bait.progress?.successes).toBe(Number(bait.success));
+  expect(bait.recordCount).toBe(3);
 });

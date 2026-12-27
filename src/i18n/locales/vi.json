@@ -1,5 +1,6 @@
 {
 "ui":{
+"baitDrillD":"Luyện với CPU được điều chỉnh dễ phản ứng với động tác giả. Tính phản ứng, không tính cứu thua.",
 "feintFormScope":"Tối đa 20 cú sút CPU được ghi nhận, kể cả sút ra ngoài. Quyết định cuối của CPU, không phải cứu thua.",
 "rvFeintFirst":"Động tác giả đầu tiên được ghi nhận",
 "rvFeintBaited":"Phản ứng với động tác giả",

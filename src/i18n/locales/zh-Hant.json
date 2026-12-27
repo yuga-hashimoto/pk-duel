@@ -1,5 +1,6 @@
 {
 "ui":{
+"baitDrillD":"使用特意容易回應假動作的CPU練習。統計對假動作的反應，而非撲救。",
 "feintFormScope":"最多統計最近20次有記錄的CPU射門（含偏出）。顯示CPU最終判斷，不是撲救結果。",
 "rvFeintFirst":"首次有效假動作",
 "rvFeintBaited":"對假動作作出反應",

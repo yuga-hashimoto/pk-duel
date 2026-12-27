@@ -22,6 +22,7 @@ it('distinguishes real drill objectives rather than every outcome as a goal',()=
   expect(practiceObjectiveKey({...scenario,releaseDrill:false,targetZone:3})).toBe('targetDrillHits');
   expect(practiceObjectiveKey({...scenario,releaseDrill:false,human:'keeper',view:'keeper',readDrill:true})).toBe('readDrillHits');
   expect(practiceObjectiveKey({...scenario,releaseDrill:false,human:'keeper',view:'keeper',readDrill:false})).toBe('saves');
+  expect(practiceObjectiveKey({...scenario,releaseDrill:false,human:'keeper',view:'keeper',baitDrill:true})).toBe('rvFeintBaited');
 });
 it('can finish only a session with a completed practice kick, and never records a new scored match',()=>{
   const c=Object.create(GameController.prototype) as GameController;
