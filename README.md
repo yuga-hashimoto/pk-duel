@@ -128,6 +128,7 @@ npm run portraits # カードの絵を作り直す(npm run dev の起動中に)
 ```
 
 - Android: `npm run android:build` (Android SDKが必要。APKは `android/app/build/outputs/apk/debug/`)
+  - AdMob の Android Native UI Engine は `android/gradle.properties` の `nativeUIEngineVersion` で固定しています。AdMob を更新する際は [公式リリースノート](https://github.com/capacitor-community/admob/releases) の対応範囲を確認し、必要に応じて固定バージョンも更新してください。
 - iOS: `npm run ios:open` でXcodeが開きます。実機に入れるときは、XcodeのSigningで自分のチームを選んでください。
 - `npm run dev` 中に `/dev/studio.html` で選手、`/dev/scene.html?cam=keeper&t=-0.15` で任意の瞬間を確認できます。
 
