@@ -55,6 +55,32 @@ describe('input interruption and pause', () => {
     expect(hub.sample(400).shot?.aim.x).toBe(0);
   });
 
+  it('reserves keyboard, pointer and pad actions for the open kick guide, independently of the pause flag',()=>{
+    const pause=vi.fn(),pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    hub.onPause=pause;vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    hub.guideOpen=true;hub.suspended=false; // the next controller frame syncs its pause flag
+    key('keydown','Enter',10);key('keyup','Enter',20);key('keydown','Escape',30);
+    ptr('pointerdown',180,600,40);ptr('pointerup',260,520,70);
+    pad.buttons[0]!.pressed=true;pad.buttons[9]!.pressed=true;hub.poll(80);
+    expect(hub.sample(80)).toMatchObject({start:false,shot:null});
+    expect(pause).not.toHaveBeenCalled();
+    hub.suspended=true;hub.guideOpen=false;expect(hub.suspended).toBe(true);
+    hub.suspended=false;pad.buttons[0]!.pressed=false;pad.buttons[9]!.pressed=false;hub.poll(100);
+    expect(hub.sample(100)).toMatchObject({start:false,shot:null});
+    pad.buttons[0]!.pressed=true;hub.poll(130);expect(hub.sample(130).start).toBe(true);
+  });
+
+  it('does not switch to gameplay keyboard controls on the release of a guide confirmation',()=>{
+    hub.device='touch';hub.guideOpen=true;
+    key('keydown','Enter',10);hub.guideOpen=false;key('keyup','Enter',20);
+    expect(hub.device).toBe('touch');expect(hub.sample(20).start).toBe(false);
+    key('keydown','Enter',50);key('keyup','Enter',60);
+    expect(hub.device).toBe('keyboard');expect(hub.sample(60).start).toBe(true);
+    hub.device='touch';hub.guideOpen=true;key('keydown','Enter',80);
+    hub.reset('shooter');hub.enabled=true;key('keyup','Enter',90);
+    expect(hub.device).toBe('touch');expect(hub.sample(90).start).toBe(false);
+  });
+
   it('allows Escape to resume, but a held key does not immediately toggle back',()=>{
     const pause=vi.fn();hub.onPause=pause;hub.suspended=true;
     key('keydown','Escape',10);key('keydown','Escape',30,true);key('keyup','Escape',40);

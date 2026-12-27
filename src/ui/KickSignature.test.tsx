@@ -17,8 +17,8 @@ it('shows the actual signature technique in touch guidance and keyboard selectio
     act(()=>root.render(<Ctl.Provider value={ctl}><KickPicker/></Ctl.Provider>));
     expect(host.querySelector('.signature-coach')?.textContent).toContain(translate('en',kickKey('curl')));
     act(()=>host.querySelector<HTMLButtonElement>('.tools button')!.click());
-    expect(host.querySelector('.sheet li[data-signature]')?.textContent).toContain(translate('en',kickKey('curl')));
-    act(()=>useGame.getState().patchHud({keys:true}));
+    expect(ctl.hub.guideOpen).toBe(true);expect(host.querySelector('.sheet li[data-signature]')?.textContent).toContain(translate('en',kickKey('curl')));
+    act(()=>useGame.getState().patchHud({keys:true}));expect(ctl.hub.guideOpen).toBe(false);
     const sig=host.querySelector<HTMLButtonElement>('.kicks button[data-signature]')!;
     expect(sig.textContent).toContain(translate('en',kickKey('curl')));
     expect(sig.getAttribute('aria-description')).toBe('Signature kick');

@@ -59,10 +59,11 @@ export class InputHub {
   patient = false;
 
   private events: Ev[] = []; private started = false; private held: {at:number;source:ChargeSource}|null = null;
-  private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false; private paused = false;
+  private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false; private paused = false; private guide=false;
   private padIdentity:string|null=null;
   private padPresent = false; private padEverSeen = false; private padWas = false; private padStart = false; private padSide = 0; private wheel = 0;
   private readonly keys = new Set<string>();
+  private readonly guideKeys=new Set<string>();
   private readonly off: (() => void)[] = [];
   private w = 1; private h = 1;
 
@@ -83,12 +84,19 @@ export class InputHub {
 
   /** New kick: forget everything that happened before it. A finger that is still down may swipe in the new one. */
   reset(role: Role): void {
-    this.role = role; this.events = []; this.started = false; this.held = null; this.stick = [0, 0]; this.swipe = []; this.patient = false; this.renew();
+    this.role = role; this.guide=false; this.events = []; this.started = false; this.held = null; this.stick = [0, 0]; this.swipe = []; this.patient = false; this.renew();
   }
   get enabled(): boolean { return this.open; }
   set enabled(v: boolean) { if (v && !this.open) this.renew(); this.open = v; }
   /** A pause menu owns the controls, even in an online match that keeps ticking. */
-  get suspended(): boolean { return this.paused; }
+  get suspended(): boolean { return this.paused||this.guide; }
+  /** The swipe-help sheet owns input without pausing an online match or fighting the frame's pause flag. */
+  get guideOpen():boolean{return this.guide;}
+  set guideOpen(v:boolean){
+    if(v===this.guide)return;
+    if(v){for(const key of this.keys)this.guideKeys.add(key);}
+    this.guide=v;this.interrupt();
+  }
   set suspended(v: boolean) {
     if (v === this.paused) return;
     this.paused = v; this.interrupt();
@@ -237,7 +245,12 @@ export class InputHub {
   }
 
   private key(e: KeyboardEvent, down: boolean): void {
-    if (e.code === 'Escape' && down) { if (!e.repeat) this.onPause?.(); return; }
+    // Enter may close the guide on keydown; its later keyup still belongs to
+    // the guide, not to gameplay or the gameplay device selector.
+    if(this.guide){if(down)this.guideKeys.add(e.code);else this.guideKeys.delete(e.code);return;}
+    if(!down&&this.guideKeys.delete(e.code)){this.keys.delete(e.code);return;}
+    if(down&&!e.repeat)this.guideKeys.delete(e.code);
+    if (e.code === 'Escape' && down) { if (!e.repeat&&!this.guide) this.onPause?.(); return; }
     // Releases must clear held controls even during an introduction or a menu.
     if (!down) {
       this.keys.delete(e.code);
@@ -269,7 +282,7 @@ export class InputHub {
   poll(now: number): void {
     if (this.suspended) {
       const pad = pads(), wasStart = this.padStart, fresh=(this.padPresent||!this.padEverSeen)&&!this.padReplaced(pad); this.syncPad(pad);
-      if (fresh && this.padStart && !wasStart) this.onPause?.();
+      if (fresh && this.padStart && !wasStart&&!this.guide) this.onPause?.();
       return;
     }
     if (!this.enabled) { this.padSkip(); return; }

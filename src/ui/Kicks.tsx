@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState,useCallback,useLayoutEffect } from 'react';
 import { useGame } from '../app/store';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import type { RunUp, Technique } from '../core/types';
 import type { FormId } from '../core/motion/forms';
 import type { Key } from '../i18n';
-import { useCtl, useT } from './hooks';
+import { useCtl, useMenuNav, useT } from './hooks';
 
 export const kickKey = (t: Technique): Key => `k_${t}`;
 export const runKey = (r: RunUp): Key => `run${(r[0]!.toUpperCase() + r.slice(1)) as Capitalize<RunUp>}`;
@@ -35,7 +35,10 @@ export function KickPicker() {
 
 /** Fingers and mouse: one sentence on what to do, and one button that names the player's form and shows the swipes. */
 function Coach() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), [open, setOpen] = useState(false), mouse = ctl.hub.device === 'mouse', left = h.foot === 'left', close = () => setOpen(false);
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), [open, setOpen] = useState(false), mouse = ctl.hub.device === 'mouse', left = h.foot === 'left', close = useCallback(()=>setOpen(false),[]);
+  const guideActive=open&&!paused;
+  useLayoutEffect(()=>{ctl.hub.guideOpen=guideActive;return()=>{ctl.hub.guideOpen=false;};},[ctl,guideActive]);
+  useMenuNav(guideActive,close);
   return (
     <>
       <div className="picker">
@@ -44,10 +47,10 @@ function Coach() {
       </div>
       {open && !paused && (
         <div className="sheet" onClick={close}>
-          <section role="dialog" aria-label={t('kicksT')} onClick={(e) => e.stopPropagation()}>
+          <section role="dialog" aria-modal="true" data-menu data-menu-modal aria-label={t('kicksT')} onClick={(e) => e.stopPropagation()}>
             <h3>{t('kicksHow')}</h3>
             <ul>{TECHNIQUE_ORDER.map((k) => <li key={k} data-signature={h.signatureTechnique===k?'':undefined}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em>{h.signatureTechnique===k&&<em className="signature-marker">★ {t('signatureT')}</em>}</b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p>
-            <button className="line" onClick={close}><b>{t('close')}</b></button>
+            <button className="line" data-primary autoFocus onClick={close}><b>{t('close')}</b></button>
           </section>
         </div>
       )}
