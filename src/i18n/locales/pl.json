@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Bez limitu",
+"practiceSetComplete":"Seria treningowa ukończona!",
 "baitDrillD":"Ćwicz z CPU celowo podatnym na zwody. Licz reakcje na zwód, nie obrony.",
 "feintFormScope":"Do 20 zarejestrowanych strzałów CPU, także niecelnych. Końcowe decyzje CPU, nie obrony.",
 "rvFeintFirst":"Pierwszy zaakceptowany zwód",

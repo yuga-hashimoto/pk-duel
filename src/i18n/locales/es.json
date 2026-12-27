@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Sin límite",
+"practiceSetComplete":"¡Serie de práctica completada!",
 "baitDrillD":"Practica con una CPU deliberadamente susceptible a las fintas. Cuenta las reacciones, no las paradas.",
 "feintFormScope":"Hasta 20 tiros de CPU registrados, incluidos los desviados. Decisiones finales de CPU, no paradas.",
 "rvFeintFirst":"Primera finta aceptada",

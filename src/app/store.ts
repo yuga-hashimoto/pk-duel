@@ -26,6 +26,7 @@ export interface Hud {
   /** Daily goalkeeper scoring credits all no-goal attempts, not only saves. */
   daily: boolean;
   practice?: PracticeProgress | null;
+  practiceLimit?: 5|10|null;
   /** Same-condition personal streak from fresh manual attempts only. */
   practiceRecord?: number | null;
   practiceRecordNew?: boolean;

@@ -46,3 +46,39 @@ test('a finished drill summarizes completed objective attempts and can start a f
   await expect(page.locator('.practice-progress')).toContainText('Within timing band 0/0');
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().practiceSummary)).toBeNull();
 });
+
+test('a five-kick practice set retains the final replay and ends with exactly five completed attempts',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=19');await page.waitForSelector('.title');
+  await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true}));
+  await page.locator('.solo-line').click();await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
+  await page.getByRole('group',{name:'Role',exact:true}).getByRole('button',{name:'Shooter',exact:true}).click();
+  await page.getByRole('group',{name:'Kicks',exact:true}).getByRole('button',{name:'5',exact:true}).click();
+  await page.getByRole('group',{name:'Drill objective',exact:true}).getByRole('button',{name:'Release timing',exact:true}).click();
+  await page.locator('.panel footer .big').click();
+  await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+  const finish=()=>page.evaluate(()=>{
+    const {controller:c}=window.__pk as unknown as Pk,s=c.sim;
+    for(let i=0;i<1600&&!s.result;i++){
+      const shot=s.armed&&s.t>=-.15?{technique:'inside' as const,aim:{x:2,y:1},power:.8,curl:0}:null;
+      s.step({start:true,look:0,feint:0,shot,dive:null,pending:null});
+    }
+    if(!s.result)throw Error('Kick did not finish');
+    c.onResult();c.afterResult(false);
+  });
+  for(let i=1;i<=5;i++){
+    if(i>1)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+    await finish();await expect(page.locator('.practice-set-progress')).toHaveText('Kicks '+i+'/5');
+  }
+  await expect(page.getByText('Practice set complete!',{exact:true})).toBeVisible();
+  await expect(page.locator('.drill-controls').getByRole('button',{name:'Next',exact:true})).toHaveCount(0);
+  await page.locator('.drill-controls').getByRole('button',{name:'Review',exact:true}).click();
+  await expect(page.locator('.drill-controls .replay-rate')).toBeVisible();
+  await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 5/5');
+  await page.locator('.drill-controls .practice-finish').click();
+  await expect(page.locator('.practice-summary')).toContainText('5/5');
+  await expect(page.locator('.practice-summary .practice-set-complete')).toBeVisible();
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
+  await page.locator('.practice-summary-repeat').click();
+  await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+});

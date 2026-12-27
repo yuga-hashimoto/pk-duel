@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Illimité",
+"practiceSetComplete":"Série d’entraînement terminée !",
 "baitDrillD":"Entraînement avec un CPU volontairement sensible aux feintes. Compte les réactions, pas les arrêts.",
 "feintFormScope":"Jusqu’à 20 tirs CPU enregistrés, même hors cadre. Décisions finales du CPU, pas les arrêts.",
 "rvFeintFirst":"Première feinte acceptée",

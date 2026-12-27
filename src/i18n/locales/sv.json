@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Obegränsat",
+"practiceSetComplete":"Träningsserie slutförd!",
 "baitDrillD":"Öva med en CPU som avsiktligt är känslig för finter. Räkna reaktioner, inte räddningar.",
 "feintFormScope":"Upp till 20 registrerade CPU-skott, även missar. CPU:s slutliga beslut, inte räddningar.",
 "rvFeintFirst":"Första godkända finten",

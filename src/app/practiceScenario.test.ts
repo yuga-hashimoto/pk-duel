@@ -24,3 +24,10 @@ it('old or incomplete saved settings never fabricate a last-started marker',()=>
   expect(sanitize({practice:setup,practiceStarted:true}).practiceStarted).toBe(true);
   expect(sanitize({practice:{role:'keeper'},practiceStarted:true}).practiceStarted).toBe(false);
 });
+
+it('only applies a finite kick limit to non-tour manual sessions',()=>{
+  expect(scenarioForPractice({...setup,length:5,role:'keeper'}).limit).toBe(5);
+  expect(scenarioForPractice({...setup,length:10,role:'shooter',targetZone:'timing'}).limit).toBe(10);
+  expect(scenarioForPractice({...setup,length:10,role:'shooter',targetZone:'tour'}).limit).toBeUndefined();
+  expect(scenarioForPractice({...setup,length:0}).limit).toBeUndefined();
+});

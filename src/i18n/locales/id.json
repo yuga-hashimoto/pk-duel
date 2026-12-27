@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Tanpa batas",
+"practiceSetComplete":"Set latihan selesai!",
 "baitDrillD":"Berlatih dengan CPU yang sengaja mudah terkecoh. Hitung respons terhadap gerak tipu, bukan penyelamatan.",
 "feintFormScope":"Hingga 20 tendangan CPU yang tercatat, termasuk yang meleset. Keputusan akhir CPU, bukan penyelamatan.",
 "rvFeintFirst":"Gerak tipu pertama yang diterima",

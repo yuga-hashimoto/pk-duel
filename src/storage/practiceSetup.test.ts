@@ -58,3 +58,13 @@ describe('saved practice presets',()=>{
     expect(s.practicePresets).toEqual([null,preset,null]);expect(s.practice).toEqual(DEFAULT_PRACTICE);expect(s.difficulty).toBe('legend');expect(b.all()).toHaveLength(0);b.close();
   });
 });
+
+it('restores finite practice lengths and defaults legacy or invalid settings to unlimited',()=>{
+  const prior={...DEFAULT_PRACTICE};
+  expect(sanitizePractice({},'pro').length).toBe(0);
+  expect(sanitizePractice({length:5},'pro').length).toBe(5);
+  expect(sanitizePractice({length:10},'pro').length).toBe(10);
+  expect(sanitizePractice({length:6},'pro').length).toBe(0);
+  expect(sanitize({practice:{...prior,length:undefined},practiceStarted:true}).practiceStarted).toBe(true);
+  expect(sanitize({practice:{...prior,length:6},practiceStarted:true}).practiceStarted).toBe(false);
+});

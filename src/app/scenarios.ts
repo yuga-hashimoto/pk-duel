@@ -20,6 +20,8 @@ export interface Scenario {
   targetZone?: TargetZone;
   /** Clear all six physical zones, advancing only after a successful goal. */
   targetTour?: boolean;
+  /** Optional completed-kick budget for short manual sessions; never applies to a tour. */
+  limit?:5|10;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
   /** A scout-launched drill may return to the unchanged match setup. */

@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Ubegrænset",
+"practiceSetComplete":"Træningssæt fuldført!",
 "baitDrillD":"Træn mod en CPU, der bevidst er modtagelig for finter. Tæl reaktioner på finten, ikke redninger.",
 "feintFormScope":"Op til 20 registrerede CPU-skud, også skud forbi. Viser CPU’ens endelige valg, ikke redninger.",
 "rvFeintFirst":"Første accepterede finte",

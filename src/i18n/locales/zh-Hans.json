@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"不限次数",
+"practiceSetComplete":"完成本组训练！",
 "baitDrillD":"使用特意容易响应假动作的CPU练习。统计对假动作的反应，而非扑救。",
 "feintFormScope":"最多统计最近20次有记录的CPU射门（含偏出）。显示CPU最终判断，不是扑救结果。",
 "rvFeintFirst":"首次有效假动作",

@@ -5,6 +5,7 @@ import { PROFILE } from './profile';
 
 /** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
+  practiceUnlimited:['無制限','Unlimited'],practiceSetComplete:['練習セット完了！','Practice set complete!'],
   baitDrillD:['誘いに反応しやすいCPUで練習。セーブではなく、相手が誘いに反応した回数を評価します。','Practice with a deliberately susceptible CPU. Count reactions to the feint, not saves.'],
   feintFormScope:['記録のあるCPU戦の直近20本（枠外も含む）。相手の最終判断であり、セーブ結果ではありません。','Up to 20 tracked CPU kicks, including misses. Shows final CPU decisions, not saves.'],
   rvFeintFirst:['最初に受け付けた誘い','First accepted feint'],rvFeintBaited:['誘いに反応','Reacted to the feint'],rvFeintPunish:['早いコミットへの対応','Countered the early commitment'],rvFeintPlan:['予定の狙い','Kept its planned shot'],

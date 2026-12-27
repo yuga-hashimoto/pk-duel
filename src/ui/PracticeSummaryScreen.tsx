@@ -22,11 +22,12 @@ export function PracticeSummaryScreen(){
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>
       <dl className="stats">
-        <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}</dd></div>
+        <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}{s.limit&&!tour?`/${s.limit}`:''}</dd></div>
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
       </dl>
       {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong></li>)}</ul></section>}
       {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
+      {s.limit&&!tour&&p.attempts>=s.limit&&<p className="note practice-set-complete">{t('practiceSetComplete')}</p>}
       <p className="note">{t('practiceSummaryD')}</p>
       <button className="line practice-summary-back" onClick={back}><b>{backText}</b></button>
     </section>

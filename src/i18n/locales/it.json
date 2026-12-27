@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Illimitato",
+"practiceSetComplete":"Serie di allenamento completata!",
 "baitDrillD":"Allenati con una CPU volutamente sensibile alle finte. Conta le reazioni alla finta, non le parate.",
 "feintFormScope":"Fino a 20 tiri CPU registrati, anche fuori. Decisioni finali della CPU, non parate.",
 "rvFeintFirst":"Prima finta accettata",

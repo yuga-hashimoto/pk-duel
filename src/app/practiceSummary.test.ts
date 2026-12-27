@@ -51,3 +51,17 @@ it('clears actual pace counts when a completed target tour begins a fresh lap',(
   expect(flow.byPace).toEqual([]);
   expect(flow.progress.attempts).toBe(0);expect(nextKick).toHaveBeenCalledTimes(1);
 });
+
+it('keeps the last result and replay available but prevents an extra kick after the limit',()=>{
+  const c=Object.create(GameController.prototype) as GameController;
+  const nextKick=vi.fn(),finishPractice=vi.fn();
+  const f={kind:'practice',s:{...scenario,limit:5},progress:{attempts:5,successes:2,best:2,streak:1},tour:null,paceStreak:3};
+  Object.assign(c,{flow:f,nextKick,finishPractice,stage:'after',practiceOptions:{}});
+  useGame.getState().set({paused:false,graphicsLost:false});
+  expect(c.practiceSetComplete).toBe(true);
+  c.practiceRetry();c.practiceAdvanceSpeed();c.restart();
+  expect(nextKick).not.toHaveBeenCalled();
+  c.practiceNext();expect(finishPractice).toHaveBeenCalledTimes(1);
+  f.progress.attempts=4;
+  expect(c.practiceSetComplete).toBe(false);c.practiceNext();expect(nextKick).toHaveBeenCalledTimes(1);
+});

@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Unbegrenzt",
+"practiceSetComplete":"Trainingsserie abgeschlossen!",
 "baitDrillD":"Trainiere mit einer absichtlich anfälligen CPU. Zähle Reaktionen auf die Finte, nicht Paraden.",
 "feintFormScope":"Bis zu 20 erfasste CPU-Schüsse, auch Fehlschüsse. Zeigt letzte CPU-Entscheidungen, nicht Paraden.",
 "rvFeintFirst":"Erste ausgeführte Finte",

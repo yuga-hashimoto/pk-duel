@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Korlátlan",
+"practiceSetComplete":"Edzéssorozat teljesítve!",
 "baitDrillD":"Gyakorolj szándékosan cselre fogékony CPU ellen. A cselre adott reakciókat számold, ne a védéseket.",
 "feintFormScope":"Legfeljebb 20 rögzített CPU-lövés, a mellé mentekkel együtt. Végső CPU-döntések, nem védések.",
 "rvFeintFirst":"Első elfogadott csel",

@@ -14,6 +14,7 @@ export function scenarioForPractice(p:PracticeSetup):Scenario{
     ...(role==='keeper'&&p.runUp!=='any'?{cpuRunUp:p.runUp}:{}),
     ...(role==='shooter'&&p.targetZone==='timing'?{releaseDrill:true}:role==='shooter'&&p.targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof p.targetZone==='number'?{targetZone:p.targetZone}:{}),
     ...(role==='keeper'&&p.keeperObjective==='read'?{readDrill:true}:{}),
+    ...(p.length&&!(role==='shooter'&&p.targetZone==='tour')?{limit:p.length}:{}),
   };
 }
 

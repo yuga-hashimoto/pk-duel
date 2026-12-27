@@ -4,9 +4,12 @@ import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { isTargetZone, type TargetZone } from '../core/targetDrill';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
 
+export type PracticeLength = 0 | 5 | 10;
 export type PracticeSpeed = 0.5 | 0.75 | 1;
 export interface PracticeSetup {
   role: Role;
+  /** Zero is unlimited. */
+  length: PracticeLength;
   speed: PracticeSpeed;
   marks: 'on' | 'off';
   feints: 'on' | 'off';
@@ -22,7 +25,7 @@ export interface PracticeSetup {
   opponents: Readonly<Record<Role, string>>;
 }
 export const DEFAULT_PRACTICE: PracticeSetup = {
-  role: 'keeper', speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any', targetZone: 'free', keeperObjective: 'save',
+  role: 'keeper', length: 0, speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any', targetZone: 'free', keeperObjective: 'save',
   difficulty: 'amateur', opponents: { shooter: 'mizuno', keeper: 'aoi' },
 };
 
@@ -35,6 +38,7 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
   const r = object(raw), ids = object(r.opponents), d = DEFAULT_PRACTICE;
   return {
     role: oneOf(r.role, ['shooter', 'keeper'], d.role),
+    length: oneOf(r.length, [0, 5, 10], 0),
     speed: oneOf(r.speed, [0.5, 0.75, 1], d.speed),
     marks: oneOf(r.marks, ['on', 'off'], d.marks),
     feints: oneOf(r.feints, ['on', 'off'], d.feints),
@@ -70,5 +74,5 @@ export function sanitizePracticePresets(raw:unknown,difficultyFallback:Difficult
 export function isExactPractice(raw:unknown,canonical:PracticeSetup):boolean{
   const r=object(raw),ids=object(r.opponents);
   const keys=['role','speed','marks','feints','technique','runUp','targetZone','keeperObjective','difficulty'] as const;
-  return keys.every(k=>r[k]===canonical[k])&&ids.shooter===canonical.opponents.shooter&&ids.keeper===canonical.opponents.keeper;
+  return (r.length===canonical.length||(r.length===undefined&&canonical.length===0))&&keys.every(k=>r[k]===canonical[k])&&ids.shooter===canonical.opponents.shooter&&ids.keeper===canonical.opponents.keeper;
 }

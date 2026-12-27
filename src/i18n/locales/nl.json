@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Onbeperkt",
+"practiceSetComplete":"Trainingsreeks voltooid!",
 "baitDrillD":"Oefen met een CPU die bewust gevoelig is voor schijnbewegingen. Tel reacties, geen reddingen.",
 "feintFormScope":"Maximaal 20 geregistreerde CPU-schoten, ook missers. Laatste CPU-keuzes, geen reddingen.",
 "rvFeintFirst":"Eerste geaccepteerde schijnbeweging",

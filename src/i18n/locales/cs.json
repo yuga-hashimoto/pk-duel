@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"Bez omezení",
+"practiceSetComplete":"Tréninková série dokončena!",
 "baitDrillD":"Trénujte s CPU, které je záměrně náchylné na finty. Počítejte reakce na fintu, ne zákroky.",
 "feintFormScope":"Až 20 sledovaných střel CPU včetně střel mimo. Konečná rozhodnutí CPU, nikoli zákroky.",
 "rvFeintFirst":"První přijatá finta",

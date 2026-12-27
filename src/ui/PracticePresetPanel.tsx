@@ -14,7 +14,7 @@ export function PracticePresetPanel({presets,save,load}:{presets:PracticePresets
       const p=presets[i],opponent=p&&cardOf(p.opponents[p.role]);
       const objective=p&&(p.role==='keeper'?t(p.keeperObjective==='read'?'readDrillT':'saves'):t(p.targetZone==='timing'?'releaseReportT':p.targetZone==='tour'?'targetTourT':p.targetZone==='free'?'targetDrillFree':`z${p.targetZone}`));
       return <li key={i} data-preset={i}>
-        <div><b>#{i+1} {p?<>{t(p.role)} · {t(p.difficulty)} · {Math.round(p.speed*100)}%</>:'—'}</b>
+        <div><b>#{i+1} {p?<>{t(p.role)} · {t(p.difficulty)} · {Math.round(p.speed*100)}%{p.length&&!(p.role==='shooter'&&p.targetZone==='tour')?` · ${t('kicks')} ${p.length}`:''}</>:'—'}</b>
           {p&&<small>{objective}{opponent&&` · ${cardText(lang,opponent.profile,'name')}`}</small>}
         </div>
         <button type="button" className="preset-load" aria-label={`${t('presetLoad')} #${i+1}`} disabled={!p} onClick={()=>{if(p)load(p)}}>{t('presetLoad')}</button>

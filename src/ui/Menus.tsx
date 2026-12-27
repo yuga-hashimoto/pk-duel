@@ -12,7 +12,7 @@ import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Dra
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, RunUp, Technique } from '../core/types';
-import type { PracticeSpeed, PracticeSetup, PracticePresets } from '../storage/practiceSetup';
+import type { PracticeLength, PracticeSpeed, PracticeSetup, PracticePresets } from '../storage/practiceSetup';
 import { PracticePresetPanel } from './PracticePresetPanel';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
@@ -207,6 +207,7 @@ export function Setup() {
 export function Practice() {
   const t = useT(), ctl = useCtl(), saved = useGame((s) => s.settings.practice), presets=useGame(s=>s.settings.practicePresets);
   const [difficulty, setDifficulty] = useState(saved.difficulty);
+  const [length,setLength]=useState<PracticeLength>(saved.length);
   const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
   const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
   const [targetZone, setTargetZone] = useState<TargetZone | 'free'|'tour'|'timing'>(saved.targetZone);
@@ -214,13 +215,13 @@ export function Practice() {
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
-  const snapshot=():PracticeSetup=>({role,speed:scale,marks,feints,technique:kick,runUp,targetZone,keeperObjective,difficulty,opponents:{shooter:chosen('shooter'),keeper:chosen('keeper')}});
+  const snapshot=():PracticeSetup=>({role,length,speed:scale,marks,feints,technique:kick,runUp,targetZone,keeperObjective,difficulty,opponents:{shooter:chosen('shooter'),keeper:chosen('keeper')}});
   const savePreset=(slot:0|1|2)=>{
     const next:[PracticeSetup|null,PracticeSetup|null,PracticeSetup|null]=[...presets];
     next[slot]=snapshot();ctl.saveSettings({practicePresets:next satisfies PracticePresets});
   };
   const loadPreset=(p:PracticeSetup)=>{
-    setRole(p.role);setScale(p.speed);setMarks(p.marks);setFeints(p.feints);setKick(p.technique);setRunUp(p.runUp);
+    setRole(p.role);setLength(p.length);setScale(p.speed);setMarks(p.marks);setFeints(p.feints);setKick(p.technique);setRunUp(p.runUp);
     setTargetZone(p.targetZone);setKeeperObjective(p.keeperObjective);setDifficulty(p.difficulty);setOpp(p.opponents);
   };
   const s=scenarioForPractice(snapshot());
@@ -237,6 +238,7 @@ export function Practice() {
     <Panel title={t('drill')} onBack={toSolo} foot={<button className="big" data-primary onClick={start}><b>{t('start')}</b></button>}>
       <PracticePresetPanel presets={presets} save={savePreset} load={loadPreset}/>
       <Choice label={t('role')} value={role} options={[['keeper', t('keeper')], ['shooter', t('shooter')]]} onPick={setRole} />
+      {!(role==='shooter'&&targetZone==='tour')&&<Choice label={t('kicks')} value={length} options={[[0,t('practiceUnlimited')],[5,'5'],[10,'10']] as const} onPick={setLength}/>}
       <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']] as const} onPick={setScale} />
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
       {role === 'keeper' && <><Choice label={t('readDrillObjective')} value={keeperObjective} options={[[ 'save',t('saves')],['read',t('readDrillT')]] as const} onPick={setKeeperObjective} />

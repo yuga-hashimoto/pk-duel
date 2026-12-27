@@ -1,5 +1,7 @@
 {
 "ui":{
+"practiceUnlimited":"무제한",
+"practiceSetComplete":"연습 세트 완료!",
 "baitDrillD":"페인트에 잘 반응하도록 조정된 CPU로 연습합니다. 세이브가 아닌 상대의 반응을 평가합니다.",
 "feintFormScope":"기록된 최근 CPU 슈팅 최대 20개(빗나간 슛 포함). 세이브가 아닌 CPU의 최종 판단입니다.",
 "rvFeintFirst":"첫 유효 페인트",
