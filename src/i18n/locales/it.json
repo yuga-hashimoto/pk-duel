@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Record personali di allenamento",
+"practiceHistoryD":"Rivedi i record e riprova gli stessi esercizi.",
+"practiceHistoryRetry":"Prova questo esercizio",
+"practiceHistoryChanged":"Per riprovare, ripristina formazione, piede e rallentatore del record.",
+"practiceHistoryMore":"Mostra altro",
 "graphicsWaiting":"Grafica 3D interrotta. In attesa del ripristino.",
 "graphicsRestored":"Grafica 3D ripristinata. Riprendi quando sei pronto.",
 "graphicsOnline":"Grafica 3D interrotta. La partita online continua.",

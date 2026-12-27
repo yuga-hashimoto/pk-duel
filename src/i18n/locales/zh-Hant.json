@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"訓練個人最佳",
+"practiceHistoryD":"回顧個人紀錄，並再次挑戰相同訓練。",
+"practiceHistoryRetry":"挑戰此訓練",
+"practiceHistoryChanged":"請將陣容、慣用腳和慢動作設定調整為紀錄時的條件。",
+"practiceHistoryMore":"查看更多",
 "graphicsWaiting":"3D畫面暫時中斷，正在等待復原。",
 "graphicsRestored":"3D畫面已復原，準備好後請繼續。",
 "graphicsOnline":"3D畫面暫時中斷，線上比賽仍在進行。",

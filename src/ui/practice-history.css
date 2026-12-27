@@ -1,0 +1,13 @@
+.practice-history { margin:10px 0 18px; padding:12px; border:1px solid var(--line); border-radius:10px; background:#101d2c; min-width:0; }
+.practice-history header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.practice-history header h3 { margin:0; }
+.practice-history header b { color:var(--lime); font-variant-numeric:tabular-nums; }
+.practice-history ul { display:grid; gap:8px; list-style:none; padding:0; margin-top:8px; }
+.practice-history-row { min-width:0; padding:10px; background:#172235; border:1px solid var(--line); border-radius:8px; display:grid; gap:6px; overflow-wrap:anywhere; }
+.practice-history-top { display:grid; gap:4px; }
+.practice-history-top h4 { font-size:14px; margin:0; color:#d9e6ee; }
+.practice-history-top strong { color:var(--lime); font-size:18px; line-height:1.2; font-variant-numeric:tabular-nums; }
+.practice-history-players { font-size:12px; color:#d9e6ee; }
+.practice-history-conditions { font-size:12px; color:var(--dim); line-height:1.4; }
+.practice-history-row button,.practice-history>.more { min-height:44px; border:1px solid var(--line); border-radius:6px; padding:8px 10px; }
+.practice-history-row button:disabled { opacity:.55; }

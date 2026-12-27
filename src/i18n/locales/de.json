@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Persönliche Trainingsrekorde",
+"practiceHistoryD":"Sieh deine Bestleistungen an und probiere dieselben Übungen erneut.",
+"practiceHistoryRetry":"Diese Übung versuchen",
+"practiceHistoryChanged":"Passe Aufstellung, Schussfuß und Zeitlupe an den Rekord an.",
+"practiceHistoryMore":"Mehr anzeigen",
 "graphicsWaiting":"3D-Grafik unterbrochen. Warte auf Wiederherstellung.",
 "graphicsRestored":"3D-Grafik wiederhergestellt. Setze fort, wenn du bereit bist.",
 "graphicsOnline":"3D-Grafik unterbrochen. Das Online-Spiel läuft weiter.",

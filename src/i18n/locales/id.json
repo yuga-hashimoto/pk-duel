@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Rekor pribadi latihan",
+"practiceHistoryD":"Lihat rekor Anda dan coba lagi latihan yang sama.",
+"practiceHistoryRetry":"Coba latihan ini",
+"practiceHistoryChanged":"Samakan susunan pemain, kaki tendangan, dan gerakan lambat dengan rekor.",
+"practiceHistoryMore":"Lihat lebih banyak",
 "graphicsWaiting":"Grafis 3D terhenti. Menunggu pemulihan.",
 "graphicsRestored":"Grafis 3D pulih. Lanjutkan saat siap.",
 "graphicsOnline":"Grafis 3D terhenti. Pertandingan daring tetap berjalan.",

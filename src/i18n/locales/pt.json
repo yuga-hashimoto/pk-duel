@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Recordes pessoais de treino",
+"practiceHistoryD":"Revê os recordes e repete os mesmos exercícios.",
+"practiceHistoryRetry":"Tentar este exercício",
+"practiceHistoryChanged":"Repõe a formação, o pé de remate e a câmara lenta do recorde.",
+"practiceHistoryMore":"Mostrar mais",
 "graphicsWaiting":"Gráficos 3D interrompidos. A aguardar recuperação.",
 "graphicsRestored":"Gráficos 3D restaurados. Continua quando estiveres pronto.",
 "graphicsOnline":"Gráficos 3D interrompidos. O jogo online continua.",

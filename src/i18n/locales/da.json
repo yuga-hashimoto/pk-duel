@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Personlige træningsrekorder",
+"practiceHistoryD":"Se dine rekorder og prøv de samme øvelser igen.",
+"practiceHistoryRetry":"Prøv denne øvelse",
+"practiceHistoryChanged":"Match den registrerede opstilling, sparkefod og slowmotion for at gentage.",
+"practiceHistoryMore":"Vis mere",
 "graphicsWaiting":"3D-grafikken er afbrudt. Afventer gendannelse.",
 "graphicsRestored":"3D-grafikken er gendannet. Fortsæt, når du er klar.",
 "graphicsOnline":"Grafikken er afbrudt. Onlinekampen fortsætter.",

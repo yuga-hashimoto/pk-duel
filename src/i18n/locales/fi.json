@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Harjoittelun henkilökohtaiset ennätykset",
+"practiceHistoryD":"Katso ennätyksesi ja kokeile samoja harjoituksia uudelleen.",
+"practiceHistoryRetry":"Kokeile harjoitusta",
+"practiceHistoryChanged":"Palauta ennätyksen kokoonpano, potkujalka ja hidastusasetukset.",
+"practiceHistoryMore":"Näytä lisää",
 "graphicsWaiting":"3D-grafiikka keskeytyi. Odotetaan palautumista.",
 "graphicsRestored":"3D-grafiikka palautui. Jatka, kun olet valmis.",
 "graphicsOnline":"3D-grafiikka keskeytyi. Verkko-ottelu jatkuu.",

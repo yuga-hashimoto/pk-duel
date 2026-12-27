@@ -1,5 +1,7 @@
 import type { Scenario } from './scenarios';
-import type { Foot } from '../core/types';
+import type { Difficulty,Foot,Role,RunUp,Technique } from '../core/types';
+import type { TargetZone } from '../core/targetDrill';
+import {cardOf,membersOf,type Squad} from '../core/cards';
 import { TARGET_TOUR_ORDER } from '../core/targetTour';
 
 export type PracticeRecords = readonly {key:string;best:number}[];
@@ -70,4 +72,37 @@ export function practiceRecordAttempt(records:PracticeRecords,previous:string|nu
   const next=Math.min(MAX_STREAK,previous===key?streak+1:1);
   if(next<=practiceBest(records,key))return {records,streak:next};
   return {records:[{key,best:next},...records.filter(r=>r.key!==key)].slice(0,LIMIT),streak:next};
+}
+
+/** A readable local record, with all of the conditions encoded in its versioned key. */
+export interface PracticeRecordDetails {
+  key:string;best:number;role:Role;shooter:string;keeper:string;difficulty:Difficulty;
+  speed:.5|.75|1;marks:'shooter'|'keeper'|null;gaze:boolean;feints:0|1.5|null;
+  technique:Technique|null;runUp:RunUp|null;objective:boolean|TargetZone|'tour'|null;
+  foot:Foot;aid:'auto'|'on'|'off';
+}
+export function describePracticeRecord(record:{key:string;best:number}):PracticeRecordDetails|null {
+  if(!sanitizePracticeRecords([record]).length)return null;
+  const [,role,shooter,keeper,difficulty,speed,marks,gaze,feints,technique,runUp,objective,foot,aid]=JSON.parse(record.key) as
+    [1,Role,string,string,Difficulty,.5|.75|1,'shooter'|'keeper'|null,boolean,0|1.5|null,Technique|null,RunUp|null,boolean|TargetZone|'tour'|null,Foot,'auto'|'on'|'off'];
+  return {...record,role,shooter,keeper,difficulty,speed,marks,gaze,feints,technique,runUp,objective,foot,aid};
+}
+/** Recent improvements first; do not sort or compare records with different conditions. */
+export function practiceHistory(records:PracticeRecords,role:Role):PracticeRecordDetails[]{
+  return sanitizePracticeRecords(records).flatMap(record=>{const detail=describePracticeRecord(record);return detail?.role===role?[detail]:[];});
+}
+/** Repeat only an exactly comparable, fresh drill. This never changes the user's global settings or squad. */
+export function repeatPracticeRecord(record:PracticeRecordDetails,context:{squad:Squad;foot:Foot;aid:'auto'|'on'|'off'}):Scenario|null{
+  const {role,shooter,keeper,foot,aid}=record,{squad}=context;
+  if(context.foot!==foot||context.aid!==aid||cardOf(shooter)?.kind!=='taker'||cardOf(keeper)?.kind!=='keeper')return null;
+  const own=role==='shooter'?shooter:keeper,rival=role==='shooter'?keeper:shooter;
+  if(own!==(role==='shooter'?squad.takers[0]:squad.keeper)||membersOf(squad).includes(rival))return null;
+  const s:Scenario={manualRecord:true,human:role,view:role,shooter,keeper,difficulty:record.difficulty,patch:record.feints===null?{}:{feintRate:record.feints},scale:record.speed,marks:record.marks,gaze:record.gaze,choose:true,
+    ...(role==='keeper'&&record.technique?{technique:record.technique}:{}),
+    ...(role==='keeper'&&record.runUp?{cpuRunUp:record.runUp}:{}),
+    ...(role==='keeper'&&record.objective===true?{readDrill:true}:{}),
+    ...(role==='shooter'&&record.objective==='tour'?{targetTour:true}:{}),
+    ...(role==='shooter'&&typeof record.objective==='number'?{targetZone:record.objective}:{})};
+  const reconstructed=s.targetTour?keyForTour(s,shooter,keeper,foot,aid):keyForPractice(s,shooter,keeper,foot,aid);
+  return reconstructed===record.key?s:null;
 }

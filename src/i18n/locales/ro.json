@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Recorduri personale de antrenament",
+"practiceHistoryD":"Revizuiește recordurile și încearcă din nou aceleași exerciții.",
+"practiceHistoryRetry":"Încearcă exercițiul",
+"practiceHistoryChanged":"Potrivește echipa, piciorul și încetinirea cu setările recordului.",
+"practiceHistoryMore":"Arată mai multe",
 "graphicsWaiting":"Grafica 3D a fost întreruptă. Se așteaptă recuperarea.",
 "graphicsRestored":"Grafica 3D a fost restabilită. Reia când ești gata.",
 "graphicsOnline":"Grafica 3D a fost întreruptă. Meciul online continuă.",

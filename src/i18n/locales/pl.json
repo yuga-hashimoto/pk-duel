@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Osobiste rekordy treningowe",
+"practiceHistoryD":"Przejrzyj rekordy i ponownie spróbuj tych samych ćwiczeń.",
+"practiceHistoryRetry":"Spróbuj tego ćwiczenia",
+"practiceHistoryChanged":"Dopasuj skład, nogę i spowolnienie do warunków rekordu.",
+"practiceHistoryMore":"Pokaż więcej",
 "graphicsWaiting":"Grafika 3D została przerwana. Oczekiwanie na przywrócenie.",
 "graphicsRestored":"Grafika 3D przywrócona. Wznów, gdy będziesz gotów.",
 "graphicsOnline":"Grafika 3D przerwana. Mecz online trwa.",

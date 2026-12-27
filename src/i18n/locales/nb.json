@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Personlige treningsrekorder",
+"practiceHistoryD":"Se rekordene dine og prøv de samme øvelsene igjen.",
+"practiceHistoryRetry":"Prøv denne øvelsen",
+"practiceHistoryChanged":"Match lagoppstilling, sparkefot og saktefilm med rekorden.",
+"practiceHistoryMore":"Vis mer",
 "graphicsWaiting":"3D-grafikken ble avbrutt. Venter på gjenoppretting.",
 "graphicsRestored":"3D-grafikken er gjenopprettet. Fortsett når du er klar.",
 "graphicsOnline":"3D-grafikken ble avbrutt. Nettkampen fortsetter.",

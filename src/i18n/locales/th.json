@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"สถิติการฝึกส่วนตัว",
+"practiceHistoryD":"ดูสถิติและลองฝึกแบบเดิมอีกครั้ง",
+"practiceHistoryRetry":"ลองฝึกแบบนี้",
+"practiceHistoryChanged":"ปรับผู้เล่น เท้าที่ถนัด และการเล่นช้าให้ตรงกับสถิติเพื่อลองใหม่",
+"practiceHistoryMore":"ดูเพิ่มเติม",
 "graphicsWaiting":"การแสดงผล 3D ขัดข้อง กำลังรอการกู้คืน",
 "graphicsRestored":"การแสดงผล 3D กลับมาแล้ว เล่นต่อเมื่อพร้อม",
 "graphicsOnline":"การแสดงผล 3D ขัดข้อง การแข่งขันออนไลน์ยังดำเนินต่อ",

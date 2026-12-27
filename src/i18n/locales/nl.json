@@ -1,5 +1,10 @@
 {
 "ui":{
+"practiceHistoryT":"Persoonlijke trainingsrecords",
+"practiceHistoryD":"Bekijk je records en probeer dezelfde oefeningen opnieuw.",
+"practiceHistoryRetry":"Probeer deze oefening",
+"practiceHistoryChanged":"Herstel de opstelling, het schotbeen en de slowmotion van het record.",
+"practiceHistoryMore":"Meer weergeven",
 "graphicsWaiting":"3D-weergave onderbroken. Wachten op herstel.",
 "graphicsRestored":"3D-weergave hersteld. Ga verder wanneer je klaar bent.",
 "graphicsOnline":"3D-weergave onderbroken. De online wedstrijd gaat door.",
