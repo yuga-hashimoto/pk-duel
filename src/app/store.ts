@@ -66,6 +66,8 @@ export interface Hud {
   foot: Foot;
   /** the signature kick was used */
   signature: boolean;
+  /** Active card's actual signature, not inferred from appearance in plain drills. */
+  signatureTechnique?:Technique|null;
 }
 /** What the screens of an online match show. */
 export interface Duel {
@@ -78,7 +80,7 @@ export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
 export interface MatchResult { rematchPrevious?:number; suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number;archive?:true }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
-export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', form: 'classic', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
+export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', form: 'classic', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false,signatureTechnique:null };
 
 interface State {
   bootFailure: 'engine' | 'graphics' | null;

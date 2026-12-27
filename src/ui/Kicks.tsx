@@ -39,14 +39,14 @@ function Coach() {
   return (
     <>
       <div className="picker">
-        <p className="coach"><b>{t(mouse ? 'hShootStartMouse' : 'hShootStartTouch')}</b></p>
+        <p className="coach"><b>{t(mouse ? 'hShootStartMouse' : 'hShootStartTouch')}</b>{h.signatureTechnique&&<small className="signature-coach">★ {t('signatureT')}: {t(kickKey(h.signatureTechnique))}</small>}</p>
         <div className="tools"><button data-swipe aria-haspopup="dialog" onClick={() => setOpen(true)}>{t('kicksT')}<b>{t(formKey(h.form))}</b><i>?</i></button></div>
       </div>
       {open && !paused && (
         <div className="sheet" onClick={close}>
           <section role="dialog" aria-label={t('kicksT')} onClick={(e) => e.stopPropagation()}>
             <h3>{t('kicksHow')}</h3>
-            <ul>{TECHNIQUE_ORDER.map((k) => <li key={k}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em></b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p>
+            <ul>{TECHNIQUE_ORDER.map((k) => <li key={k} data-signature={h.signatureTechnique===k?'':undefined}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em>{h.signatureTechnique===k&&<em className="signature-marker">★ {t('signatureT')}</em>}</b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p>
             <button className="line" onClick={close}><b>{t('close')}</b></button>
           </section>
         </div>
@@ -60,7 +60,7 @@ function KeyPicker() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), done = (e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.blur();
   return (
     <div className="picker">
-      <div className="kicks" role="group" aria-label={t('kicksT')}>{TECHNIQUE_ORDER.map((k, i) => <button key={k} aria-pressed={k === h.technique} onClick={(e) => { done(e); ctl.choose(k); }}><kbd>{i + 1}</kbd><KickIcon kind={k} /><span>{t(kickKey(k))}</span></button>)}</div>
+      <div className="kicks" role="group" aria-label={t('kicksT')}>{TECHNIQUE_ORDER.map((k, i) => <button key={k} aria-description={k===h.signatureTechnique?t('signatureT'):undefined} data-signature={k===h.signatureTechnique?'':undefined} aria-pressed={k === h.technique} onClick={(e) => { done(e); ctl.choose(k); }}><kbd>{i + 1}</kbd>{k===h.signatureTechnique&&<i className="signature-star" aria-hidden="true">★</i>}<KickIcon kind={k} /><span>{t(kickKey(k))}</span></button>)}</div>
       <p><b>{t(kickKey(h.technique))}</b> {t(`k_${h.technique}D`)} <span>{t('form')}: {t(formKey(h.form))}</span></p>
     </div>
   );

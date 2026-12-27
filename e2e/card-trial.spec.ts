@@ -27,6 +27,7 @@ test('acquired nonstarters can be tested at their actual level without changing 
   await pick('aoi');
   await expect(page.locator('.score .trial-card-label')).toContainText('Lv.3');
   await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+  await expect(page.locator('.signature-coach')).toContainText('Signature kick');
   const state=await page.evaluate(()=>{
     const s=(window.__pk as unknown as Pk).controller.sim.o;
     return {id:s.shooter.id,human:s.human,foot:s.playerFoot,skill:s.skill?.shooter};

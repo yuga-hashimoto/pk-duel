@@ -38,10 +38,17 @@ describe('shooter body', () => {
   it('moves without pops and never sinks into the grass', () => {
     for (const foot of ['right', 'left'] as const) for (const run_ of RUN_UP_ORDER) for (const tech of TECHNIQUE_ORDER) {
       const m = make(foot, honest, { ...RUN_UPS[run_], holdBack: 0.34, angle: 0.2 + TECHNIQUE_ORDER.indexOf(tech) * 0.1 }); let last = snap(m.pose);
+      let maxJump=-Infinity,minY=Infinity,maxAt='',minAt='';
       run(m, AIMS[3]!, 1.4, (j) => {
-        for (const [n, p] of j) { expect(p.distanceTo(last.get(n)!), `${n} at ${m.t.toFixed(3)} ${run_} ${tech}`).toBeLessThan(0.2); expect(p.y, `${n} at ${m.t.toFixed(3)}`).toBeGreaterThan(-0.02); }
+        for (const [n, p] of j) {
+          const jump=p.distanceTo(last.get(n)!);
+          if(!Number.isFinite(jump)||!Number.isFinite(p.y))throw Error(`Non-finite joint ${n} at ${m.t.toFixed(3)} ${foot} ${run_} ${tech}`);
+          if(jump>maxJump){maxJump=jump;maxAt=`${n} at ${m.t.toFixed(3)} ${foot} ${run_} ${tech}`;}
+          if(p.y<minY){minY=p.y;minAt=`${n} at ${m.t.toFixed(3)} ${foot} ${run_} ${tech}`;}
+        }
         last = j;
       }, tech);
+      expect(maxJump,maxAt).toBeLessThan(0.2);expect(minY,minAt).toBeGreaterThan(-0.02);
     }
   });
   it('late tells are true whatever the deception', () => {
@@ -84,11 +91,21 @@ describe('keeper body', () => {
   it('moves without pops and stays above the ground', () => {
     for (const [x, y] of [[3.3, 0.3], [-3, 2.1], [1.2, 1], [0.1, 2.2], [0, 0.4], [-0.9, 0.3]] as const) for (const name of Object.keys(STANCES) as StanceName[]) for (const scale of [0.96, 1.1]) {
       const { k, step } = dive(x, y, 0.2, undefined, { stance: STANCES[name], scale, offset: name === 'gunslinger' ? 0.5 : 0 }); let last = snap(k.pose);
+      // Evaluate every joint/frame, but avoid allocating two assertion objects
+      // and formatted messages for every successful sample. The worst values
+      // preserve the exact original strict bounds and the failing pose context.
+      let maxJump=-Infinity,minY=Infinity,maxAt='',minAt='';
       for (let i = 0; i < 400; i++) {
         const t = step(), j = snap(k.pose);
-        for (const [n, p] of j) { expect(p.distanceTo(last.get(n)!), `${n} ${t.toFixed(3)} (${x},${y}) ${name}`).toBeLessThan(0.17); expect(p.y, `${n} ${t.toFixed(3)} (${x},${y})`).toBeGreaterThan(-0.02); }
+        for (const [n, p] of j) {
+          const jump=p.distanceTo(last.get(n)!);
+          if(!Number.isFinite(jump)||!Number.isFinite(p.y))throw Error(`Non-finite joint ${n} ${t.toFixed(3)} (${x},${y}) ${name}`);
+          if(jump>maxJump){maxJump=jump;maxAt=`${n} ${t.toFixed(3)} (${x},${y}) ${name}`;}
+          if(p.y<minY){minY=p.y;minAt=`${n} ${t.toFixed(3)} (${x},${y}) ${name}`;}
+        }
         last = j;
       }
+      expect(maxJump,maxAt).toBeLessThan(0.17);expect(minY,minAt).toBeGreaterThan(-0.02);
     }
   });
   it('always loads visibly before leaving the ground', () => {
