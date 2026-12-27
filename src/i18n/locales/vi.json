@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Tổng kết luyện tập",
+"finishPractice":"Kết thúc bài tập",
+"practiceSummaryD":"Chỉ tính cú sút đã hoàn thành, gồm lần thử lại và thay đổi tốc độ. Số liệu này không tính vào thành tích trận đấu. Tốc độ hiển thị là cài đặt cuối.",
+
 "releaseDrillD":"Tính thành công khi quyết định trong khoảng thời điểm, không phải bàn thắng. Quyết định sớm có thể là chiến thuật nhưng không đạt mục tiêu bài tập này.",
 "practiceResume":"Lặp lại bài tập gần nhất",
 "formAdviceUp":"Hai loạt 10 cú sút gần nhất đều tốt. Thử độ khó tiếp theo.",

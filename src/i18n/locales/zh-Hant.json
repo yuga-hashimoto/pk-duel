@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"訓練總結",
+"finishPractice":"結束訓練",
+"practiceSummaryD":"只統計已完成的射門，包括重試及速度變化。本次訓練數據不計入比賽戰績。顯示的是最後的速度設定。",
+
 "releaseDrillD":"以在基準時機範圍內的決策計分，而非進球。提前決策可以是一種戰術，但不符合本練習的目標。",
 "practiceResume":"重試上次訓練設定",
 "formAdviceUp":"最近兩組各10次的表現都不錯。試試更高難度。",

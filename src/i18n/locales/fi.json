@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Harjoituksen yhteenveto",
+"finishPractice":"Lopeta harjoitus",
+"practiceSummaryD":"Vain valmiit potkut, myös uusinnat ja nopeuden muutokset. Tilastoja ei lisätä ottelutietoihin. Näytetty nopeus on viimeinen asetus.",
+
 "releaseDrillD":"Potku ajoitusalueella lasketaan onnistumiseksi, ei maali. Aikainen päätös voi olla taktinen, mutta ei täytä tämän harjoituksen tavoitetta.",
 "practiceResume":"Toista viimeinen harjoitus",
 "formAdviceUp":"Molemmat viimeiset 10 potkun jaksot sujuivat hyvin. Kokeile seuraavaa vaikeustasoa.",

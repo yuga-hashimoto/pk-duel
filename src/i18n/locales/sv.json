@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Träningssammanfattning",
+"finishPractice":"Avsluta övning",
+"practiceSummaryD":"Bara avslutade skott, inklusive omtag och fartändringar. Dessa sessionsdata räknas inte i matchstatistiken. Visat tempo är senaste inställningen.",
+
 "releaseDrillD":"Ett skott inom timingområdet räknas, inte målet. Ett tidigt val kan vara taktiskt men uppfyller inte övningens mål.",
 "practiceResume":"Upprepa senaste övningen",
 "formAdviceUp":"Båda de senaste 10-skottsserierna gick bra. Prova nästa svårighetsgrad.",

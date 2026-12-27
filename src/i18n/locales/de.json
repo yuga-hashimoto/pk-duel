@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Trainingsübersicht",
+"finishPractice":"Übung beenden",
+"practiceSummaryD":"Nur abgeschlossene Schüsse, einschließlich Wiederholungen und Tempowechseln. Diese Sitzungsdaten zählen nicht zur Spielstatistik. Das angezeigte Tempo ist die letzte Einstellung.",
+
 "releaseDrillD":"Ein Schuss im Timingbereich zählt, nicht das Tor. Eine frühe Entscheidung kann taktisch sein, erfüllt aber nicht dieses Übungsziel.",
 "practiceResume":"Letzte Übung wiederholen",
 "formAdviceUp":"Beide letzten Serien mit je 10 Schüssen liefen gut. Versuche die nächste Schwierigkeit.",

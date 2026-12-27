@@ -1,0 +1,39 @@
+import {expect,test} from '@playwright/test';
+import type {GameController} from '../src/app/controller';
+import type {KickSim} from '../src/core/session';
+import type {useGame} from '../src/app/store';
+interface Pk {controller:Pick<GameController,'saveSettings'|'practiceNext'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};store:typeof useGame}
+
+test('a finished drill summarizes completed objective attempts and can start a fresh session',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true}));
+  await page.locator('.solo-line').click();await page.locator('.modes button').filter({hasText:/^Drills$/}).click();
+  await page.getByRole('group',{name:'Role',exact:true}).getByRole('button',{name:'Shooter',exact:true}).click();
+  await page.getByRole('group',{name:'Drill objective',exact:true}).getByRole('button',{name:'Release timing',exact:true}).click();
+  await page.locator('.levels button').filter({hasText:/^Legend$/}).click();await page.locator('.panel footer .big').click();
+  await page.locator('.pause').click();await expect(page.getByRole('button',{name:'Finish drill',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Resume',exact:true}).click();
+  const finish=(within:boolean)=>page.evaluate(within=>{
+    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
+    for(let i=0;i<1600&&!s.result;i++){
+      const shot=s.armed&&s.t>=(within?-.15:-.025)?{technique:'inside' as const,aim:{x:2,y:1},power:.8,curl:0}:null;
+      s.step({start:true,look:0,feint:0,shot,dive:null,pending:null});
+    }
+    if(!s.result)throw Error('Kick did not finish');s.result.outcome=within?'saved':'goal';
+    c.onResult();c.afterResult(false);return store.getState().hud.releaseDrill?.grade;
+  },within);
+  expect(await finish(true)).toBe('within');
+  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+  expect(await finish(false)).toBe('late');
+  await page.locator('.drill-controls .practice-finish').click();
+  const summary=page.locator('.practice-summary');
+  await expect(page.locator('.panel h2')).toHaveText('Practice summary');
+  await expect(summary).toContainText('Within timing band');await expect(summary.locator('.practice-summary-score b')).toHaveText('1/2');
+  await expect(summary.locator('.practice-summary-score strong')).toHaveText('50%');
+  expect(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
+  await page.locator('.practice-summary-repeat').click();
+  await expect(page.locator('.practice-progress')).toContainText('Within timing band 0/0');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().practiceSummary)).toBeNull();
+});

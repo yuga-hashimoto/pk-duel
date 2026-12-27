@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Riepilogo allenamento",
+"finishPractice":"Termina esercizio",
+"practiceSummaryD":"Solo tiri completati, inclusi tentativi ripetuti e cambi di ritmo. Queste statistiche non contano per le partite. Il ritmo mostrato è l’ultima impostazione.",
+
 "releaseDrillD":"Conta il tiro nella fascia di tempo, non il gol. Decidere in anticipo può essere tattico, ma non soddisfa l’obiettivo di questo esercizio.",
 "practiceResume":"Ripeti l’ultimo allenamento",
 "formAdviceUp":"Entrambe le ultime serie da 10 tiri sono state ottime. Prova la difficoltà successiva.",

@@ -1,0 +1,8 @@
+.practice-summary { display:grid;gap:12px;padding:14px;border:1px solid #33425e;border-radius:12px;background:#111b2d;min-width:0; }
+.practice-summary h3,.practice-summary p { margin:0;overflow-wrap:anywhere; }
+.practice-summary-score { display:grid;justify-items:center;gap:5px;padding:14px;border-radius:9px;background:#0c1524;text-align:center;overflow-wrap:anywhere; }
+.practice-summary-score span { color:var(--dim);font-size:14px; }
+.practice-summary-score b { font-size:clamp(38px,12vw,68px);line-height:1;font-variant-numeric:tabular-nums;color:var(--lime); }
+.practice-summary-score strong { font-size:22px;font-variant-numeric:tabular-nums; }
+.practice-summary .stats { margin:0; }
+.practice-summary-back { min-height:44px; }

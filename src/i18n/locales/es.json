@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Resumen de práctica",
+"finishPractice":"Terminar ejercicio",
+"practiceSummaryD":"Solo tiros completados, incluidos reintentos y cambios de ritmo. Estas estadísticas no cuentan para los partidos. El ritmo mostrado es el último ajuste.",
+
 "releaseDrillD":"Cuenta el tiro dentro del margen de tiempo, no el gol. Decidir pronto puede ser táctico, pero no cumple el objetivo de este ejercicio.",
 "practiceResume":"Repetir el último ejercicio",
 "formAdviceUp":"Las dos últimas series de 10 tiros fueron buenas. Prueba la siguiente dificultad.",

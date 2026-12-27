@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Bilan de l’exercice",
+"finishPractice":"Terminer l’exercice",
+"practiceSummaryD":"Seuls les tirs terminés comptent, reprises et changements de vitesse compris. Ces statistiques ne comptent pas dans les matchs. La vitesse affichée est le dernier réglage.",
+
 "releaseDrillD":"Un tir dans la plage de timing compte, pas le but. Décider tôt peut être tactique, mais ne remplit pas l’objectif de cet exercice.",
 "practiceResume":"Répéter le dernier exercice",
 "formAdviceUp":"Les deux dernières séries de 10 tirs ont été solides. Essayez la difficulté suivante.",

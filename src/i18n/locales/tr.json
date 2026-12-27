@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Antrenman özeti",
+"finishPractice":"Antrenmanı bitir",
+"practiceSummaryD":"Yalnızca tamamlanan vuruşlar, tekrarlar ve hız değişiklikleri dâhil. Bu istatistikler maç kayıtlarına eklenmez. Gösterilen hız son ayardır.",
+
 "releaseDrillD":"Gol değil, zamanlama aralığındaki vuruş sayılır. Erken karar taktik olabilir ancak bu antrenmanın hedefini karşılamaz.",
 "practiceResume":"Son antrenmanı tekrarla",
 "formAdviceUp":"Son iki 10 vuruşluk seri güçlüydü. Bir sonraki zorluğu dene.",

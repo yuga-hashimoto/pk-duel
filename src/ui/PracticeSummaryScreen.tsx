@@ -1,0 +1,33 @@
+import {useGame} from '../app/store';
+import {practiceObjectiveKey} from '../app/practiceSummary';
+import {cardOf} from '../core/cards';
+import {TARGET_TOUR_ORDER,targetTourCompleted} from '../core/targetTour';
+import {cardText} from '../i18n';
+import {useCtl,useT} from './hooks';
+import {Panel} from './Menus';
+import './practice-summary.css';
+
+export function PracticeSummaryScreen(){
+  const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
+  if(!summary)return null;
+  const {scenario:s,progress:p,tour}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
+  const back=()=>useGame.getState().set({screen:s.returnToSetup?'setup':'solo',practiceSummary:null});
+  const rate=Math.round(100*p.successes/p.attempts);
+  const backText=t(s.returnToSetup?'scoutReturn':'practice');
+  return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>ctl.startPractice(s)}><b>{t('again')}</b></button>}>
+    <section className="practice-summary">
+      <h3>{t(s.view)} · {t(s.difficulty)}</h3>
+      <p className="note">{opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
+      <div className="practice-summary-score">
+        <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
+      </div>
+      <dl className="stats">
+        <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}</dd></div>
+        <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
+      </dl>
+      {tour&&<p className="note">{t('targetTourT')} · {targetTourCompleted(tour)}/{TARGET_TOUR_ORDER.length}</p>}
+      <p className="note">{t('practiceSummaryD')}</p>
+      <button className="line practice-summary-back" onClick={back}><b>{backText}</b></button>
+    </section>
+  </Panel>;
+}

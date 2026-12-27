@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Treningsoversikt",
+"finishPractice":"Avslutt øvelse",
+"practiceSummaryD":"Kun fullførte skudd, inkludert gjentakelser og tempoendringer. Disse øktdataene teller ikke i kampstatistikken. Vist tempo er siste innstilling.",
+
 "releaseDrillD":"Et skudd innenfor timingområdet teller, ikke målet. Et tidlig valg kan være taktisk, men oppfyller ikke målet med øvelsen.",
 "practiceResume":"Gjenta siste øvelse",
 "formAdviceUp":"Begge de siste 10-skuddsperiodene gikk godt. Prøv neste vanskelighetsgrad.",

@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Trainingsoverzicht",
+"finishPractice":"Oefening afronden",
+"practiceSummaryD":"Alleen voltooide trappen, inclusief herhalingen en tempowisselingen. Deze sessiestatistieken tellen niet voor wedstrijden. Het getoonde tempo is de laatste instelling.",
+
 "releaseDrillD":"Een trap binnen het timingbereik telt, niet het doelpunt. Vroeg kiezen kan tactisch zijn, maar bereikt niet het doel van deze oefening.",
 "practiceResume":"Herhaal laatste oefening",
 "formAdviceUp":"Beide laatste reeksen van 10 schoten waren sterk. Probeer de volgende moeilijkheid.",

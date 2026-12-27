@@ -1,5 +1,9 @@
 {
 "ui":{
+"practiceSummaryT":"Resumo do treino",
+"finishPractice":"Terminar exercício",
+"practiceSummaryD":"Apenas remates concluídos, incluindo repetições e alterações de ritmo. Estas estatísticas não contam para os jogos. O ritmo apresentado é a última definição.",
+
 "releaseDrillD":"Conta o remate dentro do intervalo de tempo, não o golo. Decidir cedo pode ser tático, mas não cumpre o objetivo deste treino.",
 "practiceResume":"Repetir o último treino",
 "formAdviceUp":"As duas últimas séries de 10 remates foram fortes. Experimenta a dificuldade seguinte.",
