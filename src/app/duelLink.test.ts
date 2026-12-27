@@ -38,6 +38,42 @@ describe('looking for an opponent', () => {
     link.seek({ mode: 'friend' }); line().open(); line().say({ k: 'waiting', code: '7777' }); expect(last()).toEqual({ at: 'seeking', code: '7777' });
     line().close(); expect(last()).toEqual({ at: 'failed', why: 'offline' }); vi.advanceTimersByTime(5000); expect(Line.all.length).toBe(1);
   });
+  it('ends a matchmaking connection that never opens after 30 seconds', () => {
+    link.seek({mode:'ranked',venue:'street'});
+    vi.advanceTimersByTime(30001);
+    expect(last()).toEqual({at:'failed',why:'offline'});
+    expect(line().readyState).toBe(3);
+    vi.advanceTimersByTime(60000);expect(Line.all).toHaveLength(1);
+  });
+  it('does not submit a second hello when an opened queue never acknowledges the first', () => {
+    link.seek({mode:'friend',code:'1234'});line().open();
+    expect(line().sent).toHaveLength(1);
+    vi.advanceTimersByTime(30001);
+    expect(last()).toEqual({at:'failed',why:'offline'});
+    vi.advanceTimersByTime(60000);expect(Line.all).toHaveLength(1);
+  });
+  it('shares the initial deadline across transport retries', () => {
+    link.seek({mode:'ranked',venue:'street'});
+    vi.advanceTimersByTime(25000);line().close();vi.advanceTimersByTime(1200);
+    expect(Line.all).toHaveLength(2);line().open();
+    vi.advanceTimersByTime(3801);
+    expect(last()).toEqual({at:'failed',why:'offline'});
+    expect(line().readyState).toBe(3);
+  });
+  it('keeps an acknowledged friend code alive beyond the initial deadline', () => {
+    link.seek({mode:'friend'});line().open();line().say({k:'waiting',code:'7777'});
+    vi.advanceTimersByTime(60000);
+    expect(last()).toEqual({at:'seeking',code:'7777'});
+    expect(line().readyState).toBe(1);expect(Line.all).toHaveLength(1);
+    line().say({k:'room',id:'r',ticket:'t'});expect(line().url).toContain('/api/room/r');
+  });
+  it('does not treat malformed data as acknowledgement or a room assignment', () => {
+    link.seek({mode:'friend'});line().open();
+    for(const data of ['null','[]','{}','{"k":"noise"}','{"k":"room"}','{"k":"room","id":"x"}'])line().onmessage?.({data});
+    expect(Line.all).toHaveLength(1);
+    vi.advanceTimersByTime(30001);
+    expect(last()).toEqual({at:'failed',why:'offline'});
+  });
   it('takes a refusal as an answer, and stops when the player gives up', () => {
     link.seek({ mode: 'friend', code: '0000' }); line().open(); line().say({ k: 'fail', why: 'code' }); vi.advanceTimersByTime(5000); expect(last()).toEqual({ at: 'failed', why: 'code' }); expect(Line.all.length).toBe(1);
     const other = new DuelLink({} as PkWorld, 'me', () => undefined); other.seek({ mode: 'ranked', venue: 'street' }); line().close(); other.close(); vi.advanceTimersByTime(5000); expect(Line.all.length).toBe(2);

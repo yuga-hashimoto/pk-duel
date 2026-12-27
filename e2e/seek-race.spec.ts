@@ -43,3 +43,19 @@ test('an unconfirmed room handshake stops at the connection deadline instead of 
   await page.clock.fastForward(15000);
   await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().duel?.phase)).toBe('failed');
 });
+
+test('a silent initial matchmaking handshake stops without submitting another queue request',async({page})=>{
+  let requests=0;
+  await page.routeWebSocket(/\/api\/queue$/,ws=>ws.onMessage(()=>{requests++;}));
+  await page.clock.install({time:new Date('2026-12-28T00:00:00Z')});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(async()=>{
+    const {controller:c}=window.__pk as unknown as {controller:GameController};
+    c.club.connect=async()=>true;c.club.token='test-only';
+    await c.seek({mode:'friend'});
+  });
+  await expect.poll(()=>requests).toBe(1);
+  await page.clock.fastForward(31000);
+  await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().duel?.phase)).toBe('failed');
+  expect(requests).toBe(1);
+});

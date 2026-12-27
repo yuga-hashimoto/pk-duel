@@ -6,12 +6,12 @@ import { socketUrl } from './club';
 
 export type LinkState = { at: 'seeking'; code: string | null } | { at: 'playing' } | { at: 'failed'; why: ApiError } | /** the match is over and so is the line: no rematch */ { at: 'gone' };
 export type Seek = Pick<QueueHello, 'mode' | 'code' | 'venue' | 'maxStake' | 'target'>;
-const RETRY = 1200, GIVE_UP = 14_000, TRIES = 3;
+const RETRY = 1200, GIVE_UP = 14_000, QUEUE_DEADLINE = 30_000, TRIES = 3;
 
 /** The sockets of one match: queue, then room, with a new try whenever the line breaks. */
 export class DuelLink {
   readonly client: DuelClient;
-  private queue: WebSocket | null = null; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private queue: WebSocket | null = null; private awaitingQueue=false; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(world: PkWorld, private readonly token: string, private readonly tell: (s: LinkState) => void) {
     this.client = new DuelClient(world, (m) => { if (this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN) this.room.send(JSON.stringify(m)); }, () => performance.now());
@@ -19,17 +19,33 @@ export class DuelLink {
   private later(ms: number, f: () => void): void { const t = setTimeout(() => { this.timers.delete(t); if (!this.closed) f(); }, ms); this.timers.add(t); }
 
   seek(what: Seek): void {
-    if(this.closed||this.queue||this.where)return;
+    if(this.closed||this.queue||this.where||this.awaitingQueue)return;
+    this.awaitingQueue=true;
+    // A silent initial connection is not a legitimate matchmaking wait. Bound
+    // the entire handshake (including retries), but leave acknowledged friend
+    // codes and server-managed waiting times alone. Do not resubmit on timeout.
+    this.later(QUEUE_DEADLINE,()=>{if(this.awaitingQueue)this.fail('offline');});
     this.tell({ at: 'seeking', code: null }); this.ask(what, TRIES);
   }
   /** The line may break before the server has said anything, for example when a slow phone was busy for longer than the server waits for a hello: then ask again. */
   private ask(what: Seek, left: number): void {
-    if(this.closed||this.queue||this.where)return;
-    let heard = false; const q = (this.queue = new WebSocket(socketUrl('/api/queue')));
+    if(this.closed||this.queue||this.where||!this.awaitingQueue)return;
+    const q = (this.queue = new WebSocket(socketUrl('/api/queue')));
     const current=()=>!this.closed&&this.queue===q&&q.readyState===WebSocket.OPEN&&!this.where;
     q.onopen = () => {if(current())q.send(JSON.stringify({ token: this.token, ...what, protocol: PROTOCOL } satisfies QueueHello));};
-    q.onmessage = (e) => { if(!current())return;let m: QueueMsg; try { m = JSON.parse(String(e.data)) as QueueMsg; } catch { return; } heard = true; if (m.k === 'waiting') this.tell({ at: 'seeking', code: m.code ?? null }); else if (m.k === 'fail') this.fail(m.why); else { this.where = m; this.enter(); } };
-    q.onclose = () => { if(this.queue!==q)return;this.queue=null;if (this.where || this.closed) return; if (heard || left <= 0) this.fail('offline'); else this.later(RETRY, () => this.ask(what, left - 1)); };
+    q.onmessage = (e) => {
+      if(!current())return;
+      let m:QueueMsg;try{m=JSON.parse(String(e.data)) as QueueMsg;}catch{return;}
+      if(!m||typeof m!=='object')return;
+      if(m.k==='waiting'&&(m.code===undefined||typeof m.code==='string')){
+        this.awaitingQueue=false;this.tell({at:'seeking',code:m.code??null});
+      }else if(m.k==='fail'&&typeof m.why==='string'){
+        this.awaitingQueue=false;this.fail(m.why);
+      }else if(m.k==='room'&&typeof m.id==='string'&&m.id&&typeof m.ticket==='string'&&m.ticket){
+        this.awaitingQueue=false;this.where=m;this.enter();
+      }
+    };
+    q.onclose = () => { if(this.queue!==q)return;this.queue=null;if (this.where || this.closed) return; if (!this.awaitingQueue || left <= 0) this.fail('offline'); else this.later(RETRY, () => this.ask(what, left - 1)); };
   }
   private fail(why: ApiError): void { if (this.closed) return; this.close(); this.tell({ at: 'failed', why }); }
 
