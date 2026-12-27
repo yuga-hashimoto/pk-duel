@@ -40,7 +40,8 @@ export interface Duel {
 }
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number }
-export interface MatchResult { cup?: boolean; mode: GameMode; won: boolean | null; kicks: readonly KickRecord[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
+export interface MatchResult { cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 

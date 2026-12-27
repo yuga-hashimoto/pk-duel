@@ -11,6 +11,7 @@ import { Avatar, Shun } from './Avatar';
 import { CardFace } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { NetGate, Panel } from './Menus';
+import { ResultActions } from './ResultActions';
 import { Board, Headline } from './ResultView';
 import { Gain } from './Scout';
 
@@ -110,6 +111,7 @@ export function DuelResult() {
             {!card && <p className="res-row"><span className="res-pips">{Array.from({ length: STREAK.card }, (_, i) => <i key={i} data-on={i < into} />)}</span><span className="res-rest">{t('streakCard', { n: STREAK.card - into, s: STREAK.stars })}</span></p>}
             <p className="res-row"><b>{t('piggyT')}</b><i><u style={{ width: `${(reward.piggy / PIGGY.matches) * 100}%` }} /></i><span>{reward.piggy} / {PIGGY.matches}</span></p>
           </div>}
+          {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu, cpu: cpu !== null }} />}
           {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(them.id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
           {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
         </div>

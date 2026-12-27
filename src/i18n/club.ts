@@ -55,6 +55,11 @@ export const CLUB = {
   // cup, appearance, friends, weekly challenge, receipts, review
   noFunds: ['残高不足', 'Insufficient coins'],
   cupT: ['オフラインPKカップ', 'Offline PK Cup'],
+  cupWon: ['優勝', 'Cup champions'],
+  cupNew: ['次の大会へ', 'New cup'],
+  matchReview: ['1本ずつ振り返る', 'Review each kick'],
+  shareScore: ['結果を共有', 'Share score'],
+  medalsTotal: ['メダル合計 {n}枚', 'Total medals: {n}'],
   cupNext: ['大会を続ける', 'Continue cup'],
   lookBall: ['ボール', 'Ball'],
   lookKit: ['チームカラー', 'Kit'],

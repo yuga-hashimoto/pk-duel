@@ -26,6 +26,11 @@ export class DuelClient {
   get sim(): KickSim | null { return this.kick?.sim ?? null; }
   get me(): PlayerInfo { return this.match!.players[this.seat]; }
   get rival(): PlayerInfo { return this.match!.players[other(this.seat)]; }
+  /** Server-confirmed kicks, always from this player's side of the scoreboard. */
+  scoreRows() {
+    const row = (mine: boolean) => this.scored.filter((k) => (k.seat === this.seat) === mine).map((k) => k.goal);
+    return { you: row(true), cpu: row(false) };
+  }
   turnOf(seat: Seat): number { return this.scored.filter((k) => k.seat === seat).length; }
   /** Several times at the beginning, then now and then. */
   ping(): void { this.send({ k: 'ping', c: this.clock() }); }
