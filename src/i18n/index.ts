@@ -16,6 +16,7 @@ const T = {
   beginner: ['初心者', 'Beginner'], amateur: ['アマチュア', 'Amateur'], pro: ['プロ', 'Pro'], world: ['ワールドクラス', 'World class'], legend: ['レジェンド', 'Legend'],
   you: ['あなた', 'You'], cpu: ['CPU', 'CPU'], kickN: ['{n}本目', 'Kick {n}'], sudden: ['サドンデス', 'Sudden death'], win: ['決めれば勝ち', 'Score to win'], must: ['外せば負け', 'Miss and it’s over'], saveWin: ['止めれば勝ち', 'Save to win'], saveMust: ['止めなければ負け', 'Save or lose'],
   roleShoot: ['あなたが蹴る', 'You shoot'], roleKeep: ['あなたが守る', 'You keep goal'],
+  noGoalKicks: ['失点なし', 'No-goal kicks'], kickNoGoal: ['ノーゴール', 'No goal'], kickNotSaved: ['セーブなし', 'Not saved'], kickPending: ['未実施', 'Not taken'],
   goal: ['ゴール', 'Goal'], saved: ['セーブ', 'Saved'], post: ['ポスト', 'Off the post'], miss: ['枠外', 'Off target'],
   hShootStartTouch: ['ボールからゴールへスワイプ', 'Swipe from the ball to the goal'], hShootStartMouse: ['ボールからゴールへドラッグ', 'Drag from the ball to the goal'], hShootStartKeyboard: ['Spaceで助走開始（1〜7で蹴り方、Rで助走）', 'Space starts the run-up (1–7 kick, R run-up)'], hShootStartGamepad: ['Aで助走開始（LB・RBで蹴り方、十字の上下で助走）', 'A starts the run-up (LB/RB kick, D-pad run-up)'],
   hShootTouch: ['キーパーが動いたら、逆へスワイプ', 'Watch the keeper move, then swipe the other way'], hShootMouse: ['キーパーが動いたら、逆へドラッグ', 'Watch the keeper move, then drag the other way'],

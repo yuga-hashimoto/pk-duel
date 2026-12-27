@@ -13,6 +13,8 @@ import type { PracticeProgress } from './practiceProgress';
 export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
+  /** Daily goalkeeper scoring credits all no-goal attempts, not only saves. */
+  daily: boolean;
   practice?: PracticeProgress | null;
   /** kicks so far: true = good for that side */
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
@@ -48,7 +50,7 @@ export interface Stamp { i: number; at: number }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
 export interface MatchResult { daily?: { day:number; best:number }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
-export const emptyHud: Hud = { mode: 'shooter', role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
+export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 
 interface State {
   screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;

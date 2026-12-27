@@ -16,6 +16,7 @@ import type { Settings } from '../storage/db';
 import { Avatar } from './Avatar';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Board, Headline, KickRow } from './ResultView';
+import { scoreMetric } from './scoreSemantics';
 import { useMoney } from '../app/money';
 import { LegalLinks } from './Store';
 import { KickIcon, kickKey } from './Kicks';
@@ -59,7 +60,7 @@ function RoleReport({ role }: { role: Role }) {
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
-      <h3>{t('recent')}</h3><div className="recent">{last.map((k, i) => <i key={i} data-k={k.success ? 'in' : 'out'} />)}</div>
+      <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('kickN',{n:i+1})}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
       <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = summarize(r, { role, difficulty: d }); return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
     </>
   );
@@ -82,6 +83,7 @@ export function Result() {
   const medals = useGame((s) => s.settings.cup.medals);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
+  const metric = scoreMetric(r.mode, !!r.daily);
   const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? soloSeriesGood(r.you);
   return (
@@ -91,7 +93,7 @@ export function Result() {
           {r.daily && <p className="res-stage">{t('dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
-          {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><KickRow kicks={r.you} /></div>
+          {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><p className="res-score-unit">{t(metric)}</p><KickRow kicks={r.you} metric={metric} /></div>
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
         </div>
         <div className="res-mid">

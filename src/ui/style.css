@@ -106,3 +106,6 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 
 /* First-visit alternative inputs are discoverable without another button or dialog. */
 .tut .tut-other { display: block; margin-top: 6px; font-size: 12px; color: var(--dim); font-weight: 500; }
+
+/* Keep a translated solo score label from squeezing the kick strip on a phone. */
+.solo-score { max-width: 100%; min-width: 0; } .solo-score .score-unit { min-width: 0; font-size: .9em; line-height: 1.1; overflow-wrap: anywhere; } .solo-score .dots, .solo-score strong { flex: none; }
