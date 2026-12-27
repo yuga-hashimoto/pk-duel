@@ -22,7 +22,7 @@ test('a completed shootout creates a real anonymous 1080px PNG with correct goal
     }
   });
   await expect(page.locator('.res-title')).toHaveText('優勝');
-  await page.getByRole('button',{name:'結果を共有',exact:true}).first().click();
+  await page.getByRole('button',{name:'結果を共有'}).first().click();
   await expect(page.locator('.res-preview textarea')).toHaveValue('PK DUEL  3–0\nあなた  ●●●\nCPU  ○○○');
   const preview=page.locator('.score-image img');
   await expect(preview).toBeVisible();
