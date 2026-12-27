@@ -4,6 +4,7 @@ import { directionShot, readDrag, readFlick, type PathPoint, type Sight } from '
 import { cursorDive, directionDive, KEY_DIVES, swipeDive, SWIPE_START, SWIPE_SURE } from './mapping';
 
 type Role = 'shooter' | 'keeper' | 'none';
+type ChargeSource = 'Space'|'Enter'|'gamepad';
 type Ev = { at: number; type: 'start' } | { at: number; type: 'stay' } | { at: number; type: 'shot'; shot: Shot } | { at: number; type: 'dive'; target: Vec2 } | { at: number; type: 'feint'; dir: -1 | 1 } | { at: number; type: 'look'; dir: -1 | 1 };
 /** What the hands did since the last step. Whether the moment is right for it is decided in `intent.ts`. */
 export interface Asked extends Input { /** a tap by the keeper: hold the middle */ stay: boolean }
@@ -51,9 +52,9 @@ export class InputHub {
   /** While true only lifting the finger ends a flick; otherwise resting it does as well. */
   patient = false;
 
-  private events: Ev[] = []; private started = false; private heldFrom: number | null = null;
+  private events: Ev[] = []; private started = false; private held: {at:number;source:ChargeSource}|null = null;
   private touch: Touch | null = null; private stick: readonly [number, number] = [0, 0]; private open = false; private paused = false;
-  private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
+  private padPresent = false; private padEverSeen = false; private padWas = false; private padStart = false; private padSide = 0; private padUp = 0; private wheel = 0;
   private readonly keys = new Set<string>();
   private readonly off: (() => void)[] = [];
   private w = 1; private h = 1;
@@ -61,7 +62,7 @@ export class InputHub {
   constructor(private readonly el: HTMLElement) {
     const on = <K extends keyof HTMLElementEventMap>(t: EventTarget, n: K, f: (e: HTMLElementEventMap[K]) => void) => { t.addEventListener(n, f as EventListener, { passive: false }); this.off.push(() => t.removeEventListener(n, f as EventListener)); };
     // Swipes may begin on the buttons of the HUD as well, so everything after the first contact is heard on the window.
-    on(window, 'pointerdown', (e) => this.down(e)); on(window, 'pointermove', (e) => this.move(e)); on(window, 'pointerup', (e) => this.up(e, false)); on(window, 'pointercancel', (e) => this.up(e, true));
+    on(window, 'pointerdown', (e) => this.down(e)); on(window, 'pointermove', (e) => this.move(e)); on(window, 'pointerup', (e) => this.up(e)); on(window, 'pointercancel', (e) => this.cancelPointer(e.pointerId)); on(window, 'lostpointercapture', (e) => this.cancelPointer(e.pointerId));
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(el, 'wheel', (e) => { e.preventDefault(); this.wheel += (e as WheelEvent).deltaY; if (Math.abs(this.wheel) > 40) { if (this.enabled && !this.suspended && this.role === 'shooter') this.onKick?.(null, Math.sign(this.wheel)); this.wheel = 0; } });
     on(window, 'keydown', (e) => this.key(e, true)); on(window, 'keyup', (e) => this.key(e, false));
@@ -73,7 +74,7 @@ export class InputHub {
 
   /** New kick: forget everything that happened before it. A finger that is still down may swipe in the new one. */
   reset(role: Role): void {
-    this.role = role; this.events = []; this.started = false; this.heldFrom = null; this.stick = [0, 0]; this.swipe = []; this.patient = false; this.renew();
+    this.role = role; this.events = []; this.started = false; this.held = null; this.stick = [0, 0]; this.swipe = []; this.patient = false; this.renew();
   }
   get enabled(): boolean { return this.open; }
   set enabled(v: boolean) { if (v && !this.open) this.renew(); this.open = v; }
@@ -87,11 +88,13 @@ export class InputHub {
   private interrupt(): void {
     const g = this.touch; this.touch = null; this.swipe = []; this.cursor = null;
     if (g) try { if (this.el.hasPointerCapture(g.id)) this.el.releasePointerCapture(g.id); } catch { /* capture may be gone */ }
-    this.keys.clear(); this.heldFrom = null; this.stick = [0, 0]; this.wheel = 0;
+    this.keys.clear(); this.held = null; this.stick = [0, 0]; this.wheel = 0;
     const pad = pads(); this.syncPad(pad);
   }
   /** Take the current button state without treating it as a gameplay edge. */
   private syncPad(pad: Gamepad | null): void {
+    this.padPresent=!!pad;this.padEverSeen ||= !!pad;
+    if(!pad){this.stick=[0,0];if(this.held?.source==='gamepad')this.held=null;}
     this.padWas = !!pad?.buttons[0]?.pressed || (pad?.buttons[7]?.value ?? 0) > 0.4;
     this.padStart = !!pad?.buttons[9]?.pressed;
     this.padSide = (pad?.buttons[5]?.pressed ? 1 : 0) - (pad?.buttons[4]?.pressed ? 1 : 0);
@@ -155,16 +158,22 @@ export class InputHub {
     g.spent = true; this.dive(swipeDive(g.last.x - g.from.x, g.last.y - g.from.y, Math.hypot(g.last.vx, g.last.vy), this.short, this.sensitivity), t);
   }
 
-  private up(e: PointerEvent, cancelled: boolean): void {
+  /** System cancellation or lost capture cannot commit a swipe or leave its guide on screen. */
+  private cancelPointer(id:number):void {
+    if(this.touch?.id!==id)return;
+    this.touch=null;this.swipe=[];this.cursor=null;
+  }
+
+  private up(e: PointerEvent): void {
     const g = this.touch; if (e.pointerId !== g?.id) return;
     const t = e.timeStamp;
     // A fast swipe can end before a move event delivers its final position.
-    if (!cancelled && this.enabled && !g.spent) {
+    if (this.enabled && !g.spent) {
       const p = this.local(e);
       if (p.x !== g.last.x || p.y !== g.last.y) this.touchMove(p, t);
     }
     this.touch = null;
-    if (cancelled || !this.enabled || g.spent) return;
+    if (!this.enabled || g.spent) return;
     if (this.role === 'keeper') {
       // The whole swipe may have happened between two frames.
       if (moved(g) > this.short * SWIPE_START * 0.7) this.throwSelf(g, t);
@@ -188,13 +197,14 @@ export class InputHub {
   look(side: -1 | 1, at = performance.now()): void { if (this.enabled && !this.suspended && this.role === 'shooter') this.events.push({ at, type: 'look', dir: side }); }
   /** The button is let go: direction keys or stick say where, the time it was held says how hard. */
   private keyShot(at: number): Shot | null {
-    if (this.heldFrom === null) return null;
-    const [x, y] = this.device === 'gamepad' ? this.stick : this.direction(ARROWS, WASD);
-    return directionShot(x, y, Math.max(0, at - this.heldFrom) / 1000, this.kind);
+    if (this.held === null) return null;
+    const [x, y] = this.held.source === 'gamepad' ? this.stick : this.direction(ARROWS, WASD);
+    return directionShot(x, y, Math.max(0, at - this.held.at) / 1000, this.kind);
   }
-  private button(down: boolean, at: number): void {
-    if (down) { if (this.started) this.heldFrom = at; else this.begin(at); return; }
-    const shot = this.keyShot(at); this.heldFrom = null; if (shot) this.events.push({ at, type: 'shot', shot });
+  private button(down: boolean, at: number, source:ChargeSource): void {
+    if(down){if(!this.started)this.begin(at);else if(!this.held)this.held={at,source};return;}
+    if(this.held?.source!==source)return;
+    const shot=this.keyShot(at);this.held=null;if(shot)this.events.push({at,type:'shot',shot});
   }
   private dive(target: Vec2, at: number): void { this.events.push({ at, type: 'dive', target }); }
 
@@ -215,7 +225,7 @@ export class InputHub {
     // Releases must clear held controls even during an introduction or a menu.
     if (!down) {
       this.keys.delete(e.code);
-      if ((!this.enabled || this.suspended) && (e.code === 'Space' || e.code === 'Enter')) this.heldFrom = null;
+      if ((!this.enabled || this.suspended) && (e.code === 'Space' || e.code === 'Enter') && this.held?.source===e.code) this.held = null;
     }
     if (this.suspended) return;
     if (e.target instanceof HTMLElement && e.target.closest('button,input,select') && !this.enabled) return;
@@ -226,7 +236,7 @@ export class InputHub {
     e.preventDefault(); this.device = 'keyboard';
     if (e.repeat) return;
     if (down) this.keys.add(e.code); else this.keys.delete(e.code);
-    if (this.role === 'shooter' && strike) this.button(down, e.timeStamp);
+    if (this.role === 'shooter' && strike) this.button(down, e.timeStamp,e.code as 'Space'|'Enter');
     if (this.role === 'keeper' && down) {
       const q = KEY_DIVES[e.code];
       if (q) this.dive(directionDive(q[0], q[1]), e.timeStamp);
@@ -242,8 +252,8 @@ export class InputHub {
   /** Once per frame: the gamepad, a finger that waits on the screen, and one that stopped without being lifted. */
   poll(now: number): void {
     if (this.suspended) {
-      const pad = pads(), wasStart = this.padStart; this.syncPad(pad);
-      if (this.padStart && !wasStart) this.onPause?.();
+      const pad = pads(), wasStart = this.padStart, fresh=this.padPresent||!this.padEverSeen; this.syncPad(pad);
+      if (fresh && this.padStart && !wasStart) this.onPause?.();
       return;
     }
     if (!this.enabled) { this.padSkip(); return; }
@@ -253,11 +263,13 @@ export class InputHub {
       else if (!this.patient && now - g.last.t > FINISHED && moved(g) > this.short * 0.2) { const shot = this.read(g.path); if (shot) { g.spent = true; this.begin(now); this.events.push({ at: now, type: 'shot', shot }); } }
     }
     const pad = pads();
+    if (!pad) { if(this.padPresent)this.syncPad(null);return; }
     if (pad) {
+      if(!this.padPresent){if(this.padEverSeen)this.syncPad(pad);else{this.padPresent=true;this.padEverSeen=true;}}
       const px = dead(pad.axes[0] ?? 0), py = -dead(pad.axes[1] ?? 0), a = !!pad.buttons[0]?.pressed || (pad.buttons[7]?.value ?? 0) > 0.4;
       if (px || py || a) this.device = 'gamepad';
       this.stick = [px, py];
-      if (a !== this.padWas) { this.padWas = a; if (this.role === 'shooter') this.button(a, now); else if (this.role === 'keeper' && a) this.dive(directionDive(px, py), now); }
+      if (a !== this.padWas) { this.padWas = a; if (this.role === 'shooter') this.button(a, now,'gamepad'); else if (this.role === 'keeper' && a) this.dive(directionDive(px, py), now); }
       const side = (pad.buttons[5]?.pressed ? 1 : 0) - (pad.buttons[4]?.pressed ? 1 : 0), up = (pad.buttons[13]?.pressed ? 1 : 0) - (pad.buttons[12]?.pressed ? 1 : 0);
       if (side && side !== this.padSide) { this.device = 'gamepad'; if (this.role === 'shooter') { if (this.started) this.look(side > 0 ? 1 : -1, now); else this.onKick?.(null, side); } else this.feint(side > 0 ? 1 : -1, now); }
       if (up && up !== this.padUp && this.role === 'shooter') this.onRunUp?.(up);
@@ -265,7 +277,11 @@ export class InputHub {
       const st = !!pad.buttons[9]?.pressed; if (st && !this.padStart) this.onPause?.(); this.padStart = st;
     }
   }
-  private padSkip(): void { const a = !!pads()?.buttons[0]?.pressed; if (a && !this.padWas) this.onSkip?.(); this.padWas = a; }
+  private padSkip():void {
+    const pad=pads(),was=this.padWas,present=this.padPresent||!this.padEverSeen;
+    this.syncPad(pad);
+    if(present&&pad?.buttons[0]?.pressed&&!was)this.onSkip?.();
+  }
 
   /** The input that was valid at wall-clock time `at` (same clock as event.timeStamp). */
   sample(at: number): Asked {

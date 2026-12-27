@@ -18,10 +18,11 @@ export function FormReport({ role }: { role: Role }) {
   const t = useT(), all = useGame(s => s.records), preferred = useGame(s => s.settings.difficulty);
   const byLevel = useMemo(() => DIFFICULTY_ORDER.map(d => ({ d, form: recentForm(all, role, d) })), [all, role]);
   const [picked, setPicked] = useState<Difficulty | null>(null);
+  const available=byLevel.find(x=>x.form.sample>0);
+  if(!available)return null;
   const active = picked ?? (byLevel.find(x => x.d === preferred && x.form.sample > 0)?.d
-    ?? [...all].reverse().find(k => k.role === role && (k.mode === role || k.mode === 'shootout') && (role === 'shooter' || k.outcome === 'goal' || k.outcome === 'saved'))?.difficulty ?? preferred);
-  const form = byLevel.find(x => x.d === active)!.form;
-  if (!byLevel.some(x => x.form.sample > 0)) return null;
+    ?? [...all].reverse().find(k => k.role === role && DIFFICULTY_ORDER.includes(k.difficulty) && (k.mode === role || k.mode === 'shootout') && (role === 'shooter' || k.outcome === 'goal' || k.outcome === 'saved'))?.difficulty ?? available.d);
+  const form = byLevel.find(x => x.d === active)?.form ?? available.form;
   const delta = form.previous ? (form.latest.success - form.previous.success) * 10 : null;
   return <section className="recent-form" aria-label={`${t('recent')} · ${t('cpu')}`}>
     <h3>{t('recent')} · {t('cpu')}</h3>

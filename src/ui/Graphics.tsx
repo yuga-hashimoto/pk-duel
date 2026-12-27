@@ -8,7 +8,7 @@ import type { Settings } from '../storage/db';
 export function GraphicsChoice() {
   const t = useT(), ctl = useCtl(), quality = useGame(s => s.settings.quality), persistent = useGame(s => s.persistent);
   const [applying,setApplying] = useState(false), [blocked,setBlocked] = useState(false);
-  const pending = quality !== ctl.qualityAtBoot;
+  const pending = quality !== ctl.qualityAtBoot, measured=ctl.gameplayPerformance;
   const pick = (q: Settings['quality']) => { if (applying) return; setBlocked(false); ctl.saveSettings({quality:q}); };
   const apply = async () => {
     if (applying || !persistent || !pending) return;
@@ -19,6 +19,7 @@ export function GraphicsChoice() {
   return <section className="graphics-choice">
     <Choice label={t('quality')} value={quality} options={[['auto',t('auto')],['low',t('low')],['medium',t('medium')],['high',t('high')]] as const} onPick={pick}/>
     <p>{t('qualityNow',{q:t(ctl.view.tier)})}</p>
+    {measured&&<p className="quality-measurement">{t('qualityFps',{fps:Math.round(measured.fps),ms:measured.p95Ms.toFixed(1)})}</p>}
     {pending && <>
       <p>{t('qualityPending')}</p>
       <button className="quality-apply" disabled={applying || !persistent} onClick={()=>void apply()}>{t('qualityApply')}</button>

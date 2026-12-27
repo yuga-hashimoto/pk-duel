@@ -14,7 +14,7 @@ it.each(['pro'] as const)('shooter on %s: watching the keeper beats flicking wit
 }, SIM_TIMEOUT);
 
 it('the keeper learns a shooter who always picks the same corner', () => {
-  const rec = { role: 'shooter', target: { x: 2.7, y: 0.5 }, keeperTarget: null, keeperCommitAt: null, shooterLockedAt: -0.1 } as KickRecord;
+  const rec = { role: 'shooter', target: { x: 2.7, y: 0.5 }, keeperTarget: null, keeperCommitAt: null, shooterLockedAt: -0.1, timingErrorMs: 0 } as KickRecord;
   const known = habits(Array.from({ length: 10 }, () => rec));
   const saves = (h: typeof noHabits) => {
     let saved = 0;

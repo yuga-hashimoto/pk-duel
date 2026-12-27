@@ -56,9 +56,10 @@ test('manual camera shake choices persist and auto can be restored from the sett
   const button = (label: string) => choice.getByRole('button', { name: label, exact: true });
   await expect(button('Auto')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.panel')).toContainText('Auto follows your device');
+  // Observe the preference-induced redraw rather than requiring an animated background.
+  await watchMotion(page);
   await button('On').click();
   expect(await preference(page)).toBe(true);
-  await watchMotion(page);
   await expect.poll(() => motion(page)).toMatchObject({ hand: 1 });
   await page.reload();
   await page.waitForSelector('.title');
@@ -66,12 +67,14 @@ test('manual camera shake choices persist and auto can be restored from the sett
 
   await page.locator('.title header .back').click();
   await expect(button('On')).toHaveAttribute('aria-pressed', 'true');
+  await watchMotion(page);
   await button('Off').click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await watchMotion(page);
   await expect.poll(() => motion(page)).toEqual({ hand: 0, roll: 0, shake: 0 });
   await button('Auto').click();
   await expect.poll(() => motion(page)).toMatchObject({ hand: 1 });
   expect(await preference(page)).toBe('auto');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => motion(page)).toEqual({ hand: 0, roll: 0, shake: 0 });
   expect(errors).toEqual([]);
 });

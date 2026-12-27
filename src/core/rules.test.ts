@@ -73,6 +73,6 @@ describe('statistics', () => {
 });
 
 it('counts success per kind of kick and skips records from before kinds existed', () => {
-  const k = (technique: 'curl' | undefined, success: boolean) => ({ role: 'shooter', success, ...(technique ? { technique } : {}) }) as KickRecord;
+  const k = (technique: 'curl' | undefined, success: boolean) => ({ role: 'shooter', success, target:{x:0,y:1},timingErrorMs:0, ...(technique ? { technique } : {}) }) as KickRecord;
   expect(techniqueStats([k('curl', true), k('curl', false), k(undefined, true)], 'shooter')).toEqual({ curl: { attempts: 2, success: 1 } });
 });

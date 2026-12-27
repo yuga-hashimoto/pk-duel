@@ -11,8 +11,8 @@ import { Title } from './Menus';
 
 describe('home screen while the network is slow', () => {
   let root: Root, host: HTMLDivElement;
-  const startMatch = vi.fn(), startTutorial = vi.fn(), play = vi.fn(), connect = vi.fn();
-  const ctl = { startMatch, startTutorial, play, club: { connect } } as unknown as GameController;
+  const startDaily = vi.fn(), startMatch = vi.fn(), startTutorial = vi.fn(), play = vi.fn(), connect = vi.fn();
+  const ctl = { startDaily, startMatch, startTutorial, play, club: { connect } } as unknown as GameController;
   const button = () => host.querySelector<HTMLButtonElement>('nav > .big, .stage > .big')!;
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -40,6 +40,13 @@ describe('home screen while the network is slow', () => {
   it('keeps the tutorial as the first visit action',()=>{
     act(()=>useGame.getState().set({settings:{...DEFAULTS,tutorialDone:false}}));
     act(()=>button().click()); expect(startTutorial).toHaveBeenCalledWith('first');expect(startMatch).not.toHaveBeenCalled();
+  });
+  it('offers the daily challenge after the first tutorial, even while connecting',()=>{
+    const daily=host.querySelector<HTMLButtonElement>('.daily-home')!;
+    expect(daily.disabled).toBe(false);act(()=>daily.click());
+    expect(startDaily).toHaveBeenCalledTimes(1);expect(play).not.toHaveBeenCalled();
+    act(()=>useGame.getState().set({settings:{...DEFAULTS,tutorialDone:false}}));
+    expect(host.querySelector('.daily-home')).toBeNull();
   });
   it('returns to ranked play once connected, without automatically starting a local match',()=>{
     act(()=>useClub.getState().set({net:'online',profile:{...NEWCOMER,coins:600}}));

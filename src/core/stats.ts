@@ -1,11 +1,13 @@
 import { IDEAL_RELEASE } from './constants';
 import { TECHNIQUE_ORDER } from './kick';
 import { clamp } from './mathx';
+import type { TargetZone } from './targetDrill';
 import type { Difficulty, KickRecord, Role, Technique, Vec2, Zone } from './types';
 
 /** Goal split: 3 columns x 2 rows, index = row*3 + col+1 (0 = low left as the shooter sees it). */
 export const ZONES: readonly Zone[] = ([0, 1] as const).flatMap((row) => ([-1, 0, 1] as const).map((col) => ({ col, row })));
-export const zoneIndex = (p: Vec2) => (p.y > 1.15 ? 3 : 0) + (p.x < -1.22 ? 0 : p.x > 1.22 ? 2 : 1);
+export const ZONE_SIDE = 1.22, ZONE_HEIGHT = 1.15;
+export const zoneIndex = (p: Vec2) => (p.y > ZONE_HEIGHT ? 3 : 0) + (p.x < -ZONE_SIDE ? 0 : p.x > ZONE_SIDE ? 2 : 1);
 
 export interface ZoneStat { attempts: number; success: number }
 export interface Summary { kicks: number; success: number; rate: number | null; reactionMs: number | null; bestReactionMs: number | null; /** how long before the strike you decided */ leadMs: number | null }
@@ -18,20 +20,27 @@ export const counted = (r: readonly KickRecord[]) => r.filter((k) => k.mode !== 
 export function summarize(records: readonly KickRecord[], by: { role?: Role; difficulty?: Difficulty } = {}): Summary {
   const r = records.filter((k) => (!by.role || k.role === by.role) && (!by.difficulty || k.difficulty === by.difficulty));
   const success = r.filter((k) => k.success).length;
-  const reactions = r.flatMap((k) => (k.reactionMs !== null && k.reactionMs > 0 ? [k.reactionMs] : []));
+  const reactions = r.flatMap((k) => (k.reactionMs !== null && Number.isFinite(k.reactionMs) && k.reactionMs > 0 ? [k.reactionMs] : []));
   return {
     kicks: r.length, success, rate: r.length ? success / r.length : null, reactionMs: mean(reactions),
     bestReactionMs: reactions.length ? Math.min(...reactions) : null,
-    leadMs: mean(r.flatMap((k) => (k.timingErrorMs !== null ? [Math.max(0, -IDEAL_RELEASE * 1000 - k.timingErrorMs)] : []))),
+    leadMs: mean(r.flatMap((k) => (k.timingErrorMs !== null && Number.isFinite(k.timingErrorMs) ? [Math.max(0, -IDEAL_RELEASE * 1000 - k.timingErrorMs)] : []))),
   };
 }
 
-/** Shooter: where you aimed. Keeper: where the ball went. */
+/** Diagnostic breakdowns have a narrower denominator than the match score itself. */
+const analyzable = (k:KickRecord,role:Role):boolean => k.role===role && (role==='keeper'
+  ? k.outcome==='goal'||k.outcome==='saved'
+  : Number.isFinite(k.timingErrorMs)&&Number.isFinite(k.target.x)&&Number.isFinite(k.target.y));
+
+/** Shooter: where you actually aimed. Keeper: on-target shots, using actual crossing when available. */
 export function zoneStats(records: readonly KickRecord[], role: Role): ZoneStat[] {
   const z = ZONES.map(() => ({ attempts: 0, success: 0 }));
   for (const k of records) {
-    if (k.role !== role || (role === 'keeper' && k.outcome === 'miss')) continue;
-    const s = z[zoneIndex(role === 'shooter' ? k.target : (k.crossing ?? k.target))]!;
+    if (!analyzable(k,role)) continue;
+    const point=role==='shooter'?k.target:(k.crossing??k.target);
+    if(!Number.isFinite(point.x)||!Number.isFinite(point.y))continue;
+    const s = z[zoneIndex(point)]!;
     s.attempts++; if (k.success) s.success++;
   }
   return z;
@@ -41,7 +50,7 @@ export function zoneStats(records: readonly KickRecord[], role: Role): ZoneStat[
 export function techniqueStats(records: readonly KickRecord[], role: Role): Partial<Record<Technique, ZoneStat>> {
   const out: Partial<Record<Technique, ZoneStat>> = {};
   for (const k of records) {
-    if (k.role !== role || !k.technique) continue;
+    if (!analyzable(k,role)||!k.technique||!TECHNIQUE_ORDER.includes(k.technique)) continue;
     const s = out[k.technique] ?? { attempts: 0, success: 0 };
     out[k.technique] = { attempts: s.attempts + 1, success: s.success + (k.success ? 1 : 0) };
   }
@@ -63,6 +72,21 @@ export function keeperFocus(records: readonly KickRecord[], difficulty: Difficul
     .filter((s) => s.attempts >= 5 && s.attempts - s.success >= 3 && s.success / s.attempts < 0.6)
     .sort((a, b) => a.success / a.attempts - b.success / b.attempts || b.attempts - a.attempts);
   return list[0] ?? null;
+}
+
+/**
+ * Coach a repeatedly unsuccessful intended shot area using recent, released CPU kicks
+ * at the selected difficulty. No-input defaults are not meaningful aiming attempts.
+ */
+export function shooterFocus(records: readonly KickRecord[], difficulty: Difficulty): (ZoneStat & { zone: TargetZone }) | null {
+  const recent = records.filter((k) => k.role === 'shooter' && k.difficulty === difficulty
+    && (k.mode === 'shooter' || k.mode === 'shootout')
+    && k.timingErrorMs !== null && Number.isFinite(k.timingErrorMs)
+    && Number.isFinite(k.target.x) && Number.isFinite(k.target.y)).slice(-60);
+  const ranked = zoneStats(recent, 'shooter').map((s, zone) => ({ ...s, zone: zone as TargetZone }))
+    .filter((s) => s.attempts >= 5 && s.attempts - s.success >= 3 && s.success / s.attempts < 0.6)
+    .sort((a, b) => a.success / a.attempts - b.success / b.attempts || b.attempts - a.attempts || a.zone - b.zone);
+  return ranked[0] ?? null;
 }
 
 export function strengths(records: readonly KickRecord[], role: Role, min = 3): { best: number | null; worst: number | null } {
@@ -88,19 +112,27 @@ export interface Habits {
   early: number;
   weight: number;
 }
-export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => learnt(records.slice(-41).map(trait), halfLife);
+/** Unaccepted inputs are not decisions. They still occupy a time slot so past tendencies decay. */
+export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => learnt(records.slice(-41).map(k => {
+  if (k.role === 'shooter') {
+    if (!Number.isFinite(k.timingErrorMs) || !Number.isFinite(k.target.x) || !Number.isFinite(k.target.y)) return null;
+  } else if (!k.keeperTarget || !Number.isFinite(k.keeperTarget.x) || !Number.isFinite(k.keeperTarget.y)
+    || !Number.isFinite(k.keeperCommitAt) || !Number.isFinite(k.shooterLockedAt)) return null;
+  return trait(k);
+}), halfLife);
 /** What one kick tells about you, as a small number that fits into a message: 0-5 the zone of your shot, 6-8 your dive to the left, centre or right, 9-11 the same when you went before the shooter had decided. */
 export function trait(k: Pick<KickRecord, 'role' | 'target' | 'keeperTarget' | 'keeperCommitAt' | 'shooterLockedAt'>): number {
   if (k.role === 'shooter') return zoneIndex(k.target);
   const x = k.keeperTarget?.x ?? 0; return (k.keeperCommitAt !== null && k.keeperCommitAt < k.shooterLockedAt ? 9 : 6) + (x < -0.7 ? 0 : x > 0.7 ? 2 : 1);
 }
 /** From traits, oldest first. */
-export function learnt(traits: readonly number[], halfLife = 8): Habits {
+export function learnt(traits: readonly (number|null)[], halfLife = 8): Habits {
   const shots = ZONES.map(() => 0.35), dives: [number, number, number] = [0.6, 0.6, 0.6];
   let early = 0, n = 0, weight = 0, i = 0;
   for (const k of [...traits].reverse()) {
     const w = 0.5 ** (i++ / halfLife);
     if (i > 40) break;
+    if (k === null) continue;
     weight += w;
     if (k < 6) shots[k]! += w; else { dives[k % 3]! += w; n += w; if (k > 8) early += w; }
   }

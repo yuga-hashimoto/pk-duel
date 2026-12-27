@@ -1,6 +1,7 @@
 import { cardOf } from '../core/cards';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
+import { isTargetZone, type TargetZone } from '../core/targetDrill';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
 
 export type PracticeSpeed = 0.5 | 0.75 | 1;
@@ -12,12 +13,16 @@ export interface PracticeSetup {
   technique: Technique | 'any';
   /** A fixed CPU run-up, when the drill offers that option. */
   runUp: RunUp | 'any';
+  /** Optional physical goal area for shooter placement drills. */
+  targetZone: TargetZone | 'free' | 'tour';
+  /** Keeper training can assess a save or a truthful pre-contact direction read. */
+  keeperObjective: 'save' | 'read';
   difficulty: Difficulty;
   /** Opponent ids indexed by the human player's role, not the opponent role. */
   opponents: Readonly<Record<Role, string>>;
 }
 export const DEFAULT_PRACTICE: PracticeSetup = {
-  role: 'keeper', speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any',
+  role: 'keeper', speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any', targetZone: 'free', keeperObjective: 'save',
   difficulty: 'amateur', opponents: { shooter: 'mizuno', keeper: 'aoi' },
 };
 
@@ -35,6 +40,8 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
     feints: oneOf(r.feints, ['on', 'off'], d.feints),
     technique: oneOf(r.technique, ['any', ...TECHNIQUE_ORDER], d.technique),
     runUp: oneOf(r.runUp, ['any', ...RUN_UP_ORDER], d.runUp),
+    targetZone: r.targetZone==='tour'||isTargetZone(r.targetZone) ? r.targetZone : d.targetZone,
+    keeperObjective: oneOf(r.keeperObjective,['save','read'],d.keeperObjective),
     difficulty: oneOf(r.difficulty, DIFFICULTY_ORDER, difficultyFallback),
     opponents: {
       shooter: opponent(ids.shooter, 'shooter', d.opponents.shooter),

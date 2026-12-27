@@ -1,7 +1,10 @@
 import type { DifficultyConfig } from '../core/difficulty';
 import type { KickSim } from '../core/session';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
+import type { TargetZone } from '../core/targetDrill';
 import type { Key } from '../i18n';
+import { readSide } from '../core/readDrill';
+export { readSide } from '../core/readDrill';
 
 /** A staged kick for the tutorial or practice. */
 export interface Scenario {
@@ -13,12 +16,17 @@ export interface Scenario {
   cpuRunUp?: RunUp;
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
+  /** Optional fixed physical goal area for shooter placement practice. */
+  targetZone?: TargetZone;
+  /** Clear all six physical zones, advancing only after a successful goal. */
+  targetTour?: boolean;
+  /** Count pre-contact direction reads independently of actual saves. */
+  readDrill?: boolean;
 }
 export interface TutorialStep extends Scenario { title: Key; body: Key; passed: ((s: KickSim) => boolean) | null; readDirection?: true }
 
 const base = { shooter: 'aoi', keeper: 'mizuno', difficulty: 'beginner', gaze: false, marks: null } as const;
 // Assess the choice encoded in the body, not scatter or an automatic block after contact.
-export const readSide = (x: number): -1 | 0 | 1 => Math.abs(x) < 0.9 ? 0 : x > 0 ? -1 : 1; // keeper's screen, not world x
 const rightSide = (s: KickSim) => { const r = s.result; return !!r?.keeperTarget && readSide(r.target.x) === readSide(r.keeperTarget.x); };
 const readPatch = { feintRate: 0, bait: 0, punish: 0 } as const;
 const goal = (s: KickSim) => s.result?.outcome === 'goal';
