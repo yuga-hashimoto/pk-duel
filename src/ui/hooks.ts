@@ -47,24 +47,30 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
       if (d && !(range && d[0])) { e.preventDefault(); move(d[0]!, d[1]!); }
       if (e.code === 'Escape' && onBack) { e.preventDefault(); onBack(); }
     };
-    const padAction = () => {
-      const p = navigator.getGamepads?.().find(g=>g?.connected); if(!p)return '';
-      const b = (i: number) => !!p.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0;
-      return b(0) ? 'a' : b(1) ? 'b' : b(12) || y < -0.6 ? 'u' : b(13) || y > 0.6 ? 'd' : b(14) || x < -0.6 ? 'l' : b(15) || x > 0.6 ? 'r' : '';
+    const padAction=():{identity:string;action:string}|null=>{
+      let p:Gamepad|null=null;
+      try{p=navigator.getGamepads?.().find(g=>g?.connected)??null;}catch{return null;}
+      if(!p)return null;
+      const b=(i:number)=>!!p!.buttons[i]?.pressed,x=p.axes[0]??0,y=p.axes[1]??0;
+      const action=b(0)?'a':b(1)?'b':b(12)||y<-.6?'u':b(13)||y>.6?'d':b(14)||x<-.6?'l':b(15)||x>.6?'r':'';
+      return {identity:`${p.index}:${p.id}`,action};
     };
-    // Do not carry the press that opened a new menu into its confirmation action.
-    let raf = 0, was = padAction();
-    const pad = () => {
-      raf = requestAnimationFrame(pad);
-      const now = padAction();
-      if (now !== was) {
-        if (now === 'a') {
+    // The first sample of a newly joined or replacement controller is a
+    // baseline, never a confirmation edge. A held button must be released and
+    // pressed again, especially after disconnect has opened a pause menu.
+    let raf=0,was=padAction();
+    const pad=()=>{
+      raf=requestAnimationFrame(pad);
+      const now=padAction();
+      if(now&&was&&now.identity===was.identity&&now.action!==was.action){
+        const action=now.action;
+        if(action==='a'){
           const list=items(),focused=document.activeElement as HTMLElement|null;
           if(focused&&list.includes(focused))focused.click();else primary(list);
         }
-        if (now === 'b') onBack?.(); if (now === 'u') move(0, -1); if (now === 'd') move(0, 1); if (now === 'l') move(-1, 0); if (now === 'r') move(1, 0);
+        if(action==='b')onBack?.();if(action==='u')move(0,-1);if(action==='d')move(0,1);if(action==='l')move(-1,0);if(action==='r')move(1,0);
       }
-      was = now;
+      was=now;
     };
     window.addEventListener('keydown', key); raf = requestAnimationFrame(pad);
     return () => { window.removeEventListener('keydown', key); cancelAnimationFrame(raf); };
