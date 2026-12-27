@@ -66,3 +66,32 @@
   .res-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px 24px; } .res-foot > * { grid-column: 1 / -1; } .res-foot > .note { grid-row: 1; } .res-foot > .big { grid-column: 2; grid-row: 2; } .res-foot > .res-alt { grid-column: 1; grid-row: 2; } .res-foot > .shun { margin: -4px 0; }
   .prize > span { width: 20vh; }
 }
+
+/* Optional details stay in the scrolling part, so play again is always reachable. */
+.res-stage { color: var(--dim); font-size: 14px; font-weight: 700; }
+.res-medal { color: #ffcf3d; font-weight: 800; }
+.res-actions { font-size: 14px; overflow-wrap: anywhere; }
+.res-actions > div:first-child { display: flex; }
+.res-actions button { min-height: 44px; padding: 8px 10px; font-weight: 700; }
+.res-actions > div:first-child button { flex: 1; min-width: 0; }
+.res-actions button + button { border-left: 1px solid var(--line); }
+.res-actions button[aria-expanded=true] { color: var(--lime); }
+.res-actions button[aria-expanded]::after { content: " ▾"; }
+.res-actions button[aria-expanded=true]::after { content: " ▴"; }
+.res-review { list-style: none; margin: 0; padding: 0 14px; }
+.res-review li { padding: 12px 0; }
+.res-review li + li { border-top: 1px solid var(--line); }
+.res-review li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-weight: 700; }
+.res-review [data-success=true] { color: var(--lime); }
+.res-review small { color: var(--dim); font-size: 13px; }
+.res-review p { margin-top: 4px; }
+.res-preview { padding: 12px; text-align: center; }
+.res-preview textarea { display: block; width: 100%; border: 0; color: var(--text); background: var(--ink); padding: 8px; font: 16px/1.5 var(--body); resize: none; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.res-actions :is(li, .res-preview) button { margin-top: 6px; width: 100%; border-radius: 8px; background: #25314b; }
+@media (max-height: 620px) {
+  .res-card .stats { padding: 7px 8px; gap: 6px; }
+  .res-card dd { font-size: 22px; }
+  .res-actions > div:first-child button { font-size: 13px; padding-inline: 5px; }
+  .res-stage { font-size: 12px; }
+  .res-title h2 { font-size: min(58px, calc(90cqw / var(--w))); }
+}

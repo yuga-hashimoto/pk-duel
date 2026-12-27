@@ -76,6 +76,8 @@ describe('a match over the network', () => {
     await Promise.resolve(); await Promise.resolve();
     expect(n.over).toBe(true); expect(compared).toBeGreaterThanOrEqual(6); expect(n.report!.reason).toBe('score');
     expect(n.report!.score[n.report!.winner]).toBeGreaterThan(n.report!.score[other(n.report!.winner)]);
+    expect(a.scoreRows()).toEqual({ you: b.scoreRows().cpu, cpu: b.scoreRows().you });
+    expect([a.scoreRows().you, a.scoreRows().cpu].map((row) => row.filter(Boolean).length)).toEqual(n.report!.score);
     // The late moves really took part: nobody's flick or dive was thrown away.
     expect(n.heard[0]!.filter((m) => m.k === 'verdict').every((m) => m.k === 'verdict' && m.moves.some((x) => x.move.k === 'shot'))).toBe(true);
   }, 30000);

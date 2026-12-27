@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
+import { CUP, cupFinish } from '../core/cup';
+import { ResultActions } from './ResultActions';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
@@ -56,27 +58,33 @@ export function Stats() {
 
 export function Result() {
   const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), me = useClub((s) => s.profile); useMenuNav(true);
+  const medals = useGame((s) => s.settings.cup.medals);
   if (!r) return null;
+  const cup = cupFinish(r.cupStage, r.won);
+  const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? n(r.you) >= 5;
   return (
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
-          <Headline text={r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
+          {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
+          <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
           {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><KickRow kicks={r.you} /></div>
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
         </div>
         <div className="res-mid">
+          {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
             <dl className="stats">
               {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.success).length} />}
               <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
             </dl>
           </div>
+          <ResultActions kicks={r.kicks} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
         </div>
       </div>
       <footer className="res-foot">
-        <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(r.cup && r.won ? 'cupNext' : 'again')}</b></button>
+        <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(action)}</b></button>
         <div className="res-alt"><button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
       </footer>
     </main>

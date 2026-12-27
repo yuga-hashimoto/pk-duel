@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { scoreText, shareScore, type ShareStatus } from '../app/shareScore';
+import { useGame, type ReviewedKick } from '../app/store';
+import { reasonText } from '../i18n';
+import { useCtl, useT } from './hooks';
+import { kickKey } from './Kicks';
+
+function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang);
+  return <ol className="res-review">
+    {kicks.map((kick, i) => (
+      <li key={i}>
+        <div><span>{t('kickN', { n: i + 1 })} · {t(kick.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</span>
+          <strong data-success={kick.success}>{t(kick.outcome)}</strong></div>
+        <small>{kick.technique && t(kickKey(kick.technique))} · {t('speed', { n: Math.round(kick.speed * 3.6) })}</small>
+        {kick.reason && <p>{reasonText(lang, kick.reason)}</p>}
+        <button aria-label={`${t('kickN', { n: i + 1 })} · ${t('rvRetry')}`} onClick={() => ctl.practiceFromResult(i)}>
+          {t('practice')} · {t('rvRetry')}
+        </button>
+      </li>
+    ))}
+  </ol>;
+}
+
+function ScorePreview({ text }: { text: string }) {
+  const t = useT(), [status, setStatus] = useState<ShareStatus>('idle');
+  return <div className="res-preview">
+    <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />
+    <div role="status">{status === 'copied' && t('copied')}</div>
+    {status !== 'manual' && <button onClick={() => void shareScore(navigator, text).then(setStatus)}>
+      {t(typeof navigator.share === 'function' ? 'shareScore' : 'copy')}
+    </button>}
+  </div>;
+}
+
+/** Online games have no local drill. Solo series have no opposing score. */
+export function ResultActions({ kicks, score }: {
+  kicks?: readonly ReviewedKick[];
+  score?: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean };
+}) {
+  const t = useT(), [open, setOpen] = useState<'review' | 'share' | null>(null);
+  const toggle = (tab: typeof open) => setOpen(open === tab ? null : tab);
+  return <section className="res-actions res-card">
+    <div>
+      {!!kicks?.length && <button aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
+      {score && <button aria-expanded={open === 'share'} onClick={() => toggle('share')}>{t('shareScore')}</button>}
+    </div>
+    {open === 'review' && kicks && <Review kicks={kicks} />}
+    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'))} />}
+  </section>;
+}

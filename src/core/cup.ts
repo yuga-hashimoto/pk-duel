@@ -10,3 +10,10 @@ export function cupResult(p: CupProgress, won: boolean): CupProgress {
   const stage = p.stage + 1;
   return { stage: stage % CUP.length, best: Math.max(p.best,stage), medals: p.medals + Number(stage === CUP.length) };
 }
+
+/** The persisted stage already points to the next game when the results appear. */
+export function cupFinish(played: number | undefined, won: boolean | null) {
+  if (played === undefined || won === null) return null;
+  if (!won) return 'retry';
+  return played === CUP.length - 1 ? 'champion' : 'advance';
+}
