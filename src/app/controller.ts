@@ -1,3 +1,4 @@
+import { GameplayFrameMeter } from '../render/frameMeter';
 import type { GameAudio } from '../audio/audio';
 import { cuesFor, gladFor } from '../audio/cues';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
@@ -73,6 +74,9 @@ const vec = (): Vec3 => ({ x: 0, y: 0, z: 0 });
 export class GameController {
   sim: KickSim | null = null;
   private readonly reducedMotion = reducedMotionQuery();
+  private readonly frameMeter=new GameplayFrameMeter();
+  get gameplayPerformance(){return this.frameMeter.report();}
+  interruptFrameMeasurement():void {this.frameMeter.interrupt();}
   private get shakeEnabled(): boolean { return cameraShakeEnabled(useGame.getState().settings.shake, this.reducedMotion?.matches ?? false); }
   private stage: Stage = 'menu'; private stageT = 0; private flow: Flow = null; private scenario: Scenario | null = null;
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
@@ -323,8 +327,9 @@ export class GameController {
 
   // ---- frame --------------------------------------------------------------
   frame(now: number): void {
-    const real = Math.min(0.1, Math.max(0, (now - this.last) / 1000)); this.last = now;
-    const { paused, screen } = useGame.getState(); this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
+    const elapsed=now-this.last,real=Math.min(0.1,Math.max(0,elapsed/1000));this.last=now;
+    const {paused,screen}=useGame.getState();
+    this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden)); this.hub.suspended = paused; if (!this.sim || screen === 'error') return;
     if (paused && this.flow?.kind !== 'duel') {
       // Leave the last picture on the canvas. Menus and gamepad input stay
       // responsive, without simulating or submitting the 3D scene every frame.

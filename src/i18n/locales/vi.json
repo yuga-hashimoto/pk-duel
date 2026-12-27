@@ -331,6 +331,7 @@
 "crowd":"Khán giả",
 "sfx":"Hiệu ứng",
 "quality":"Đồ họa",
+"qualityFps":"Lượt chơi gần đây: {fps} FPS · 95% khung hình ≤ {ms} ms",
 "qualityNow":"Đồ họa hiện tại: {q}",
 "qualityPending":"Thay đổi có hiệu lực sau khi khởi động lại.",
 "qualityApply":"Khởi động lại để áp dụng",

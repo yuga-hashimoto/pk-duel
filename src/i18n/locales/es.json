@@ -331,6 +331,7 @@
 "crowd":"Público",
 "sfx":"Efectos",
 "quality":"Gráficos",
+"qualityFps":"Juego reciente: {fps} FPS · 95 % de fotogramas ≤ {ms} ms",
 "qualityNow":"Gráficos actuales: {q}",
 "qualityPending":"El cambio se aplica al reiniciar.",
 "qualityApply":"Reiniciar para aplicar",

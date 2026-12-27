@@ -331,6 +331,7 @@
 "crowd":"Yleisö",
 "sfx":"Tehosteet",
 "quality":"Grafiikka",
+"qualityFps":"Viimeaikainen peli: {fps} FPS · 95 % ruuduista ≤ {ms} ms",
 "qualityNow":"Nykyinen grafiikka: {q}",
 "qualityPending":"Muutos tulee voimaan uudelleenkäynnistyksen jälkeen.",
 "qualityApply":"Käynnistä uudelleen",

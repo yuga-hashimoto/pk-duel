@@ -331,6 +331,7 @@
 "crowd":"歡呼聲",
 "sfx":"音效",
 "quality":"畫質",
+"qualityFps":"近期遊戲：{fps} FPS · 95%的影格 ≤ {ms} 毫秒",
 "qualityNow":"目前畫質：{q}",
 "qualityPending":"重新啟動後套用變更。",
 "qualityApply":"重新啟動以套用",

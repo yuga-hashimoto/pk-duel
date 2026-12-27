@@ -331,6 +331,7 @@
 "crowd":"Tifo",
 "sfx":"Effetti",
 "quality":"Grafica",
+"qualityFps":"Gioco recente: {fps} FPS · 95% dei fotogrammi ≤ {ms} ms",
 "qualityNow":"Grafica attuale: {q}",
 "qualityPending":"La modifica avrà effetto dopo il riavvio.",
 "qualityApply":"Riavvia per applicare",

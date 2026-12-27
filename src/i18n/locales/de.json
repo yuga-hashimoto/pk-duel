@@ -331,6 +331,7 @@
 "crowd":"Publikum",
 "sfx":"Effekte",
 "quality":"Grafik",
+"qualityFps":"Letztes Spiel: {fps} FPS · 95 % der Frames ≤ {ms} ms",
 "qualityNow":"Aktuelle Grafik: {q}",
 "qualityPending":"Die Änderung wird nach einem Neustart wirksam.",
 "qualityApply":"Neustart zum Anwenden",

@@ -331,6 +331,7 @@
 "crowd":"Diváci",
 "sfx":"Efekty",
 "quality":"Grafika",
+"qualityFps":"Nedávná hra: {fps} FPS · 95 % snímků ≤ {ms} ms",
 "qualityNow":"Aktuální grafika: {q}",
 "qualityPending":"Změna se projeví po restartu.",
 "qualityApply":"Restartovat a použít",

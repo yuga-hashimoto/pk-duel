@@ -331,6 +331,7 @@
 "crowd":"Trybuny",
 "sfx":"Efekty",
 "quality":"Grafika",
+"qualityFps":"Ostatnia gra: {fps} FPS · 95% klatek ≤ {ms} ms",
 "qualityNow":"Aktualna grafika: {q}",
 "qualityPending":"Zmiana wejdzie w życie po ponownym uruchomieniu.",
 "qualityApply":"Uruchom ponownie, aby zastosować",

@@ -331,6 +331,7 @@
 "crowd":"Penonton",
 "sfx":"Kesan bunyi",
 "quality":"Grafik",
+"qualityFps":"Permainan terkini: {fps} FPS · 95% bingkai ≤ {ms} ms",
 "qualityNow":"Grafik semasa: {q}",
 "qualityPending":"Perubahan berkuat kuasa selepas mula semula.",
 "qualityApply":"Mula semula untuk guna",

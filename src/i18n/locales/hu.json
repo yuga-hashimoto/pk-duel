@@ -331,6 +331,7 @@
 "crowd":"Közönség",
 "sfx":"Effektek",
 "quality":"Grafika",
+"qualityFps":"Legutóbbi játék: {fps} FPS · a képkockák 95%-a ≤ {ms} ms",
 "qualityNow":"Jelenlegi grafika: {q}",
 "qualityPending":"A módosítás újraindítás után lép életbe.",
 "qualityApply":"Újraindítás az alkalmazáshoz",

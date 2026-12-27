@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GameplayFrameMeter } from '../render/frameMeter';
 import { GameController } from './controller';
 import { useGame } from './store';
 
@@ -6,7 +7,7 @@ function setup(kind: 'match' | 'duel' = 'match', stage: 'live' | 'replay' = 'liv
   const view = { needsDraw: false };
   const render = vi.fn(() => { view.needsDraw = false; }), playReplay = vi.fn(() => { view.needsDraw = false; });
   const hub = { suspended: false, poll: vi.fn() }, duelFrame = vi.fn();
-  const controller = { view, sim: {}, hub, render, playReplay, duelFrame, flow: { kind }, stage, last: 0, time: 0, stageT: 0 };
+  const controller = { frameMeter:new GameplayFrameMeter(),view, sim: {}, hub, render, playReplay, duelFrame, flow: { kind }, stage, last: 0, time: 0, stageT: 0 };
   const frame = (now: number) => GameController.prototype.frame.call(controller as unknown as GameController, now);
   useGame.getState().set({ paused: true, screen: 'play' });
   return { controller, frame, view, render, playReplay, duelFrame, hub };

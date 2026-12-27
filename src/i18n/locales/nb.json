@@ -331,6 +331,7 @@
 "crowd":"Publikum",
 "sfx":"Effekter",
 "quality":"Grafikk",
+"qualityFps":"Nylig spill: {fps} FPS · 95 % av bildene ≤ {ms} ms",
 "qualityNow":"Gjeldende grafikk: {q}",
 "qualityPending":"Endringen trer i kraft etter omstart.",
 "qualityApply":"Start på nytt for å bruke",
