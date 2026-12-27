@@ -11,8 +11,8 @@ import { Title } from './Menus';
 
 describe('home screen while the network is slow', () => {
   let root: Root, host: HTMLDivElement;
-  const startDaily = vi.fn(), startMatch = vi.fn(), startTutorial = vi.fn(), play = vi.fn(), connect = vi.fn();
-  const ctl = { startDaily, startMatch, startTutorial, play, club: { connect } } as unknown as GameController;
+  const startDaily = vi.fn(), startMatch = vi.fn(), startTutorial = vi.fn(), play = vi.fn(), connect = vi.fn(), saveSettings = vi.fn();
+  const ctl = { startDaily, startMatch, startTutorial, play, saveSettings, club: { connect } } as unknown as GameController;
   const button = () => host.querySelector<HTMLButtonElement>('nav > .big, .stage > .big')!;
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -53,6 +53,42 @@ describe('home screen while the network is slow', () => {
     expect(button().disabled).toBe(false); expect(button().textContent).not.toContain('CPUと対戦');
     expect(startMatch).not.toHaveBeenCalled(); expect(play).not.toHaveBeenCalled();
     act(()=>button().click());expect(play).toHaveBeenCalledWith(0);
+  });
+  it('shows venues only after choosing ranked play and confirms before spending or saving',()=>{
+    act(()=>useClub.getState().set({net:'online',profile:{...NEWCOMER,coins:600,rookie:0}}));
+    expect(host.querySelector('.venues')).toBeNull();
+    const before=host.querySelector('nav')?.firstElementChild;
+    expect(before?.className).toBe('stage');
+    act(()=>button().click());
+    const venues=()=>Array.from(host.querySelectorAll<HTMLButtonElement>('.venues button'));
+    expect(venues()).toHaveLength(3); expect(venues()[2]?.disabled).toBe(true);
+    act(()=>venues()[1]?.click()); expect(venues()[1]?.getAttribute('aria-pressed')).toBe('true');
+    expect(play).not.toHaveBeenCalled(); expect(saveSettings).not.toHaveBeenCalled();
+    act(()=>host.querySelector<HTMLButtonElement>('.venue-picker .back')?.click());
+    expect(host.querySelector('.venues')).toBeNull(); expect(play).not.toHaveBeenCalled();
+    act(()=>button().click()); expect(venues()[0]?.getAttribute('aria-pressed')).toBe('true');
+    act(()=>venues()[1]?.click());
+    act(()=>host.querySelector<HTMLButtonElement>('.venue-picker [data-primary]')?.click());
+    expect(saveSettings).toHaveBeenCalledWith({venue:'arena'}); expect(play).toHaveBeenCalledWith(200);
+  });
+  it('prevents confirming an unaffordable selection when the balance drops',()=>{
+    act(()=>useClub.getState().set({net:'online',profile:{...NEWCOMER,coins:200,rookie:0}}));
+    act(()=>button().click());
+    act(()=>host.querySelectorAll<HTMLButtonElement>('.venues button')[1]?.click());
+    act(()=>useClub.getState().set({profile:{...NEWCOMER,coins:50,rookie:0}}));
+    expect(host.querySelector<HTMLButtonElement>('.venue-picker [data-primary]')?.disabled).toBe(true);
+    expect(play).not.toHaveBeenCalled(); expect(saveSettings).not.toHaveBeenCalled();
+  });
+  it('clears a pending venue when the network is lost, retaining immediate local play',()=>{
+    act(()=>useClub.getState().set({net:'online',profile:{...NEWCOMER,coins:600,rookie:0}}));
+    act(()=>button().click());
+    act(()=>host.querySelectorAll<HTMLButtonElement>('.venues button')[1]?.click());
+    act(()=>useClub.getState().set({net:'offline'}));
+    expect(host.querySelector('.venue-picker')).toBeNull(); expect(button().textContent).toContain('CPUと対戦');
+    act(()=>button().click()); expect(startMatch).toHaveBeenCalledTimes(1);
+    expect(play).not.toHaveBeenCalled(); expect(saveSettings).not.toHaveBeenCalled();
+    act(()=>useClub.getState().set({net:'online'})); expect(host.querySelector('.venues')).toBeNull();
+    act(()=>button().click()); expect(host.querySelector('.venues button')?.getAttribute('aria-pressed')).toBe('true');
   });
   it('labels the connecting CPU action in English too',()=>{
     act(()=>useGame.getState().set({lang:'en'}));

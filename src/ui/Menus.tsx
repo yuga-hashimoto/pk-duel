@@ -8,7 +8,7 @@ import { useGame, type Screen } from '../app/store';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
 import { TARGET_ZONES, type TargetZone } from '../core/targetDrill';
-import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn } from '../core/economy';
+import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn, type VenueId } from '../core/economy';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, Technique } from '../core/types';
@@ -28,6 +28,7 @@ import { Opening } from './Scout';
 import { clock, Fillers } from './Shop';
 import { DailyEntry, DailyQuickEntry } from './DailyEntry';
 import { TutorialLessons } from './TutorialLessons';
+import './home.css';
 
 const go = (screen: Screen) => useGame.getState().set({ screen });
 const toSolo = () => go('solo');
@@ -67,7 +68,7 @@ function SeasonBar() {
 }
 
 /** The stake, and the one button that matters. Without coins it becomes the quickest way to get some. */
-function Stage() {
+function Stage({ onVenue }: { onVenue: (id: VenueId) => void }) {
   const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), venue = useGame((s) => s.settings.venue), why = useGame((s) => (s.duel?.phase === 'failed' ? s.duel.why : null)), net = useClub((s) => s.net), p = useClub((s) => s.profile), now = useServerNow();
   const ads = useMoney((s) => s.money.ads), video = useVideo(), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string | null, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
@@ -78,11 +79,11 @@ function Stage() {
   return (
     <section className="stage">
       {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
-      {p.rookie > 0 ? <p className="rookie"><b>{t('rookieT', { n: p.rookie })}</b></p> : <div className="venues" role="group" aria-label={t('stakeT')}>{VENUES.map((v) => <button key={v.id} aria-pressed={v === best} disabled={p.coins < v.stake} onClick={() => ctl.saveSettings({ venue: v.id })}><small>{t(`v_${v.id}`)}</small><span className="coin">{v.stake.toLocaleString()}</span></button>)}</div>}
-      {best ? big(t('play'), t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }), () => ctl.play(p.rookie ? 0 : best.stake))
+      {best ? big(t('play'), p.rookie > 0 ? t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) : null, () => p.rookie > 0 ? ctl.play(0) : onVenue(best.id))
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), null, () => void ctl.club.refill())
           : ads && p.adsLeft.coins ? big(t('videoCoins', { n: AD.coins.value }), t(video.said ?? 'videoLeft', { n: p.adsLeft.coins }), () => void video.watch('coins'))
           : big(t('playCpu'), p.cpuLeft ? t('cpuEarn', { n: REWARD.cpuMatch, k: p.cpuLeft }) : t('refillIn', { t: clock(p.refillAt - now) }), solo)}
+      {p.rookie > 0 && <p className="rookie"><b>{t('rookieT', { n: p.rookie })}</b></p>}
       <Streak n={p.streak} />
     </section>
   );
@@ -94,20 +95,50 @@ function useAce(on: boolean): void {
   useEffect(() => { if (!on || !matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return; ctl.showcase(ace); return () => ctl.showcase(null); }, [ctl, on, ace]);
 }
 export function Title() {
-  const t = useT(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile), [card, setCard] = useState<Drawn | null>(null);
-  useMenuNav(!card); useAce(done && !card);
+  const t = useT(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile), [card, setCard] = useState<Drawn | null>(null), [venue, setVenue] = useState<VenueId | null>(null);
+  const ctl = useCtl(), closeVenue = useCallback(() => setVenue(null), []);
+  const picking = venue !== null && done && net === 'online' && p.rookie === 0;
+  useMenuNav(!card, picking ? closeVenue : undefined); useAce(done && !card && !picking);
+  // An expired connection or a reset rookie state must not revive an old selection.
+  useEffect(() => { if (venue !== null && !picking) closeVenue(); }, [picking, venue, closeVenue]);
+  useEffect(() => {
+    if (picking) document.querySelector<HTMLElement>('.venue-picker [aria-pressed=true]:not(:disabled)')?.focus();
+  }, [picking]);
   if (card) return <Opening cards={[card]} onDone={() => setCard(null)} />;
+  if (picking) {
+    const selected = VENUES.find(v => v.id === venue)!;
+    const canPlay = p.coins >= selected.stake;
+    const confirm = () => {
+      const live = useClub.getState();
+      if (live.net !== 'online' || live.profile.rookie > 0 || live.profile.coins < selected.stake) return;
+      ctl.saveSettings({ venue: selected.id }); closeVenue(); ctl.play(selected.stake);
+    };
+    return <main className="panel venue-picker" data-menu>
+      <header><button className="back" onClick={closeVenue}>{t('back')}</button><h2>{t('play')}</h2><Purse /></header>
+      <div className="body">
+        <h3>{t('stakeT')}</h3>
+        <div className="venues" role="group" aria-label={t('stakeT')}>
+          {VENUES.map(v => <button key={v.id} aria-pressed={v.id === venue} disabled={p.coins < v.stake} onClick={() => setVenue(v.id)}>
+            <b>{t(`v_${v.id}`)}</b><span className="coin">{v.stake.toLocaleString()}</span>
+            <small>{t('winN', { n: (v.stake + streakBonus(v.stake, p.streak + 1)).toLocaleString() })}</small>
+          </button>)}
+        </div>
+      </div>
+      <footer><button className="big" data-primary disabled={!canPlay} onClick={confirm}><b>{t('play')}</b><span>{t(`v_${selected.id}`)} · {t('stakeT')} {selected.stake.toLocaleString()}</span></button></footer>
+    </main>;
+  }
   return (
     <main className={done ? 'title home' : 'title'} data-menu>
       <header><h1>{t('appName')}</h1><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
       <News />
       {net === 'online' ? <button className="me" onClick={() => go('profile')} title={t('profileT')}><Avatar avatar={p.avatar} fallback={p.squad.takers[0]!} /><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></button> : <div className="me"><span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span></div>}
       <nav>
-        {net === 'online' && done && <Fillers onCard={setCard} />}
-        <Stage />
-        {done && <DailyQuickEntry />}
-        {net === 'online' && done && <SeasonBar />}
-        <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b></button>
+        <Stage onVenue={setVenue} />
+        <div className="home-activities">
+          <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b></button>
+          {done && <DailyQuickEntry />}
+        </div>
+        {net === 'online' && done && <div className="home-rewards"><Fillers onCard={setCard} /><SeasonBar /></div>}
         <InstallHint />
         {!persistent && <p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       </nav>
