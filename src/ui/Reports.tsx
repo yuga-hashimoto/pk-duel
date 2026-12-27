@@ -1,3 +1,4 @@
+import { dailyScoreModel } from '../app/shareScore';
 import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
@@ -99,6 +100,7 @@ export function Stats() {
 export function Result() {
   const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), me = useClub((s) => s.profile); useMenuNav(true);
   const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
+  const dailyShare=useMemo(()=>r?.daily&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const metric = scoreMetric(r.mode, !!r.daily);
@@ -127,7 +129,7 @@ export function Result() {
               <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
             </dl>
           </div>
-          <ResultActions kicks={r.kicks} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
+          <ResultActions kicks={r.kicks} daily={dailyShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
         </div>
       </div>
       <footer className="res-foot">

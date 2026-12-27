@@ -46,6 +46,11 @@ describe('post-match practice recommendation', () => {
     expect(coach()).toBeNull();
     expect(host.querySelector('.res-actions button')).not.toBeNull();
   });
+  it('offers score sharing for a completed daily attempt without an opponent score',()=>{
+    act(()=>root.render(<Ctl.Provider value={ctl}><ResultActions daily={{date:'2026-12-27',challenge:'Daily PK challenge',role:'Shooter',metric:'Goals',score:1,kicks:[true,false,false,false,false]}}/></Ctl.Provider>));
+    expect(host.querySelector('.res-actions button')?.textContent??'').toContain('共有');
+    expect(coach()).toBeNull();
+  });
   it('does not offer local practice when no local match setups exist', () => {
     render();
     expect(coach()).toBeNull();

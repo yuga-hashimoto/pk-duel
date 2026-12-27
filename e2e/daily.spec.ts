@@ -47,6 +47,27 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   expect(second.best).toBe(3);expect(second.score).toBe(1);expect(second.history).toEqual(first.history);expect(second.streak).toEqual(first.streak);
   await expect(page.locator('.res-medal')).toContainText('3/5');
   await expect(page.locator('.daily-result-streak')).toContainText('1');
+  await page.getByRole('button',{name:/結果を共有|Share score/,exact:true}).first().click();
+  const share=page.locator('.res-preview textarea');
+  const date=startTime.toISOString().slice(0,10);
+  await expect(share).toHaveValue(/1\/5/);
+  expect(await share.inputValue()).toContain(date);
+  expect(await share.inputValue()).toContain('●○○○○');
+  expect(await share.inputValue()).not.toContain('3/5');
+  expect(await share.inputValue()).toMatch(first.setups[0]!.human==='keeper'?/失点なし|No-goal kicks/:/ゴール|Goals/);
+  const image=page.locator('.score-image img');await expect(image).toBeVisible();
+  const png=await image.evaluate(async(el:HTMLImageElement)=>{
+    const blob=await fetch(el.src).then(r=>r.blob()),bitmap=await createImageBitmap(blob),canvas=document.createElement('canvas');
+    canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d')!;ctx.drawImage(bitmap,0,0);
+    const pixel=(x:number)=>Array.from(ctx.getImageData(x,774,1,1).data);bitmap.close();
+    return {width:canvas.width,height:canvas.height,type:blob.type,first:pixel(180),second:pixel(360)};
+  });
+  expect(png).toEqual({width:1080,height:1080,type:'image/png',first:[213,255,66,255],second:[20,35,57,255]});
+  expect(await page.locator('.res-preview').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:/画像を保存|Save image/,exact:true}).click();
+  const file=await download;expect(file.suggestedFilename()).toBe(`pk-daily-${date}.png`);expect(await file.failure()).toBeNull();
+
   await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
   await expect(entry).toContainText('3/5');
   await expect(week.locator('[data-today=true] b')).toHaveText('3/5');
