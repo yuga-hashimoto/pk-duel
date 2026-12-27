@@ -16,6 +16,7 @@ import { takerAt, type ServerMsg } from '../core/duel/protocol';
 import { paceAt } from '../core/duel/timeline';
 import { affordable, dayOf } from '../core/economy';
 import { DAILY_KICKS, dailyChallenge, dailyBestAfter, dailySuccess } from '../core/daily';
+import { dailyHistoryAfter } from '../core/dailyHistory';
 import { cpuPool, standIn } from '../core/cpu';
 import { clubOf, KEEPERS, SHOOTERS, type KeeperProfile, type ShooterProfile } from '../core/roster';
 import { idleInput, KickSim, type Input } from '../core/session';
@@ -27,6 +28,7 @@ import { translate, type Key } from '../i18n';
 import type { Asked, InputHub } from '../input/hub';
 import { FINAL_FROM, Intent } from '../input/intent';
 import { pickAmbience } from '../render/ambience';
+import { cameraShakeEnabled, reducedMotionQuery } from '../render/motionPreference';
 import type { CharacterSpec } from '../render/character';
 import { followShot, heroShot, keeperShot, showShot, menuShot, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
 import type { GameView, Marker } from '../render/gameView';
@@ -70,6 +72,8 @@ const vec = (): Vec3 => ({ x: 0, y: 0, z: 0 });
 /** Runs the game: fixed-step simulation, cameras, sound, replays and match flow. No React in here. */
 export class GameController {
   sim: KickSim | null = null;
+  private readonly reducedMotion = reducedMotionQuery();
+  private get shakeEnabled(): boolean { return cameraShakeEnabled(useGame.getState().settings.shake, this.reducedMotion?.matches ?? false); }
   private stage: Stage = 'menu'; private stageT = 0; private flow: Flow = null; private scenario: Scenario | null = null;
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
@@ -405,16 +409,16 @@ export class GameController {
   }
 
   private react(): void {
-    const s = this.sim!, a = this.audio, menu = this.stage === 'menu', v = menu ? 0.25 : 1, { settings } = useGame.getState();
+    const s = this.sim!, a = this.audio, menu = this.stage === 'menu', v = menu ? 0.25 : 1, shake = this.shakeEnabled;
     for (const e of s.events) {
       if (e.type === 'step') a.play('step', 0.35 * v, 0.9 + this.rand() * 0.25, this.view.side(this.S));
       if (e.type === 'dive' && this.role === 'keeper' && !menu) { a.play('dive', 0.8); this.buzz(14); }
-      if (e.type === 'kick') { this.ignite(s); this.view.turf(this.world.ball.pos, menu ? 6 : 14 + e.strength * 26, 1 + e.strength * 1.6); a.play('kick', (0.55 + e.strength * 0.5) * v, 1.1 - e.strength * 0.15, this.view.side(this.world.ball.pos)); if (settings.shake && !menu) this.view.shake(0.012 * e.strength); this.buzz(18); }
-      if (e.type === 'land') { a.play('land', 0.6 * v, 1, this.view.side(this.K)); const [x, , z] = s.keeperPose.root; this.view.turf({ x, y: 0.05, z }, 46, 2.1); if (settings.shake && !menu && this.role === 'keeper') this.view.shake(0.01); }
+      if (e.type === 'kick') { this.ignite(s); this.view.turf(this.world.ball.pos, menu ? 6 : 14 + e.strength * 26, 1 + e.strength * 1.6); a.play('kick', (0.55 + e.strength * 0.5) * v, 1.1 - e.strength * 0.15, this.view.side(this.world.ball.pos)); if (shake && !menu) this.view.shake(0.012 * e.strength); this.buzz(18); }
+      if (e.type === 'land') { a.play('land', 0.6 * v, 1, this.view.side(this.K)); const [x, , z] = s.keeperPose.root; this.view.turf({ x, y: 0.05, z }, 46, 2.1); if (shake && !menu && this.role === 'keeper') this.view.shake(0.01); }
       if (e.type === 'hit') {
         const g = Math.min(1, e.strength / 18) * v, { kind } = e.hit, pan = this.view.side(e.hit.pos);
         if (kind === 'ground') { if (e.strength > 1) a.play('ground', g * 0.8, 1, pan); } else a.play(kind, kind === 'net' ? g * 0.8 : Math.max(0.35 * v, g), 1, pan);
-        if ((kind === 'post' || kind === 'glove') && !menu) { if (settings.shake) this.view.shake(kind === 'post' ? 0.03 : 0.018); this.buzz(kind === 'post' ? 40 : 28); if (this.impact <= 0 && s.t > 0.2 && this.flow?.kind !== 'duel') this.impact = IMPACT; }
+        if ((kind === 'post' || kind === 'glove') && !menu) { if (shake) this.view.shake(kind === 'post' ? 0.03 : 0.018); this.buzz(kind === 'post' ? 40 : 28); if (this.impact <= 0 && s.t > 0.2 && this.flow?.kind !== 'duel') this.impact = IMPACT; }
       }
       if (e.type === 'result' && this.flow?.kind !== 'duel') this.onResult();
     }
@@ -436,7 +440,7 @@ export class GameController {
     if (human && this.opposite === 'cpu') this.answerLater(cpuMood(!success, Math.random));
     this.view.cheer(goal ? 'taker' : r.outcome === 'saved' ? 'keeper' : null); this.view.excite(success || goal ? 1 : 0.35); this.audio.setTension(success ? 0.9 : 0.35);
     this.stage = 'after'; this.stageT = 0; this.cut = Infinity; this.hub.enabled = false; this.heart = 0;
-    if (goal) { if (useGame.getState().settings.shake) this.view.shake(0.022); this.buzz(70); }
+    if (goal) { if (this.shakeEnabled) this.view.shake(0.022); this.buzz(70); }
     const g = useGame.getState();
     const reason = human ? s.explain(human)[0] ?? null : null;
     const f = this.flow;
@@ -499,8 +503,9 @@ export class GameController {
       if (winner || (!f.shootout && f.kicks.length >= (f.cfg.daily === undefined ? soloLength(f.cfg.soloLength ?? SERIES) : DAILY_KICKS))) {
         let daily: {day:number;best:number}|undefined;
         if (f.cfg.daily !== undefined) {
-          const updated = dailyBestAfter(g.settings.daily, f.cfg.daily, f.kicks.map(k=>k.success));
-          this.saveSettings({daily:updated});
+          const results = f.kicks.map(k=>k.success), updated = dailyBestAfter(g.settings.daily, f.cfg.daily, results);
+          const history = dailyHistoryAfter(g.settings.dailyHistory, g.settings.daily, f.cfg.daily, results);
+          this.saveSettings({daily:updated,dailyHistory:history});
           daily = {day:f.cfg.daily,best:updated.day===f.cfg.daily?updated.best:f.kicks.filter(k=>k.success).length};
         }
         g.set({ screen: 'result', result: { daily, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined) void this.club.cpuMatch();
@@ -666,8 +671,8 @@ export class GameController {
     if (lead) { const { off, at, w: much } = lead, p = this.ball.pos; if (at) { off.x = at.x - p.x; off.y = at.y - p.y; off.z = at.z - p.z; } const m = clamp01(much); p.x += off.x * m; p.y += off.y * m; p.z += off.z * m; }
     this.locate(); this.watch(real); this.voices(s, this.stage === 'after' || this.stage === 'show' || this.stage === 'menu'); this.perform(s, real);
     view.pose(this.outS, this.outK, this.ball);
-    const settings = useGame.getState().settings, hand = settings.shake ? 1 : 0;
-    const shot = this.shot(s); if (!settings.shake) shot.roll = 0; this.marks(s);
+    const shake = this.shakeEnabled, hand = shake ? 1 : 0;
+    const shot = this.shot(s); if (!shake) { shot.roll = 0; view.clearShake(); } this.marks(s);
     view.frame(shot, this.ball, dt, { netTouch: s.phase === 'flight' || s.phase === 'result', hand, real });
     if (this.stage === 'live') this.hud.draw(s, this.role, this.hub, view, { left: (LAST_RELEASE - s.t) / (LAST_RELEASE - FOCUS_FROM), aim: this.aim(s), time: this.time, coach: !keysOf(this.hub.device) }); else this.hud.clear();
     if (this.stage === 'menu' && s.phase === 'result' && this.stageT > 4.5) this.demo();
@@ -736,7 +741,9 @@ export class GameController {
     ]); else view.clearMarks();
     this.watch(real);
     const base = replayShot(this.angle, this.ball.pos, this.K, s.shooter.plan.foot, view.aspect);
-    view.frame(followShot(base, this.ball.pos, view.aspect, base.pos.z < 0, this.follow), this.ball, real * pace, { netTouch: true, hand: 0, real });
+    const replay = followShot(base, this.ball.pos, view.aspect, base.pos.z < 0, this.follow);
+    if (!this.shakeEnabled) { replay.roll = 0; view.clearShake(); }
+    view.frame(replay, this.ball, real * pace, { netTouch: true, hand: 0, real });
     this.hud.clear();
     if (practice) { const r=s.result!, own=this.role==='keeper'?r.keeperTarget:r.target, opponent=this.role==='keeper'?r.target:r.keeperTarget, at=this.role==='keeper'?r.keeperCommitAt:r.shooterLockedAt; const fmt=(n:number|null)=>n===null?'–':Math.round(n*1000)+'ms'; useGame.getState().patchHud({reviewInfo:{time:fmt(this.replayT),input:fmt(at),mine:own?own.x.toFixed(2):'–',opponent:opponent?opponent.x.toFixed(2):'–'}}); }
   }
