@@ -4,7 +4,7 @@ import type { KickSim,Input } from '../src/core/session';
 import type { useGame } from '../src/app/store';
 
 interface Pk {
-  controller:Pick<GameController,'saveSettings'> & {sim:KickSim;onResult():void;advance():void};
+  controller:Pick<GameController,'saveSettings'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};
   store:typeof useGame;
 }
 
@@ -27,7 +27,7 @@ test('practice shows the real goal-line course with the correct camera side and 
       s.step(input);
     }
     if(!s.result)throw Error('Kick did not finish');
-    c.onResult();c.advance();
+    c.onResult();c.afterResult(false); // Practice holds this result, rather than advancing to a new shot.
     return {r:s.result,seed:s.o.seed,role:s.o.human,records:store.getState().records.length};
   });
   expect(data.records).toBe(0);
