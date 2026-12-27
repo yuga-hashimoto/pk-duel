@@ -88,19 +88,27 @@ export interface Habits {
   early: number;
   weight: number;
 }
-export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => learnt(records.slice(-41).map(trait), halfLife);
+/** Unaccepted inputs are not decisions. They still occupy a time slot so past tendencies decay. */
+export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => learnt(records.slice(-41).map(k => {
+  if (k.role === 'shooter') {
+    if (!Number.isFinite(k.timingErrorMs) || !Number.isFinite(k.target.x) || !Number.isFinite(k.target.y)) return null;
+  } else if (!k.keeperTarget || !Number.isFinite(k.keeperTarget.x) || !Number.isFinite(k.keeperTarget.y)
+    || !Number.isFinite(k.keeperCommitAt) || !Number.isFinite(k.shooterLockedAt)) return null;
+  return trait(k);
+}), halfLife);
 /** What one kick tells about you, as a small number that fits into a message: 0-5 the zone of your shot, 6-8 your dive to the left, centre or right, 9-11 the same when you went before the shooter had decided. */
 export function trait(k: Pick<KickRecord, 'role' | 'target' | 'keeperTarget' | 'keeperCommitAt' | 'shooterLockedAt'>): number {
   if (k.role === 'shooter') return zoneIndex(k.target);
   const x = k.keeperTarget?.x ?? 0; return (k.keeperCommitAt !== null && k.keeperCommitAt < k.shooterLockedAt ? 9 : 6) + (x < -0.7 ? 0 : x > 0.7 ? 2 : 1);
 }
 /** From traits, oldest first. */
-export function learnt(traits: readonly number[], halfLife = 8): Habits {
+export function learnt(traits: readonly (number|null)[], halfLife = 8): Habits {
   const shots = ZONES.map(() => 0.35), dives: [number, number, number] = [0.6, 0.6, 0.6];
   let early = 0, n = 0, weight = 0, i = 0;
   for (const k of [...traits].reverse()) {
     const w = 0.5 ** (i++ / halfLife);
     if (i > 40) break;
+    if (k === null) continue;
     weight += w;
     if (k < 6) shots[k]! += w; else { dives[k % 3]! += w; n += w; if (k > 8) early += w; }
   }
