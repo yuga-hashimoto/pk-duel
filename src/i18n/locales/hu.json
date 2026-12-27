@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"A játék nem indult el. Próbáld újra.",
+"bootRetry":"Újrapróbálás",
 "readCenter":"Közép",
 "online":"Online játék",
 "scout":"Igazolás",

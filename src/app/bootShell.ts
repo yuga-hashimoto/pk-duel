@@ -18,3 +18,9 @@ export function showBootError(doc:Document,languages:readonly string[],retry:()=
   if(button){button.textContent=ja?'再試行':'Retry';button.lang=ja?'ja':'en';button.hidden=false;button.onclick=retry;}
   shell.setAttribute('aria-busy','false');
 }
+
+/** The diagnostic URL overrides the saved preference only with a known quality. */
+export function bootQuality<T extends 'auto'|'low'|'medium'|'high'>(saved:T,search:string):T|'auto'|'low'|'medium'|'high' {
+  const q=new URLSearchParams(search).get('quality');
+  return q==='low'||q==='medium'||q==='high'||q==='auto'?q:saved;
+}

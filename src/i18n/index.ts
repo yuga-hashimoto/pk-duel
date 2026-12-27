@@ -8,7 +8,7 @@ const T = {
   ...CLUB,
   ...PROFILE,
   appName: ['ピケスタ', 'PK Stars'],
-  loading: ['スタジアムを準備中', 'Preparing the stadium'],
+  loading: ['スタジアムを準備中', 'Preparing the stadium'], bootFailed: ['ゲームを起動できませんでした。再試行してください。', 'Could not start the game. Please try again.'], bootRetry: ['再試行', 'Retry'],
   stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
   shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'],
   difficulty: ['難易度', 'Difficulty'], opponent: ['対戦相手', 'Opponent'], random: ['おまかせ', 'Surprise me'], scouting: ['攻略メモ', 'Scouting note'],

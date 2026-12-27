@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Spillet kunne ikke startes. Prøv igen.",
+"bootRetry":"Prøv igen",
 "readCenter":"Midten",
 "online":"Spil online",
 "scout":"Scouting",

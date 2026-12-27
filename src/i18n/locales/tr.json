@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Oyun başlatılamadı. Lütfen tekrar deneyin.",
+"bootRetry":"Tekrar dene",
 "readCenter":"Orta",
 "online":"Çevrim içi oyna",
 "scout":"Transfer",

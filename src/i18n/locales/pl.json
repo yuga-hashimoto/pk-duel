@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Nie udało się uruchomić gry. Spróbuj ponownie.",
+"bootRetry":"Spróbuj ponownie",
 "readCenter":"Środek",
 "online":"Graj online",
 "scout":"Transfery",

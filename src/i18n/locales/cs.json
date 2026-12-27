@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Hru se nepodařilo spustit. Zkuste to znovu.",
+"bootRetry":"Zkusit znovu",
 "readCenter":"Střed",
 "online":"Hrát online",
 "scout":"Přestupy",

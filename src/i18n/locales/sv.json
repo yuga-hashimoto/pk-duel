@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Spelet kunde inte startas. Försök igen.",
+"bootRetry":"Försök igen",
 "readCenter":"Mitten",
 "online":"Spela online",
 "scout":"Värva",

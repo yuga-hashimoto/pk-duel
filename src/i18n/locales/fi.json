@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Peliä ei voitu käynnistää. Yritä uudelleen.",
+"bootRetry":"Yritä uudelleen",
 "readCenter":"Keskelle",
 "online":"Pelaa verkossa",
 "scout":"Hankinnat",

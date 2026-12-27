@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Jocul nu a putut fi pornit. Încearcă din nou.",
+"bootRetry":"Reîncearcă",
 "readCenter":"Centru",
 "online":"Joacă online",
 "scout":"Transferuri",

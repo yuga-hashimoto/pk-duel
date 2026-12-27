@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Impossible de démarrer le jeu. Réessayez.",
+"bootRetry":"Réessayer",
 "readCenter":"Centre",
 "online":"Jouer en ligne",
 "scout":"Recrutement",

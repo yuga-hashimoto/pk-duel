@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"No se pudo iniciar el juego. Inténtalo de nuevo.",
+"bootRetry":"Reintentar",
 "readCenter":"Centro",
 "online":"Jugar online",
 "scout":"Fichajes",

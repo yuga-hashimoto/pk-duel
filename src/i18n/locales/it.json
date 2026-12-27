@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Impossibile avviare il gioco. Riprova.",
+"bootRetry":"Riprova",
 "readCenter":"Centro",
 "online":"Gioca online",
 "scout":"Mercato",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Spillet kunne ikke startes. Prøv igjen.",
+"bootRetry":"Prøv igjen",
 "readCenter":"Midten",
 "online":"Spill på nett",
 "scout":"Signering",

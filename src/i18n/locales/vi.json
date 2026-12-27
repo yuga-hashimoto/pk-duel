@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Không thể khởi động trò chơi. Vui lòng thử lại.",
+"bootRetry":"Thử lại",
 "readCenter":"Giữa",
 "online":"Chơi trực tuyến",
 "scout":"Chiêu mộ",

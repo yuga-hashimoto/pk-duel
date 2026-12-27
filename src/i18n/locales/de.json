@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Das Spiel konnte nicht gestartet werden. Bitte erneut versuchen.",
+"bootRetry":"Erneut versuchen",
 "readCenter":"Mitte",
 "online":"Online spielen",
 "scout":"Transfers",

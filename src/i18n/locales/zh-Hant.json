@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"無法啟動遊戲，請重試。",
+"bootRetry":"重試",
 "readCenter":"中央",
 "online":"對戰",
 "scout":"球探",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Game tidak dapat dimulai. Silakan coba lagi.",
+"bootRetry":"Coba lagi",
 "readCenter":"Tengah",
 "online":"Main online",
 "scout":"Rekrut",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Permainan tidak dapat dimulakan. Sila cuba lagi.",
+"bootRetry":"Cuba lagi",
 "readCenter":"Tengah",
 "online":"Main dalam talian",
 "scout":"Rekrut",
