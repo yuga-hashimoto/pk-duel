@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Het spel kon niet starten. Probeer het opnieuw.",
+"bootRetry":"Opnieuw proberen",
 "practicePersonalBest":"Beste reeks met nieuwe pogingen (zelfde oefening): {n}",
 "readCenter":"Midden",
 "online":"Online spelen",

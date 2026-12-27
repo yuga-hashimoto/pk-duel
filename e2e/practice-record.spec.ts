@@ -23,11 +23,11 @@ test('manual drill restores its fresh-kick best, without counting repeated seeds
     s.result.outcome='saved';c.onResult();c.onResult();
   });
   const next=()=>page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
-  await finish();await expect(record).toContainText('Fresh-kick best (same drill): 1');
-  await next();await finish();await expect(record).toContainText('Fresh-kick best (same drill): 2');
+  await finish();await expect(record).toContainText('Fresh-kick best (same drill): 1');await expect(record).toContainText('New personal best!');
+  await next();await finish();await expect(record).toContainText('Fresh-kick best (same drill): 2');await expect(record).toContainText('New personal best!');
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceRetry());await finish();
   await expect(record).toHaveCount(0);
-  await next();await finish();await expect(record).toContainText('Fresh-kick best (same drill): 2');
+  await next();await finish();await expect(record).toContainText('Fresh-kick best (same drill): 2');await expect(record).not.toContainText('New personal best!');
   await expect.poll(()=>page.evaluate(async()=>{
     const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open('pk-duel');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
     try{return await new Promise<number>((resolve,reject)=>{const tx=db.transaction('kv'),r=tx.objectStore('kv').get('settings');r.onsuccess=()=>resolve(r.result?.practiceRecords?.[0]?.best??0);r.onerror=()=>reject(r.error);});}finally{db.close();}

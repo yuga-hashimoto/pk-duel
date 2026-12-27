@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Oyun başlatılamadı. Lütfen tekrar deneyin.",
+"bootRetry":"Tekrar dene",
 "practicePersonalBest":"Yeni denemelerde en iyi seri (aynı alıştırma): {n}",
 "readCenter":"Orta",
 "online":"Çevrim içi oyna",

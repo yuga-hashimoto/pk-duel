@@ -24,6 +24,7 @@ export interface Hud {
   practice?: PracticeProgress | null;
   /** Same-condition personal streak from fresh manual attempts only. */
   practiceRecord?: number | null;
+  practiceRecordNew?: boolean;
   /** Practice-only speed ladder; next appears after three successes at this pace. */
   practicePace?: {current:number;next:.75|1|null}|null;
   /** Only present for a placement drill; null hit while the kick is live. */
@@ -70,6 +71,7 @@ export interface MatchResult { suddenOnly?: boolean; survival?: {score:number;be
 export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', runUp: 'normal', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false };
 
 interface State {
+  bootFailure: 'engine' | 'graphics' | null;
   screen: Screen; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
   /** latest stamp in the match being played: your own, then the opponent's */
   emotes: readonly [Stamp | null, Stamp | null];
@@ -77,7 +79,7 @@ interface State {
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null, emotes: [null, null],
+  bootFailure: null, screen: 'boot', paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
 

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"No se pudo iniciar el juego. Inténtalo de nuevo.",
+"bootRetry":"Reintentar",
 "practicePersonalBest":"Mejor racha de intentos nuevos (mismo ejercicio): {n}",
 "readCenter":"Centro",
 "online":"Jugar online",

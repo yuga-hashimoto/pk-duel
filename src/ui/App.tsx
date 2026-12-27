@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { bootQuality } from '../app/bootShell';
 import { useGame } from '../app/store';
 import type { GameController } from '../app/controller';
 import { translate } from '../i18n';
@@ -15,9 +16,16 @@ import { Team } from './Team';
 import { Result, SettingsScreen, Stats } from './Reports';
 
 export function App({ controller }: { controller: GameController | null }) {
-  const screen = useGame((s) => s.screen), lang = useGame((s) => s.lang), duel = useGame((s) => s.duel !== null);
+  const screen = useGame((s) => s.screen), lang = useGame((s) => s.lang), duel = useGame((s) => s.duel !== null),bootFailure=useGame(s=>s.bootFailure),quality=useGame(s=>s.settings.quality);
   useEffect(() => { document.title = translate(lang, 'appName'); }, [lang]);
-  if (screen === 'error') return <div className="boot"><h1>{translate(lang, 'appName')}</h1><p>{translate(lang, 'noGl')}</p>{new URLSearchParams(location.search).get('quality') !== 'low' && <button className="big" onClick={() => { const url = new URL(location.href); url.searchParams.set('quality', 'low'); location.replace(url.href); }}><b>{translate(lang, 'qualitySafe')}</b></button>}</div>;
+  if(screen==='error'){
+    const graphics=bootFailure==='graphics',retryLow=graphics&&bootQuality(quality,location.search)!=='low';
+    return <div className="boot"><h1>{translate(lang,'appName')}</h1>
+      <p role="alert">{translate(lang,graphics?'noGl':'bootFailed')}</p>
+      <button className="big" onClick={()=>location.reload()}><b>{translate(lang,'bootRetry')}</b></button>
+      {retryLow&&<button className="big" onClick={()=>{const url=new URL(location.href);url.searchParams.set('quality','low');location.replace(url.href);}}><b>{translate(lang,'qualitySafe')}</b></button>}
+    </div>;
+  }
   if (screen === 'boot' || !controller) return <div className="boot"><h1>{translate(lang, 'appName')}</h1><p>{translate(lang, 'loading')}</p><i /></div>;
   return (
     <Ctl.Provider value={controller}>

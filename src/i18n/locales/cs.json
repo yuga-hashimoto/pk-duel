@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Hru se nepodařilo spustit. Zkuste to znovu.",
+"bootRetry":"Zkusit znovu",
 "practicePersonalBest":"Nejlepší série nových pokusů (stejné cvičení): {n}",
 "readCenter":"Střed",
 "online":"Hrát online",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Không thể khởi động trò chơi. Vui lòng thử lại.",
+"bootRetry":"Thử lại",
 "practicePersonalBest":"Chuỗi lượt thử mới tốt nhất (cùng bài tập): {n}",
 "readCenter":"Giữa",
 "online":"Chơi trực tuyến",

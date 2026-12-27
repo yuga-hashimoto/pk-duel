@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Peliä ei voitu käynnistää. Yritä uudelleen.",
+"bootRetry":"Yritä uudelleen",
 "practicePersonalBest":"Ennätys uusilla yrityksillä (sama harjoitus): {n}",
 "readCenter":"Keskelle",
 "online":"Pelaa verkossa",

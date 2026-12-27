@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Spillet kunne ikke startes. Prøv igjen.",
+"bootRetry":"Prøv igjen",
 "practicePersonalBest":"Beste rekke med nye forsøk (samme øvelse): {n}",
 "readCenter":"Midten",
 "online":"Spill på nett",

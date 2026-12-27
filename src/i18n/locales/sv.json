@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Spelet kunde inte startas. Försök igen.",
+"bootRetry":"Försök igen",
 "practicePersonalBest":"Bästa svit med nya försök (samma övning): {n}",
 "readCenter":"Mitten",
 "online":"Spela online",

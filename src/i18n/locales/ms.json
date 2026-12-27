@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Permainan tidak dapat dimulakan. Sila cuba lagi.",
+"bootRetry":"Cuba lagi",
 "practicePersonalBest":"Rekod berturut-turut cubaan baharu (latihan sama): {n}",
 "readCenter":"Tengah",
 "online":"Main dalam talian",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Impossibile avviare il gioco. Riprova.",
+"bootRetry":"Riprova",
 "practicePersonalBest":"Miglior serie di nuovi tentativi (stesso esercizio): {n}",
 "readCenter":"Centro",
 "online":"Gioca online",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"無法啟動遊戲，請重試。",
+"bootRetry":"重試",
 "practicePersonalBest":"相同訓練·全新嘗試連續紀錄：{n}",
 "readCenter":"中央",
 "online":"對戰",

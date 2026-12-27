@@ -1,5 +1,7 @@
 {
 "ui":{
+"bootFailed":"Jocul nu a putut fi pornit. Încearcă din nou.",
+"bootRetry":"Reîncearcă",
 "practicePersonalBest":"Cea mai bună serie de încercări noi (același exercițiu): {n}",
 "readCenter":"Centru",
 "online":"Joacă online",
