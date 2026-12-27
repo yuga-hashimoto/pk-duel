@@ -155,7 +155,10 @@ export interface Habits {
   weight: number;
 }
 /** Unaccepted inputs are not decisions. They still occupy a time slot so past tendencies decay. */
-export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => learnt(records.slice(-41).map(k => {
+export const habits = (records: readonly KickRecord[], halfLife = 8, role?:Role): Habits => learnt(records.slice(-41).map(k => {
+  // Evidence about the other role is not evidence about the current one.
+  // Leave its recency slot in place so old observations still fade.
+  if(role&&k.role!==role)return null;
   if (k.role === 'shooter') {
     if (!Number.isFinite(k.timingErrorMs) || !Number.isFinite(k.target.x) || !Number.isFinite(k.target.y)) return null;
   } else if (!k.keeperTarget || !Number.isFinite(k.keeperTarget.x) || !Number.isFinite(k.keeperTarget.y)
@@ -163,8 +166,8 @@ export const habits = (records: readonly KickRecord[], halfLife = 8): Habits => 
   return trait(k);
 }), halfLife);
 /** The CPU only uses a short window of counted kicks at its own difficulty. */
-export const habitsForDifficulty = (records:readonly KickRecord[],difficulty:Difficulty):Habits =>
-  habits(recentMatching(records,41,k=>k.mode!=='practice'&&k.mode!=='tutorial'&&k.difficulty===difficulty));
+export const habitsForDifficulty = (records:readonly KickRecord[],difficulty:Difficulty,role?:Role):Habits =>
+  habits(recentMatching(records,41,k=>k.mode!=='practice'&&k.mode!=='tutorial'&&k.difficulty===difficulty),8,role);
 /** What one kick tells about you, as a small number that fits into a message: 0-5 the zone of your shot, 6-8 your dive to the left, centre or right, 9-11 the same when you went before the shooter had decided. */
 export function trait(k: Pick<KickRecord, 'role' | 'target' | 'keeperTarget' | 'keeperCommitAt' | 'shooterLockedAt'>): number {
   if (k.role === 'shooter') return zoneIndex(k.target);

@@ -12,8 +12,8 @@ beforeAll(async()=>{await initPhysics();world=new PkWorld()});
 const kick=(x:number):KickRecord=>({at:0,mode:'shooter',role:'shooter',difficulty:'pro',opponentId:'mizuno',success:true,outcome:'goal',
   target:{x,y:.6},crossing:{x,y:.6},speed:20,keeperTarget:null,keeperCommitAt:null,shooterLockedAt:-.1,reactionMs:null,timingErrorMs:0,decisions:[]});
 const normal=[kick(2.5),kick(2.5),kick(2.5)],run=[kick(-2.5)];
-function build(human:Role|null,stage:'menu'|'intro',kicks:KickRecord[],extra:{fixedSeed?:number;scenario?:object;readHistory?:()=>KickRecord[]}={}){
-  const controller={world,stage,flow:{kind:'match',cfg:{survival:true},kicks},scenario:extra.scenario??null,
+function build(human:Role|null,stage:'menu'|'intro',kicks:KickRecord[],extra:{fixedSeed?:number;scenario?:object;readHistory?:()=>KickRecord[];survival?:boolean}={}){
+  const controller={world,stage,flow:{kind:'match',cfg:{survival:extra.survival??true},kicks},scenario:extra.scenario??null,
     storage:{all:extra.readHistory??(()=>normal)},view:{resetBall:vi.fn(),cheer:vi.fn()},buffer:{clear:vi.fn()},
     calm:vi.fn(),rand:()=>.42,dressed:vi.fn(),snap:vi.fn(),sim:null as KickSim|null};
   const build= (GameController.prototype as unknown as {build(human:Role|null,shooter:ShooterProfile,keeper:KeeperProfile,cfg:DifficultyConfig,difficulty:'pro',pressure:number,skill?:object,fixedSeed?:number):void}).build;
@@ -49,4 +49,11 @@ it('starts both streak roles as fixed Pro without changing ordinary preferences'
   Object.assign(c,{startMatch});
   c.startSurvival();c.startSurvival('keeper');
   expect(startMatch.mock.calls).toEqual([[{mode:'shooter',difficulty:'pro',opponent:null,survival:true}],[{mode:'keeper',difficulty:'pro',opponent:null,survival:true}]]);
+});
+
+it('ordinary CPU kicks use observations about the human’s current role only',()=>{
+  const dive:KickRecord={...kick(2),mode:'keeper',role:'keeper',outcome:'saved',keeperTarget:{x:-2,y:1},keeperCommitAt:-.2};
+  expect(build('shooter','intro',[],{survival:false,readHistory:()=>Array(10).fill(dive)})).toEqual(habits([]));
+  expect(build('keeper','intro',[],{survival:false,readHistory:()=>normal})).toEqual(habits([]));
+  expect(build('shooter','intro',[],{survival:false,readHistory:()=>normal})).toEqual(habits(normal));
 });

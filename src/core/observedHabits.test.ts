@@ -46,3 +46,14 @@ it('does not inspect old history with sufficient recent matching kicks',()=>{
   expect(habitsForDifficulty(records,'pro')).toEqual(habits(records.slice(-41)));
   expect(reads).toBe(41);
 });
+
+it('does not treat playing the other role as evidence about this role’s choices',()=>{
+  const shot=kick({target:{x:2.5,y:2},timingErrorMs:0});
+  const dive=kick({role:'keeper',keeperTarget:{x:-2.5,y:1},keeperCommitAt:0});
+  const keepOnly=Array.from({length:10},()=>dive),shootOnly=Array.from({length:10},()=>shot);
+  expect(habitsForDifficulty(keepOnly,'pro','shooter')).toEqual(habits([]));
+  expect(habitsForDifficulty(shootOnly,'pro','keeper')).toEqual(habits([]));
+  // Other-role attempts still consume elapsed history; they do not create a phantom habit.
+  expect(habitsForDifficulty([shot,...keepOnly.slice(0,8)],'pro','shooter')).toEqual(learnt([trait(shot),...Array(8).fill(null)]));
+  expect(habitsForDifficulty([dive,...shootOnly.slice(0,8)],'pro','keeper')).toEqual(learnt([trait(dive),...Array(8).fill(null)]));
+});

@@ -511,7 +511,7 @@ export class GameController {
     // Guided drills and fixed-seed daily challenges never learn from player history.
     const learned = this.scenario || fixedSeed !== undefined ? habits([])
       : human !== null && this.flow?.kind === 'match' && this.flow.cfg.survival ? habits(this.flow.kicks)
-      : habitsForDifficulty(this.storage.all(),difficulty);
+      : habitsForDifficulty(this.storage.all(),difficulty,human??undefined);
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const seed=Math.floor(this.rand()*4294967296);
     const cpuRunUp=this.scenario?.mixedRunUp&&human==='keeper'?this.retryPractice&&this.practiceOptions?.cpuRunUp?this.practiceOptions.cpuRunUp:mixedPracticeRunUp(this.practiceOptions?.cpuRunUp??null,seed/4294967296):this.scenario?.cpuRunUp;
