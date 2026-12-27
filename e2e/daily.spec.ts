@@ -1,0 +1,45 @@
+import { expect, test } from '@playwright/test';
+import type { KickSim } from '../src/core/session';
+import type { useGame } from '../src/app/store';
+
+interface DailyPage { controller:{sim:KickSim;onResult():void;advance():void};store:typeof useGame }
+test('the offline daily challenge has five deterministic kicks, a local best and no normal records',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.clock.setFixedTime(new Date(isMobile ? '2026-12-28T00:00:00Z' : '2026-12-27T00:00:00Z'));
+  await page.goto('/?offline&quality=low&seed=7');
+  await page.waitForSelector('.title');
+  // A short solo preference must never shorten the shared daily challenge.
+  await page.evaluate(()=>window.__pk.controller.saveSettings({soloLength:3}));
+  await page.locator('.solo-line').click();
+  const entry=page.locator('.daily-entry');
+  await expect(entry).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
+  expect(await entry.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await entry.click();
+  await expect(page.locator('.score .dots i')).toHaveCount(5);
+  const play=async(wins:number)=>page.evaluate(n=>{
+    const {controller:c,store}=window.__pk as unknown as DailyPage;
+    const setups=[];
+    while(store.getState().screen==='play'&&setups.length<6){
+      const s=c.sim,o=s.o,win=setups.length<n;
+      setups.push({seed:o.seed,human:o.human,keeper:o.keeper.id,shooter:o.shooter.id,skill:o.skill,habits:o.habits});
+      for(let i=0;i<1200&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      // Simulate the real kick, then choose a stable verdict to test the daily score boundary.
+      s.result!.outcome=o.human==='keeper'?(win?(setups.length===1?'miss':'saved'):'goal'):(win?'goal':'saved');
+      c.onResult();c.advance();
+    }
+    const g=store.getState();
+    return {setups,records:g.records.length,best:g.settings.daily.best,result:g.result?.daily,score:g.result?.you.filter(Boolean).length};
+  },wins);
+  const first=await play(3);
+  expect(first.setups.length).toBe(5); expect(first.records).toBe(0);
+  expect(first.best).toBe(3);expect(first.score).toBe(3);
+  await expect(page.locator('.res-stage')).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
+  await expect(page.locator('.res-medal')).toContainText('3/5');
+  await page.locator('.res-foot .big').click();
+  const second=await play(1);
+  expect(second.setups).toEqual(first.setups);expect(second.records).toBe(0);
+  expect(second.best).toBe(3);expect(second.score).toBe(1);
+  await expect(page.locator('.res-medal')).toContainText('3/5');
+  await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
+  await expect(entry).toContainText('3/5');
+});

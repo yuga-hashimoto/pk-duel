@@ -95,3 +95,9 @@
   .res-stage { font-size: 12px; }
   .res-title h2 { font-size: min(58px, calc(90cqw / var(--w))); }
 }
+
+.res-coach { display: grid; gap: 6px; padding: 10px 14px; border-inline-start: 3px solid var(--lime); overflow-wrap: anywhere; }
+.res-coach h3 { margin: 0; font-size: 13px; color: var(--lime); }
+.res-coach p { font-size: 14px; line-height: 1.4; }
+.res-coach p b { color: var(--lime); }
+.res-coach button { background: #25314b; border-radius: 8px; width: 100%; }

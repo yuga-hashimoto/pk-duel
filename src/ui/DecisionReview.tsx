@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { decisionReview } from '../core/decisionReview';
+import type { KickResult,Role } from '../core/types';
+import { useCtl,useT } from './hooks';
+import './decision-review.css';
+
+const ms=(at:number|null)=>at===null?'—':`${Math.round(at*1000)>0?'+':''}${Math.round(at*1000)}ms`;
+
+/** Only after a recorded practice kick. The AI's actual committed time enables a precise review jump. */
+export function DecisionReviewPanel({result,role,canSeek,seek}:{result:KickResult;role:Role;canSeek:(t:number|null)=>boolean;seek:(t:number)=>void}) {
+  const t=useT(),[open,setOpen]=useState(false),review=decisionReview(result,role);
+  if(!review)return null;
+  const {opponentAt,ownAt,observedAt,reactionMs,offsetMs}=review;
+  const cpuAvailable=canSeek(opponentAt),ownAvailable=canSeek(ownAt);
+  const toggle=()=>{setOpen(!open);if(!open&&cpuAvailable)seek(opponentAt);};
+  return <aside className="decision-review" data-menu onPointerDown={e=>e.stopPropagation()}>
+    <button className="decision-toggle" aria-expanded={open} onClick={toggle}>{t('rvDecisionReview')}</button>
+    {open&&<div className="decision-body">
+      <p>{t('rvClock')}</p>
+      <div className="decision-jumps">
+        <button disabled={!cpuAvailable} onClick={()=>seek(opponentAt)}><span>{t('rvCpuDecision')}</span><strong>{ms(opponentAt)}</strong></button>
+        <button disabled={!ownAvailable} onClick={()=>{if(ownAt!==null)seek(ownAt);}}><span>{t('rvOwnDecision')}</span><strong>{ownAt===null?t('rvNoInput'):ms(ownAt)}</strong></button>
+      </div>
+      {offsetMs!==null&&<p className="decision-offset">{t(offsetMs<0?'rvEarlier':offsetMs>0?'rvLater':'rvSame',offsetMs===0?undefined:{n:Math.abs(offsetMs)})}</p>}
+      {observedAt!==null&&reactionMs!==null&&<p>{t('rvObservation',{at:ms(observedAt),n:reactionMs})}</p>}
+      {(!cpuAvailable||(ownAt!==null&&!ownAvailable))&&<p>{t('rvOutside')}</p>}
+    </div>}
+  </aside>;
+}
+
+export function ReplayDecisionReview({result,role}:{result:KickResult;role:Role}) {
+  const ctl=useCtl();
+  return <DecisionReviewPanel result={result} role={role} canSeek={v=>ctl.practiceCanSeek(v)} seek={v=>ctl.practiceSeek(v)}/>;
+}

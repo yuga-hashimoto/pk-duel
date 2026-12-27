@@ -19,7 +19,15 @@ test('scouting: ten new players for free, then one goes into the team and stays 
   const stars = await page.locator('.sum .card').evaluateAll((l) => l.map((c) => Number(/r(\d)/.exec(c.className)![1]))); expect(Math.max(...stars)).toBeGreaterThanOrEqual(3);
   await page.click('.sum .big'); await expect(page.locator('.draws .big')).toBeDisabled();
   await go(page, /カード|Cards/); const first = page.locator('.squad button').nth(1), before = await first.locator('.card').getAttribute('aria-label'); await first.click();
-  const fresh = page.locator('.album button:not(.used) .card:not(.dark)'); if ((await fresh.count()) > 0) { await fresh.first().click(); await expect(first.locator('.card')).not.toHaveAttribute('aria-label', before!); }
+  const fresh = page.locator('.album button:not(.used) .card:not(.dark)');
+  if ((await fresh.count()) > 0) {
+    const expected = await fresh.first().getAttribute('aria-label');
+    await fresh.first().click();
+    await expect(page.locator('.lineup-compare')).toBeVisible();
+    await page.getByRole('button', { name: /チームに入れる|Add to the team/ }).click();
+    await expect(first.locator('.card')).not.toHaveAttribute('aria-label', before!);
+    await expect(first.locator('.card')).toHaveAttribute('aria-label', expected!);
+  }
   const now = await first.locator('.card').getAttribute('aria-label'); await page.waitForTimeout(400); await page.reload(); await expect(page.locator('.me .tier')).toBeVisible(); await go(page, /カード|Cards/); await expect(first.locator('.card')).toHaveAttribute('aria-label', now!);
   expect(errors).toEqual([]);
 });

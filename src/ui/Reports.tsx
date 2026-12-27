@@ -2,11 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
 import { useGame } from '../app/store';
 import { CUP, cupFinish } from '../core/cup';
+import { dailyDate } from './DailyEntry';
 import { ResultActions } from './ResultActions';
+import { FormReport } from './FormReport';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
-import { bestStreak, counted, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
+import { soloSeriesGood } from '../core/soloSeries';
+import { bestStreak, counted, keeperFocus, strengths, summarize, techniqueStats, zoneStats, type ZoneStat } from '../core/stats';
 import type { Role } from '../core/types';
 import { LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
@@ -17,6 +20,7 @@ import { useMoney } from '../app/money';
 import { LegalLinks } from './Store';
 import { KickIcon, kickKey } from './Kicks';
 import { Choice, Panel } from './Menus';
+import { GraphicsChoice } from './Graphics';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 const ms = (v: number | null) => (v === null ? '–' : `${Math.round(v)}ms`);
@@ -28,6 +32,21 @@ function Goal({ zones, label }: { zones: readonly ZoneStat[]; label: string }) {
   return <figure className="goal"><figcaption>{label}</figcaption><div>{[3, 4, 5, 0, 1, 2].map((i) => { const z = zones[i]!, r = z.attempts ? z.success / z.attempts : 0; return <span key={i} aria-label={`${t(`z${i}` as Key)} ${z.success}/${z.attempts}`} style={{ background: z.attempts ? `rgba(200,255,46,${0.1 + r * 0.75})` : undefined, color: r > 0.45 ? '#0a1000' : undefined }}><b>{z.attempts ? pct(r) : '–'}</b>{z.success}/{z.attempts}</span>; })}</div></figure>;
 }
 
+/** Turn the report into an actionable, local practice session. */
+function KeeperFocus() {
+  const t = useT(), ctl = useCtl(), records = useGame((s) => s.records), difficulty = useGame((s) => s.settings.difficulty);
+  const focus = keeperFocus(records, difficulty);
+  if (!focus) return null;
+  return <button className="line coach-drill" onClick={() => ctl.startPractice({
+    human: 'keeper', view: 'keeper', difficulty, shooter: 'aoi', keeper: 'mizuno',
+    patch: { feintRate: 0, punish: 0, bait: 0 }, scale: 0.75, marks: 'shooter',
+    gaze: false, technique: focus.technique,
+  })}>
+    <b>{t('drill')} · {t(kickKey(focus.technique))}</b>
+    <span>{t('weak', { z: t(kickKey(focus.technique)) })} · {t(difficulty)}<br />{t('saves')} {focus.success}/{focus.attempts}</span>
+  </button>;
+}
+
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), all = useGame((s) => s.records), r = useMemo(() => counted(all), [all]);
   const s = summarize(r, { role }), z = zoneStats(r, role), best = strengths(r, role), last = r.filter((k) => k.role === role).slice(-20), byKick = techniqueStats(r, role);
@@ -35,6 +54,7 @@ function RoleReport({ role }: { role: Role }) {
   return (
     <>
       <dl className="stats"><Stat label={t('rate')} value={pct(s.rate)} /><Stat label={t('kicks')} value={s.kicks} /><Stat label={t('avgReaction')} value={ms(s.reactionMs)} /><Stat label={t('bestReaction')} value={ms(s.bestReactionMs)} />{role === 'shooter' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}<Stat label={t('best')} value={bestStreak(r, role)} /></dl>
+      {role === 'keeper' && <KeeperFocus />}
       <Goal zones={z} label={t(role === 'shooter' ? 'zonesShoot' : 'zonesKeep')} />
       {best.best !== null && best.worst !== null ? <p className="verdict"><span>{t('strong', { z: t(`z${best.best}` as Key) })}</span><span>{t('weak', { z: t(`z${best.worst}` as Key) })}</span></p> : <p className="note">{t('needMore')}</p>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
@@ -50,6 +70,7 @@ export function Stats() {
   return (
     <Panel title={t('stats')}>
       <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => setRole(k)}>{t(k)}</button>)}</div>
+      <FormReport role={role} key={role} />
       <RoleReport role={role} />
       {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
     </Panel>
@@ -62,21 +83,23 @@ export function Result() {
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
-  const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? n(r.you) >= 5;
+  const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? soloSeriesGood(r.you);
   return (
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
         <div className="res-top">
+          {r.daily && <p className="res-stage">{t('dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
           {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><KickRow kicks={r.you} /></div>
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
         </div>
         <div className="res-mid">
+          {r.daily && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}</p>}
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
             <dl className="stats">
-              {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.success).length} />}
+              {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.outcome === 'saved').length} />}
               <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
             </dl>
           </div>
@@ -118,7 +141,7 @@ export function SettingsScreen() {
     <Panel title={t('settings')}>
       <Languages value={s.language} onPick={(language) => save({ language })} />
       {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
-      <Choice label={t('quality')} value={s.quality} options={[['auto', t('auto')], ['low', t('low')], ['medium', t('medium')], ['high', t('high')]]} onPick={(quality) => save({ quality })} />
+      <GraphicsChoice />
       <Choice label={t('ambience')} value={s.ambience} options={[['auto', t('auto')], ['day', t('day')], ['dusk', t('dusk')], ['night', t('night')], ['rain', t('rain')]]} onPick={(ambience) => save({ ambience })} />
       {s.cup.best > 0 && <><Choice label={t('lookBall')} value={s.ballStyle} options={[['classic', t('ball_classic')], ['ocean', t('ball_ocean')], ['sunset', t('ball_sunset')]]} onPick={(ballStyle) => save({ ballStyle })} />
         <Choice label={t('lookKit')} value={s.kitStyle} options={[['original', t('kit_original')], ['ice', t('kit_ice')], ['ember', t('kit_ember')]]} onPick={(kitStyle) => save({ kitStyle })} /></>}

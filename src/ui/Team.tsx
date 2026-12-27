@@ -5,6 +5,7 @@ import type { ApiError } from '../core/account';
 import { cardOf, CARDS, figuresOf, MAX_FIGURE, MAX_LEVEL, PER_LEVEL, squadStrength, strengthOf, type Card, type Squad } from '../core/cards';
 import { collected, trainPrice } from '../core/economy';
 import { CardFace, figureKeys, Stars } from './Card';
+import { AlbumFilters, useAlbum } from './AlbumFilters';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { KickIcon, kickKey, runKey } from './Kicks';
 import { trainable } from './Dock';
@@ -36,11 +37,13 @@ function Training({ card, level, main }: { card: Card; level: number; main: bool
   return <div className="training"><button className={main ? 'big' : 'line'} data-primary={main ? '' : undefined} disabled={busy || coins < price} onClick={() => void train()}><b>{t('trainTo', { n: level + 1 })}</b><span><em className="coin">{price.toLocaleString()}</em> {t('trainD', { n: PER_LEVEL })}</span></button>{gemsToo && <button className="line" disabled={busy || gems < price} onClick={() => void train('gems')}><b>{t('trainGems')}</b><em className="gem">{price.toLocaleString()}</em></button>}{why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}</div>;
 }
 
+interface LineupComparison { card: Card; level: number; slot: Slot }
 export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: (pay: Pay) => void }
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
-export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined }) {
+export function CardDetail({ card, onClose, onUse, using, offer, compare }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1), [told, setTold] = useState<Key | null>(null); useMenuNav(true, onClose);
   useEffect(() => { ctl.showcase(card.id); return () => ctl.showcase(null); }, [ctl, card.id]);
+  const previous = compare && figuresOf(compare.card, compare.level);
   const run = card.kind === 'taker' ? (Object.entries(card.profile.runUps) as [RunUp, number][]).sort((a, b) => b[1] - a[1])[0]![0] : null;
   return (
     <main className={`detail r${card.rarity}`} data-menu>
@@ -49,9 +52,10 @@ export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card;
         <h2>{cardText(lang, p, 'name')}</h2><p className="tag"><Stars n={card.rarity} /> {cardText(lang, p, 'tag')}</p>
         {level ? <p className="lvl" key={level}><b>{t('levelN', { n: level })}</b>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}<strong>{strengthOf(card, level)}</strong></p> : <p className="lvl">{t('notOwned')}</p>}
         {offer && <div className="training"><button className="big" data-primary disabled={offer.busy || coins < offer.price} onClick={() => offer.onBuy('coins')}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{gemsToo && <button className="line" disabled={offer.busy || gems < offer.price} onClick={() => offer.onBuy('gems')}><b>{t('buyGems')}</b><em className="gem">{offer.price.toLocaleString()}</em></button>}{offer.why && <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p>}</div>}
+        {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b></div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
-        <ul className="figures">{figureKeys(card).map((k, i) => <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>)}</ul>
+        <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t(runKey(run!))}</span></p>}
       </section>
     </main>
@@ -60,15 +64,22 @@ export function CardDetail({ card, onClose, onUse, using, offer }: { card: Card;
 
 export function Team() {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), { squad, owned } = useClub((s) => s.profile), [slot, setSlot] = useState<Slot | null>(null), [kind, setKind] = useState<'taker' | 'keeper'>('taker'), [open, setOpen] = useState<Card | null>(null);
-  const list = CARDS.filter((c) => c.kind === kind).sort((a, b) => Number(!!owned[b.id]) - Number(!!owned[a.id]) || b.rarity - a.rarity || strengthOf(b, owned[b.id] ?? 1) - strengthOf(a, owned[a.id] ?? 1)), mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
+  const album = useAlbum(kind, owned, lang), list = album.list, mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
   const assign = (c: Card, at: Slot) => { void ctl.club.squad(place(squad, at, c.id)); setSlot(null); };
-  const pick = (c: Card) => { if (slot !== null && owned[c.id] && (c.kind === 'keeper') === slot < 0) assign(c, slot); else setOpen(c); };
-  if (open) return <CardDetail card={open} onClose={() => setOpen(null)} using={mine.includes(open.id)} onUse={owned[open.id] ? () => { assign(open, open.kind === 'keeper' ? -1 : weakest(squad, owned)); setOpen(null); } : undefined} />;
+  if (open) {
+    const at = slot !== null && (open.kind === 'keeper') === (slot < 0) ? slot : null;
+    const current = at === null ? null : cardOf(slotCard(squad, at));
+    const compare = current && current.id !== open.id && owned[open.id] && at !== null
+      ? { card: current, level: owned[current.id] ?? 1, slot: at } : undefined;
+    return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
+      using={at === null ? mine.includes(open.id) : current?.id === open.id}
+      onUse={owned[open.id] ? () => { assign(open, at ?? (open.kind === 'keeper' ? -1 : weakest(squad, owned))); setOpen(null); } : undefined} />;
+  }
   return (
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
       <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : null}</section>
-      <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div>
-        <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => pick(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small aria-label={t('inTeam')}>✓</small>}</button>)}</div></section>
+      <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div><AlbumFilters album={album} />
+        <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => setOpen(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small aria-label={t('inTeam')}>✓</small>}</button>)}</div></section>
     </Panel>
   );
 }
