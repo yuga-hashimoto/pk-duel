@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Controlleren blev afbrudt. Tilslut den igen, eller fortsæt med andre kontroller.",
+"tourPersonalBest":"Tourrekord: {n} spark",
+"tourRecordIneligible":"Gentagelse, genstart eller ændrede betingelser udelukker denne runde fra rekorden.",
 "rvCapture":"Replaybillede",
 "rvCaptureLoading":"Forbereder billede…",
 "rvCaptureFailed":"Billedet kunne ikke optages. Luk og prøv igen.",

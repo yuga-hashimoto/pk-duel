@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Ovladač byl odpojen. Připojte jej znovu nebo pokračujte jiným ovládáním.",
+"tourPersonalBest":"Rekord okruhu: {n} kopů",
+"tourRecordIneligible":"Opakování, restart nebo změna podmínek vyřadí tento okruh z rekordu.",
 "rvCapture":"Snímek z opakování",
 "rvCaptureLoading":"Příprava snímku…",
 "rvCaptureFailed":"Snímek se nepodařilo zachytit. Zavřete a zkuste znovu.",

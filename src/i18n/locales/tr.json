@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Kontrolcü bağlantısı kesildi. Yeniden bağlayın veya başka kontrollerle devam edin.",
+"tourPersonalBest":"Tur rekoru: {n} şut",
+"tourRecordIneligible":"Tekrar deneme, yeniden başlatma veya koşul değişikliği bu turu rekor dışında bırakır.",
 "rvCapture":"Tekrar görüntüsü",
 "rvCaptureLoading":"Görüntü hazırlanıyor…",
 "rvCaptureFailed":"Görüntü yakalanamadı. Kapatıp tekrar deneyin.",

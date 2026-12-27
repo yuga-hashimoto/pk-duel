@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Manette déconnectée. Reconnectez-la ou reprenez avec d’autres commandes.",
+"tourPersonalBest":"Record du parcours : {n} tirs",
+"tourRecordIneligible":"Réessai, redémarrage ou changement de conditions excluent ce tour du record.",
 "rvCapture":"Image du ralenti",
 "rvCaptureLoading":"Préparation de l’image…",
 "rvCaptureFailed":"Impossible de capturer l’image. Fermez et réessayez.",

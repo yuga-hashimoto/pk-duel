@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
-import { keyForPractice, practiceBest } from '../app/practiceRecord';
+import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
 import type { Scenario } from '../app/scenarios';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
@@ -194,7 +194,7 @@ export function Practice() {
   const s: Scenario = { manualRecord:true, human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role==='shooter'&&targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof targetZone==='number'?{targetZone}:{}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
   const settings=useGame(s=>s.settings), squad=useClub(s=>s.profile.squad);
   const recordKey=keyForPractice(s,role==='shooter'?squad.takers[0]!:s.shooter,role==='keeper'?squad.keeper:s.keeper,settings.foot,settings.aid);
-  const best=practiceBest(settings.practiceRecords,recordKey);
+  const best=practiceBest(settings.practiceRecords,recordKey),tourBest=practiceBest(settings.practiceRecords,keyForTour(s,squad.takers[0]!,s.keeper,settings.foot,settings.aid));
   const start = () => {
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
     ctl.saveSettings({practice:snapshot()});
@@ -215,6 +215,7 @@ export function Practice() {
         {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}</div>}
       <Difficulties value={difficulty} onPick={setDifficulty} />
       {recordKey&&<p className="note practice-personal-best">{t('practicePersonalBest',{n:best})}</p>}
+      {tourBest>0&&<p className="note tour-personal-best">{t('tourPersonalBest',{n:tourBest})}</p>}
       <Opponents difficulty={difficulty} role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>
   );

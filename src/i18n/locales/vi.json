@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Tay cầm đã ngắt kết nối. Kết nối lại hoặc tiếp tục bằng cách điều khiển khác.",
+"tourPersonalBest":"Kỷ lục vòng: {n} cú sút",
+"tourRecordIneligible":"Thử lại, bắt đầu lại hoặc đổi điều kiện khiến vòng này không tính vào kỷ lục.",
 "rvCapture":"Ảnh phát lại",
 "rvCaptureLoading":"Đang chuẩn bị ảnh…",
 "rvCaptureFailed":"Không thể chụp ảnh. Đóng và thử lại.",

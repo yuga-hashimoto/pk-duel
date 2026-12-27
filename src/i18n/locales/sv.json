@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Handkontrollen kopplades bort. Anslut den igen eller fortsätt med annan styrning.",
+"tourPersonalBest":"Tourrekord: {n} skott",
+"tourRecordIneligible":"Omförsök, omstart eller ändrade villkor utesluter denna runda från rekordet.",
 "rvCapture":"Reprisbild",
 "rvCaptureLoading":"Förbereder bild…",
 "rvCaptureFailed":"Bilden kunde inte fångas. Stäng och försök igen.",

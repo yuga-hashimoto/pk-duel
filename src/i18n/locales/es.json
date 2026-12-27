@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Se desconectó el mando. Vuelve a conectarlo o continúa con otros controles.",
+"tourPersonalBest":"Récord del recorrido: {n} tiros",
+"tourRecordIneligible":"Los reintentos, reinicios o cambios de condiciones excluyen esta vuelta del récord.",
 "rvCapture":"Imagen de repetición",
 "rvCaptureLoading":"Preparando imagen…",
 "rvCaptureFailed":"No se pudo capturar la imagen. Cierra e inténtalo de nuevo.",

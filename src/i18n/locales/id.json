@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Pengontrol terputus. Sambungkan kembali atau lanjutkan dengan kontrol lain.",
+"tourPersonalBest":"Rekor tur: {n} tendangan",
+"tourRecordIneligible":"Percobaan ulang, mulai ulang, atau perubahan kondisi membuat putaran ini tidak dihitung dalam rekor.",
 "rvCapture":"Gambar tayangan ulang",
 "rvCaptureLoading":"Menyiapkan gambar…",
 "rvCaptureFailed":"Gagal mengambil gambar. Tutup dan coba lagi.",

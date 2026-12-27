@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Kontrolleren ble frakoblet. Koble til igjen eller fortsett med andre kontroller.",
+"tourPersonalBest":"Runderekord: {n} spark",
+"tourRecordIneligible":"Omforsøk, omstart eller endrede forhold utelukker denne runden fra rekorden.",
 "rvCapture":"Reprisbilde",
 "rvCaptureLoading":"Forbereder bilde…",
 "rvCaptureFailed":"Kunne ikke ta bildet. Lukk og prøv igjen.",

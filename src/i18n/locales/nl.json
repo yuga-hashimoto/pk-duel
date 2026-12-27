@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Controller losgekoppeld. Verbind hem opnieuw of speel verder met andere bediening.",
+"tourPersonalBest":"Tourrecord: {n} schoten",
+"tourRecordIneligible":"Opnieuw proberen, herstarten of gewijzigde omstandigheden sluiten deze ronde uit van het record.",
 "rvCapture":"Replay-afbeelding",
 "rvCaptureLoading":"Afbeelding voorbereiden…",
 "rvCaptureFailed":"Kon de afbeelding niet vastleggen. Sluit en probeer opnieuw.",

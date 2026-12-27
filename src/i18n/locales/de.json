@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Controller getrennt. Verbinde ihn erneut oder setze das Spiel mit anderer Steuerung fort.",
+"tourPersonalBest":"Tourbestwert: {n} Schüsse",
+"tourRecordIneligible":"Wiederholung, Neustart oder geänderte Bedingungen schließen diese Runde vom Rekord aus.",
 "rvCapture":"Replay-Bild",
 "rvCaptureLoading":"Bild wird vorbereitet…",
 "rvCaptureFailed":"Das Bild konnte nicht aufgenommen werden. Schließen und erneut versuchen.",

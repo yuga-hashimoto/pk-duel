@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Kontroler został odłączony. Podłącz go ponownie lub kontynuuj innym sterowaniem.",
+"tourPersonalBest":"Rekord trasy: {n} strzałów",
+"tourRecordIneligible":"Powtórki, restarty lub zmiana warunków wykluczają tę rundę z rekordu.",
 "rvCapture":"Obraz powtórki",
 "rvCaptureLoading":"Przygotowywanie obrazu…",
 "rvCaptureFailed":"Nie udało się zapisać kadru. Zamknij i spróbuj ponownie.",

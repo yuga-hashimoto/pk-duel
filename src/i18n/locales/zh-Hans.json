@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"手柄已断开连接。请重新连接，或使用其他操作方式继续。",
+"tourPersonalBest":"六区最佳：{n}次射门",
+"tourRecordIneligible":"重试、重新开始或更改条件时，本轮不计入纪录。",
 "rvCapture":"回放图片",
 "rvCaptureLoading":"正在准备图片…",
 "rvCaptureFailed":"无法截取图片，请关闭后重试。",

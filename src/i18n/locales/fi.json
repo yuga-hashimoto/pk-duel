@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Ohjain irrotettiin. Liitä se uudelleen tai jatka muilla ohjaustavoilla.",
+"tourPersonalBest":"Kierrosennätys: {n} potkua",
+"tourRecordIneligible":"Uusinta, uudelleenkäynnistys tai muuttuneet ehdot sulkevat kierroksen ennätyksestä.",
 "rvCapture":"Uusintakuva",
 "rvCaptureLoading":"Valmistellaan kuvaa…",
 "rvCaptureFailed":"Kuvan kaappaus epäonnistui. Sulje ja yritä uudelleen.",

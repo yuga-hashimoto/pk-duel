@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { InputHub } from './hub';
 
 describe('input interruption and pause', () => {
@@ -137,4 +137,34 @@ describe('input interruption and pause', () => {
     key('keyup','Space',200);expect(hub.sample(200).shot?.aim.x).toBeLessThan(-2);
   });
 
+});
+
+describe('active controller disconnect',()=>{
+  let hub:InputHub,stage:HTMLDivElement,active:Gamepad[],lost:Mock<()=>void>;
+  const pad=(index:number,id:string,pressed=false)=>({connected:true,index,id,axes:[.8,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===0&&pressed,value:0}))}) as unknown as Gamepad;
+  beforeEach(()=>{
+    stage=document.createElement('div');document.body.append(stage);
+    hub=new InputHub(stage);hub.reset('shooter');hub.enabled=true;lost=vi.fn();
+    hub.onGamepadLost=lost;active=[pad(0,'main')];vi.stubGlobal('navigator',{getGamepads:()=>active});
+  });
+  afterEach(()=>{hub.dispose();stage.remove();vi.unstubAllGlobals();});
+  it('reports loss once when the actively used pad disappears, and drops its charge',()=>{
+    hub.poll(10);expect(hub.device).toBe('gamepad');
+    active=[];hub.poll(20);hub.poll(30);
+    expect(lost).toHaveBeenCalledTimes(1);expect(hub.device).not.toBe('gamepad');
+    expect(hub.sample(30).shot).toBeNull();
+  });
+  it('does not interrupt someone using another input, or notify from a menu',()=>{
+    hub.poll(10);hub.device='keyboard';
+    active=[];hub.poll(20);expect(lost).not.toHaveBeenCalled();
+    active=[pad(0,'main')];hub.poll(30);hub.device='gamepad';hub.enabled=false;
+    active=[];hub.poll(40);expect(lost).not.toHaveBeenCalled();
+  });
+  it('cancels the old controller charge when a different controller takes its slot, without using a held button',()=>{
+    hub.poll(10);active=[pad(0,'main',true)];hub.poll(20);
+    active=[pad(1,'spare',true)];hub.poll(30);
+    expect(lost).toHaveBeenCalledTimes(1);expect(hub.sample(30).shot).toBeNull();
+    active=[pad(1,'spare',false)];hub.poll(40);
+    expect(hub.sample(40).shot).toBeNull();
+  });
 });

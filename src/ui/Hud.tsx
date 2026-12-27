@@ -32,7 +32,7 @@ function Score() {
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span>
     {h.mode === 'practice' && h.targetDrill && <span className="target-drill-aim">{t('targetDrillAim',{z:t(`z${h.targetDrill.zone}`)})}</span>}
-    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.targetDrill ? 'targetDrillHits' : h.readDrill ? 'readDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span>{h.outcome&&!h.replay&&h.practiceRecord!=null&&<span className="practice-personal-best">{t('practicePersonalBest',{n:h.practiceRecord})}{h.practiceRecordNew&&<strong role="status"> · {t('survivalNewBest')}</strong>}</span>}{h.targetTour&&<span className="target-tour-progress">{t('targetTourT')} <strong>{targetTourCompleted(h.targetTour)}/{TARGET_TOUR_ORDER.length}</strong></span>}{h.practicePace&&<span className="practice-pace">{t('gameSpeed')} <strong>{Math.round(h.practicePace.current*100)}%</strong></span>}</div>}
+    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.targetDrill ? 'targetDrillHits' : h.readDrill ? 'readDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span>{h.outcome&&!h.replay&&h.practiceRecord!=null&&<span className="practice-personal-best">{t('practicePersonalBest',{n:h.practiceRecord})}{h.practiceRecordNew&&<strong role="status"> · {t('survivalNewBest')}</strong>}</span>}{h.targetTour&&<span className="target-tour-progress">{t('targetTourT')} <strong>{targetTourCompleted(h.targetTour)}/{TARGET_TOUR_ORDER.length}</strong></span>}{h.outcome&&!h.replay&&h.tourRecord&&(h.tourRecord.best>0||!h.tourRecord.eligible)&&<span className="tour-personal-best">{h.tourRecord.best>0&&t('tourPersonalBest',{n:h.tourRecord.best})}{h.tourRecord.newBest&&<strong role="status"> · {t('survivalNewBest')}</strong>}{!h.tourRecord.eligible&&<span className="tour-ineligible"> {t('tourRecordIneligible')}</span>}</span>}{h.practicePace&&<span className="practice-pace">{t('gameSpeed')} <strong>{Math.round(h.practicePace.current*100)}%</strong></span>}</div>}
   </div>;
   const slots=so ? (h.mode==='shootout'&&h.suddenOnly?Math.min(KICKS_EACH,Math.max(1,h.kick)):KICKS_EACH) : h.total;
   return (
@@ -120,6 +120,7 @@ export function Play() {
 export function Pause() {
   const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null), h=useGame(s=>s.hud);
   const [scout,setScout]=useState(false);useMenuNav(true);
+  const pauseReason=useGame(s=>s.pauseReason);
   const opponent=!duel&&h.mode!=='tutorial'&&h.mode!=='duel'?cardOf(h.opponent):null;
   if (duel) return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('online')}><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
   if(scout&&opponent)return <div className="veil pause-scout" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('scouting')}>
@@ -129,6 +130,6 @@ export function Pause() {
     </div>
     <div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
   </div>;
-  return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('pause')}><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
+  return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t('pause')}><h2>{t('pause')}</h2>{pauseReason==='controller'&&<p role="status">{t('padLostPause')}</p>}<button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
 

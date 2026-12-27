@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Comando desligado. Volta a ligá-lo ou continua com outros controlos.",
+"tourPersonalBest":"Recorde do percurso: {n} remates",
+"tourRecordIneligible":"Repetições, reinícios ou alterações das condições excluem esta volta do recorde.",
 "rvCapture":"Imagem do replay",
 "rvCaptureLoading":"A preparar imagem…",
 "rvCaptureFailed":"Não foi possível capturar a imagem. Fecha e tenta novamente.",

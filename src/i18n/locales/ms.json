@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"Pengawal terputus. Sambung semula atau teruskan dengan kawalan lain.",
+"tourPersonalBest":"Rekod jelajah: {n} sepakan",
+"tourRecordIneligible":"Cubaan semula, mula semula atau perubahan syarat mengecualikan pusingan ini daripada rekod.",
 "rvCapture":"Imej ulang tayang",
 "rvCaptureLoading":"Menyediakan imej…",
 "rvCaptureFailed":"Imej tidak dapat dirakam. Tutup dan cuba lagi.",

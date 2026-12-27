@@ -1,5 +1,8 @@
 {
 "ui":{
+"padLostPause":"A vezérlő megszakadt. Csatlakoztasd újra, vagy folytasd más irányítással.",
+"tourPersonalBest":"Körrekord: {n} lövés",
+"tourRecordIneligible":"Az ismétlés, újraindítás vagy feltételváltás kizárja ezt a kört a rekordból.",
 "rvCapture":"Visszajátszás képe",
 "rvCaptureLoading":"Kép előkészítése…",
 "rvCaptureFailed":"A kép nem rögzíthető. Zárd be, és próbáld újra.",
