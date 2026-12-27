@@ -135,7 +135,7 @@ function Languages({ value, onPick }: { value: Settings['language']; onPick: (v:
 
 export function SettingsScreen() {
   const t = useT(), ctl = useCtl(), s = useGame((x) => x.settings), save = ctl.saveSettings.bind(ctl);
-  const onOff = [['on', t('on')], ['off', t('off')]] as const, flag = (k: 'haptics' | 'shake') => <Choice label={t(k)} value={s[k] ? 'on' : 'off'} options={onOff} onPick={(v) => save({ [k]: v === 'on' })} />;
+  const onOff = [['on', t('on')], ['off', t('off')]] as const, flag = (k: 'haptics') => <Choice label={t(k)} value={s[k] ? 'on' : 'off'} options={onOff} onPick={(v) => save({ [k]: v === 'on' })} />;
   const slide = (k: 'master' | 'crowd' | 'sfx' | 'sensitivity', lo: number, hi: number) => <label className="slide"><span>{t(k)}</span><input type="range" min={lo} max={hi} step={0.05} value={s[k]} onChange={(e) => save({ [k]: Number(e.target.value) })} /><b>{Math.round(s[k] * 100)}</b></label>;
   return (
     <Panel title={t('settings')}>
@@ -149,7 +149,8 @@ export function SettingsScreen() {
       {slide('sensitivity', 0.5, 2)}
       <Choice label={t('aid')} value={s.aid} options={[['auto', t('auto')], ...onOff]} onPick={(aid) => save({ aid })} />
       <Choice label={t('replays')} value={s.replay} options={[['all', t('all')], ['highlights', t('highlights')], ['off', t('off')]]} onPick={(replay) => save({ replay })} />
-      {flag('haptics')}{flag('shake')}
+      {flag('haptics')}<Choice label={t('shake')} value={s.shake === 'auto' ? 'auto' : s.shake ? 'on' : 'off'} options={[['auto', t('auto')], ...onOff]} onPick={(v) => save({ shake: v === 'auto' ? 'auto' : v === 'on' })} />
+      {s.shake === 'auto' && <p className="note">{t('shakeAutoD')}</p>}
       <button className="line" onClick={() => useGame.getState().set({ screen: 'profile' })}><b>{t('profileT')}</b></button>
       <AdChoices />
       <LegalLinks />

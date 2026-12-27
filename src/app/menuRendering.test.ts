@@ -5,7 +5,7 @@ import { useGame, type Screen } from './store';
 function setup(tier: 'low' | 'medium' | 'high' = 'low', screen: Screen = 'solo', stage = 'menu') {
   const view = { tier, needsDraw: false };
   const render = vi.fn(() => { view.needsDraw = false; }), hub = {suspended:false,poll:vi.fn()};
-  const controller = { view, render, sim:{}, hub, stage, flow:null, last:0, time:0, stageT:0, restedMenu:null, pace:1,
+  const controller = { view, render, sim:{}, hub, stage, flow:null, last:0, time:0, stageT:0, restedMenu:null, restedShake:null, shakeEnabled:true, pace:1,
     focus:vi.fn(), simulate:vi.fn(), showFrame:vi.fn(), duelFrame:vi.fn() };
   useGame.getState().set({ screen, paused:false });
   const frame = (now:number) => GameController.prototype.frame.call(controller as unknown as GameController, now);
@@ -28,6 +28,18 @@ describe('low quality menu resting', () => {
     expect(render).toHaveBeenCalledTimes(2);
     useGame.getState().set({screen:'stats'});frame(64);frame(80);
     expect(render).toHaveBeenCalledTimes(3);
+  });
+  it('redraws once when the effective camera shake setting or OS preference changes', () => {
+    const {frame,render,controller}=setup('low','settings');
+    frame(16);frame(32);
+    expect(render).toHaveBeenCalledTimes(1);
+    controller.shakeEnabled=false;
+    frame(48);frame(64);
+    expect(render).toHaveBeenCalledTimes(2);
+    controller.shakeEnabled=true;
+    frame(80);frame(96);
+    expect(render).toHaveBeenCalledTimes(3);
+    expect(controller.simulate).not.toHaveBeenCalled();
   });
   it('does not idle the animated title, showcase, gameplay, or other quality tiers', () => {
     const title=setup('low','title');title.frame(16);title.frame(32);

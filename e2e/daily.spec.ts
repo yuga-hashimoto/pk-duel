@@ -5,13 +5,17 @@ import type { useGame } from '../src/app/store';
 interface DailyPage { controller:{sim:KickSim;onResult():void;advance():void};store:typeof useGame }
 test('the offline daily challenge has five deterministic kicks, a local best and no normal records',async({page,isMobile})=>{
   if(isMobile)await page.setViewportSize({width:320,height:640});
-  await page.clock.setFixedTime(new Date(isMobile ? '2026-12-28T00:00:00Z' : '2026-12-27T00:00:00Z'));
+  const startTime = new Date(isMobile ? '2026-12-28T00:00:00Z' : '2026-12-27T00:00:00Z');
+  await page.clock.setFixedTime(startTime);
   await page.goto('/?offline&quality=low&seed=7');
   await page.waitForSelector('.title');
   // A short solo preference must never shorten the shared daily challenge.
   await page.evaluate(()=>window.__pk.controller.saveSettings({soloLength:3}));
   await page.locator('.solo-line').click();
-  const entry=page.locator('.daily-entry');
+  const entry=page.locator('.daily-entry'), week=page.locator('.daily-week');
+  await expect(week.locator('li')).toHaveCount(7);
+  await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','false');
+  expect(await week.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(entry).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
   expect(await entry.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await entry.click();
@@ -28,18 +32,35 @@ test('the offline daily challenge has five deterministic kicks, a local best and
       c.onResult();c.advance();
     }
     const g=store.getState();
-    return {setups,records:g.records.length,best:g.settings.daily.best,result:g.result?.daily,score:g.result?.you.filter(Boolean).length};
+    return {setups,records:g.records.length,best:g.settings.daily.best,result:g.result?.daily,score:g.result?.you.filter(Boolean).length,history:g.settings.dailyHistory};
   },wins);
   const first=await play(3);
   expect(first.setups.length).toBe(5); expect(first.records).toBe(0);
   expect(first.best).toBe(3);expect(first.score).toBe(3);
+  const day=first.result!.day; expect(first.history).toEqual([{day,best:3}]);
   await expect(page.locator('.res-stage')).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
   await expect(page.locator('.res-medal')).toContainText('3/5');
   await page.locator('.res-foot .big').click();
   const second=await play(1);
   expect(second.setups).toEqual(first.setups);expect(second.records).toBe(0);
-  expect(second.best).toBe(3);expect(second.score).toBe(1);
+  expect(second.best).toBe(3);expect(second.score).toBe(1);expect(second.history).toEqual(first.history);
   await expect(page.locator('.res-medal')).toContainText('3/5');
   await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
   await expect(entry).toContainText('3/5');
+  await expect(week.locator('[data-today=true] b')).toHaveText('3/5');
+  // A new JST day rolls the calendar forward, but keeps the previous day's best.
+  await page.clock.setFixedTime(new Date(startTime.getTime()+86_400_000));
+  await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
+  await expect(week.locator(`[data-day="${day}"] b`)).toHaveText('3/5');
+  await expect(week.locator('[data-today=true] b')).toHaveText('–');
+  await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','false');
+  await entry.click();
+  const third=await play(0);
+  expect(third.history).toEqual([{day,best:3},{day:day+1,best:0}]);
+  expect(third.records).toBe(0);expect(third.score).toBe(0);
+  await page.reload();await page.waitForSelector('.title');await page.locator('.solo-line').click();
+  await expect(week.locator('[data-today=true] b')).toHaveText('0/5');
+  await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','true');
+  await expect(week.locator('[data-complete=true]')).toHaveCount(2);
+  await expect(week.locator(`[data-day="${day}"] b`)).toHaveText('3/5');
 });
