@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"處於基準時機範圍內",
+"releaseFormScope":"最近最多20次已記錄的電腦對戰射門。提前決策可以是戰術，本身不會降低精度。時機精度懲罰與進球結果分開統計。",
+
 "offlineFilesReady":"離線啟動檔案已準備就緒",
 "offlineFilesPending":"離線啟動檔案尚未準備好。請暫時保持連線。",
 

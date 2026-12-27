@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Dans la plage de timing",
+"releaseFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA. Décider tôt peut être tactique et ne réduit pas en soi la précision. Les pénalités de timing et les buts sont comptés séparément.",
+
 "offlineFilesReady":"Fichiers de démarrage hors ligne prêts",
 "offlineFilesPending":"Les fichiers de démarrage hors ligne ne sont pas prêts. Restez connecté pour le moment.",
 

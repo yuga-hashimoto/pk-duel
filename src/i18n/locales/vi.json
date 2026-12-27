@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Trong khoảng thời điểm",
+"releaseFormScope":"Tối đa 20 cú sút đã ghi nhận đối đầu CPU. Quyết định sớm có thể là chiến thuật và tự nó không làm giảm độ chính xác. Phạt thời điểm và bàn thắng được tính riêng.",
+
 "offlineFilesReady":"Tệp khởi động ngoại tuyến đã sẵn sàng",
 "offlineFilesPending":"Tệp khởi động ngoại tuyến chưa sẵn sàng. Hãy giữ kết nối lúc này.",
 

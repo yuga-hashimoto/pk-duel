@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Inom timingområdet",
+"releaseFormScope":"Upp till 20 registrerade CPU-skott. Tidiga val kan vara taktiska och minskar inte i sig precisionen. Timingstraff och mål räknas separat.",
+
 "offlineFilesReady":"Offline-startfilerna är klara",
 "offlineFilesPending":"Offline-startfilerna är inte klara ännu. Förbli ansluten tills vidare.",
 

@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"W zakresie czasowym",
+"releaseFormScope":"Do 20 zarejestrowanych strzałów przeciwko CPU. Wczesna decyzja może być taktyką i sama nie obniża celności. Karę za czas i gole liczymy osobno.",
+
 "offlineFilesReady":"Pliki uruchamiania offline gotowe",
 "offlineFilesPending":"Pliki uruchamiania offline nie są jeszcze gotowe. Pozostań połączony.",
 

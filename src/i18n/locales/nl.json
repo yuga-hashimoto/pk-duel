@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Binnen het timingbereik",
+"releaseFormScope":"Tot 20 vastgelegde CPU-schoten. Vroeg kiezen kan tactisch zijn en vermindert op zichzelf de nauwkeurigheid niet. Timingstraffen en doelpunten worden apart geteld.",
+
 "offlineFilesReady":"Offline-opstartbestanden gereed",
 "offlineFilesPending":"Offline-opstartbestanden zijn nog niet gereed. Blijf voorlopig verbonden.",
 

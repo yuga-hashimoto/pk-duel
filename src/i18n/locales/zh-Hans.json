@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"处于基准时机范围内",
+"releaseFormScope":"最近最多20次已记录的电脑对战射门。提前决策可以是战术，本身不会降低精度。时机精度惩罚与进球结果分开统计。",
+
 "offlineFilesReady":"离线启动文件已准备就绪",
 "offlineFilesPending":"离线启动文件尚未准备好。请暂时保持联网。",
 

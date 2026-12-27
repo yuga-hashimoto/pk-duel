@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Zamanlama aralığında",
+"releaseFormScope":"CPU’ya karşı en fazla 20 kayıtlı vuruş. Erken karar taktik olabilir ve tek başına isabeti azaltmaz. Zamanlama cezaları ve goller ayrı sayılır.",
+
 "offlineFilesReady":"Çevrimdışı başlangıç dosyaları hazır",
 "offlineFilesPending":"Çevrimdışı başlangıç dosyaları henüz hazır değil. Şimdilik bağlı kalın.",
 

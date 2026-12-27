@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"În intervalul de timp",
+"releaseFormScope":"Până la 20 de șuturi CPU înregistrate. O decizie timpurie poate fi tactică și nu reduce singură precizia. Penalizările de timp și golurile sunt numărate separat.",
+
 "offlineFilesReady":"Fișierele de pornire offline sunt gata",
 "offlineFilesPending":"Fișierele de pornire offline nu sunt încă gata. Rămâi conectat.",
 

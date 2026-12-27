@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Ajoitusalueella",
+"releaseFormScope":"Enintään 20 kirjattua CPU-potkua. Aikainen päätös voi olla taktinen eikä yksin heikennä tarkkuutta. Ajoitusrangaistukset ja maalit kirjataan erikseen.",
+
 "offlineFilesReady":"Offline-käynnistystiedostot valmiina",
 "offlineFilesPending":"Offline-käynnistystiedostot eivät ole vielä valmiina. Pysy yhteydessä.",
 

@@ -1,3 +1,4 @@
+import type { ReleaseGrade } from './releaseReport';
 /** Shared contracts. See docs/DESIGN.md. World metres, y up, goal line z=0, pitch +z, shooter's right = +x. */
 export type Difficulty = 'beginner' | 'amateur' | 'pro' | 'world' | 'legend';
 export type Role = 'shooter' | 'keeper';
@@ -84,4 +85,6 @@ export interface KickRecord extends KickResult {
   opponentId: string; success: boolean;
   /** Present on tracked CPU keeper kicks; null means no accepted commitment. */
   keeperBeforeContact?: boolean | null;
+  /** Present on newly tracked shooter kicks; 'none' means no accepted release. */
+  releaseGrade?: ReleaseGrade;
 }

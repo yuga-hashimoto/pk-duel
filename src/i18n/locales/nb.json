@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Innenfor timingområdet",
+"releaseFormScope":"Opptil 20 registrerte CPU-skudd. Tidlige valg kan være taktiske og reduserer ikke i seg selv presisjonen. Timingstraff og mål telles separat.",
+
 "offlineFilesReady":"Oppstartsfiler for frakoblet bruk klare",
 "offlineFilesPending":"Oppstartsfiler for frakoblet bruk er ikke klare ennå. Forbli tilkoblet.",
 

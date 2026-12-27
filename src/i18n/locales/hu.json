@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Az időzítési tartományban",
+"releaseFormScope":"Legfeljebb 20 rögzített CPU-rúgás. A korai döntés taktikai lehet, és önmagában nem csökkenti a pontosságot. Az időzítési büntetést és a gólokat külön számoljuk.",
+
 "offlineFilesReady":"Az offline indítófájlok készen állnak",
 "offlineFilesPending":"Az offline indítófájlok még nincsenek készen. Maradj kapcsolatban.",
 

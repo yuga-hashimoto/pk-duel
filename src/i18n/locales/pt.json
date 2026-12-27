@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Dentro do intervalo de tempo",
+"releaseFormScope":"Até 20 remates registados contra a CPU. Decidir cedo pode ser tático e não reduz por si só a precisão. As penalizações de tempo e os golos são contabilizados separadamente.",
+
 "offlineFilesReady":"Ficheiros de arranque offline prontos",
 "offlineFilesPending":"Os ficheiros de arranque offline ainda não estão prontos. Mantém a ligação por agora.",
 

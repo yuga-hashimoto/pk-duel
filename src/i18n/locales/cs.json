@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"V časovém pásmu",
+"releaseFormScope":"Až 20 zaznamenaných kopů proti CPU. Včasné rozhodnutí může být taktické a samo nesnižuje přesnost. Časová penalizace a góly se počítají zvlášť.",
+
 "offlineFilesReady":"Soubory pro offline spuštění připraveny",
 "offlineFilesPending":"Soubory pro offline spuštění ještě nejsou připraveny. Zůstaňte připojeni.",
 

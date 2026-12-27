@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Im Timingbereich",
+"releaseFormScope":"Bis zu 20 erfasste CPU-Schüsse. Frühe Entscheidungen können taktisch sein und senken nicht allein die Präzision. Timingabzüge und Tore werden getrennt erfasst.",
+
 "offlineFilesReady":"Dateien für den Offline-Start bereit",
 "offlineFilesPending":"Dateien für den Offline-Start noch nicht bereit. Bleibe vorerst verbunden.",
 

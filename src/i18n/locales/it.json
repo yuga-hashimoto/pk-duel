@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Nella fascia di tempo",
+"releaseFormScope":"Fino a 20 tiri registrati contro la CPU. Decidere in anticipo può essere tattico e non riduce da solo la precisione. Penalità di tempismo e gol sono contati separatamente.",
+
 "offlineFilesReady":"File di avvio offline pronti",
 "offlineFilesPending":"I file di avvio offline non sono ancora pronti. Resta connesso per ora.",
 

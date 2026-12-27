@@ -1,5 +1,8 @@
 {
 "ui":{
+"releaseWithin":"Inden for timingvinduet",
+"releaseFormScope":"Op til 20 registrerede CPU-spark. Tidlige valg kan være taktiske og mindsker ikke i sig selv præcisionen. Timingstraf og mål tælles separat.",
+
 "offlineFilesReady":"Offline-startfiler klar",
 "offlineFilesPending":"Offline-startfiler er endnu ikke klar. Forbliv online.",
 
