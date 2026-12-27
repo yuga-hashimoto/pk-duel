@@ -43,6 +43,7 @@ const T = {
   readFormScope: ['記録対象の直近20本（CPU戦）。枠外も含め、シュート前に狙いを読めたかをセーブとは別に評価します。','Up to 20 tracked CPU kicks, including misses. Measures reading the intended direction before contact, separately from saves.'],
   readDrillHits: ['予測成功','Correct reads'], readDrillCorrect: ['予測成功！','Correct read!'], readDrillWrong: ['方向が違った','Wrong direction'], readDrillLate: ['キック後の反応','After contact'], readDrillNoCommit: ['ダイブ未入力','No committed dive'],
   suddenChallengeT: ['サドンデスチャレンジ','Sudden death challenge'], suddenChallengeD: ['1本ずつ · 決着まで · 報酬なし','One kick each · ties continue · no rewards'],
+  releaseDrillD:['ゴールではなく基準のタイミング内の判断で成功を数えます。早い判断は戦術ですが、この練習ではタイミングを合わせましょう。','Score a release within the timing band, not the goal. An early choice can be tactical, but does not meet this drill objective.'],
   releaseWithin:['基準のタイミング内','Within timing band'],releaseFormScope:['記録対象の直近20本（CPU戦）。早い判断は戦術であり、それだけで精度は低下しません。遅れによる精度低下とゴールの成否は別に集計します。','Up to 20 tracked CPU kicks. Choosing early can be tactical and does not itself reduce accuracy. Timing penalties and goals are counted separately.'],
   releaseReportT: ['リリース分析','Release timing'], releaseBefore: ['キックの{n}ms前','{n} ms before contact'], releaseIdeal: ['理想：キックの{n}ms前','Ideal: {n} ms before contact'],
   releaseLimit: ['精度低下の境界：理想より{n}ms後','Accuracy penalty starts {n} ms after ideal'], releasePenalty: ['タイミングによる精度低下','Timing accuracy penalty'], releaseNoPenalty: ['タイミングによる精度低下なし','No timing accuracy penalty'], releaseNoInput: ['リリース記録なし','No release recorded'],

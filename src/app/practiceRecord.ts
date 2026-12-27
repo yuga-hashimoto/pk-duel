@@ -18,7 +18,7 @@ function validKey(key:string):boolean {
       [null,'shooter','keeper'].includes(marks)&&typeof gaze==='boolean'&&
       [null,0,1.5].includes(feints)&&[null,'inside','instep','curl','outside','knuckle','low','panenka'].includes(technique)&&
       [null,'normal','stop','hop','short','long'].includes(runUp)&&
-      (role==='keeper'?typeof objective==='boolean':objective===null||objective==='tour'||(Number.isInteger(objective)&&objective>=0&&objective<=5))&&
+      (role==='keeper'?typeof objective==='boolean':objective===null||objective==='tour'||objective==='timing'||(Number.isInteger(objective)&&objective>=0&&objective<=5))&&
       ['right','left'].includes(foot)&&['auto','on','off'].includes(aid);
   }catch{return false;}
 }
@@ -31,7 +31,7 @@ export function keyForPractice(s:Scenario,shooter:string,keeper:string,foot:Foot
   if(!s.manualRecord||!s.human||s.targetTour)return null;
   return JSON.stringify([1,s.human,shooter,keeper,s.difficulty,s.scale,s.marks,s.gaze,s.patch.feintRate??null,
     s.human==='keeper'?(s.technique??null):null,s.human==='keeper'?(s.cpuRunUp??null):null,
-    s.human==='keeper'?!!s.readDrill:s.targetZone??null,foot,aid]);
+    s.human==='keeper'?!!s.readDrill:s.releaseDrill?'timing':s.targetZone??null,foot,aid]);
 }
 export function keyForTour(s:Scenario,shooter:string,keeper:string,foot:Foot,aid:'auto'|'on'|'off'):string|null {
   if(!s.manualRecord||s.human!=='shooter'||!s.targetTour)return null;
@@ -78,13 +78,13 @@ export function practiceRecordAttempt(records:PracticeRecords,previous:string|nu
 export interface PracticeRecordDetails {
   key:string;best:number;role:Role;shooter:string;keeper:string;difficulty:Difficulty;
   speed:.5|.75|1;marks:'shooter'|'keeper'|null;gaze:boolean;feints:0|1.5|null;
-  technique:Technique|null;runUp:RunUp|null;objective:boolean|TargetZone|'tour'|null;
+  technique:Technique|null;runUp:RunUp|null;objective:boolean|TargetZone|'tour'|'timing'|null;
   foot:Foot;aid:'auto'|'on'|'off';
 }
 export function describePracticeRecord(record:{key:string;best:number}):PracticeRecordDetails|null {
   if(!sanitizePracticeRecords([record]).length)return null;
   const [,role,shooter,keeper,difficulty,speed,marks,gaze,feints,technique,runUp,objective,foot,aid]=JSON.parse(record.key) as
-    [1,Role,string,string,Difficulty,.5|.75|1,'shooter'|'keeper'|null,boolean,0|1.5|null,Technique|null,RunUp|null,boolean|TargetZone|'tour'|null,Foot,'auto'|'on'|'off'];
+    [1,Role,string,string,Difficulty,.5|.75|1,'shooter'|'keeper'|null,boolean,0|1.5|null,Technique|null,RunUp|null,boolean|TargetZone|'tour'|'timing'|null,Foot,'auto'|'on'|'off'];
   return {...record,role,shooter,keeper,difficulty,speed,marks,gaze,feints,technique,runUp,objective,foot,aid};
 }
 /** Recent improvements first; do not sort or compare records with different conditions. */
@@ -102,6 +102,7 @@ export function repeatPracticeRecord(record:PracticeRecordDetails,context:{squad
     ...(role==='keeper'&&record.runUp?{cpuRunUp:record.runUp}:{}),
     ...(role==='keeper'&&record.objective===true?{readDrill:true}:{}),
     ...(role==='shooter'&&record.objective==='tour'?{targetTour:true}:{}),
+    ...(role==='shooter'&&record.objective==='timing'?{releaseDrill:true}:{}),
     ...(role==='shooter'&&typeof record.objective==='number'?{targetZone:record.objective}:{})};
   const reconstructed=s.targetTour?keyForTour(s,shooter,keeper,foot,aid):keyForPractice(s,shooter,keeper,foot,aid);
   return reconstructed===record.key?s:null;

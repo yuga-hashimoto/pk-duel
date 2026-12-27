@@ -1,5 +1,6 @@
 {
 "ui":{
+"releaseDrillD":"Cuenta el tiro dentro del margen de tiempo, no el gol. Decidir pronto puede ser táctico, pero no cumple el objetivo de este ejercicio.",
 "practiceResume":"Repetir el último ejercicio",
 "formAdviceUp":"Las dos últimas series de 10 tiros fueron buenas. Prueba la siguiente dificultad.",
 "formAdviceDown":"Las dos últimas series de 10 tiros fueron difíciles. Prueba un nivel inferior para recuperar el ritmo.",

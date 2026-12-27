@@ -10,6 +10,7 @@ import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, Technique }
 import type { TargetZone } from '../core/targetDrill';
 import type { TargetTour } from '../core/targetTour';
 import type { ReadDrillResult } from '../core/readDrill';
+import type { ReleaseGrade } from '../core/releaseReport';
 import type { Key, Lang } from '../i18n';
 import type { InputHub } from '../input/hub';
 import { DEFAULTS, type Settings } from '../storage/db';
@@ -34,6 +35,8 @@ export interface Hud {
   tourRecord?: {best:number;eligible:boolean;newBest:boolean}|null;
   /** Only present during keeper direction-read practice. */
   readDrill?: { result: ReadDrillResult | null } | null;
+  /** Only present for a shooter timing drill; grade is null until a completed kick. */
+  releaseDrill?: {grade:ReleaseGrade|null}|null;
   /** Offline one-pair-at-a-time pressure training. */
   suddenOnly?: boolean;
   /** kicks so far: true = good for that side */

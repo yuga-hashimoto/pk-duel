@@ -84,4 +84,13 @@ describe('practice run-up setup', () => {
     expect(startPractice).not.toHaveBeenCalled();
   });
 
+  it('lets a shooter choose timing practice separately from goal placement',()=>{
+    click('Role','Shooter');click('Drill objective','Release timing');
+    expect(host.querySelector('[aria-label="Target area"]')).toBeNull();
+    start();
+    expect(startPractice.mock.calls[0]![0]).toMatchObject({human:'shooter',releaseDrill:true,manualRecord:true});
+    expect(startPractice.mock.calls[0]![0].targetZone).toBeUndefined();
+    expect(useGame.getState().settings.practice.targetZone).toBe('timing');
+  });
+
 });

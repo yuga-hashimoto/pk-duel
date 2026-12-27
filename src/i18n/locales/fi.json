@@ -1,5 +1,6 @@
 {
 "ui":{
+"releaseDrillD":"Potku ajoitusalueella lasketaan onnistumiseksi, ei maali. Aikainen päätös voi olla taktinen, mutta ei täytä tämän harjoituksen tavoitetta.",
 "practiceResume":"Toista viimeinen harjoitus",
 "formAdviceUp":"Molemmat viimeiset 10 potkun jaksot sujuivat hyvin. Kokeile seuraavaa vaikeustasoa.",
 "formAdviceDown":"Molemmat viimeiset 10 potkun jaksot olivat vaikeita. Kokeile yhtä tasoa alempaa.",

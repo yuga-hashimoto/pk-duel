@@ -26,6 +26,8 @@ export interface Scenario {
   returnToSetup?: true;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
+  /** Count actual within-band shooter releases, regardless of goal or save. */
+  releaseDrill?: boolean;
 }
 export interface TutorialStep extends Scenario { title: Key; body: Key; passed: ((s: KickSim) => boolean) | null; readDirection?: true }
 

@@ -1,5 +1,6 @@
 {
 "ui":{
+"releaseDrillD":"Tính thành công khi quyết định trong khoảng thời điểm, không phải bàn thắng. Quyết định sớm có thể là chiến thuật nhưng không đạt mục tiêu bài tập này.",
 "practiceResume":"Lặp lại bài tập gần nhất",
 "formAdviceUp":"Hai loạt 10 cú sút gần nhất đều tốt. Thử độ khó tiếp theo.",
 "formAdviceDown":"Hai loạt 10 cú sút gần nhất đều khó khăn. Thử giảm một cấp để tìm lại nhịp.",

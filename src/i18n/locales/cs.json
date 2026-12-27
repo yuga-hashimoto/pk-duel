@@ -1,5 +1,6 @@
 {
 "ui":{
+"releaseDrillD":"Počítá se kop v časovém pásmu, nikoli gól. Včasné rozhodnutí může být taktické, ale nesplňuje cíl tohoto cvičení.",
 "practiceResume":"Zopakovat poslední cvičení",
 "formAdviceUp":"Obě poslední série po 10 kopech byly silné. Zkuste vyšší obtížnost.",
 "formAdviceDown":"Obě poslední série po 10 kopech byly obtížné. Zkuste o úroveň níž.",

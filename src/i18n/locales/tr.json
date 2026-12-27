@@ -1,5 +1,6 @@
 {
 "ui":{
+"releaseDrillD":"Gol değil, zamanlama aralığındaki vuruş sayılır. Erken karar taktik olabilir ancak bu antrenmanın hedefini karşılamaz.",
 "practiceResume":"Son antrenmanı tekrarla",
 "formAdviceUp":"Son iki 10 vuruşluk seri güçlüydü. Bir sonraki zorluğu dene.",
 "formAdviceDown":"Son iki 10 vuruşluk seri zordu. Ritmini bulmak için bir alt seviyeyi dene.",

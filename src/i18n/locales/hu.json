@@ -1,5 +1,6 @@
 {
 "ui":{
+"releaseDrillD":"Az időzítési tartományon belüli rúgás számít, nem a gól. A korai döntés taktikai lehet, de nem teljesíti e gyakorlat célját.",
 "practiceResume":"Utolsó edzés ismétlése",
 "formAdviceUp":"Az utolsó két 10 rúgásos szakasz erős volt. Próbáld a következő nehézséget.",
 "formAdviceDown":"Az utolsó két 10 rúgásos szakasz nehéz volt. Próbálj egy szinttel lejjebb.",

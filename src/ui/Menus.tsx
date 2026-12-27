@@ -200,7 +200,7 @@ export function Practice() {
   const [difficulty, setDifficulty] = useState(saved.difficulty);
   const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
   const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
-  const [targetZone, setTargetZone] = useState<TargetZone | 'free'|'tour'>(saved.targetZone);
+  const [targetZone, setTargetZone] = useState<TargetZone | 'free'|'tour'|'timing'>(saved.targetZone);
   const [keeperObjective,setKeeperObjective]=useState(saved.keeperObjective);
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
@@ -234,8 +234,13 @@ export function Practice() {
         {keeperObjective==='read'&&<p className="note">{t('readDrillD')}</p>}<Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
         <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
         {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
-      {role === 'shooter' && <div className="practice-target-choice"><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const,['tour',t('targetTourT')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
-        {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}</div>}
+      {role === 'shooter' && <div className="practice-target-choice">
+        <Choice label={t('readDrillObjective')} value={targetZone==='timing'?'timing':'goal'} options={[[ 'goal',t('goals')],['timing',t('releaseReportT')]] as const} onPick={v=>setTargetZone(v==='timing'?'timing':'free')}/>
+        {targetZone==='timing'?<p className="note">{t('releaseDrillD')}</p>:<>
+          <Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const,['tour',t('targetTourT')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
+          {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}
+        </>}
+      </div>}
       <Difficulties mode={role} value={difficulty} onPick={setDifficulty} />
       {recordKey&&<p className="note practice-personal-best">{t('practicePersonalBest',{n:best})}</p>}
       {tourBest>0&&<p className="note tour-personal-best">{t('tourPersonalBest',{n:tourBest})}</p>}

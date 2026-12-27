@@ -26,7 +26,7 @@ it('shows timing decisions separately from goal outcomes and opens a matching sh
     expect(report.querySelector('[data-release-count="within"] small')?.textContent).toBe('Goals 0/1');
     expect(report.querySelector('button[aria-pressed=true]')?.textContent).toBe('Legend');
     act(()=>report.querySelector<HTMLButtonElement>('.release-form-drill')!.click());
-    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({human:'shooter',view:'shooter',difficulty:'legend',scale:.75,marks:'keeper',choose:true}));
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({human:'shooter',view:'shooter',difficulty:'legend',scale:.75,marks:'keeper',choose:true,releaseDrill:true}));
     expect(useGame.getState().records).toEqual(records);
     expect(useGame.getState().settings.practice).toEqual(DEFAULTS.practice);
     act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());

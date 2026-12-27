@@ -12,7 +12,7 @@ export function scenarioForPractice(p:PracticeSetup):Scenario{
     marks:p.marks==='on'?(role==='keeper'?'shooter':'keeper'):null,gaze:p.marks==='on'&&p.feints==='on',choose:true,
     ...(role==='keeper'&&p.technique!=='any'?{technique:p.technique}:{}),
     ...(role==='keeper'&&p.runUp!=='any'?{cpuRunUp:p.runUp}:{}),
-    ...(role==='shooter'&&p.targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof p.targetZone==='number'?{targetZone:p.targetZone}:{}),
+    ...(role==='shooter'&&p.targetZone==='timing'?{releaseDrill:true}:role==='shooter'&&p.targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof p.targetZone==='number'?{targetZone:p.targetZone}:{}),
     ...(role==='keeper'&&p.keeperObjective==='read'?{readDrill:true}:{}),
   };
 }

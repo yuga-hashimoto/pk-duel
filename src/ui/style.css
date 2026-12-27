@@ -161,3 +161,6 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 
 .offline-files { margin:0;font-size:12px;line-height:1.35;color:var(--dim);overflow-wrap:anywhere; }
 .offline-files[data-ready=true] { color:var(--lime); }
+
+.release-drill-result { color:#ffdb6a;overflow-wrap:anywhere; }
+.release-drill-result[data-correct=true] { color:var(--lime); }
