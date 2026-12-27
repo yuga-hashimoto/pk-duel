@@ -56,4 +56,22 @@ describe('post-match practice recommendation', () => {
     expect(coach()).toBeNull();
     expect(host.querySelector('.res-actions button')?.textContent).toContain('共有');
   });
+  it('identifies each real rival and opens only that opponent’s scouting card beside the exact retry',()=>{
+    render([kick({opponentId:'brandt'}),kick({role:'keeper',opponentId:'vega',outcome:'goal',reason:'wrongWay'}),kick({opponentId:'unknown-legacy'})]);
+    act(()=>host.querySelector<HTMLButtonElement>('.res-actions > div > button')!.click());
+    const rows=host.querySelectorAll<HTMLLIElement>('.res-review > li');
+    expect(rows).toHaveLength(3);
+    expect(rows[0]?.querySelector('[data-review-opponent]')?.getAttribute('data-review-opponent')).toBe('brandt');
+    expect(rows[1]?.querySelector('[data-review-opponent]')?.getAttribute('data-review-opponent')).toBe('vega');
+    expect(rows[2]?.querySelector('.review-scout')).toBeNull();
+    act(()=>rows[1]!.querySelector<HTMLButtonElement>('.review-scout')!.click());
+    expect(rows[1]!.querySelector('.opponent-scout')?.getAttribute('data-opponent-id')).toBe('vega');
+    expect(rows[0]!.querySelector('.opponent-scout')).toBeNull();
+    act(()=>rows[0]!.querySelector<HTMLButtonElement>('.review-scout')!.click());
+    expect(rows[0]!.querySelector('.opponent-scout')?.getAttribute('data-opponent-id')).toBe('brandt');
+    expect(rows[1]!.querySelector('.opponent-scout')).toBeNull();
+    act(()=>rows[0]!.querySelector<HTMLButtonElement>('.review-retry')!.click());
+    expect(practiceFromResult).toHaveBeenCalledWith(0);
+  });
+
 });

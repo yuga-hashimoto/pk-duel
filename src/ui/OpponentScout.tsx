@@ -39,7 +39,7 @@ function RivalHistory({card,difficulty}:{card:Card;difficulty:Difficulty}) {
 /** The CPU's own base weights; not card attributes or a prediction of the next shot. */
 export function OpponentScout({ card,difficulty,onPractice }: { card: Card;difficulty?:Difficulty;onPractice?: (()=>void)|undefined }) {
   const t = useT(), lang = useGame(s => s.lang);
-  return <aside className="opponent-scout" aria-label={`${t('scouting')} · ${cardText(lang,card.profile,'name')}`}>
+  return <aside className="opponent-scout" data-opponent-id={card.id} aria-label={`${t('scouting')} · ${cardText(lang,card.profile,'name')}`}>
     <h4>{t('scouting')} · {cardText(lang,card.profile,'name')}</h4>
     <p>{cardText(lang,card.profile,'hint')}</p>
     {card.kind === 'taker' ? <>

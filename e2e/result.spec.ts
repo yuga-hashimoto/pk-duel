@@ -41,10 +41,15 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await page.getByRole('button', { name: '結果を共有' }).click();
   await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nCPU  ○○○');
   await page.getByRole('button', { name: '1本ずつ振り返る' }).click();
-  await expect(page.locator('.res-review li')).toHaveCount(6);
+  await expect(page.locator('.res-review > li')).toHaveCount(6);
   await expect(page.locator('.res-review p').first()).toBeVisible();
   expect(await page.locator('.res-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.locator('.res-review li button').nth(setup.index).click();
+  const reviewed=page.locator('.res-review > li').nth(setup.index);
+  const rival=setup.expected?.role==='keeper'?setup.expected.shooter:setup.expected?.keeper;
+  await expect(reviewed.locator('[data-review-opponent]')).toHaveAttribute('data-review-opponent',rival!);
+  await reviewed.locator('.review-scout').click();
+  await expect(reviewed.locator('.opponent-scout')).toHaveAttribute('data-opponent-id',rival!);
+  await reviewed.locator('.review-retry').click();
   await expect(page.locator('.score.solo')).toContainText('練習');
   const actual = await page.evaluate(() => {
     const { controller: c, store } = window.__pk as unknown as MatchPage;
