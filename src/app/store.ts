@@ -7,10 +7,12 @@ import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Tech
 import type { Key, Lang } from '../i18n';
 import { DEFAULTS, type Settings } from '../storage/db';
 import type { Course } from './scenarios';
+import type { PracticeProgress } from './practiceProgress';
 
 export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
+  practice?: PracticeProgress | null;
   /** kicks so far: true = good for that side */
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;

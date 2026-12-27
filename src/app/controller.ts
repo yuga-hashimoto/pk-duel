@@ -33,6 +33,7 @@ import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyBall, lerpVec, ReplayBuffer } from './replay';
 import { COURSES, type Course, type Scenario } from './scenarios';
+import { emptyPractice, practiceAttempt, type PracticeProgress } from './practiceProgress';
 import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './store';
 
 import { CUP, cupResult } from '../core/cup';
@@ -40,7 +41,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number } | { kind: 'practice'; s: Scenario; progress: PracticeProgress } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -152,7 +153,7 @@ export class GameController {
   }
   startPractice(s: Scenario, setup: KickOptions | null = null): void {
     this.practiceOptions = setup; this.retryPractice = !!setup;
-    this.flow = { kind: 'practice', s };
+    this.flow = { kind: 'practice', s, progress: emptyPractice() };
     useGame.getState().set({ screen: 'play', paused: false, result: null });
     this.nextKick();
   }
@@ -199,7 +200,7 @@ export class GameController {
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
     const met = f.kind === 'match' && s.hud.opponent !== this.metId; this.metId = s.hud.opponent ?? ''; this.introFor = met ? CARD : INTRO;
     this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
-    g.patchHud({ outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -383,8 +384,9 @@ export class GameController {
     if (goal) { if (useGame.getState().settings.shake) this.view.shake(0.022); this.buzz(70); }
     const g = useGame.getState();
     const reason = human ? s.explain(human)[0] ?? null : null;
-    g.patchHud({ outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     const f = this.flow;
+    if (f?.kind === 'practice' && human && g.hud.outcome === null) f.progress = practiceAttempt(f.progress, success);
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push({ ...rec, reason });
