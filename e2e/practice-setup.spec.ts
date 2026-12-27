@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 interface PracticeState {
-  settings: { difficulty: string; practice: { role: string; speed: number; marks: string; feints: string; technique: string; difficulty: string; opponents: Record<string, string> } };
+  settings: { difficulty: string; practice: { role: string; speed: number; marks: string; feints: string; technique: string; runUp: string; difficulty: string; opponents: Record<string, string> } };
   records: unknown[];
 }
 interface PracticeApp {
@@ -30,6 +30,7 @@ test('manual drills remember their last started setup across reload without chan
   await pick('Show signs', 'Off').click();
   await pick('Feints', 'On').click();
   await pick('Kicks', 'Curl').click();
+  await pick('Run-up', 'Hop').click();
   await page.locator('.levels button').filter({ hasText: /^Beginner$/ }).click();
   const rival = page.locator('.players button').nth(1);
   await rival.click();
@@ -38,8 +39,8 @@ test('manual drills remember their last started setup across reload without chan
   expect((await settings(page)).difficulty).toBe('world');
   await page.locator('.panel footer .big').click();
   await expect(page.locator('.pause')).toBeVisible();
-  expect((await settings(page)).practice).toMatchObject({ role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', difficulty: 'beginner' });
-  expect(await page.evaluate(() => (window.__pk as unknown as PracticeApp).controller.scenario)).toMatchObject({ human: 'keeper', difficulty: 'beginner', scale: .5, marks: null, technique: 'curl' });
+  expect((await settings(page)).practice).toMatchObject({ role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', difficulty: 'beginner' });
+  expect(await page.evaluate(() => (window.__pk as unknown as PracticeApp).controller.scenario)).toMatchObject({ human: 'keeper', difficulty: 'beginner', scale: .5, marks: null, technique: 'curl', cpuRunUp: 'hop' });
 
   await page.locator('.pause').click();
   await page.locator('.veil').getByRole('button', { name: 'Quit to title' }).click();
@@ -47,7 +48,7 @@ test('manual drills remember their last started setup across reload without chan
   await page.reload();
   await page.waitForSelector('.title');
   await openDrills(page);
-  for (const [group, option] of [['Role', 'Goalkeeper'], ['Speed', '50%'], ['Show signs', 'Off'], ['Feints', 'On'], ['Kicks', 'Curl']]) {
+  for (const [group, option] of [['Role', 'Goalkeeper'], ['Speed', '50%'], ['Show signs', 'Off'], ['Feints', 'On'], ['Kicks', 'Curl'], ['Run-up', 'Hop']]) {
     await expect(pick(group!, option!)).toHaveAttribute('aria-pressed', 'true');
   }
   await expect(page.locator('.levels button[aria-pressed=true]')).toHaveText('Beginner');

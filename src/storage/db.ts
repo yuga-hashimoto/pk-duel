@@ -1,16 +1,19 @@
 import type { CupProgress } from '../core/cup';
+import { EMPTY_DAILY, sanitizeDailyBest, type DailyBest } from '../core/daily';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { VENUES, type VenueId } from '../core/economy';
+import { soloLength, type SoloLength } from '../core/soloSeries';
 import type { Difficulty, KickRecord, RunUp, Technique } from '../core/types';
 import { LANGS, type Lang } from '../i18n';
 import { DEFAULT_PRACTICE, sanitizePractice, type PracticeSetup } from './practiceSetup';
 
 export interface Settings {
+  daily: DailyBest;
   cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: boolean;
-  aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean;
+  aid: 'auto' | 'on' | 'off'; sensitivity: number; replay: 'all' | 'highlights' | 'off'; difficulty: Difficulty; tutorialDone: boolean; soloLength: SoloLength;
   /** last chosen kick, offered again next time */
   technique: Technique; runUp: RunUp;
   ambience: 'auto' | 'day' | 'dusk' | 'night' | 'rain';
@@ -19,7 +22,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: true, aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false, soloLength: 10, technique: 'inside', runUp: 'normal', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -30,13 +33,14 @@ export function sanitize(raw: unknown): Settings {
   const c = (r.cup && typeof r.cup === 'object' ? r.cup : {}) as Record<string,unknown>;
   const difficulty = oneOf(r.difficulty, ['beginner', 'amateur', 'pro', 'world', 'legend'], d.difficulty);
   return {
+    daily: sanitizeDailyBest(r.daily),
     practice: sanitizePractice(r.practice, difficulty),
     cup: {stage: Math.floor(num(c.stage,0,2,0)),best:Math.floor(num(c.best,0,3,0)),medals:Math.floor(num(c.medals,0,1e6,0))},
     ballStyle: oneOf(r.ballStyle,['classic','ocean','sunset'],d.ballStyle), kitStyle:oneOf(r.kitStyle,['original','ice','ember'],d.kitStyle),
     language: oneOf(r.language, ['auto', ...LANGS], d.language), master: num(r.master, 0, 1, d.master), crowd: num(r.crowd, 0, 1, d.crowd), sfx: num(r.sfx, 0, 1, d.sfx),
     quality: oneOf(r.quality, ['auto', 'low', 'medium', 'high'], d.quality), foot: oneOf(r.foot, ['right', 'left'], d.foot), haptics: bool(r.haptics, d.haptics), shake: bool(r.shake, d.shake),
     aid: oneOf(r.aid, ['auto', 'on', 'off'], d.aid), sensitivity: num(r.sensitivity, 0.5, 2, d.sensitivity), replay: oneOf(r.replay, ['all', 'highlights', 'off'], d.replay),
-    difficulty, tutorialDone: bool(r.tutorialDone, d.tutorialDone),
+    difficulty, tutorialDone: bool(r.tutorialDone, d.tutorialDone), soloLength: soloLength(r.soloLength),
     technique: oneOf(r.technique, TECHNIQUE_ORDER, d.technique), runUp: oneOf(r.runUp, RUN_UP_ORDER, d.runUp), ambience: oneOf(r.ambience, ['auto', 'day', 'dusk', 'night', 'rain'], d.ambience), venue: oneOf(r.venue, VENUES.map((v) => v.id), d.venue),
   };
 }
@@ -52,6 +56,7 @@ interface Schema extends DBSchema { kicks: { key: number; value: KickRecord }; k
 export class Storage {
   private db: IDBPDatabase<Schema> | null = null;
   private kicks: KickRecord[] = []; private kv = new Map<string, unknown>();
+  private readonly writes = new Set<Promise<boolean>>(); private writeFailed = false;
   static async open(name = 'pk-duel'): Promise<Storage> {
     const s = new Storage();
     try { s.db = await openDB<Schema>(name, 1, { upgrade: (d) => { d.createObjectStore('kicks', { autoIncrement: true }); d.createObjectStore('kv'); } }); s.kicks = (await s.db.getAll('kicks')).filter(validKick); } catch { s.db = null; }
@@ -59,13 +64,28 @@ export class Storage {
   }
   get persistent(): boolean { return this.db !== null; }
   all(): readonly KickRecord[] { return this.kicks; }
-  async addKick(k: KickRecord): Promise<void> { this.kicks = [...this.kicks, k]; try { await this.db?.add('kicks', k); } catch { /* kept in memory */ } }
+  /** Remember failed writes so an optional reload cannot discard a memory-only change. */
+  private persist(write: (d: IDBPDatabase<Schema>) => Promise<unknown>): Promise<boolean> {
+    if (!this.db) return Promise.resolve(false);
+    const failed = () => { this.writeFailed = true; return false; };
+    let job: Promise<boolean>;
+    try { job = write(this.db).then(() => true, failed); } catch { return Promise.resolve(failed()); }
+    this.writes.add(job); void job.then(() => this.writes.delete(job)); return job;
+  }
+  async addKick(k: KickRecord): Promise<void> { this.kicks = [...this.kicks, k]; await this.persist(d => d.add('kicks', k)); }
   async loadSettings(): Promise<Settings> { try { return sanitize((await this.db?.get('kv', 'settings')) ?? this.kv.get('settings')); } catch { return sanitize(this.kv.get('settings')); } }
-  async saveSettings(s: Settings): Promise<void> { this.kv.set('settings', s); try { await this.db?.put('kv', { ...s }, 'settings'); } catch { /* kept in memory */ } }
+  async saveSettings(s: Settings): Promise<void> { this.kv.set('settings', s); await this.persist(d => d.put('kv', { ...s }, 'settings')); }
+  /** Only used for a deliberate restart in settings, never during play. */
+  async flushForRestart(s: Settings): Promise<boolean> {
+    if (!this.db || this.writeFailed) return false;
+    await this.saveSettings(s);
+    await Promise.all([...this.writes]);
+    return !this.writeFailed && this.writes.size === 0;
+  }
   /** Account and team (see app/club.ts). */
   async load(key: string): Promise<unknown> { try { return (await this.db?.get('kv', key)) ?? this.kv.get(key); } catch { return this.kv.get(key); } }
-  async save(key: string, v: unknown): Promise<void> { this.kv.set(key, v); try { await this.db?.put('kv', v, key); } catch { /* kept in memory */ } }
-  async clearKicks(): Promise<void> { this.kicks = []; try { await this.db?.clear('kicks'); } catch { /* nothing to clear */ } }
+  async save(key: string, v: unknown): Promise<void> { this.kv.set(key, v); await this.persist(d => d.put('kv', v, key)); }
+  async clearKicks(): Promise<void> { this.kicks = []; await this.persist(d => d.clear('kicks')); }
   close(): void { this.db?.close(); }
 }
 

@@ -1,0 +1,21 @@
+.course-dialog { box-sizing:border-box; pointer-events:auto; position:fixed; width:min(420px,calc(100vw - 24px)); max-width:100%; max-height:calc(100dvh - var(--st) - var(--sb) - 24px); padding:14px; border:1px solid #43556b; border-radius:12px; background:#0d1928; color:#eef5fb; overflow:auto; margin:auto; }
+.course-dialog::backdrop { background:rgba(0,5,14,.78); }
+.course-dialog header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
+.course-dialog h2 { font-size:22px; line-height:1.2; }
+.course-dialog .back { min-width:0; padding:0 10px; min-height:44px; }
+.course-pitch { width:100%; max-height:180px; display:block; background:#101d2c; border-radius:6px; }
+.course-pitch [data-kind=aim],.course-legend [data-kind=aim] { color:#ffb362; }
+.course-pitch [data-kind=crossing],.course-legend [data-kind=crossing] { color:#ccff42; }
+.course-pitch [data-kind=dive],.course-legend [data-kind=dive] { color:#68c9ff; }
+.course-legend { display:grid; gap:6px; margin:10px 0; font-size:13px; }
+.course-legend > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); gap:8px; align-items:center; }
+.course-legend dt { color:#c9d6e1; display:flex; gap:6px; align-items:center; overflow-wrap:anywhere; }
+.course-legend dd { color:#fff; font:600 13px var(--body); text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; direction:ltr; }
+.course-legend i { display:inline-block; flex:none; width:12px;height:12px; border-radius:50%; }
+.course-legend [data-kind=aim] { border:2px solid currentColor; }
+.course-legend [data-kind=crossing] { background:currentColor; }
+.course-legend [data-kind=dive] { background:linear-gradient(currentColor,currentColor) center / 2px 12px no-repeat,linear-gradient(currentColor,currentColor) center / 12px 2px no-repeat; border-radius:0;}
+.course-gap { color:#d1f484; font-weight:700; font-size:14px; margin-bottom:5px; }
+.course-note { color:#a6b9ca; font-size:12px; line-height:1.5; }
+.drill-controls .course-open { min-height:44px; }
+@media(max-height:460px) { .course-pitch { max-height:125px; } .course-dialog { padding:10px; } .course-legend{gap:4px;margin:6px 0;} }

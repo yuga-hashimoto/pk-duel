@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGame } from '../app/store';
+import type { GameController } from '../app/controller';
+import type { KickRecord } from '../core/types';
+import { DEFAULTS } from '../storage/db';
+import { Ctl } from './hooks';
+import { Stats } from './Reports';
+
+const kick = (p: Partial<KickRecord> = {}): KickRecord => ({
+  at: 0, mode: 'shootout', role: 'keeper', difficulty: 'amateur', opponentId: 'aoi', success: false,
+  outcome: 'goal', target: { x: 2, y: 1 }, crossing: { x: 2, y: 1 }, speed: 18,
+  keeperTarget: null, keeperCommitAt: null, shooterLockedAt: -0.3, reactionMs: null,
+  timingErrorMs: null, decisions: [], technique: 'instep', ...p,
+});
+const shots = (n: number, p: Partial<KickRecord> = {}) => Array.from({ length: n }, () => kick(p));
+const saved = { success: true, outcome: 'saved' } as const;
+
+describe('personal keeper drill from the stats screen', () => {
+  let host: HTMLDivElement, root: Root;
+  const startPractice = vi.fn();
+  const ctl = { startPractice } as unknown as GameController;
+  const drill = () => host.querySelector<HTMLButtonElement>('.coach-drill');
+  const record = (records: KickRecord[]) => act(() => useGame.getState().set({ records }));
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.clearAllMocks();
+    useGame.getState().set({ screen: 'stats', lang: 'ja', settings: { ...DEFAULTS, difficulty: 'amateur' }, records: [] });
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    act(() => root.render(<Ctl.Provider value={ctl}><Stats /></Ctl.Provider>));
+    act(() => host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
+  });
+  afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+  it('offers a one-tap drill for a repeatedly conceded shot type at the selected difficulty', () => {
+    record([...shots(4), kick(saved), ...shots(3, { technique: 'curl' }), ...shots(2, { ...saved, technique: 'curl' })]);
+    expect(drill()?.textContent).toContain('強打');
+    expect(drill()?.textContent).toContain('1/5');
+    act(() => drill()!.click());
+    expect(startPractice).toHaveBeenCalledWith(expect.objectContaining({
+      human: 'keeper', view: 'keeper', technique: 'instep', difficulty: 'amateur',
+      scale: 0.75, marks: 'shooter', patch: { feintRate: 0, punish: 0, bait: 0 },
+    }));
+    expect(useGame.getState().records).toHaveLength(10);
+  });
+  it('does not diagnose a weakness without five on-target CPU attempts', () => {
+    record([...shots(4), ...shots(5, { outcome: 'miss' }), ...shots(5, { outcome: 'post' }), ...shots(5, { role: 'shooter' }), ...shots(5, { mode: 'practice' }), ...shots(5, { mode: 'tutorial' }), ...shots(5, { mode: 'duel' }), ...shots(5, { difficulty: 'pro' })]);
+    expect(drill()).toBeNull();
+  });
+  it('does not recommend old difficulties, stale form or a technique consistently saved', () => {
+    record([...shots(10), ...shots(60, { ...saved, technique: 'curl' })]);
+    expect(drill()).toBeNull();
+    record([...shots(5, { ...saved }), ...shots(2, { technique: 'curl' })]);
+    expect(drill()).toBeNull();
+  });
+  it('hides the keeper drill on the shooter tab', () => {
+    record(shots(5));
+    expect(drill()).not.toBeNull();
+    act(() => host.querySelectorAll<HTMLButtonElement>('.tabs button')[0]!.click());
+    expect(drill()).toBeNull();
+  });
+});

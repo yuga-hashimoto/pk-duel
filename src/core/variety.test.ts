@@ -8,6 +8,8 @@ import { idleInput, KickSim } from './session';
 import { zoneIndex } from './stats';
 import { DIFFICULTIES } from './difficulty';
 import { makeSim, noHabits, play } from './testkit';
+import { decisionReview } from './decisionReview';
+import { courseMap } from './shotMap';
 import type { KickResult, Technique } from './types';
 import { initPhysics, PkWorld } from './world';
 
@@ -91,6 +93,13 @@ describe('the flick', () => {
   });
   it('doing nothing never scores: the ball goes over the bar', () => {
     for (const d of ['beginner', 'legend'] as const) for (let i = 0; i < 20; i++) { const s = makeSim(world, d, i, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true })); expect(r.outcome).not.toBe('goal'); expect(s.reasons).toContain('noRelease'); expect(s.result!.crossing!.y).toBeGreaterThan(2.7); }
+  });
+  it('records no timing, input time or intended aim when no flick was made', () => {
+    const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true }));
+    expect(s.reasons).toContain('noRelease');
+    expect(r.timingErrorMs).toBeNull();
+    expect(decisionReview(r, 'shooter')).toMatchObject({ ownAt: null, offsetMs: null });
+    expect(courseMap(r, 'shooter')).toMatchObject({ aim: null, gap: null });
   });
   it('an unfinished flick still counts when the foot meets the ball', () => {
     const s = sim(3, 'shooter'), r = play(s, () => ({ ...idleInput(), start: true, pending: () => shot })); expect(r.target.x).toBeCloseTo(2.6); expect(r.timingErrorMs).toBeGreaterThan(70);

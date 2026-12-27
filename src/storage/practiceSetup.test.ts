@@ -18,6 +18,16 @@ describe('manual practice preferences', () => {
     }, 'pro')).toEqual({ ...DEFAULT_PRACTICE, difficulty: 'pro' });
     expect(sanitizePractice(42, 'amateur')).toEqual(DEFAULT_PRACTICE);
   });
+  it('keeps valid fields and replaces only an opponent of the wrong role', () => {
+    const p = sanitizePractice({
+      ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on',
+      technique: 'curl', runUp: 'hop', difficulty: 'pro', opponents: { shooter: 'brandt', keeper: 'mizuno' },
+    }, 'amateur');
+    expect(p).toEqual({
+      ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on',
+      technique: 'curl', runUp: 'hop', difficulty: 'pro', opponents: { shooter: 'brandt', keeper: 'aoi' },
+    });
+  });
   it('remembers a complete started drill across database sessions without changing normal match difficulty or records', async () => {
     const practice = { ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', difficulty: 'beginner', opponents: { shooter: 'brandt', keeper: 'okoro' } } as const;
     const a = await Storage.open('practice-prefs-v1');

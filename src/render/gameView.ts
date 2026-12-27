@@ -1,7 +1,6 @@
 import {
-  ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, ConeGeometry, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Light,
+  ACESFilmicToneMapping, BasicShadowMap, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Light,
 } from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BallState, BoneName, Pose, Vec2, Vec3 } from '../core/types';
 import { Fk } from '../core/pose';
 import type { AmbienceName } from './ambience';
@@ -14,6 +13,7 @@ import { Sparks } from './fx';
 import type { Fx } from '../core/cards/art';
 import type { Kit } from '../core/roster';
 import { GoalNet } from './goalNet';
+import { MotionMarks } from './motionMarks';
 import { HANDS, type Own } from './ownHands';
 import { Post } from './post';
 import { AdaptiveResolution, isWebKit, QUALITY, type QualitySpec, type Tier } from './quality';
@@ -38,7 +38,7 @@ export class GameView {
   readonly own: Own = { show: 0, lean: 0, drop: 0, to: null };
   /** trail of the kick in the air */
   kickFx: Fx = 'none';
-  private readonly blobs: Mesh[]; private readonly marks: Mesh[]; private readonly soles: Mesh[]; private readonly fk = new Fk();
+  private readonly blobs: Mesh[]; private readonly markStyle = new MotionMarks(); private readonly marks: Mesh<BufferGeometry, MeshBasicMaterial>[]; private readonly soles: Mesh[]; private readonly fk = new Fk();
   private readonly adapt = new AdaptiveResolution();
   private width = 1; private height = 1;
   private shakeAmt = 0; private time = 0;
@@ -46,7 +46,7 @@ export class GameView {
   constructor(canvas: HTMLCanvasElement, readonly tier: Tier) {
     this.q = QUALITY[tier];
     this.renderer = new WebGLRenderer({ canvas, antialias: !this.q.glow, powerPreference: 'high-performance', stencil: false });
-    const r = this.renderer; r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
+    const r = this.renderer; r.domElement.addEventListener('webglcontextrestored', this.invalidate); document.addEventListener('visibilitychange', this.visibleAgain); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
     r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = isWebKit(navigator.userAgent) ? BasicShadowMap : PCFShadowMap;
     this.stadium = buildStadium(this.scene, this.q, r);
     this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
@@ -57,7 +57,7 @@ export class GameView {
     this.scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(HANDS); });
     this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
     this.soles = [0, 1, 2, 3].map(() => blobShadow(0.17, 0.5)); this.scene.add(...this.soles);
-    this.marks = [0, 1, 2].map(() => { const m = new Mesh(arrow(), new MeshBasicMaterial({ color: TRUE_MARK, transparent: true, opacity: 0.95, depthTest: false, toneMapped: false })); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
+    this.marks = [0, 1, 2].map(() => { const m = this.markStyle.create(); m.renderOrder = 9; m.visible = false; this.scene.add(m); return m; });
   }
 
   /** `mates`: what the taker's and the keeper's team wear in the field. */
@@ -67,16 +67,27 @@ export class GameView {
   }
   setPlayers(s: CharacterSpec, k: CharacterSpec, mates: readonly [Kit, Kit]): void {
     this.extras.dress(...mates);
-    this.shooter?.dispose(); this.keeper?.dispose();
-    this.shooter = new Character(s, this.q.detail); this.keeper = new Character(k, this.q.detail);
-    this.scene.add(this.shooter.root, this.keeper.root);
+    // A shootout often rotates takers while the keeper stays the same. Avoid rebuilding
+    // the unchanged body, skeleton and textures on the main thread at every transition.
+    this.shooter = this.player(this.shooter, s);
+    this.keeper = this.player(this.keeper, k);
+  }
+  private player(old: Character | null, spec: CharacterSpec): Character {
+    if (old?.appearanceKey === JSON.stringify(spec)) { old.resetForKick(); return old; }
+    old?.dispose();
+    const character = new Character(spec, this.q.detail); this.scene.add(character.root);
+    return character;
   }
 
   resize(w: number, h: number): void {
     this.width = Math.max(1, w); this.height = Math.max(1, h);
-    this.camera.aspect = this.width / this.height; this.resized = true;
+    this.camera.aspect = this.width / this.height; this.invalidate();
   }
   private resized = false;
+  private readonly invalidate = (): void => { this.resized = true; };
+  private readonly visibleAgain = (): void => { if (!document.hidden) this.invalidate(); };
+  /** Even a paused game must repaint after the canvas changes or is restored. */
+  get needsDraw(): boolean { return this.resized; }
   get aspect(): number { return this.width / this.height; }
   private applyScale(): void {
     this.renderer.setPixelRatio(Math.min(this.q.dpr, window.devicePixelRatio || 1) * this.adapt.scale);
@@ -123,7 +134,7 @@ export class GameView {
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
     // A new size wipes the canvas, so it may only change right before something is drawn: afterwards the screen would be black for a frame.
-    if (this.adapt.sample(o.real) || this.resized) { this.resized = false; this.applyScale(); }
+    if ((o.real > 0 && this.adapt.sample(o.real)) || this.resized) { this.resized = false; this.applyScale(); }
     this.shooter?.swing(dt); this.keeper?.swing(dt);
     this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;
@@ -142,7 +153,7 @@ export class GameView {
     this.post?.render(this.renderer, o.real);
   }
 
-  /** Lime arrows on the parts of the body that tell the truth (tutorial and practice). */
+  /** Solid body arrows and broken deceptive-gaze arrows (tutorial and practice). */
   mark(target: 'shooter' | 'keeper', list: readonly Marker[]): void {
     const body = target === 'shooter' ? this.shooter : this.keeper;
     this.marks.forEach((m, i) => {
@@ -150,12 +161,12 @@ export class GameView {
       if (!k || !body) return;
       const b = body.bone(k.bone); b.getWorldPosition(m.position); b.getWorldQuaternion(quat);
       fwd.set(0, 0, 1).applyQuaternion(quat); const yaw = k.yaw ?? Math.atan2(fwd.x, fwd.z);
-      (m.material as MeshBasicMaterial).color.set(k.lie ? LIE_MARK : TRUE_MARK);
+      this.markStyle.apply(m, !!k.lie);
       if (k.mode === 'ground') m.position.y = 0.05;
       m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
     });
   }
-  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.renderer.dispose(); }
+  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.marks.forEach(m => m.material.dispose()); this.markStyle.dispose(); this.renderer.domElement.removeEventListener('webglcontextrestored', this.invalidate); document.removeEventListener('visibilitychange', this.visibleAgain); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Screen position of a world point in CSS pixels. */
@@ -171,12 +182,4 @@ export class GameView {
   }
 }
 
-const TRUE_MARK = '#c8ff2e', LIE_MARK = '#ff5a4e';
 const size = new Vector2(), look = new Vector3(), fwd = new Vector3(), hit = new Vector3(), quat = new Quaternion();
-/** Solid arrow along +z, readable from any height. */
-function arrow(): BufferGeometry {
-  const shaft = new BoxGeometry(0.05, 0.05, 0.3); shaft.translate(0, 0, 0.33);
-  const tip = new ConeGeometry(0.1, 0.24, 4); tip.rotateX(Math.PI / 2); tip.translate(0, 0, 0.6);
-  return mergeGeometries([shaft, tip]);
-}
-
