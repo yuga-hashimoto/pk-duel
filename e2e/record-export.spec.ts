@@ -37,3 +37,27 @@ test('the records screen locally exports ordinary CPU kick data as a CSV file',a
   expect(content.join('\n')).not.toContain('token');
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(3);
 });
+
+test('practice best history filters by level and pace before pagination without losing records',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as Pk;
+    const practiceRecords=Array.from({length:6},(_,i)=>({key:JSON.stringify([1,'shooter','draven','silva',i<4?'amateur':'pro',i===5?.5:1,null,false,0,null,null,i,'right','auto']),best:i+1}));
+    c.saveSettings({language:'en',tutorialDone:true,practiceRecords});
+    store.getState().set({screen:'stats',statsRole:'shooter'});
+  });
+  const history=page.locator('.practice-history');
+  await expect(history.locator('.practice-history-row')).toHaveCount(4);
+  await history.getByRole('button',{name:'Show more',exact:true}).click();
+  await expect(history.locator('.practice-history-row')).toHaveCount(6);
+  await history.locator('summary').click();
+  await history.locator('[data-history-filter="difficulty"]').getByRole('button',{name:'Pro',exact:true}).click();
+  await expect(history.locator('.practice-history-row')).toHaveCount(2);
+  await history.locator('[data-history-filter="pace"]').getByRole('button',{name:'50%',exact:true}).click();
+  await expect(history.locator('.practice-history-row')).toHaveCount(1);
+  expect(await history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await history.locator('.practice-history-reset').click();
+  await expect(history.locator('.practice-history-row')).toHaveCount(4);
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().settings.practiceRecords.length)).toBe(6);
+});
