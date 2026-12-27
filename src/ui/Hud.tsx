@@ -21,7 +21,7 @@ function Score() {
   const t = useT(), named = useTeamName(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
   if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span>
-    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span></div>}
+    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.readDrill ? 'readDrillHits' : h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span></div>}
   </div>;
   return (
     <div className="score">
@@ -40,6 +40,9 @@ function Banner() {
     <div className={`banner ${h.success ? 'good' : 'bad'}`} role="status">
       <strong>{t(h.outcome)}</strong>
       {h.reason && <p>{reasonText(lang, h.reason)}</p>}
+      {drill && h.readDrill?.result && <p className="read-drill-result" data-correct={h.readDrill.result.verdict==='correct'}>
+        {t('trueTell')}: {t(h.readDrill.result.side<0?'left':h.readDrill.result.side>0?'right':'readCenter')} · {t(({correct:'readDrillCorrect',wrong:'readDrillWrong',late:'readDrillLate',noCommit:'readDrillNoCommit'} as const)[h.readDrill.result.verdict])}
+      </p>}
       <div className="chips">
         {h.signature && <span className="sig">{t('sigUsed')}</span>}{drill && <span>{t(kickKey(h.technique))}</span>}
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}

@@ -39,6 +39,7 @@ import type { Aim, HudCanvas } from './hudCanvas';
 import { copyBall, lerpVec, ReplayBuffer } from './replay';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { emptyPractice, practiceAttempt, type PracticeProgress } from './practiceProgress';
+import { readDrillVerdict } from '../core/readDrill';
 import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud } from './store';
 
 import { CUP, cupResult } from '../core/cup';
@@ -243,7 +244,8 @@ export class GameController {
     this.stage = 'intro'; this.stageT = 0; this.audio.setSlow(false); this.audio.rest(false);
     const met = f.kind === 'match' && s.hud.opponent !== this.metId; this.metId = s.hud.opponent ?? ''; this.introFor = met ? CARD : INTRO;
     this.expect(s.pressure); this.view.excite(0.12 + s.pressure * 0.12);
-    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
+    const readDrill=f.kind==='practice'&&f.s.human==='keeper'&&f.s.readDrill?{result:null}:null;
+    g.patchHud({ practice: f.kind === 'practice' ? f.progress : null, readDrill, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: met, signature: false, device: this.hub.device, keys: keysOf(this.hub.device), technique: s.human === 'shooter' ? g.settings.technique : this.sim!.technique, runUp: this.sim!.runUp, ...s.hud });
   }
 
   private matchKick(f: Extract<Flow, { kind: 'match' }>): { human: Role; pressure: number; hud: Partial<Hud> } {
@@ -444,8 +446,9 @@ export class GameController {
     const g = useGame.getState();
     const reason = human ? s.explain(human)[0] ?? null : null;
     const f = this.flow;
-    if (f?.kind === 'practice' && human && g.hud.outcome === null) f.progress = practiceAttempt(f.progress, success);
-    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
+    const readDrill=f?.kind==='practice'&&human==='keeper'&&f.s.readDrill?{result:readDrillVerdict(r,s.keeperBeforeContact)}:null;
+    if (f?.kind === 'practice' && human && g.hud.outcome === null) f.progress = practiceAttempt(f.progress, readDrill ? readDrill.result.verdict==='correct' : success);
+    g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, readDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     if (f?.kind === 'match' && human) {
       const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
       f.kicks.push({ ...rec, reason });

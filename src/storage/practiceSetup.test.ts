@@ -18,8 +18,13 @@ describe('manual practice preferences', () => {
     }, 'pro')).toEqual({ ...DEFAULT_PRACTICE, difficulty: 'pro' });
     expect(sanitizePractice(42, 'amateur')).toEqual(DEFAULT_PRACTICE);
   });
+  it('defaults to saves and validates an optional direction-read objective', () => {
+    expect(sanitizePractice({},'pro').keeperObjective).toBe('save');
+    expect(sanitizePractice({keeperObjective:'read'},'pro').keeperObjective).toBe('read');
+    expect(sanitizePractice({keeperObjective:'unknown'},'pro').keeperObjective).toBe('save');
+  });
   it('remembers a complete started drill across database sessions without changing normal match difficulty or records', async () => {
-    const practice = { ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', difficulty: 'beginner', opponents: { shooter: 'brandt', keeper: 'okoro' } } as const;
+    const practice = { ...DEFAULT_PRACTICE, role: 'keeper', speed: .5, marks: 'off', feints: 'on', technique: 'curl', runUp: 'hop', keeperObjective: 'read', difficulty: 'beginner', opponents: { shooter: 'brandt', keeper: 'okoro' } } as const;
     const a = await Storage.open('practice-prefs-v1');
     await a.saveSettings({ ...DEFAULTS, difficulty: 'legend', practice }); a.close();
     const b = await Storage.open('practice-prefs-v1');

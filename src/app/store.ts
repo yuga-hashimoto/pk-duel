@@ -4,6 +4,7 @@ import type { Match } from '../core/duel/client';
 import type { EndReason, Reward, ServerMsg } from '../core/duel/protocol';
 import type { ReasonCode } from '../core/session';
 import type { Difficulty, Foot, GameMode, KickRecord, Outcome, Role, RunUp, Technique } from '../core/types';
+import type { ReadDrillResult } from '../core/readDrill';
 import type { Key, Lang } from '../i18n';
 import type { InputHub } from '../input/hub';
 import { DEFAULTS, type Settings } from '../storage/db';
@@ -14,6 +15,8 @@ export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lob
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
   practice?: PracticeProgress | null;
+  /** Only present during keeper direction-read practice. */
+  readDrill?: { result: ReadDrillResult | null } | null;
   /** kicks so far: true = good for that side */
   you: readonly boolean[]; cpu: readonly boolean[]; kick: number; total: number;
   hint: Key | null; stake: Key | null; intro: boolean;

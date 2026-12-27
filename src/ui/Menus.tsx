@@ -173,13 +173,14 @@ export function Practice() {
   const [difficulty, setDifficulty] = useState(saved.difficulty);
   const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
   const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
+  const [keeperObjective,setKeeperObjective]=useState(saved.keeperObjective);
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}) };
+    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
-    ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
+    ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, keeperObjective, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
     ctl.startPractice(s);
   };
   const onOff = [['on', t('on')], ['off', t('off')]] as const;
@@ -188,7 +189,8 @@ export function Practice() {
       <Choice label={t('role')} value={role} options={[['keeper', t('keeper')], ['shooter', t('shooter')]]} onPick={setRole} />
       <Choice label={t('gameSpeed')} value={scale} options={[[0.5, '50%'], [0.75, '75%'], [1, '100%']] as const} onPick={setScale} />
       <Choice label={t('marks')} value={marks} options={onOff} onPick={setMarks} /><Choice label={t('feints')} value={feints} options={onOff} onPick={setFeints} />
-      {role === 'keeper' && <><Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
+      {role === 'keeper' && <><Choice label={t('readDrillObjective')} value={keeperObjective} options={[[ 'save',t('saves')],['read',t('readDrillT')]] as const} onPick={setKeeperObjective} />
+        {keeperObjective==='read'&&<p className="note">{t('readDrillD')}</p>}<Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
         <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
         {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
       <Difficulties value={difficulty} onPick={setDifficulty} />

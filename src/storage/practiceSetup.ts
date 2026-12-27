@@ -12,12 +12,14 @@ export interface PracticeSetup {
   technique: Technique | 'any';
   /** A fixed CPU run-up, when the drill offers that option. */
   runUp: RunUp | 'any';
+  /** Keeper training can assess a save or a truthful pre-contact direction read. */
+  keeperObjective: 'save' | 'read';
   difficulty: Difficulty;
   /** Opponent ids indexed by the human player's role, not the opponent role. */
   opponents: Readonly<Record<Role, string>>;
 }
 export const DEFAULT_PRACTICE: PracticeSetup = {
-  role: 'keeper', speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any',
+  role: 'keeper', speed: 0.75, marks: 'on', feints: 'off', technique: 'any', runUp: 'any', keeperObjective: 'save',
   difficulty: 'amateur', opponents: { shooter: 'mizuno', keeper: 'aoi' },
 };
 
@@ -35,6 +37,7 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
     feints: oneOf(r.feints, ['on', 'off'], d.feints),
     technique: oneOf(r.technique, ['any', ...TECHNIQUE_ORDER], d.technique),
     runUp: oneOf(r.runUp, ['any', ...RUN_UP_ORDER], d.runUp),
+    keeperObjective: oneOf(r.keeperObjective,['save','read'],d.keeperObjective),
     difficulty: oneOf(r.difficulty, DIFFICULTY_ORDER, difficultyFallback),
     opponents: {
       shooter: opponent(ids.shooter, 'shooter', d.opponents.shooter),
