@@ -21,6 +21,11 @@ test('the records screen locally exports ordinary CPU kick data as a CSV file',a
     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
   });
   await page.locator('.res-foot').getByRole('button',{name:'Records',exact:true}).click();
+  const pro=page.locator('.difficulty-report [data-difficulty="pro"]');
+  await expect(pro).toContainText('Goals 1/3');
+  await expect(pro.locator('[data-reaction-samples]')).toHaveAttribute('data-reaction-samples','0');
+  await expect(page.locator('.difficulty-report [data-difficulty="beginner"]')).toContainText('Goals 0/0');
+  expect(await page.locator('.difficulty-report').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   const download=page.waitForEvent('download');
   await page.getByRole('button',{name:'Export records as CSV',exact:true}).click();
   const file=await download;expect(file.suggestedFilename()).toBe('pk-records.csv');

@@ -213,3 +213,8 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 
 .lesson-next { margin-top:6px; min-height:44px; border-color:var(--lime); }
 .lesson-next span { overflow-wrap:anywhere; }
+
+.difficulty-report li { row-gap:4px; padding:6px 0; }
+.difficulty-detail { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:3px 10px; color:var(--dim); font-size:12px; overflow-wrap:anywhere; }
+
+.difficulty-report li > span,.difficulty-detail > span { min-width:0; overflow-wrap:anywhere; }

@@ -33,6 +33,19 @@ describe('personal keeper drill from the stats screen', () => {
     act(() => host.querySelectorAll<HTMLButtonElement>('.tabs button')[1]!.click());
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+
+  it('shows difficulty-specific success counts and the actual reaction sample denominator',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    record([kick({...saved,difficulty:'pro',reactionMs:100}),kick({difficulty:'pro',reactionMs:null}),kick({difficulty:'pro',reactionMs:-10}),
+      kick({difficulty:'legend',reactionMs:300}),kick({mode:'practice',difficulty:'pro',reactionMs:1000}),kick({role:'shooter',difficulty:'pro',reactionMs:2000})]);
+    const pro=host.querySelector<HTMLElement>('.difficulty-report [data-difficulty="pro"]')!;
+    expect(pro.textContent).toContain('Saves 1/3');expect(pro.textContent).toContain('100ms');
+    expect(pro.querySelector('[data-reaction-samples]')?.getAttribute('data-reaction-samples')).toBe('1');
+    expect(host.querySelector('.difficulty-report [data-difficulty="legend"]')?.textContent).toContain('300ms');
+    const empty=host.querySelector<HTMLElement>('.difficulty-report [data-difficulty="beginner"]')!;
+    expect(empty.textContent).toContain('0/0');expect(empty.querySelector('[data-reaction-samples]')?.getAttribute('data-reaction-samples')).toBe('0');
+  });
+
   it('offers a one-tap drill for a repeatedly conceded shot type at the selected difficulty', () => {
     record([...shots(4), kick(saved), ...shots(3, { technique: 'curl' }), ...shots(2, { ...saved, technique: 'curl' })]);
     expect(drill()?.textContent).toContain('強打');

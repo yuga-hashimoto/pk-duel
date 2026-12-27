@@ -136,7 +136,8 @@ export function roleReportStats(records:readonly KickRecord[],role:Role){
   }
   return {summary:finishSummary(total),zones,strengths:strengthsFromZones(zones),techniques,streak,
     recent:next?[...recent.slice(next),...recent.slice(0,next)]:recent,
-    byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,finishSummary(levels[d])])) as Record<Difficulty,Summary>};
+    byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,finishSummary(levels[d])])) as Record<Difficulty,Summary>,
+    reactionSamples:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,levels[d].reactionCount])) as Record<Difficulty,number>};
 }
 
 /** Recency-weighted habits the CPU may use. Everything here comes from finished kicks. */

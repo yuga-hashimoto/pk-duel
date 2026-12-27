@@ -14,13 +14,13 @@ it('matches every existing lifetime, per-level, diagnostic and recent calculatio
   for(const role of ['keeper','shooter'] as const){
     const r=counted(records);
     const report=roleReportStats(records,role);
-    expect(report).toEqual({summary:summarize(r,{role}),zones:zoneStats(r,role),strengths:strengths(r,role),techniques:techniqueStats(r,role),streak:bestStreak(r,role),recent:r.filter(k=>k.role===role).slice(-20),byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,summarize(r,{role,difficulty:d})]))});
+    expect(report).toEqual({summary:summarize(r,{role}),zones:zoneStats(r,role),strengths:strengths(r,role),techniques:techniqueStats(r,role),streak:bestStreak(r,role),recent:r.filter(k=>k.role===role).slice(-20),byDifficulty:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,summarize(r,{role,difficulty:d})])),reactionSamples:Object.fromEntries(DIFFICULTY_ORDER.map(d=>[d,r.filter(k=>k.role===role&&k.difficulty===d&&Number.isFinite(k.reactionMs)&&k.reactionMs!>0).length]))});
   }
 });
 it('visits the full history once and retains only the latest twenty records in order',()=>{
   let reads=0;
   const records=Array.from({length:100_000},(_,i)=>({...base,at:i,get mode(){reads++;return 'shootout' as const;}}));
   const report=roleReportStats(records,'keeper');
-  expect(report.summary.kicks).toBe(100_000);expect(reads).toBe(100_000);
+  expect(report.summary.kicks).toBe(100_000);expect(report.reactionSamples.pro).toBe(100_000);expect(reads).toBe(100_000);
   expect(report.recent.map(k=>k.at)).toEqual(Array.from({length:20},(_,i)=>99980+i));
 });

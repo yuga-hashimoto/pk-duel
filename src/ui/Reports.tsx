@@ -96,7 +96,7 @@ function RivalCoach({role}:{role:Role}){
 
 function RoleReport({ role }: { role: Role }) {
   const t = useT(), ctl=useCtl(), difficulty=useGame(s=>s.settings.difficulty), all = useGame((s) => s.records);
-  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty}=useMemo(()=>roleReportStats(all,role),[all,role]);
+  const {summary:s,zones:z,strengths:best,recent:last,techniques:byKick,streak,byDifficulty,reactionSamples}=useMemo(()=>roleReportStats(all,role),[all,role]);
   if (!s.kicks) return <p className="note">{t('noData')}</p>;
   return (
     <>
@@ -110,7 +110,9 @@ function RoleReport({ role }: { role: Role }) {
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
       <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('recent')}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
-      <h3>{t('byDifficulty')}</h3><ul className="bars">{DIFFICULTY_ORDER.map((d) => { const x = byDifficulty[d]; return <li key={d}><span>{t(d)}</span><i><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b></li>; })}</ul>
+      <h3>{t('byDifficulty')}</h3><ul className="bars difficulty-report">{DIFFICULTY_ORDER.map((d) => { const x = byDifficulty[d]; return <li key={d} data-difficulty={d}><span>{t(d)}</span><i aria-hidden="true"><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b>
+        <small className="difficulty-detail"><span>{t(role==='keeper'?'saves':'goals')} {x.success}/{x.kicks}</span><span data-reaction-samples={reactionSamples[d]}>{t('avgReaction')} {ms(x.reactionMs)} ({t('kicks')} {reactionSamples[d]})</span></small>
+      </li>; })}</ul>
     </>
   );
 }
