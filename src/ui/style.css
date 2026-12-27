@@ -116,6 +116,15 @@ svg .net { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: .5; } s
 /* A compact seven-calendar-day history, with a distinct empty mark for unplayed days. */
 .daily-block { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 8px; }
 .daily-entry > * { min-width: 0; overflow-wrap: anywhere; }
+.daily-scout { min-width: 0; background: #111a2d; border: 1px solid var(--line); border-radius: 6px; }
+.daily-scout summary { min-height: 44px; padding: 12px; cursor: pointer; color: var(--lime); font-weight: 700; font-size: 13px; overflow-wrap: anywhere; }
+.daily-scout summary:focus-visible { outline: 2px solid var(--lime); outline-offset: -3px; }
+.daily-scout ol { list-style: none; margin: 0; padding: 0 12px 10px; display: grid; gap: 6px; }
+.daily-scout li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; border-top: 1px solid var(--line); min-width: 0; }
+.daily-scout-number { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 50%; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--lime); }
+.daily-scout li div { min-width: 0; overflow-wrap: anywhere; }
+.daily-scout li b { display: block; font-size: 13px; }
+.daily-scout li small { display: block; margin-top: 3px; line-height: 1.5; color: var(--dim); font-size: 12px; }
 .daily-week { background: #111a2d; padding: 10px 9px; border: 1px solid var(--line); border-radius: 6px; }
 .daily-week header { display: flex; gap: 6px; justify-content: space-between; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 0 0 7px; }
 .daily-week header span { color: var(--dim); }

@@ -18,6 +18,13 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   expect(await week.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(entry).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
   expect(await entry.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const scout=page.locator('.daily-scout');
+  await scout.locator('summary').click();
+  await expect(scout.locator('li')).toHaveCount(5);
+  await expect(scout.locator('li').first()).toBeVisible();
+  expect(await scout.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const preview=await scout.locator('li').evaluateAll(rows=>rows.map(row=>(row as HTMLElement).dataset.rival));
+  await scout.locator('summary').click();
   await entry.click();
   await expect(page.locator('.score .dots i')).toHaveCount(5);
   const play=async(wins:number)=>page.evaluate(n=>{
@@ -36,6 +43,7 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   },wins);
   const first=await play(3);
   expect(first.setups.length).toBe(5); expect(first.records).toBe(0);
+  expect(preview).toEqual(first.setups.map(s=>s.human==='shooter'?s.keeper:s.shooter));
   expect(first.best).toBe(3);expect(first.score).toBe(3);
   const day=first.result!.day; expect(first.history).toEqual([{day,best:3}]);expect(first.streak).toEqual({day,current:1,best:1});
   await expect(page.locator('.res-stage')).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);

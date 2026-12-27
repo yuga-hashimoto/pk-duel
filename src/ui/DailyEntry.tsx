@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../app/store';
-import { dailyChallenge, dailyRole } from '../core/daily';
+import { dailyChallenge, dailyRole, type DailyChallenge } from '../core/daily';
 import { dailyWeek } from '../core/dailyHistory';
 import { activeDailyStreak } from '../core/dailyStreak';
 import { dayOf } from '../core/economy';
+import { goalieProfile,takerProfile } from '../core/cards';
+import { cardText } from '../i18n';
 import { useCtl, useT } from './hooks';
 
 export const dailyDate = (day:number) => new Date(day*86_400_000).toISOString().slice(0,10);
@@ -28,6 +30,19 @@ export function DailyQuickEntry() {
   </button>;
 }
 
+/** The actual fixed CPU lineup for today, in the order it appears. No shot or seed is revealed. */
+function DailyScout({challenge:c}:{challenge:DailyChallenge}) {
+  const t=useT(),lang=useGame(s=>s.lang);
+  const profiles=c.role==='shooter'?c.keepers.map(goalieProfile):c.takers.map(takerProfile);
+  return <details className="daily-scout">
+    <summary>{t('opponent')} · {t('scouting')}</summary>
+    <ol>{profiles.map((p,i)=><li key={i} data-rival={p.id}>
+      <span className="daily-scout-number" aria-label={t('kickN',{n:i+1})}>{i+1}</span>
+      <div><b>{cardText(lang,p,'name')}</b><small>{cardText(lang,p,'hint')}</small></div>
+    </li>)}</ol>
+  </details>;
+}
+
 export function DailyEntry() {
   const t=useT(),ctl=useCtl(),best=useGame(s=>s.settings.daily),history=useGame(s=>s.settings.dailyHistory),streak=useGame(s=>s.settings.dailyStreak),day=useDailyDay();
   const c=dailyChallenge(day), week=dailyWeek(history,day), completed=week.filter(d=>d.best!==null).length;
@@ -35,6 +50,7 @@ export function DailyEntry() {
     <b>{t('dailyChallenge')}</b>
     <span>{dailyDate(day)} · {t(c.role)} · {t('pro')}<br />{t('dailyRules')}{c.role==='keeper'&&<><br />{t('dailyKeeperRule')}</>}{best.day===day&&<><br />{t('dailyBest',{n:best.best})}</>}</span>
   </button>
+    <DailyScout key={day} challenge={c}/>
     <div className="daily-week" role="group" aria-label={t('dailyWeek')}>
       <header><b>{t('dailyWeek')}</b><span>{t('dailyWeekProgress',{n:completed})}</span></header>
       <div className="daily-streak"><b data-current>{t('dailyStreakNow',{n:activeDailyStreak(streak,day)})}</b><span data-best>{t('dailyStreakBest',{n:streak.best})}</span></div>
