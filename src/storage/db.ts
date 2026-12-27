@@ -47,6 +47,7 @@ interface Schema extends DBSchema { kicks: { key: number; value: KickRecord }; k
 export class Storage {
   private db: IDBPDatabase<Schema> | null = null;
   private kicks: KickRecord[] = []; private kv = new Map<string, unknown>();
+  private readonly writes = new Set<Promise<boolean>>(); private writeFailed = false;
   static async open(name = 'pk-duel'): Promise<Storage> {
     const s = new Storage();
     try { s.db = await openDB<Schema>(name, 1, { upgrade: (d) => { d.createObjectStore('kicks', { autoIncrement: true }); d.createObjectStore('kv'); } }); s.kicks = (await s.db.getAll('kicks')).filter(validKick); } catch { s.db = null; }
@@ -54,13 +55,28 @@ export class Storage {
   }
   get persistent(): boolean { return this.db !== null; }
   all(): readonly KickRecord[] { return this.kicks; }
-  async addKick(k: KickRecord): Promise<void> { this.kicks = [...this.kicks, k]; try { await this.db?.add('kicks', k); } catch { /* kept in memory */ } }
+  /** Remember failed writes so an optional reload cannot discard a memory-only change. */
+  private persist(write: (d: IDBPDatabase<Schema>) => Promise<unknown>): Promise<boolean> {
+    if (!this.db) return Promise.resolve(false);
+    const failed = () => { this.writeFailed = true; return false; };
+    let job: Promise<boolean>;
+    try { job = write(this.db).then(() => true, failed); } catch { return Promise.resolve(failed()); }
+    this.writes.add(job); void job.then(() => this.writes.delete(job)); return job;
+  }
+  async addKick(k: KickRecord): Promise<void> { this.kicks = [...this.kicks, k]; await this.persist(d => d.add('kicks', k)); }
   async loadSettings(): Promise<Settings> { try { return sanitize((await this.db?.get('kv', 'settings')) ?? this.kv.get('settings')); } catch { return sanitize(this.kv.get('settings')); } }
-  async saveSettings(s: Settings): Promise<void> { this.kv.set('settings', s); try { await this.db?.put('kv', { ...s }, 'settings'); } catch { /* kept in memory */ } }
+  async saveSettings(s: Settings): Promise<void> { this.kv.set('settings', s); await this.persist(d => d.put('kv', { ...s }, 'settings')); }
+  /** Only used for a deliberate restart in settings, never during play. */
+  async flushForRestart(s: Settings): Promise<boolean> {
+    if (!this.db || this.writeFailed) return false;
+    await this.saveSettings(s);
+    await Promise.all([...this.writes]);
+    return !this.writeFailed && this.writes.size === 0;
+  }
   /** Account and team (see app/club.ts). */
   async load(key: string): Promise<unknown> { try { return (await this.db?.get('kv', key)) ?? this.kv.get(key); } catch { return this.kv.get(key); } }
-  async save(key: string, v: unknown): Promise<void> { this.kv.set(key, v); try { await this.db?.put('kv', v, key); } catch { /* kept in memory */ } }
-  async clearKicks(): Promise<void> { this.kicks = []; try { await this.db?.clear('kicks'); } catch { /* nothing to clear */ } }
+  async save(key: string, v: unknown): Promise<void> { this.kv.set(key, v); await this.persist(d => d.put('kv', v, key)); }
+  async clearKicks(): Promise<void> { this.kicks = []; await this.persist(d => d.clear('kicks')); }
   close(): void { this.db?.close(); }
 }
 

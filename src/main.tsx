@@ -47,14 +47,15 @@ async function boot(): Promise<void> {
   g.set({ settings, records: storage.all(), persistent: storage.persistent }); await applyLang(); useGame.subscribe((s, p) => { if (s.settings !== p.settings && (failed || s.settings.language !== p.settings.language)) void applyLang(); });
   window.addEventListener('online', () => { if (failed) void applyLang(); });
   await initPhysics();
+  const override = q.get('quality'), quality = override === 'low' || override === 'medium' || override === 'high' || override === 'auto' ? override : settings.quality;
   let view: GameView;
-  try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(q.get('quality') ?? settings.quality)); } catch { g.set({ screen: 'error' }); return; }
+  try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(quality)); } catch { g.set({ screen: 'error' }); return; }
   const stage = $('stage'), audio = new GameAudio(), hub = new InputHub(stage), hud = new HudCanvas($<HTMLCanvasElement>('hud'));
   audio.volumes(settings);
   const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); };
   size(); new ResizeObserver(size).observe(stage);
   const club = new Club(storage); await club.open();
-  const c = new GameController(view, audio, storage, hub, hud, new PkWorld(), club);
+  const c = new GameController(view, audio, storage, hub, hud, new PkWorld(), club, quality);
   if (q.has('seed')) c.setSeed(Number(q.get('seed')));
   c.frame(performance.now()); view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });

@@ -1,0 +1,46 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameController } from '../app/controller';
+import { useGame } from '../app/store';
+import { DEFAULTS } from '../storage/db';
+import { Ctl } from './hooks';
+import { GraphicsChoice } from './Graphics';
+
+let root: Root, host: HTMLDivElement;
+const restart = vi.fn(async()=>false);
+const ctl = { view: {tier:'medium'}, qualityAtBoot:'auto', saveSettings: (p: object)=>useGame.getState().set({settings:{...useGame.getState().settings,...p}}), restartWithQuality:restart } as unknown as GameController;
+const pick = (text:string) => act(()=>Array.from(host.querySelectorAll('button')).find(b=>b.textContent===text)!.click());
+
+describe('graphics settings',()=>{
+  beforeEach(()=>{
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();
+    useGame.getState().set({settings:{...DEFAULTS},persistent:true,lang:'ja'});
+    host=document.createElement('div');root=createRoot(host);document.body.append(host);
+    act(()=>root.render(<Ctl.Provider value={ctl}><GraphicsChoice/></Ctl.Provider>));
+  });
+  afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals()});
+  it('shows real quality even in auto mode and asks before restarting',()=>{
+    expect(host.textContent).toContain('現在の画質: 中');
+    expect(host.querySelector('.quality-apply')).toBeNull();
+    pick('低');expect(restart).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('再起動後に反映');
+    expect(host.querySelector('.quality-apply')).not.toBeNull();
+    pick('自動');expect(host.querySelector('.quality-apply')).toBeNull();
+  });
+  it('blocks explicit restart in a memory-only session',()=>{
+    act(()=>useGame.getState().set({persistent:false}));
+    pick('低');
+    expect(host.querySelector<HTMLButtonElement>('.quality-apply')!.disabled).toBe(true);
+    expect(host.textContent).toContain('閉じると消えます');
+    expect(restart).not.toHaveBeenCalled();
+  });
+  it('reports a blocked restart without claiming the setting was applied',async()=>{
+    pick('低');
+    await act(async()=>host.querySelector<HTMLButtonElement>('.quality-apply')!.click());
+    expect(restart).toHaveBeenCalledOnce();
+    expect(host.textContent).toContain('現在の画質: 中');
+    expect(host.querySelector('[role=alert]')?.textContent).toContain('再起動できませんでした');
+  });
+});

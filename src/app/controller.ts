@@ -27,7 +27,7 @@ import { pickAmbience } from '../render/ambience';
 import type { CharacterSpec } from '../render/character';
 import { followShot, heroShot, keeperShot, showShot, menuShot, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
 import type { GameView, Marker } from '../render/gameView';
-import type { Storage } from '../storage/db';
+import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
@@ -86,7 +86,7 @@ export class GameController {
   /** what each side is acting out (your own, then the opponent's), and what the CPU is about to send */
   private readonly gestures: [Gesture | null, Gesture | null] = [null, null]; private reply: { i: number; due: number } | null = null; private stamped = -STAMP_GAP; private readonly acted = createPose();
 
-  constructor(readonly view: GameView, private readonly audio: GameAudio, private readonly storage: Storage, readonly hub: InputHub, private readonly hud: HudCanvas, private readonly world: PkWorld, readonly club: Club) {
+  constructor(readonly view: GameView, private readonly audio: GameAudio, private readonly storage: Storage, readonly hub: InputHub, private readonly hud: HudCanvas, private readonly world: PkWorld, readonly club: Club, readonly qualityAtBoot: Settings['quality'] = useGame.getState().settings.quality) {
     hub.onSkip = () => this.skip(); hub.onPause = () => { const s = useGame.getState(); if (s.screen === 'play') { if (s.paused) this.resume(); else this.pause(); } };
     hub.onKick = (i, step) => { const h = useGame.getState().hud, n = TECHNIQUE_ORDER.length; this.choose(TECHNIQUE_ORDER[i ?? (TECHNIQUE_ORDER.indexOf(h.technique) + step + n) % n]!, h.runUp); };
     hub.onRunUp = (step) => { const h = useGame.getState().hud, n = RUN_UP_ORDER.length; this.choose(h.technique, RUN_UP_ORDER[(RUN_UP_ORDER.indexOf(h.runUp) + step + n) % n]!); };
@@ -170,6 +170,17 @@ export class GameController {
   saveSettings(p: Partial<ReturnType<typeof useGame.getState>['settings']>): void {
     const g = useGame.getState(), s = { ...g.settings, ...p }; g.set({ settings: s }); void this.storage.saveSettings(s);
     this.audio.volumes(s); this.hub.sensitivity = s.sensitivity;
+  }
+  /** The renderer's quality tier is fixed when it is constructed. Only reload from settings, once writes are safe. */
+  async restartWithQuality(): Promise<boolean> {
+    const safe = () => { const g = useGame.getState(); return g.screen === 'settings' && (!g.duel || g.duel.phase === 'over' || g.duel.phase === 'failed'); };
+    const snapshot = useGame.getState().settings;
+    if (!safe() || snapshot.quality === this.qualityAtBoot || !await this.storage.flushForRestart(snapshot)) return false;
+    if (!safe() || useGame.getState().settings !== snapshot) return false;
+    const url = new URL(location.href);
+    url.searchParams.delete('quality'); // don't let the diagnostic URL override a deliberate selection
+    if (url.href === location.href) location.reload(); else location.replace(url.href);
+    return true;
   }
   async clearRecords(): Promise<void> { await this.storage.clearKicks(); useGame.getState().set({ records: [] }); }
   setSeed(n: number): void { this.seed = n >>> 0; }
