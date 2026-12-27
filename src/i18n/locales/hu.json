@@ -31,6 +31,7 @@
 "tutorialDemo":"Bemutató",
 "rematchSame":"Visszavágó ugyanazokkal az ellenfelekkel",
 "rematchPrevious":"Előző {n}/{m}",
+"practiceGameClockD":"A reakció és a lövés időzítését a játék órája méri. Azonos sebességnél hasonlítsd össze.",
 "practiceSummaryT":"Edzésösszegzés",
 "finishPractice":"Edzés befejezése",
 "practiceSummaryD":"Csak befejezett rúgások, ismétlésekkel és tempóváltásokkal együtt. Az adatok nem számítanak a mérkőzésstatisztikába. A kijelzett tempó a végső beállítás.",

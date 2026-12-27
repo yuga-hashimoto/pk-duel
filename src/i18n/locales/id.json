@@ -31,6 +31,7 @@
 "tutorialDemo":"Demo",
 "rematchSame":"Tanding ulang melawan lawan yang sama",
 "rematchPrevious":"Sebelumnya {n}/{m}",
+"practiceGameClockD":"Waktu reaksi dan pelepasan tembakan memakai jam permainan. Bandingkan pada kecepatan yang sama.",
 "practiceSummaryT":"Ringkasan latihan",
 "finishPractice":"Selesaikan latihan",
 "practiceSummaryD":"Hanya tendangan yang selesai, termasuk pengulangan dan perubahan tempo. Statistik ini tidak masuk ke catatan pertandingan. Tempo yang ditampilkan adalah pengaturan terakhir.",

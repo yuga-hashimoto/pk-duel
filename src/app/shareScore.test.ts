@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText, soloScoreModel, soloScoreText } from './shareScore';
+import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText, soloScoreModel, soloScoreText,practiceScoreModel,practiceScoreText } from './shareScore';
 
 const text = scoreText([true, false, true, true, false, true], [false, true, true, true, false, false], 'You', 'CPU');
 
@@ -58,4 +58,17 @@ it('shares completed 3, 5 and 10 kick solo scores with the actual metric and lev
     expect(soloScoreText(m,'PK Stars')).toBe(`PK Stars · Goalkeeper · Legend\nSaves ${Math.ceil(count/2)}/${count}\n${kicks.map(x=>x?'●':'○').join('')}`);
   }
   for(const kicks of [[],[true],[true,false],[true,false,true,false],Array(11).fill(true),[true,1,false]])expect(soloScoreModel(kicks as boolean[],'Shooter','Goals','Pro')).toBeNull();
+});
+
+
+it('shares the completed practice objective at a single pace without identities, simulations or fabricated scores',()=>{
+  const rows=[{attempt:1,achieved:true,scale:.75,opponentId:'secret-rival',retrySetup:{seed:89}},{attempt:2,achieved:false,scale:.75},{attempt:3,achieved:true,scale:.75}];
+  const model=practiceScoreModel({attempts:3,successes:2},rows,'Practice summary','Goalkeeper','Correct reads','Pro','Game speed')!;
+  expect(model).toEqual({practice:'Practice summary',role:'Goalkeeper',metric:'Correct reads',difficulty:'Pro',paceLabel:'Game speed',pace:.75,score:2,kicks:[true,false,true]});
+  expect(practiceScoreText(model)).toBe('PK Stars · Practice summary\nGoalkeeper · Pro · Game speed 75%\nCorrect reads 2/3\n●○●');
+  expect(JSON.stringify(model)).not.toContain('secret-rival');expect(JSON.stringify(model)).not.toContain('seed');
+  expect(practiceScoreModel({attempts:4,successes:2},rows,'P','R','M','D','S')).toBeNull();
+  expect(practiceScoreModel({attempts:3,successes:1},rows,'P','R','M','D','S')).toBeNull();
+  expect(practiceScoreModel({attempts:3,successes:2},[rows[0]!,{...rows[1]!,scale:1},rows[2]!],'P','R','M','D','S')).toBeNull();
+  expect(practiceScoreModel({attempts:3,successes:2},[rows[0]!,{...rows[1]!,attempt:4},rows[2]!],'P','R','M','D','S')).toBeNull();
 });

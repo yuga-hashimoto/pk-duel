@@ -24,6 +24,7 @@ it('celebrates the training objective, repeats the final settings and offers the
     expect(host.querySelector('.practice-new-best')?.textContent).toContain('New personal best!');
     const rows=host.querySelectorAll('.practice-pace-breakdown li');
     expect(rows).toHaveLength(2);expect(rows[0]?.textContent).toContain('50%2/367%');expect(rows[1]?.textContent).toContain('75%0/10%');
+    expect(host.querySelector('.practice-clock-note')?.textContent).toContain('game clock');
     expect(rows[0]?.textContent).toContain('Avg. reaction 250ms');expect(rows[0]?.textContent).toContain('Fastest reaction 200ms');
     expect(rows[1]?.querySelector('.practice-pace-reaction')).toBeNull();
     expect(host.querySelector('.practice-summary')?.textContent).toContain('Within timing band');
@@ -184,5 +185,26 @@ it('offers targeted timing practice from repeated observed timing misses and kee
     act(()=>button.click());
     expect(focusPracticeFromSummary).toHaveBeenCalledWith(expect.objectContaining({human:'shooter',releaseDrill:true,scale:.75}));
     expect(useGame.getState().practiceSummary).toBe(summary);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});
+
+
+it('shows sharing only for a fully retained single-pace practice session and delays image creation until requested',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const c={startPractice:vi.fn()} as unknown as GameController;
+  const s:Scenario={human:'keeper',view:'keeper',shooter:'aoi',keeper:'mizuno',difficulty:'pro',scale:.75,marks:'shooter',gaze:false,patch:{},readDrill:true};
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  const render=(scale:number)=>{
+    const summary=createPracticeSummary(s,{attempts:2,successes:1,best:1,streak:0},null,[],undefined,[
+      {attempt:1,achieved:true,outcome:'goal',scale:.75},
+      {attempt:2,achieved:false,outcome:'saved',scale}
+    ])!;
+    act(()=>{useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary});root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>);});
+  };
+  try{
+    render(.75);
+    expect(host.querySelector('.practice-clock-note')).toBeNull();
+    expect(host.querySelector('.practice-share-toggle')).not.toBeNull();expect(host.querySelector('.score-image')).toBeNull();
+    render(1);expect(host.querySelector('.practice-share-toggle')).toBeNull();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });

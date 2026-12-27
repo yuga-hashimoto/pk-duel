@@ -78,6 +78,13 @@ test('two real no-release misses offer a distinct release-timing drill and retur
   await page.locator('.practice-finish').click();
   const summary=page.locator('.practice-summary');
   await expect(summary.locator('.practice-summary-score b')).toHaveText('0/2');
+  const share=summary.locator('.practice-share-toggle');await share.click();
+  await expect(summary.locator('.res-preview textarea')).toHaveValue(/Practice summary[\s\S]*Game speed 75%[\s\S]*Goals 0\/2/);
+  const image=summary.locator('.score-image img');await expect(image).toBeVisible();
+  expect(await image.evaluate((el:HTMLImageElement)=>[el.naturalWidth,el.naturalHeight])).toEqual([1080,1080]);
+  const download=page.waitForEvent('download');await summary.locator('.score-image button').first().click();
+  expect((await download).suggestedFilename()).toBe('pk-practice.png');
+  await share.click();
   const recommend=summary.locator('.practice-remedial-drill');
   await expect(recommend).toContainText('Release timing');
   await recommend.click();

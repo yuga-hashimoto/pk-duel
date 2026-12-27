@@ -31,6 +31,7 @@
 "tutorialDemo":"示範",
 "rematchSame":"與相同對手再戰",
 "rematchPrevious":"上次 {n}/{m}",
+"practiceGameClockD":"反應時間和出腳時間按遊戲時鐘測量。請在相同速度下比較。",
 "practiceSummaryT":"訓練總結",
 "finishPractice":"結束訓練",
 "practiceSummaryD":"只統計已完成的射門，包括重試及速度變化。本次訓練數據不計入比賽戰績。顯示的是最後的速度設定。",

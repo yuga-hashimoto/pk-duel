@@ -31,6 +31,7 @@
 "tutorialDemo":"Demostración",
 "rematchSame":"Revancha contra los mismos rivales",
 "rematchPrevious":"Anterior {n}/{m}",
+"practiceGameClockD":"Los tiempos de reacción y de disparo se miden con el reloj del juego. Compara a la misma velocidad.",
 "practiceSummaryT":"Resumen de práctica",
 "finishPractice":"Terminar ejercicio",
 "practiceSummaryD":"Solo tiros completados, incluidos reintentos y cambios de ritmo. Estas estadísticas no cuentan para los partidos. El ritmo mostrado es el último ajuste.",

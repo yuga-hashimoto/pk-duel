@@ -1,4 +1,4 @@
-import type {DailyScoreModel,SurvivalScoreModel,SoloScoreModel} from './shareScore';
+import type {DailyScoreModel,SurvivalScoreModel,SoloScoreModel,PracticeScoreModel} from './shareScore';
 const LIMIT=20;
 export const SCORE_IMAGE_SIZE=1080;
 
@@ -107,6 +107,13 @@ export function createDailyScoreImage(model:DailyScoreModel,brand:string):Promis
 /** Normal keeper scores count actual saves, not every no-goal. */
 export function createSoloScoreImage(model:SoloScoreModel,brand:string):Promise<File>{
   return createSeriesScoreImage(model,brand,model.role,model.difficulty,'pk-solo.png');
+}
+
+/** Clearly label training and the actual single pace; the marks represent
+ * the chosen practice objective, not automatically goals or saves. */
+export function createPracticeScoreImage(model:PracticeScoreModel,brand:string):Promise<File>{
+  const subtitle=`${model.role} · ${model.difficulty} · ${model.paceLabel} ${Math.round(model.pace*100)}%`;
+  return createSeriesScoreImage(model,brand,model.practice,subtitle,'pk-practice.png');
 }
 
 /** A large, readable streak score without stuffing up to one hundred dots into an image. */

@@ -31,6 +31,7 @@
 "tutorialDemo":"Demo",
 "rematchSame":"Omspill mot de samme motstanderne",
 "rematchPrevious":"Forrige {n}/{m}",
+"practiceGameClockD":"Reaksjons- og skuddtid måles med spillklokken. Sammenlign med samme hastighet.",
 "practiceSummaryT":"Treningsoversikt",
 "finishPractice":"Avslutt øvelse",
 "practiceSummaryD":"Kun fullførte skudd, inkludert gjentakelser og tempoendringer. Disse øktdataene teller ikke i kampstatistikken. Vist tempo er siste innstilling.",

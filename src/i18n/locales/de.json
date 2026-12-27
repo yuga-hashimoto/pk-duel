@@ -31,6 +31,7 @@
 "tutorialDemo":"Demo",
 "rematchSame":"Revanche gegen dieselben Gegner",
 "rematchPrevious":"Zuvor {n}/{m}",
+"practiceGameClockD":"Reaktions- und Abschusszeiten werden mit der Spieluhr gemessen. Vergleiche bei gleicher Geschwindigkeit.",
 "practiceSummaryT":"Trainingsübersicht",
 "finishPractice":"Übung beenden",
 "practiceSummaryD":"Nur abgeschlossene Schüsse, einschließlich Wiederholungen und Tempowechseln. Diese Sitzungsdaten zählen nicht zur Spielstatistik. Das angezeigte Tempo ist die letzte Einstellung.",

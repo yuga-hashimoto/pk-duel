@@ -70,7 +70,7 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
   </ol></>;
 }
 
-function ScorePreview({ text, children }: { text: string; children: ReactNode }) {
+export function ScorePreview({ text, children }: { text: string; children: ReactNode }) {
   const t = useT(), [status, setStatus] = useState<ShareStatus>('idle');
   return <div className="res-preview">
     <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />

@@ -31,6 +31,7 @@
 "tutorialDemo":"Ukázka",
 "rematchSame":"Odveta se stejnými soupeři",
 "rematchPrevious":"Předchozí {n}/{m}",
+"practiceGameClockD":"Časy reakce a vypuštění střely se měří herními hodinami. Porovnávej při stejné rychlosti.",
 "practiceSummaryT":"Přehled tréninku",
 "finishPractice":"Ukončit cvičení",
 "practiceSummaryD":"Jen dokončené kopy, včetně opakování a změn tempa. Tyto statistiky se nepočítají do zápasových záznamů. Zobrazené tempo je konečné nastavení.",

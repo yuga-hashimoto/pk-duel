@@ -31,6 +31,7 @@
 "tutorialDemo":"Pokaz",
 "rematchSame":"Rewanż z tymi samymi przeciwnikami",
 "rematchPrevious":"Poprzedni wynik {n}/{m}",
+"practiceGameClockD":"Czas reakcji i oddania strzału mierzy zegar gry. Porównuj przy tej samej prędkości.",
 "practiceSummaryT":"Podsumowanie treningu",
 "finishPractice":"Zakończ ćwiczenie",
 "practiceSummaryD":"Tylko ukończone strzały, w tym powtórki i zmiany tempa. Statystyki te nie trafiają do wyników meczów. Wyświetlane tempo to ostatnie ustawienie.",

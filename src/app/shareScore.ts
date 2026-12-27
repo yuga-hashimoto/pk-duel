@@ -44,6 +44,21 @@ export function survivalScoreText(model:SurvivalScoreModel,title='PK Stars'):str
   return `${title} · ${model.challenge}\n${model.role} · ${model.difficulty}\n${model.metric} ${model.score} · ${model.kicksLabel} ${model.attempts}`;
 }
 
+export interface PracticeScoreModel {practice:string;role:string;metric:string;difficulty:string;paceLabel:string;pace:number;score:number;kicks:readonly boolean[]}
+/** Share only a complete, retained session at one pace. Practice objectives
+ * are not match scores, and incomplete recent windows are not whole sessions. */
+export function practiceScoreModel(progress:{attempts:number;successes:number},rows:readonly {attempt:number;achieved:boolean;scale:number}[],practice:string,role:string,metric:string,difficulty:string,paceLabel:string):PracticeScoreModel|null{
+  if(rows.length<1||rows.length>20||rows.length!==progress.attempts)return null;
+  const pace=rows[0]!.scale;
+  if(![.5,.75,1].includes(pace)||rows.some((r,i)=>r.attempt!==i+1||r.scale!==pace||typeof r.achieved!=='boolean'))return null;
+  const kicks=rows.map(r=>r.achieved),score=kicks.filter(Boolean).length;
+  if(score!==progress.successes)return null;
+  return {practice,role,metric,difficulty,paceLabel,pace,score,kicks};
+}
+export function practiceScoreText(model:PracticeScoreModel,title='PK Stars'):string{
+  return `${title} · ${model.practice}\n${model.role} · ${model.difficulty} · ${model.paceLabel} ${Math.round(model.pace*100)}%\n${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
+}
+
 interface ShareTarget {
   share?: (data: ShareData) => Promise<void>;
   clipboard?: Pick<Clipboard, 'writeText'>;

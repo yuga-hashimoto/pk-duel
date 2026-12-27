@@ -31,6 +31,7 @@
 "tutorialDemo":"Esimerkki",
 "rematchSame":"Uusinta samoja vastustajia vastaan",
 "rematchPrevious":"Edellinen {n}/{m}",
+"practiceGameClockD":"Reaktio- ja laukaisuajat mitataan pelin kellolla. Vertaa samalla nopeudella.",
 "practiceSummaryT":"Harjoituksen yhteenveto",
 "finishPractice":"Lopeta harjoitus",
 "practiceSummaryD":"Vain valmiit potkut, myös uusinnat ja nopeuden muutokset. Tilastoja ei lisätä ottelutietoihin. Näytetty nopeus on viimeinen asetus.",

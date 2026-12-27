@@ -31,6 +31,7 @@
 "tutorialDemo":"Gösterim",
 "rematchSame":"Aynı rakiplerle rövanş",
 "rematchPrevious":"Önceki {n}/{m}",
+"practiceGameClockD":"Tepki ve şut zamanı oyun saatiyle ölçülür. Aynı hızda karşılaştır.",
 "practiceSummaryT":"Antrenman özeti",
 "finishPractice":"Antrenmanı bitir",
 "practiceSummaryD":"Yalnızca tamamlanan vuruşlar, tekrarlar ve hız değişiklikleri dâhil. Bu istatistikler maç kayıtlarına eklenmez. Gösterilen hız son ayardır.",

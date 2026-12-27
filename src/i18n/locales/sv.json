@@ -31,6 +31,7 @@
 "tutorialDemo":"Demo",
 "rematchSame":"Omspel mot samma motståndare",
 "rematchPrevious":"Förra {n}/{m}",
+"practiceGameClockD":"Reaktions- och skotttider mäts med spelets klocka. Jämför vid samma hastighet.",
 "practiceSummaryT":"Träningssammanfattning",
 "finishPractice":"Avsluta övning",
 "practiceSummaryD":"Bara avslutade skott, inklusive omtag och fartändringar. Dessa sessionsdata räknas inte i matchstatistiken. Visat tempo är senaste inställningen.",
