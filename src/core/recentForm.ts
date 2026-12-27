@@ -14,3 +14,9 @@ export function recentForm(records: readonly FormKick[], role: Role, difficulty:
   });
   return { latest: window(recent.slice(-10)), previous: recent.length === 20 ? window(recent.slice(0, 10)) : null, sample: recent.length };
 }
+
+export type RivalKick = FormKick & Pick<KickRecord,'opponentId'>;
+/** Same counted CPU scope as recent form, narrowed to the selected rival. */
+export function rivalForm(records:readonly RivalKick[],opponentId:string,role:Role,difficulty:Difficulty):FormWindow {
+  return recentForm(records.filter(k=>k.opponentId===opponentId),role,difficulty).latest;
+}

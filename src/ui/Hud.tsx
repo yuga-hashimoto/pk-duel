@@ -113,7 +113,7 @@ export function Pause() {
   if(scout&&opponent)return <div className="veil pause-scout" data-menu>
     <header><h2>{t('scouting')}</h2></header>
     <div className="pause-scout-body" role="region" aria-label={t('scouting')} tabIndex={0} onKeyDown={e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))e.stopPropagation();}}>
-      <OpponentScout card={opponent}/>
+      <OpponentScout card={opponent} difficulty={h.difficulty}/>
     </div>
     <div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
   </div>;

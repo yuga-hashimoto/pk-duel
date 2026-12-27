@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { rivalForm } from '../core/recentForm';
+import type { Difficulty } from '../core/types';
 import { useGame } from '../app/store';
 import type { Card } from '../core/cards';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
@@ -18,8 +21,22 @@ function Mix<K extends string>({ label, rows, name }: { label?: string; rows: re
   })}</ul></div>;
 }
 
+function RivalHistory({card,difficulty}:{card:Card;difficulty:Difficulty}) {
+  const t=useT(),records=useGame(s=>s.records),role=card.kind==='taker'?'keeper':'shooter';
+  const form=useMemo(()=>rivalForm(records,card.id,role,difficulty),[records,card.id,role,difficulty]);
+  const rate=form.attempts?Math.round(form.success/form.attempts*100):null;
+  return <section className="rival-history" aria-label={`${t('stats')} · ${t('cpu')} · ${t(difficulty)}`}>
+    <h4>{t('stats')} · {t('cpu')} · {t(difficulty)}</h4>
+    {rate===null?<p>{t('noData')}</p>:<>
+      <div><span>{t('formLatest')} · {t(role==='keeper'?'saves':'goals')}</span><b>{form.success}/{form.attempts}</b><strong>{rate}%</strong></div>
+      <i aria-hidden="true"><u style={{width:`${rate}%`}}/></i>
+      {role==='keeper'&&<small>{t('formScope')}</small>}
+    </>}
+  </section>;
+}
+
 /** The CPU's own base weights; not card attributes or a prediction of the next shot. */
-export function OpponentScout({ card }: { card: Card }) {
+export function OpponentScout({ card,difficulty }: { card: Card;difficulty?:Difficulty }) {
   const t = useT(), lang = useGame(s => s.lang);
   return <aside className="opponent-scout" aria-label={`${t('scouting')} · ${cardText(lang,card.profile,'name')}`}>
     <h4>{t('scouting')} · {cardText(lang,card.profile,'name')}</h4>
@@ -29,6 +46,6 @@ export function OpponentScout({ card }: { card: Card }) {
       <div className="scout-charts"><Mix label={t('kicksT')} rows={tendencies(TECHNIQUE_ORDER,card.profile.kicks)} name={k=>t(kickKey(k))} />
         <Mix label={t('runUpT')} rows={tendencies(RUN_UP_ORDER,card.profile.runUps)} name={r=>t(runKey(r))} /></div>
     </> : <Mix rows={tendencies(STRATEGIES,card.profile.strategy)} name={s=>t(STRATEGY_KEYS[s])} />}
-    <small>{t('scoutBase')}</small>
+    <small>{t('scoutBase')}</small>{difficulty&&<RivalHistory card={card} difficulty={difficulty}/>}
   </aside>;
 }
