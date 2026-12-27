@@ -133,3 +133,7 @@
 .history { display:grid; gap:8px; } .history ol { display:grid; gap:6px; padding:0; list-style:none; } .history li { display:grid; gap:4px; padding:10px; border:1px solid var(--line); overflow-wrap:anywhere; } .history small { color:var(--dim); }
 .drill-controls { position:absolute; z-index:8; bottom:calc(12% + var(--sb)); left:10px; right:10px; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; pointer-events:auto; } .drill-controls button { padding:8px; border:1px solid var(--line); background:#172235; color:white; border-radius:5px; }
 .review-info { width:100%; text-align:center; background:#101b29e8; padding:4px; font-size:12px; }
+
+/* Album filters do not affect the selected squad or reveal locked players. */
+.album-filters { display:grid; gap:8px; margin-top:12px; } .album-filters .choice { gap:6px; } .album-filters .choice button { white-space:normal; overflow-wrap:anywhere; } .album-filters input { width:100%; min-height:44px; border:1px solid var(--line); background:#111a2d; color:var(--text); font:inherit; padding:8px 12px; border-radius:0; } .album-count { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; color:var(--dim); font-size:13px; gap:8px; } .album-reset { min-height:44px; color:var(--lime); }
+.album-filters .choice > div { flex-wrap:wrap; min-width:0; max-width:100%; } .album-filters .choice button { flex:1 1 auto; min-width:0; max-width:100%; }
