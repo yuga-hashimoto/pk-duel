@@ -3,6 +3,7 @@ import type { QueueMsg } from '../core/account';
 import type { PkWorld } from '../core/world';
 import { DuelLink, type LinkState } from './duelLink';
 import type {ServerMsg} from '../core/duel/protocol';
+import {STARTERS,STARTER_CARDS} from '../core/cards';
 import {GameController} from './controller';
 import {useGame} from './store';
 
@@ -16,6 +17,8 @@ class Line {
   say(m: QueueMsg|ServerMsg): void { this.onmessage?.({ data: JSON.stringify(m) }); }
   close(): void { if (this.readyState === 3) return; this.readyState = 3; this.onclose?.(); }
 }
+
+const opening:ServerMsg={k:'match',seat:0,players:[{id:'me',name:'Me',rating:1000,squad:STARTERS,levels:STARTER_CARDS},{id:'them',name:'Them',rating:1000,squad:STARTERS,levels:STARTER_CARDS}],cpu:null,friendly:true,stake:0,now:0};
 
 describe('looking for an opponent', () => {
   let told: LinkState[], link: DuelLink; const last = () => told[told.length - 1], line = () => Line.all[Line.all.length - 1]!;
@@ -66,7 +69,7 @@ describe('stale matchmaking events',()=>{
   it('does not apply a stale room message or reconnect handshake after replacement',()=>{
     link.seek({mode:'friend'});const q=Line.all[0]!;q.open();q.say({k:'room',id:'r',ticket:'t'});
     const old=Line.all[1]!;old.open();old.close();vi.advanceTimersByTime(2000);
-    const current=Line.all[2]!;current.open();
+    const current=Line.all[2]!;current.open();current.say(opening);
     const receive=vi.spyOn(link.client,'receive');const total=told.length;
     old.open();old.say({k:'pong',c:0,s:0});
     expect(receive).not.toHaveBeenCalled();expect(told).toHaveLength(total);
@@ -97,5 +100,46 @@ describe('stale matchmaking events',()=>{
     expect(useGame.getState().duel?.phase).toBe('seeking');
     ok(true);await second;
     expect(Line.all).toHaveLength(1);c.cancelSeek();
+  });
+});
+
+describe('room confirmation deadline',()=>{
+  let link:DuelLink,told:LinkState[];
+  beforeEach(()=>{
+    vi.useFakeTimers();Line.all=[];told=[];
+    vi.stubGlobal('WebSocket',Line);vi.stubGlobal('location',{href:'https://play.test/'});
+    link=new DuelLink({} as PkWorld,'me',s=>told.push(s));
+  });
+  afterEach(()=>{link.close();vi.useRealTimers();vi.unstubAllGlobals();});
+  const assign=()=>{link.seek({mode:'friend'});const q=Line.all[0]!;q.open();q.say({k:'room',id:'r',ticket:'test'});return Line.all[1]!;};
+  it('bounds repeated opens that close before the room accepts the ticket',()=>{
+    assign();
+    for(let i=0;i<20&&told.at(-1)?.at!=='failed';i++){
+      const r=Line.all.at(-1)!;r.open();r.close();vi.advanceTimersByTime(1200);
+    }
+    expect(told.at(-1)).toEqual({at:'failed',why:'offline'});expect(told.some(x=>x.at==='playing')).toBe(false);
+    const count=Line.all.length;vi.advanceTimersByTime(30000);expect(Line.all).toHaveLength(count);
+  });
+  it('times out a room that never opens, not just one that emits a close event',()=>{
+    const r=assign();
+    vi.advanceTimersByTime(14001);
+    expect(told.at(-1)).toEqual({at:'failed',why:'offline'});expect(r.readyState).toBe(3);
+  });
+  it('times out an open socket that never sends a confirmed match',()=>{
+    const r=assign();r.open();
+    expect(r.sent[0]).toEqual({ticket:'test'});
+    vi.advanceTimersByTime(14001);
+    expect(told.at(-1)).toEqual({at:'failed',why:'offline'});expect(r.readyState).toBe(3);
+    expect(told.some(x=>x.at==='playing')).toBe(false);
+  });
+  it('resets the reconnect budget on a confirmed match rather than a transport open',()=>{
+    const r=assign();r.open();vi.advanceTimersByTime(13000);
+    expect(link.broken).toBe(true);
+    r.say(opening);expect(link.broken).toBe(false);expect(told.at(-1)).toEqual({at:'playing'});
+    r.close();expect(link.broken).toBe(true);
+    vi.advanceTimersByTime(1200);const next=Line.all.at(-1)!;next.open();
+    expect(link.broken).toBe(true);
+    vi.advanceTimersByTime(8000);next.say(opening);expect(link.broken).toBe(false);
+    vi.advanceTimersByTime(15000);expect(told.at(-1)).toEqual({at:'playing'});
   });
 });

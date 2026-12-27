@@ -27,3 +27,19 @@ test('cancelling and immediately searching again during sign-in opens exactly on
   await page.evaluate(()=>(window.__pk as unknown as {controller:GameController}).controller.cancelSeek());
   expect(await page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().duel)).toBeNull();
 });
+
+test('an unconfirmed room handshake stops at the connection deadline instead of hanging or announcing play',async({page})=>{
+  let tickets=0;
+  await page.routeWebSocket(/\/api\/queue$/,ws=>ws.onMessage(()=>ws.send(JSON.stringify({k:'room',id:'silent',ticket:'test'}))));
+  await page.routeWebSocket(/\/api\/room\/silent$/,ws=>ws.onMessage(message=>{if(JSON.parse(String(message)).ticket==='test')tickets++;}));
+  await page.clock.install({time:new Date('2026-12-28T00:00:00Z')});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(async()=>{
+    const {controller:c}=window.__pk as unknown as {controller:GameController};
+    c.club.connect=async()=>true;c.club.token='test-only';
+    await c.seek({mode:'friend'});
+  });
+  await expect.poll(()=>tickets).toBe(1);
+  await page.clock.fastForward(15000);
+  await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().duel?.phase)).toBe('failed');
+});

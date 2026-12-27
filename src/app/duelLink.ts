@@ -11,10 +11,10 @@ const RETRY = 1200, GIVE_UP = 14_000, TRIES = 3;
 /** The sockets of one match: queue, then room, with a new try whenever the line breaks. */
 export class DuelLink {
   readonly client: DuelClient;
-  private queue: WebSocket | null = null; private room: WebSocket | null = null; private where: { id: string; ticket: string } | null = null; private closed = false; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private queue: WebSocket | null = null; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(world: PkWorld, private readonly token: string, private readonly tell: (s: LinkState) => void) {
-    this.client = new DuelClient(world, (m) => { if (this.room?.readyState === WebSocket.OPEN) this.room.send(JSON.stringify(m)); }, () => performance.now());
+    this.client = new DuelClient(world, (m) => { if (this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN) this.room.send(JSON.stringify(m)); }, () => performance.now());
   }
   private later(ms: number, f: () => void): void { const t = setTimeout(() => { this.timers.delete(t); if (!this.closed) f(); }, ms); this.timers.add(t); }
 
@@ -35,19 +35,40 @@ export class DuelLink {
 
   private enter(): void {
     if(this.closed||this.room||!this.where)return;
+    // A TCP/WebSocket open is not a seat assignment. Budget the entire
+    // connection/reconnect until the server accepts the ticket and sends match.
+    this.lostAt??=performance.now();
+    const remaining=GIVE_UP-(performance.now()-this.lostAt);
+    if(remaining<=0){this.fail('offline');return;}
     const { id, ticket } = this.where, s = (this.room = new WebSocket(socketUrl(`/api/room/${id}`)));
     const current=()=>!this.closed&&this.room===s&&s.readyState===WebSocket.OPEN;
-    s.onopen = () => { if(!current())return;this.lostAt = null; s.send(JSON.stringify({ ticket })); for (let i = 0; i < 6; i++) this.later(60 + i * 180, () => {if(current())this.client.ping();}); this.beat(s); this.tell({ at: 'playing' }); };
-    s.onmessage = (e) => { if(!current())return;let m: ServerMsg; try { m = JSON.parse(String(e.data)) as ServerMsg; } catch { return; } this.client.receive(m); };
+    this.later(remaining,()=>{if(this.room===s&&this.confirmedRoom!==s)this.fail('offline');});
+    s.onopen = () => { if(current())s.send(JSON.stringify({ticket})); };
+    s.onmessage = (e) => {
+      if(!current())return;
+      let m:ServerMsg;try{m=JSON.parse(String(e.data)) as ServerMsg;}catch{return;}
+      if(!m||typeof m!=='object')return;
+      if(this.confirmedRoom!==s){
+        // DuelRoom.join sends match first, even when resuming an ended match.
+        if(m.k!=='match')return;
+        this.confirmedRoom=s;this.lostAt=null;this.tell({at:'playing'});
+        for(let i=0;i<6;i++)this.later(60+i*180,()=>{if(current())this.client.ping();});
+        this.beat(s);
+      }
+      this.client.receive(m);
+    };
     s.onclose = () => {
-      if (this.closed || this.room !== s) return; this.room=null;if (this.client.end) { this.tell({ at: 'gone' }); return; }
-      this.lostAt ??= performance.now(); if (performance.now() - this.lostAt > GIVE_UP) this.fail('offline'); else this.later(RETRY, () => this.enter());
+      if (this.closed || this.room !== s) return;this.room=null;this.confirmedRoom=null;
+      if(this.client.end){this.tell({at:'gone'});return;}
+      this.lostAt??=performance.now();
+      const left=GIVE_UP-(performance.now()-this.lostAt);
+      if(left<=0)this.fail('offline');else this.later(Math.min(RETRY,left),()=>this.enter());
     };
   }
   private beat(s: WebSocket): void { this.later(2500, () => { if (this.room !== s || s.readyState !== WebSocket.OPEN) return; this.client.ping(); this.beat(s); }); }
   get broken(): boolean { return this.lostAt !== null; }
   leave(): void { if (this.room?.readyState === WebSocket.OPEN && !this.client.end) this.room.send('{"k":"leave"}'); this.close(); }
-  emote(i: number): void { if (this.room?.readyState === WebSocket.OPEN) this.room.send(JSON.stringify({ k: 'emote', i })); }
-  close(): void { this.closed = true; this.timers.forEach(clearTimeout); this.timers.clear(); this.queue?.close(); this.room?.close(); }
+  emote(i: number): void { if (this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN) this.room.send(JSON.stringify({ k: 'emote', i })); }
+  close(): void { this.closed = true;this.confirmedRoom=null; this.timers.forEach(clearTimeout); this.timers.clear(); this.queue?.close(); this.room?.close(); }
 }
 
