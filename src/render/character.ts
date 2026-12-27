@@ -32,6 +32,8 @@ const FINISH: Readonly<Record<Exclude<Finish, 'skin' | 'bone'>, string>> = {
 /** A player on screen: one skinned mesh driven directly by core poses. */
 export class Character {
   readonly root = new Group();
+  /** Includes every appearance input, including temporary kit overrides and costume gear. */
+  readonly appearanceKey: string;
   readonly mesh: SkinnedMesh<BufferGeometry, MeshStandardMaterial>;
   /** what a keeper sees of themselves */
   readonly own: OwnHands | null;
@@ -49,6 +51,7 @@ export class Character {
   private readonly was = new Vector3(); private readonly speed = new Vector3(); private started = false;
 
   constructor(spec: CharacterSpec, detail: 'high' | 'low') {
+    this.appearanceKey = JSON.stringify(spec);
     const gear = spec.art?.gear ?? [], hat = gear.some(([kind]) => !BARE.has(kind)), headless = spec.art?.headless ?? false;
     const geometry = buildBody({ look: spec.look, keeper: spec.keeper, detail, headless, hat });
     this.map = paintPlayer(spec.kit, spec.look, spec.number, spec.name, spec.sponsor);
@@ -137,6 +140,14 @@ export class Character {
       if (m.transparent === solid) { m.transparent = !solid; m.needsUpdate = true; }
       m.opacity = v;
     }
+  }
+
+  /** Keep the expensive mesh and textures, but not the expression or movement from the last kick. */
+  resetForKick(): void {
+    this.root.visible = true; this.opacity = 1;
+    this.started = false; this.was.set(0, 0, 0); this.speed.set(0, 0, 0); this.lag.value.set(0, 0, 0);
+    this.shout = 0; this.face.value.set(0, 0); this.time = 0; this.nextBlink = 1 + Math.random() * 3;
+    this.own?.reset();
   }
 
   dispose(): void { this.own?.dispose(); this.hair?.geometry.dispose(); this.hair?.material.dispose(); for (const g of this.gear) { g.geometry.dispose(); g.material.dispose(); } this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.map.dispose(); this.surface?.dispose(); this.mesh.skeleton.dispose(); this.root.removeFromParent(); }

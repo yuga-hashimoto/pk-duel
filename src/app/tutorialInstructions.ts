@@ -14,7 +14,6 @@ export function tutorialInstructions(step: Pick<TutorialStep, 'title' | 'body' |
   switch (step.body) {
     case 'first1b': return { title: 'roleShoot', body: [shot], otherControls: device === 'mouse' };
     case 'first2b': return { ...original, body: ['t3b', dive] };
-    case 't3b':
     case 't4b': return { ...original, body: [step.body, dive] };
     case 't5b': return { title: 'roleShoot', body: [shot, 'hPlan'], otherControls: false };
     case 't7b': return { ...original, body: ['t6b', `hShoot${suffix}`] };

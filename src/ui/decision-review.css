@@ -1,0 +1,11 @@
+.decision-review { position:absolute; top:calc(64px + var(--st)); right:calc(12px + var(--sr)); width:min(288px,calc(100% - 24px)); display:grid; justify-items:end; gap:5px; z-index:4; pointer-events:auto; }
+.decision-review .decision-toggle { min-height:44px; border:1px solid #53657a; border-radius:7px; background:#132235eb; color:#e9f4ff; font-weight:700; padding:7px 10px; }
+.decision-body { width:100%; padding:10px; border:1px solid #43566d; border-radius:8px; background:#0d1a2bee; display:grid; gap:7px; color:#f4f8ff; }
+.decision-body p { font-size:12px; line-height:1.4; color:#bdcad7; overflow-wrap:anywhere; }
+.decision-body .decision-offset { color:var(--lime); font-weight:700; }
+.decision-jumps { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.decision-jumps button { min-width:0; min-height:48px; display:grid; align-content:center; gap:3px; border:1px solid #43566d; border-radius:6px; background:#1b2c42; padding:5px; text-align:center; overflow-wrap:anywhere; }
+.decision-jumps button span { font-size:12px; }
+.decision-jumps button strong { font:700 15px/1.15 var(--body); font-variant-numeric:tabular-nums; }
+.decision-jumps button:disabled { opacity:.5; cursor:default; }
+@media(max-height:460px) { .decision-review { top:calc(58px + var(--st)); } .decision-body { padding:7px; gap:4px; } }

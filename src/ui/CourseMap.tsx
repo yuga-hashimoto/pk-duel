@@ -1,0 +1,54 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { courseMap, GOAL_MAP, type CoursePoint } from '../core/shotMap';
+import type { KickResult, Role } from '../core/types';
+import { useMenuNav, useT } from './hooks';
+import './course-map.css';
+
+type Kind='aim'|'crossing'|'dive';
+const format=(p:CoursePoint)=>`${p.screen.x>0?'+':''}${p.screen.x.toFixed(2)} / ${p.screen.y.toFixed(2)} m`;
+function Marker({point,kind}:{point:CoursePoint;kind:Kind}) {
+  const {x,y}=point.svg;
+  return <g data-kind={kind} data-clipped={point.clipped?'':undefined} transform={`translate(${x} ${y})`}>
+    {kind==='aim'?<circle r="5.8" fill="none" stroke="currentColor" strokeWidth="2.5"/>:kind==='crossing'?<circle r="4" fill="currentColor" stroke="#0c1423" strokeWidth="1"/>:<path d="M-5 0H5M0 -5V5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>}
+  </g>;
+}
+
+export function CourseMap({result,role}:{result:KickResult;role:Role}) {
+  const t=useT(), {aim,crossing,dive,gap}=courseMap(result,role);
+  const {cx,floor,scale,half,heightM,width,height}=GOAL_MAP,left=cx-half*scale,right=cx+half*scale,top=floor-heightM*scale;
+  return <>
+    <svg className="course-pitch" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+      <rect x={left} y={top} width={right-left} height={floor-top} fill="#17273a" stroke="#d7e3ec" strokeWidth="2"/>
+      <path d={`M${left+(right-left)/3} ${top}V${floor}M${right-(right-left)/3} ${top}V${floor}M${left} ${(top+floor)/2}H${right}`} stroke="#718396" strokeDasharray="3 4" opacity=".65" fill="none"/>
+      {aim&&crossing&&!aim.clipped&&!crossing.clipped&&<line x1={aim.svg.x} y1={aim.svg.y} x2={crossing.svg.x} y2={crossing.svg.y} stroke="#c8d6e1" strokeDasharray="3 3"/>}
+      {aim&&<Marker point={aim} kind="aim"/>}{dive&&<Marker point={dive} kind="dive"/>}{crossing&&<Marker point={crossing} kind="crossing"/>}
+    </svg>
+    <dl className="course-legend">
+      <div><dt><i data-kind="aim" aria-hidden="true"/>{t('courseAim')}</dt><dd>{aim?format(aim):t('courseNone')}</dd></div>
+      <div><dt><i data-kind="crossing" aria-hidden="true"/>{t('courseCross')}</dt><dd>{crossing?format(crossing):t('courseNoCross')}</dd></div>
+      <div><dt><i data-kind="dive" aria-hidden="true"/>{t('courseDive')}</dt><dd>{dive?format(dive):t('courseNone')}</dd></div>
+    </dl>
+    {gap!==null&&<p className="course-gap">{t('courseGap',{n:gap.toFixed(2)})}</p>}
+    <p className="course-note">{t('courseAxes')}</p>
+  </>;
+}
+
+function CourseDialog({onClose,result,role}:{onClose:()=>void;result:KickResult;role:Role}) {
+  const t=useT(),ref=useRef<HTMLDialogElement>(null);
+  useMenuNav(true,onClose);
+  useEffect(()=>{
+    const el=ref.current;
+    if(!el)return;
+    if(typeof el.showModal==='function') el.showModal(); else el.setAttribute('open','');
+    return ()=>{if(el.open&&typeof el.close==='function')el.close();};
+  },[]);
+  return <dialog className="course-dialog" ref={ref} aria-label={t('courseMap')} data-menu onCancel={e=>{e.preventDefault();onClose();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();onClose();}}} onPointerDown={e=>e.stopPropagation()}>
+    <header><h2>{t('courseMap')}</h2><button className="back" autoFocus data-primary onClick={onClose}>{t('close')}</button></header>
+    <CourseMap result={result} role={role}/>
+  </dialog>;
+}
+
+export function PracticeCourseButton({result,role}:{result:KickResult;role:Role}) {
+  const t=useT(),[open,setOpen]=useState(false),close=useCallback(()=>setOpen(false),[]);
+  return <><button className="course-open" onClick={()=>setOpen(true)}>{t('courseMap')}</button>{open&&<CourseDialog onClose={close} result={result} role={role}/>}</>;
+}

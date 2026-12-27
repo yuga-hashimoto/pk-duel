@@ -6,6 +6,8 @@ import { cardOf } from '../core/cards';
 import { DIFFICULTIES } from '../core/difficulty';
 import { cardText, reasonText } from '../i18n';
 import { Avatar } from './Avatar';
+import { PracticeCourseButton } from './CourseMap';
+import { ReplayDecisionReview } from './DecisionReview';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { Feints, kickKey, KickPicker } from './Kicks';
 import { DuelBits, Matchup, Stamps, useTeamName, Versus } from './Online';
@@ -18,10 +20,12 @@ function Dots({ kicks, slots }: { kicks: readonly boolean[]; slots: number }) {
 function Score() {
   const t = useT(), named = useTeamName(), h = useGame((s) => s.hud), lang = useGame((s) => s.lang), so = h.mode === 'shootout' || h.mode === 'duel', m = useGame((s) => s.duel?.match);
   const opp = cardOf(h.opponent)?.profile, count = (k: readonly boolean[]) => k.filter(Boolean).length, face = (seat: number) => { const p = m!.players[seat]!; return <Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} />; };
-  if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span></div>;
+  if (h.mode === 'tutorial' || h.mode === 'practice') return <div className="score solo"><b>{t(h.mode)}</b><span className="who">{opp && cardText(lang, opp, 'name')}</span>
+    {h.mode === 'practice' && h.practice && <div className="practice-progress"><span>{t(h.role === 'keeper' ? 'saves' : 'goals')} <strong>{h.practice.successes}/{h.practice.attempts}</strong></span><span>{t('best')} <strong>{h.practice.best}</strong></span></div>}
+  </div>;
   return (
     <div className="score">
-      <div className="side you">{m && face(m.seat)}<b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : 10} /><strong>{count(h.you)}</strong></div>
+      <div className="side you">{m && face(m.seat)}<b>{m ? m.players[m.seat].name : t('you')}</b><Dots kicks={h.you} slots={so ? KICKS_EACH : h.total} /><strong>{count(h.you)}</strong></div>
       {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={KICKS_EACH} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
@@ -46,16 +50,26 @@ function Banner() {
   );
 }
 
-function TutorialCard() {
-  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), tu = h.tutorial;
-  if (!tu) return null;
-  const course = COURSES[tu.course], s = course[tu.step]!, last = tu.step === course.length - 1, over = h.outcome !== null;
+export function TutorialCard() {
+  const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), tu = h.tutorial, paused = useGame((s) => s.paused), lang = useGame((s) => s.lang);
+  const interactiveResult = !!tu && !tu.watch && h.outcome !== null && !h.replay;
+  useMenuNav(interactiveResult && !paused);
+  if (!tu || h.replay) return null;
+  const course = COURSES[tu.course], s = course[tu.step]!, last = tu.step === course.length - 1;
   const instructions = tutorialInstructions(s, h.device);
   return (
     <aside className="tut" data-menu>
       <small>{tu.step + 1} / {course.length}</small><h3>{t(instructions.title)}</h3><p>{instructions.body.map(key => t(key)).join(' ')}</p>
       {instructions.otherControls && <span className="tut-other">{t('tOtherControls')}</span>}
-      <div>{(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}{over && !tu.watch && !tu.done && <span>{t('tryAgain')}</span>}<button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button></div>
+      {interactiveResult && tu.readSide !== undefined && <p className="tut-read">{t('trueTell')}: <b>{t(tu.readSide < 0 ? 'left' : tu.readSide > 0 ? 'right' : 'readCenter')}</b> · {tu.done ? reasonText(lang, 'goodRead') : t('tryAgain')}</p>}
+      <div className="tut-actions">
+        {(tu.watch || tu.done) && <button data-primary onClick={() => ctl.tutorialNext()}>{t(!last ? 'next' : tu.course === 'first' ? 'toMatch' : 'tutDone')}</button>}
+        {interactiveResult && <><button data-primary={!tu.done ? '' : undefined} className={tu.done ? 'secondary' : undefined} onClick={() => ctl.tutorialRetry()}>{t('rvRetry')}</button><button className="secondary" onClick={() => ctl.tutorialReview()}>{t('rvReview')}</button></>}
+        <button className="ghost" onClick={() => ctl.quit()}>{t('skip')}</button>
+      </div>
+    </aside>
+  );
+}
     </aside>
   );
 }
@@ -66,12 +80,13 @@ export function Play() {
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
       <Score />
+      {h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
       {h.intro && !h.tutorial && <div className={h.taker ? 'intro up' : 'intro'}>{t(h.role === 'shooter' ? 'roleShoot' : 'roleKeep')}</div>}
       {h.hint && (h.keys || !h.choosing) && <div className="hint">{t(h.hint)}</div>}
       <Matchup /><KickPicker /><Feints /><DuelBits /><Stamps />
       <Banner />
-      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
+      {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <><button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
       {paused && <Pause />}

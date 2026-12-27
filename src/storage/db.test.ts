@@ -27,3 +27,40 @@ it('repairs any settings value', () => {
   expect(sanitize(null)).toEqual(DEFAULTS);
   expect(sanitize({ master: 9, crowd: 'x', quality: 'ultra', foot: 'left', sensitivity: -3 })).toEqual({ ...DEFAULTS, master: 1, foot: 'left', sensitivity: 0.5 });
 });
+
+it('waits for pending history and settings writes before allowing a graphics restart', async () => {
+  const a = await Storage.open('restart1');
+  const writing = a.addKick(kick());
+  const previous = a.saveSettings({...DEFAULTS,quality:'high'});
+  expect(await a.flushForRestart({...DEFAULTS,quality:'low'})).toBe(true);
+  await Promise.all([writing,previous]);a.close();
+  const b = await Storage.open('restart1');
+  expect(b.all()).toHaveLength(1);
+  expect((await b.loadSettings()).quality).toBe('low');
+  b.close();
+});
+it('never reloads a session whose history exists only in memory', async () => {
+  vi.stubGlobal('indexedDB',undefined);
+  const s = await Storage.open('restart2');await s.addKick(kick());
+  expect(await s.flushForRestart({...DEFAULTS,quality:'low'})).toBe(false);
+  expect(s.all()).toHaveLength(1);
+});
+it('blocks a restart even if IndexedDB was open but an earlier write failed', async () => {
+  const a = await Storage.open('restart3');a.close();
+  await a.addKick(kick());
+  expect(await a.flushForRestart({...DEFAULTS,quality:'low'})).toBe(false);
+  expect(a.all()).toHaveLength(1);
+});
+it('remembers a previous failed write even when a later settings write can succeed',async()=>{
+  const a=await Storage.open('restart4');
+  await a.save('uncloneable',()=>undefined);
+  await a.saveSettings({...DEFAULTS,quality:'low'});
+  expect(a.persistent).toBe(true);
+  expect((await a.loadSettings()).quality).toBe('low');
+  expect(await a.flushForRestart({...DEFAULTS,quality:'low'})).toBe(false);
+  a.close();
+});
+it('keeps a short solo series preference on the next launch',async()=>{
+  const a=await Storage.open('solo-length');await a.saveSettings({...DEFAULTS,soloLength:3});a.close();
+  const b=await Storage.open('solo-length');expect((await b.loadSettings()).soloLength).toBe(3);b.close();
+});

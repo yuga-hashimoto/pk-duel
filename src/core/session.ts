@@ -28,6 +28,8 @@ export interface KickOptions {
   playerFoot: Foot;
   /** the kick a CPU shooter must use (practice) */
   technique?: Technique | null; runUp?: RunUp;
+  /** Force a CPU run-up only for a drill, independent of a human shooter’s choice. */
+  cpuRunUp?: RunUp;
   /** nobody starts by themselves; the run-up begins with `begin()` */
   hold?: boolean;
 }
@@ -103,7 +105,7 @@ export class KickSim {
     const { cfg, human } = o;
     this.mine = o.skill?.shooter ?? PLAIN_SHOOTER; this.gloves = o.skill?.keeper ?? PLAIN_KEEPER;
     const shoots = human === 'shooter' || human === 'both', keeps = human === 'keeper' || human === 'both';
-    this.shooterAI = shoots ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null);
+    this.shooterAI = shoots ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null, o.cpuRunUp);
     const place = keeps ? 0 : o.keeper.offset * (this.rng.chance(0.5) ? 1 : -1);
     this.keeperAI = keeps ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter');
     if (this.shooterAI) { this.technique = this.shooterAI.technique; this.runUp = this.shooterAI.runUp; } else this.runUp = o.runUp ?? 'normal';
@@ -265,7 +267,7 @@ export class KickSim {
       outcome, target: { ...this.intended }, crossing: world.crossing ? { ...world.crossing } : null, speed: this.speed,
       keeperTarget: this.keeperTarget, keeperCommitAt: this.keeperCommitT, shooterLockedAt: lockT,
       reactionMs: plausible(reaction),
-      timingErrorMs: !this.shooterAI && this.command ? Math.round(this.command.timingError * 1000) : null,
+      timingErrorMs: !this.shooterAI && this.command && this.releaseT !== null ? Math.round(this.command.timingError * 1000) : null,
       decisions: [this.shooterAI?.log, this.keeperAI?.log].flatMap((l) => (l ? [l] : [])),
       technique: this.technique, runUp: this.runUp, touch: world.firstTouch,
     };
