@@ -4,7 +4,7 @@ import type { useGame } from '../src/app/store';
 
 interface MatchPage {
   controller: {
-    sim: KickSim; startCup(): void; onResult(): void; advance(): void;
+    sim: KickSim; startCup(): void; onResult(): void; advance(): void; practiceNext():void;
     saveSettings(changes: object): void;
   };
   store: typeof useGame;
@@ -26,7 +26,7 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
     while (store.getState().screen === 'play' && shots.length < 10) {
       const s = c.sim, o = s.o;
       shots.push({ seed: o.seed, shooter: o.shooter.id, keeper: o.keeper.id, skill: o.skill,
-        pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp });
+        pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp, cfg:o.cfg,foot:o.playerFoot });
       for (let i = 0; i < 1200 && !s.result; i++) s.step({ start: true, look: 0, feint: 0, shot: null, dive: null, pending: null });
       s.result!.outcome = o.human === 'shooter' ? 'goal' : 'miss';
       c.onResult(); c.advance();
@@ -41,10 +41,21 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await page.getByRole('button', { name: '結果を共有' }).click();
   await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nCPU  ○○○');
   await page.getByRole('button', { name: '1本ずつ振り返る' }).click();
-  await expect(page.locator('.res-review li')).toHaveCount(6);
+  await expect(page.locator('.res-review > li')).toHaveCount(6);
   await expect(page.locator('.res-review p').first()).toBeVisible();
   expect(await page.locator('.res-scroll').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.locator('.res-review li button').nth(setup.index).click();
+  const reviewed=page.locator('.res-review > li').nth(setup.index);
+  const rival=setup.expected?.role==='keeper'?setup.expected.shooter:setup.expected?.keeper;
+  await expect(reviewed.locator('[data-review-opponent]')).toHaveAttribute('data-review-opponent',rival!);
+  await reviewed.locator('.review-scout').click();
+  await expect(reviewed.locator('.opponent-scout')).toHaveAttribute('data-opponent-id',rival!);
+  await reviewed.locator('.review-course').click();
+  await expect(reviewed.locator('.opponent-scout')).toHaveCount(0);
+  const map=reviewed.locator('.review-course-map');
+  await expect(map.locator('.course-pitch')).toBeVisible();
+  await expect(map.locator('.course-legend > div')).toHaveCount(3);
+  expect(await page.locator('.res-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await reviewed.locator('.review-retry').click();
   await expect(page.locator('.score.solo')).toContainText('練習');
   const actual = await page.evaluate(() => {
     const { controller: c, store } = window.__pk as unknown as MatchPage;
@@ -52,8 +63,28 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
     for (let i = 0; i < 1200 && !s.result; i++) s.step({ start: true, look: 0, feint: 0, shot: null, dive: null, pending: null });
     c.onResult();
     return { setup: { seed: o.seed, shooter: o.shooter.id, keeper: o.keeper.id, skill: o.skill,
-      pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp },
+      pressure: o.pressure, habits: o.habits, role: o.human, runUp: s.runUp, cfg:o.cfg,foot:o.playerFoot },
       cup: store.getState().settings.cup, records: store.getState().records.length };
   });
   expect(actual).toEqual({ setup: setup.expected, cup: { stage: 0, best: 3, medals: 4 }, records: 0 });
+  const fresh=await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as MatchPage;
+    c.practiceNext();
+    const o=c.sim.o;
+    return {seed:o.seed,shooter:o.shooter.id,keeper:o.keeper.id,skill:o.skill,pressure:o.pressure,habits:o.habits,role:o.human,cfg:o.cfg,foot:o.playerFoot,records:store.getState().records.length};
+  });
+  const {seed,runUp,...conditions}=setup.expected!;
+  void runUp;
+  expect(fresh.seed).not.toBe(seed);
+  expect(fresh).toMatchObject({...conditions,records:0});
+  await page.locator('.pause').click();
+  await page.locator('.veil .result-return').click();
+  await expect(page.locator('.res-title')).toHaveText('優勝');
+  await expect(page.locator('.res-medal')).toContainText('メダル合計 4枚');
+  await page.getByRole('button',{name:'1本ずつ振り返る'}).click();
+  await expect(page.locator('.res-review > li')).toHaveCount(6);
+  await page.locator('.res-review > li').nth((setup.index+1)%6).locator('.review-retry').click();
+  await expect(page.locator('.score.solo')).toContainText('練習');
+  expect(await page.evaluate(()=>(window.__pk as unknown as MatchPage).store.getState().settings.cup)).toEqual({stage:0,best:3,medals:4});
+
 });

@@ -52,4 +52,15 @@ describe('recent form report', () => {
     expect(host.querySelector('.recent-form')).toBeNull();
   });
 
+  it('offers one explicit five-kick challenge only after two strong samples, without changing the saved difficulty',()=>{
+    const onTry=vi.fn();useGame.getState().set({records:[...row(10,8),...row(10,9)]});
+    act(()=>root.render(<FormReport role="shooter" onTry={onTry}/>));
+    const button=host.querySelector<HTMLButtonElement>('.form-difficulty-try')!;
+    expect(button).not.toBeNull();expect(button.textContent).toContain('World class');
+    act(()=>button.click());expect(onTry).toHaveBeenCalledWith('world');
+    expect(useGame.getState().settings.difficulty).toBe('pro');
+    act(()=>useGame.getState().set({records:[...row(10,4),...row(10,8)]}));
+    expect(host.querySelector('.form-difficulty-try')).toBeNull();
+  });
+
 });

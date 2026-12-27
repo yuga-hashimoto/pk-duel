@@ -1,0 +1,62 @@
+import {expect,test} from '@playwright/test';
+import {cardOf,goalieSkill,takerSkill} from '../src/core/cards';
+import type {GameController} from '../src/app/controller';
+import type {KickSim} from '../src/core/session';
+import type {useGame} from '../src/app/store';
+import type {useClub} from '../src/app/club';
+
+interface Pk {controller:Pick<GameController,'saveSettings'|'practiceNext'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};store:typeof useGame;club:typeof useClub}
+test('acquired nonstarters can be tested at their actual level without changing the team or records',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const taker=cardOf('aoi')!,keeper=cardOf('silva')!;
+  if(taker.kind!=='taker'||keeper.kind!=='keeper')throw Error('Unexpected test cards');
+  const before=await page.evaluate(foot=>{
+    const {controller,club,store}=window.__pk as unknown as Pk,p=club.getState().profile;
+    controller.saveSettings({language:'en',tutorialDone:true,foot:foot==='right'?'left':'right'});
+    club.getState().set({profile:{...p,owned:{...p.owned,aoi:3,silva:2}}});
+    return {squad:p.squad,coins:p.coins,owned:club.getState().profile.owned,records:store.getState().records.length};
+  },taker.profile.foot);
+  await page.locator('.dock button').filter({hasText:'Cards'}).click();
+  const pick=async(id:string)=>{
+    const search=page.locator('.album-filters input[type="search"]');
+    await search.fill(cardOf(id)!.profile.name.en);
+    await page.locator(`.album button:has(img[src*="/${id}.webp"])`).click();
+    await page.locator('.detail .card-trial').click();
+  };
+  await pick('aoi');
+  await expect(page.locator('.score .trial-card-label')).toContainText('Lv.3');
+  await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+  await expect(page.locator('.signature-coach')).toContainText('Signature kick');
+  const state=await page.evaluate(()=>{
+    const s=(window.__pk as unknown as Pk).controller.sim.o;
+    return {id:s.shooter.id,human:s.human,foot:s.playerFoot,skill:s.skill?.shooter};
+  });
+  expect(state).toMatchObject({id:'aoi',human:'shooter',foot:taker.profile.foot,skill:takerSkill(taker,3)});
+  for(let i=0;i<5;i++){
+    if(i)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+    await page.evaluate(()=>{
+      const c=(window.__pk as unknown as Pk).controller,s=c.sim;
+      for(let i=0;i<1600&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      if(!s.result)throw Error('Kick did not finish');
+      c.onResult();c.afterResult(false);
+    });
+  }
+  await page.locator('.drill-controls .practice-finish').click();
+  await expect(page.locator('.practice-summary .trial-card-label')).toContainText('Lv.3');
+  await page.locator('.practice-summary-back').click();
+  await expect(page.locator('.album')).toBeVisible();
+  await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
+  await pick('silva');
+  await expect(page.locator('.score .trial-card-label')).toContainText('Lv.2');
+  expect(await page.evaluate(()=>{
+    const s=(window.__pk as unknown as Pk).controller.sim.o;return {id:s.keeper.id,human:s.human,skill:s.skill?.keeper};
+  })).toMatchObject({id:'silva',human:'keeper',skill:goalieSkill(keeper,2)});
+  await page.locator('.pause').click();
+  await page.locator('.team-return').click();
+  await expect(page.locator('.album')).toBeVisible();
+  expect(await page.evaluate(()=>{
+    const {club,store}=window.__pk as unknown as Pk,p=club.getState().profile;
+    return {squad:p.squad,coins:p.coins,owned:p.owned,records:store.getState().records.length};
+  })).toEqual(before);
+});

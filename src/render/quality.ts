@@ -1,4 +1,5 @@
 import type { GameplayFrameReport } from './frameMeter';
+import {HalfFloatType,LinearFilter,WebGLRenderTarget,type WebGLRenderer} from 'three';
 export type Tier = 'low' | 'medium' | 'high';
 export interface QualitySpec { dpr: number; shadow: 0 | 1024 | 2048; crowd: number; netCell: number; detail: 'high' | 'low';
   /** layers of real-height grass */ shells: number;
@@ -18,6 +19,20 @@ export function detectTier(o: { cores: number; memory: number; mobile: boolean; 
   }
   return o.cores >= 8 && o.memory >= 8 ? 'high' : 'medium';
 }
+
+/** Some WebGL2 devices cannot render HDR textures. Verify an actual small
+ * framebuffer, not just driver branding. Always restore the prior target. */
+export function supportsHalfFloatTarget(r:WebGLRenderer):boolean {
+  if(!r.extensions.has('EXT_color_buffer_float')&&!r.extensions.has('EXT_color_buffer_half_float'))return false;
+  const previous=r.getRenderTarget(),probe=new WebGLRenderTarget(4,4,{type:HalfFloatType,minFilter:LinearFilter,magFilter:LinearFilter});
+  try{
+    const gl=r.getContext();r.setRenderTarget(probe);
+    return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  }catch{return false;}
+  finally{try{r.setRenderTarget(previous);}finally{probe.dispose();}}
+}
+/** Low tier uses no HDR reflections, bloom or blurred team pass. */
+export const effectiveRenderTier=(requested:Tier,hdr:boolean):Tier=>hdr?requested:'low';
 
 /** Lowers the pixel ratio when frames run long and raises it again carefully, so 60 fps wins over sharpness. */
 export class AdaptiveResolution {

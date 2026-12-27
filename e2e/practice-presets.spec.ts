@@ -48,4 +48,13 @@ test('saved practice presets survive reload and load into the draft without star
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().screen)).toBe('practice');
   await page.locator('.panel footer .big').click();
   await expect.poll(()=>page.evaluate(()=>{const s=(window.__pk as unknown as Pk).store.getState();return {role:s.hud.role,tour:!!s.hud.targetTour,pace:s.hud.practicePace?.current,difficulty:s.settings.difficulty,last:s.settings.practice.role};})).toEqual({role:'shooter',tour:true,pace:.5,difficulty:'amateur',last:'shooter'});
+  await page.locator('.pause').click();await page.getByRole('button',{name:'Quit to title',exact:true}).click();
+  await page.locator('.solo-line').click();
+  await page.locator('.preset-quick-toggle').click();
+  const quick=page.locator('.preset-quick');
+  await expect(quick.locator('[data-quick-preset="1"]')).toContainText('Goalkeeper · Pro · 100%');
+  expect(await quick.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await quick.locator('[data-quick-preset="1"] .preset-quick-start').click();
+  await expect.poll(()=>page.evaluate(()=>{const s=(window.__pk as unknown as Pk).store.getState();return {role:s.hud.role,pace:s.hud.practicePace?.current,difficulty:s.settings.difficulty,last:s.settings.practice.role,records:s.records.length};})).toEqual({role:'keeper',pace:1,difficulty:'amateur',last:'keeper',records:0});
+
 });

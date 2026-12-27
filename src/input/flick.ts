@@ -32,11 +32,20 @@ const CHIP_X = 1.2;
 const BENT = 0.115, WAVY = 0.055;
 
 /** The last deliberate movement in a finger path: without the resting before and after it, and from its lowest point. */
-function lastStroke(path: readonly PathPoint[], u: number): readonly PathPoint[] {
+export function lastStroke(path: readonly PathPoint[], u: number): readonly PathPoint[] {
+  // Hardware coalescing can produce many samples with the same timestamp.
+  // For a long ordered path, moving() is queried from right to left, so its
+  // 20ms boundary can only move backwards. Preserve the original scan for
+  // short gestures and out-of-order/invalid timestamps.
+  const ordered=path.length>64&&path.every((p,i)=>Number.isFinite(p.t)&&(i===0||p.t>=path[i-1]!.t));
+  let boundary=path.length-1;
   const moving = (i: number) => {
-    let j = i; while (j > 0 && path[i]!.t - path[j]!.t < WINDOW) j--;
-    const dt = path[i]!.t - path[j]!.t;
-    return dt > 0 && Math.hypot(path[i]!.x - path[j]!.x, path[i]!.y - path[j]!.y) / u / (dt / 1000) > RESTING;
+    const current=path[i]!;
+    let j=ordered?Math.min(i,boundary):i;
+    while (j > 0 && current.t - path[j]!.t < WINDOW) j--;
+    if(ordered)boundary=j;
+    const previous=path[j]!,dt=current.t-previous.t;
+    return dt > 0 && Math.hypot(current.x-previous.x,current.y-previous.y) / u / (dt / 1000) > RESTING;
   };
   let end = path.length - 1; while (end > 0 && !moving(end)) end--;
   // The speed window still sees movement shortly after the finger stopped.

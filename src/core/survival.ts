@@ -1,4 +1,5 @@
-/** A bounded, unranked arcade run. One non-goal ends the streak. */
+import type {Role,Outcome} from './types';
+/** A bounded, unranked arcade run. A failed objective ends the streak. */
 export const SURVIVAL_LIMIT = 100;
 export function survivalScore(results: readonly boolean[]): number {
   const miss = results.indexOf(false);
@@ -14,3 +15,6 @@ export function survivalBestAfter(previous: number, results: readonly boolean[])
   const best = sanitizeSurvivalBest(previous);
   return survivalFinished(results) ? Math.max(best, survivalScore(results)) : best;
 }
+
+/** A goalkeeper is not penalized for a CPU miss or post; the explicit score is no-goal kicks. */
+export const survivalSuccess=(role:Role,outcome:Outcome):boolean=>role==='keeper'?outcome!=='goal':outcome==='goal';

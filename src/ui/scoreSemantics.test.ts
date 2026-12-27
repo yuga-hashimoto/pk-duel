@@ -22,6 +22,14 @@ describe('scoreboard semantics', () => {
     ]);
     expect(visibleScoreKicks([], 10)).toHaveLength(10);
   });
+  it('shows the live attempt even after the regular five slots have all been filled',()=>{
+    expect(visibleScoreKicks([true,true,true,true,true],5,true)).toEqual([
+      {n:2,result:true},{n:3,result:true},{n:4,result:true},{n:5,result:true},{n:6,result:undefined,current:true},
+    ]);
+    expect(visibleScoreKicks(Array(12).fill(true),5,true).at(-1)).toEqual({n:13,result:undefined,current:true});
+    expect(visibleScoreKicks([true,true],3,true)).toEqual([{n:1,result:true},{n:2,result:true},{n:3,result:undefined,current:true}]);
+    expect(visibleScoreKicks([true,true],3,false).some(k=>k.current)).toBe(false);
+  });
   it('keeps the absolute kick number even when the sudden-death strip rolls forward', () => {
     expect(visibleScoreKicks([true,true,false,true,true,false], 5).map(k => k.n)).toEqual([2,3,4,5,6]);
     expect(visibleScoreKicks(Array(12).fill(true), 5).map(k => k.n)).toEqual([8,9,10,11,12]);

@@ -19,5 +19,8 @@ export function courseMap(result:Pick<KickResult,'target'|'crossing'|'keeperTarg
   const aim=projectCoursePoint(role==='shooter'&&result.timingErrorMs===null?null:result.target,role);
   const crossing=projectCoursePoint(result.crossing,role),dive=projectCoursePoint(result.keeperTarget,role);
   const gap=aim&&crossing?Math.hypot(crossing.screen.x-aim.screen.x,crossing.screen.y-aim.screen.y):null;
-  return {aim,crossing,dive,gap};
+  // A dive command is not a hand-contact position. Compare the two intended
+  // directions only, even when the ball never reaches the goal line.
+  const diveAimGap=role==='keeper'&&aim&&dive?Math.hypot(dive.screen.x-aim.screen.x,dive.screen.y-aim.screen.y):null;
+  return {aim,crossing,dive,gap,diveAimGap};
 }

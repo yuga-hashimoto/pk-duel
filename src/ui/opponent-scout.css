@@ -26,3 +26,7 @@
 .rival-history > i { display:block; height:7px; border-radius:6px; background:#29384d; overflow:hidden; }
 .rival-history > i u { display:block; height:100%; border-radius:6px; background:var(--lime); }
 .rival-history small { color:var(--dim); }
+
+.players .scout-practice { display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;width:100%;padding:8px 12px;margin-top:8px;text-align:start; }
+.players .scout-practice span { font-weight:700;overflow-wrap:anywhere; }
+.players .scout-practice small { flex:none; }

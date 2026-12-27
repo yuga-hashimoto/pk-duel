@@ -1,3 +1,4 @@
+import type { ReleaseGrade } from './releaseReport';
 /** Shared contracts. See docs/DESIGN.md. World metres, y up, goal line z=0, pitch +z, shooter's right = +x. */
 export type Difficulty = 'beginner' | 'amateur' | 'pro' | 'world' | 'legend';
 export type Role = 'shooter' | 'keeper';
@@ -73,6 +74,8 @@ export interface KickResult {
   reactionMs: number | null;
   timingErrorMs: number | null;
   decisions: DecisionLog[];
+  /** Tracked only for a human keeper facing a CPU; older records omit it. */
+  keeperFeints?:{count:number;firstAt:number|null};
   /** missing in records from older versions */
   technique?: Technique; runUp?: RunUp;
   /** part of the keeper that touched the ball first */
@@ -82,6 +85,10 @@ export interface KickResult {
 export interface KickRecord extends KickResult {
   id?: number; at: number; mode: GameMode; role: Role; difficulty: Difficulty;
   opponentId: string; success: boolean;
+  /** Actual local card and level at kick start; older records intentionally omit this. */
+  playerCard?:{id:string;level:number};
   /** Present on tracked CPU keeper kicks; null means no accepted commitment. */
   keeperBeforeContact?: boolean | null;
+  /** Present on newly tracked shooter kicks; 'none' means no accepted release. */
+  releaseGrade?: ReleaseGrade;
 }

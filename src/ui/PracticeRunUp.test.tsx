@@ -36,6 +36,14 @@ describe('practice run-up setup', () => {
     start();
     expect(startPractice.mock.calls[0]![0]).toMatchObject({ human: 'keeper', cpuRunUp: 'hop', technique: 'instep' });
     expect(useGame.getState().settings.practice).toMatchObject({ role: 'keeper', runUp: 'hop', technique: 'instep' });
+    expect(useGame.getState().settings.practiceStarted).toBe(true);
+  });
+  it('offers a separate varied approach choice and does not show a fixed personal best',()=>{
+    click('Run-up','Vary each kick');
+    expect(host.querySelector('.practice-personal-best')).toBeNull();
+    start();
+    expect(startPractice.mock.calls[0]![0]).toMatchObject({human:'keeper',mixedRunUp:true});
+    expect(useGame.getState().settings.practice.runUp).toBe('mixed');
   });
   it('defaults to any run-up and never forces it when playing as the shooter', () => {
     start();
@@ -57,12 +65,39 @@ describe('practice run-up setup', () => {
     const p=useGame.getState().settings;
     expect(p.practicePresets[0]).toMatchObject({role:'shooter',speed:.5,targetZone:'tour',difficulty:'amateur'});
     expect(p.practice).toEqual(DEFAULTS.practice);
+    expect(p.practiceStarted).toBe(false);
     click('Role','Goalkeeper');click('Speed','100%');
     act(()=>row().querySelector<HTMLButtonElement>('.preset-load')!.click());
     expect(startPractice).not.toHaveBeenCalled();
     start();
     expect(startPractice.mock.calls[0]![0]).toMatchObject({human:'shooter',scale:.5,targetTour:true,difficulty:'amateur'});
     expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
+  });
+
+  it('explains the real difficulty parameters for the chosen role without changing normal settings',()=>{
+    const preview=()=>host.querySelector('.difficulty-preview')!;
+    expect(preview()).not.toBeNull();
+    expect(preview().querySelector('[data-difficulty-role="keeper"]')?.textContent).toContain('660 ms');
+    expect(preview().querySelector('[data-difficulty-role="shooter"]')).toBeNull();
+    act(()=>[...host.querySelectorAll<HTMLButtonElement>('.levels button')].find(b=>b.textContent==='Legend')!.click());
+    expect(preview().textContent).toContain('470 ms');
+    expect(preview().textContent).toContain('79–95 km/h');
+    click('Role','Shooter');
+    expect(preview().querySelector('[data-difficulty-role="keeper"]')).toBeNull();
+    expect(preview().textContent).toContain('31 ms after ideal');
+    expect(preview().textContent).toContain('200 ms');
+    expect(preview().textContent).not.toContain('±');
+    expect(useGame.getState().settings.difficulty).toBe(DEFAULTS.difficulty);
+    expect(startPractice).not.toHaveBeenCalled();
+  });
+
+  it('lets a shooter choose timing practice separately from goal placement',()=>{
+    click('Role','Shooter');click('Drill objective','Release timing');
+    expect(host.querySelector('[aria-label="Target area"]')).toBeNull();
+    start();
+    expect(startPractice.mock.calls[0]![0]).toMatchObject({human:'shooter',releaseDrill:true,manualRecord:true});
+    expect(startPractice.mock.calls[0]![0].targetZone).toBeUndefined();
+    expect(useGame.getState().settings.practice.targetZone).toBe('timing');
   });
 
 });

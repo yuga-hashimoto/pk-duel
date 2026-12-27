@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest';
-import { habits,learnt,trait } from './stats';
+import { counted,habits,habitsForDifficulty,learnt,trait } from './stats';
 import type { KickRecord } from './types';
 
 const kick=(p:Partial<KickRecord>={}):KickRecord=>({
@@ -28,4 +28,32 @@ it('does not learn corrupted nonfinite target, input time or commit time',()=>{
   expect(habits([kick({target:{x:NaN,y:.5},timingErrorMs:0}),kick({timingErrorMs:NaN}),
     kick({role:'keeper',keeperTarget:{x:2,y:1},keeperCommitAt:NaN}),
     kick({role:'keeper',keeperTarget:{x:NaN,y:1},keeperCommitAt:0})])).toEqual(habits([]));
+});
+
+it('keeps identical difficulty-specific habits including missed inputs and duel slots',()=>{
+  const records=Array.from({length:180},(_,i)=>kick({
+    difficulty:i%3===0?'world':'pro',
+    mode:i%7===0?'practice':i%11===0?'tutorial':i%5===0?'duel':'shootout',
+    target:{x:i%2?2.5:-2.5,y:1.5},timingErrorMs:i%4===0?null:0,
+  }));
+  expect(habitsForDifficulty(records,'pro')).toEqual(habits(counted(records).filter(k=>k.difficulty==='pro')));
+  expect(habitsForDifficulty(records,'world')).toEqual(habits(counted(records).filter(k=>k.difficulty==='world')));
+  expect(habitsForDifficulty(records,'legend')).toEqual(habits([]));
+});
+it('does not inspect old history with sufficient recent matching kicks',()=>{
+  let reads=0;
+  const records=Array.from({length:100000},()=>({ ...kick({timingErrorMs:0}),get difficulty(){reads++;return 'pro' as const} }));
+  expect(habitsForDifficulty(records,'pro')).toEqual(habits(records.slice(-41)));
+  expect(reads).toBe(41);
+});
+
+it('does not treat playing the other role as evidence about this role’s choices',()=>{
+  const shot=kick({target:{x:2.5,y:2},timingErrorMs:0});
+  const dive=kick({role:'keeper',keeperTarget:{x:-2.5,y:1},keeperCommitAt:0});
+  const keepOnly=Array.from({length:10},()=>dive),shootOnly=Array.from({length:10},()=>shot);
+  expect(habitsForDifficulty(keepOnly,'pro','shooter')).toEqual(habits([]));
+  expect(habitsForDifficulty(shootOnly,'pro','keeper')).toEqual(habits([]));
+  // Other-role attempts still consume elapsed history; they do not create a phantom habit.
+  expect(habitsForDifficulty([shot,...keepOnly.slice(0,8)],'pro','shooter')).toEqual(learnt([trait(shot),...Array(8).fill(null)]));
+  expect(habitsForDifficulty([dive,...shootOnly.slice(0,8)],'pro','keeper')).toEqual(learnt([trait(dive),...Array(8).fill(null)]));
 });

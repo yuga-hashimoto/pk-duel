@@ -1,5 +1,5 @@
 import type { DifficultyConfig } from '../core/difficulty';
-import type { KickSim } from '../core/session';
+import type { KickSim,KickOptions } from '../core/session';
 import type { Difficulty, Role, RunUp, Technique } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
 import type { Key } from '../i18n';
@@ -14,16 +14,40 @@ export interface Scenario {
   technique?: Technique; runUp?: RunUp;
   /** Fixed approach for goalkeeper timing drills; unset keeps the opponent’s repertoire. */
   cpuRunUp?: RunUp;
+  /** Vary the approach on fresh keeper practice attempts, retaining exact retries. */
+  mixedRunUp?:true;
   /** let the player choose the run-up and show the flick guide */
   choose?: boolean;
+  /** Intended world zone for an isolated goalkeeper reach drill. */
+  keeperZone?:TargetZone;
   /** Optional fixed physical goal area for shooter placement practice. */
   targetZone?: TargetZone;
   /** Clear all six physical zones, advancing only after a successful goal. */
   targetTour?: boolean;
+  /** Optional completed-kick budget for short manual sessions; never applies to a tour. */
+  limit?:5|10;
+  /** A five-kick offline card test using a frozen owned level, not a lineup swap. */
+  trialCard?:{id:string;level:number};
+  /** Result-launched practice keeps the original simulation conditions, but fresh kicks use a new seed. Never persisted. */
+  replaySetup?:Omit<KickOptions,'world'|'seed'>;
+  /** Return to the in-memory result and its other kicks after review practice. */
+  returnToResult?:true;
+  /** Return to the original practice summary after retrying a selected attempt. */
+  returnToPracticeSummary?:true;
+  /** A new eligible CPU opponent for each fresh attempt; not a fixed-record drill. */
+  mixedOpponent?:true;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
+  /** A scout-launched drill may return to the unchanged match setup. */
+  returnToSetup?: true;
+  /** A training drill launched from reports may return to its role tab. */
+  returnToStats?: true;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
+  /** Guided CPU bait training, independently from saves. */
+  baitDrill?:true;
+  /** Count actual within-band shooter releases, regardless of goal or save. */
+  releaseDrill?: boolean;
 }
 export interface TutorialStep extends Scenario { title: Key; body: Key; passed: ((s: KickSim) => boolean) | null; readDirection?: true }
 

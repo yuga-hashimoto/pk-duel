@@ -153,3 +153,28 @@
 .album-advanced { display:grid; gap:8px; padding:8px; border:1px solid var(--line); min-width:0; }
 .album-advanced .choice { min-width:0; }
 .album-advanced .choice button { min-height:44px; }
+
+.album-more { min-height:48px; margin-top:14px; width:100%; }
+
+.card-trial { flex-direction: column; align-items: flex-start; gap: 4px; overflow-wrap: anywhere; }
+.card-trial small { color: var(--dim); font-size: 13px; }
+
+.card-form { display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);background:#111a2d;border-radius:6px;overflow-wrap:anywhere; }
+.card-form h3 { margin:0; }
+.card-form div { display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums; }
+.card-form strong { color:var(--lime); }
+.card-form i { height:5px;background:#35425b;display:block; }
+.card-form u { height:100%;background:var(--lime);display:block; }
+.card-form small { color:var(--dim);font-size:12px; }
+
+.card-form-levels,.card-form-difficulties { justify-content:flex-start !important;gap:4px !important; }
+.card-form-levels button,.card-form-difficulties button { min-height:44px;padding:3px 9px;border:1px solid var(--line);font-size:13px; }
+.card-form-levels button[aria-pressed=true],.card-form-difficulties button[aria-pressed=true] { background:var(--lime);color:#081000;font-weight:800; }
+
+/* Keep all four digits selectable and within a narrow or landscape WebView. */
+.seek { grid-template-columns:minmax(0,1fr); }
+.seek h2 { overflow-wrap:anywhere;min-width:0; }
+.seek input.code { width:min(100%,3.5em);min-width:0;padding:0;border:0;background:none;text-align:center;color:var(--lime);user-select:text;-webkit-user-select:text; }
+.seek .invite-code-status { min-height:1.3em;margin:0;color:var(--lime);font-size:13px; }
+.seek .copy-invite-code { border-color:var(--lime); }
+@media(max-height:520px) { .seek { gap:6px;padding:10px; } .seek h2 { font-size:clamp(16px,5vh,26px); } .seek input.code { font-size:min(15vh,72px); } .seek button { min-height:44px; } .seek .radar { display:none; } }

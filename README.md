@@ -18,7 +18,7 @@ npm run dev
 | タッチ | ボールからゴールの狙った場所へスワイプ1回で、走り出してそこへ蹴る。先にタップで走り出し、キーパーを見てからスワイプしてもよい | 蹴る瞬間に、飛びたい方向へスワイプ(タップで中央を守る) |
 | マウス | ボールからゴールの狙った場所へドラッグ。先にクリックで走り出してもよい | 蹴る瞬間に、飛びたい位置をクリック |
 | キーボード | Spaceで助走開始。矢印を押しながらSpace(長く押すほど強い) | 矢印+Space、または Q W E A S D |
-| コントローラー | Aで助走開始。左スティック+A(長く押すほど強い) | 左スティック+A |
+| コントローラー | Aで助走開始。左スティック／十字キー+A(長く押すほど強い) | 左スティック／十字キー+A |
 
 スワイプ1回で、キックのすべてが決まります。ボールからゴールへなぞると、**指を離した場所**へ飛びます。**速さ**が球速、**形**が蹴り方です。
 ボール以外の場所から始めてもかまいません。そのときは**向き**がコース、**長さ**が高さになります。狙った場所はゴールに輪で出ます(枠を外れるときは赤)。走っているあいだは、もう一度スワイプすると変えられます。
@@ -128,6 +128,7 @@ npm run portraits # カードの絵を作り直す(npm run dev の起動中に)
 ```
 
 - Android: `npm run android:build` (Android SDKが必要。APKは `android/app/build/outputs/apk/debug/`)
+  - AdMob の Android Native UI Engine は `android/gradle.properties` の `nativeUIEngineVersion` で固定しています。AdMob を更新する際は [公式リリースノート](https://github.com/capacitor-community/admob/releases) の対応範囲を確認し、必要に応じて固定バージョンも更新してください。
 - iOS: `npm run ios:open` でXcodeが開きます。実機に入れるときは、XcodeのSigningで自分のチームを選んでください。
 - `npm run dev` 中に `/dev/studio.html` で選手、`/dev/scene.html?cam=keeper&t=-0.15` で任意の瞬間を確認できます。
 

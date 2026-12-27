@@ -1,5 +1,7 @@
 import { DAILY_KICKS } from '../core/daily';
 import { KICKS_EACH } from '../core/match';
+import {SOLO_LENGTHS} from '../core/soloSeries';
+import {SURVIVAL_LIMIT,survivalFinished,survivalScore} from '../core/survival';
 
 /** Accept only kick outcomes and generic translated labels. Never serialize a player or match. */
 export function scoreText(you: readonly boolean[], them: readonly boolean[], ownLabel: string, otherLabel: string, title = 'PK Stars') {
@@ -18,6 +20,43 @@ export function dailyScoreModel(kicks:readonly boolean[],date:string,challenge:s
 
 export function dailyScoreText(model:DailyScoreModel,title='PK Stars'):string {
   return `${title} · ${model.challenge} · ${model.date}\n${model.role} · ${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
+}
+
+export interface SoloScoreModel {role:string;metric:string;difficulty:string;score:number;kicks:readonly boolean[]}
+/** A completed normal CPU series, with no account, opponent score or personal best. */
+export function soloScoreModel(kicks:readonly boolean[],role:string,metric:string,difficulty:string):SoloScoreModel|null {
+  if(!SOLO_LENGTHS.some(n=>n===kicks.length)||kicks.some(k=>typeof k!=='boolean'))return null;
+  return {role,metric,difficulty,score:kicks.filter(Boolean).length,kicks:[...kicks]};
+}
+export function soloScoreText(model:SoloScoreModel,title='PK Stars'):string{
+  return `${title} · ${model.role} · ${model.difficulty}\n${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
+}
+
+export interface SurvivalScoreModel {challenge:string;role:string;metric:string;difficulty:string;kicksLabel:string;score:number;attempts:number}
+/** A completed run only: no account, saved best, ordinary records or invented opponent score. */
+export function survivalScoreModel(kicks:readonly boolean[],challenge:string,role:string,metric:string,difficulty:string,kicksLabel:string):SurvivalScoreModel|null{
+  if(!kicks.length||kicks.length>SURVIVAL_LIMIT||kicks.some(k=>typeof k!=='boolean')||!survivalFinished(kicks))return null;
+  const failure=kicks.indexOf(false);
+  if(failure>=0&&failure!==kicks.length-1)return null;
+  return {challenge,role,metric,difficulty,kicksLabel,score:survivalScore(kicks),attempts:kicks.length};
+}
+export function survivalScoreText(model:SurvivalScoreModel,title='PK Stars'):string{
+  return `${title} · ${model.challenge}\n${model.role} · ${model.difficulty}\n${model.metric} ${model.score} · ${model.kicksLabel} ${model.attempts}`;
+}
+
+export interface PracticeScoreModel {practice:string;role:string;metric:string;difficulty:string;paceLabel:string;pace:number;score:number;kicks:readonly boolean[]}
+/** Share only a complete, retained session at one pace. Practice objectives
+ * are not match scores, and incomplete recent windows are not whole sessions. */
+export function practiceScoreModel(progress:{attempts:number;successes:number},rows:readonly {attempt:number;achieved:boolean;scale:number}[],practice:string,role:string,metric:string,difficulty:string,paceLabel:string):PracticeScoreModel|null{
+  if(rows.length<1||rows.length>20||rows.length!==progress.attempts)return null;
+  const pace=rows[0]!.scale;
+  if(![.5,.75,1].includes(pace)||rows.some((r,i)=>r.attempt!==i+1||r.scale!==pace||typeof r.achieved!=='boolean'))return null;
+  const kicks=rows.map(r=>r.achieved),score=kicks.filter(Boolean).length;
+  if(score!==progress.successes)return null;
+  return {practice,role,metric,difficulty,paceLabel,pace,score,kicks};
+}
+export function practiceScoreText(model:PracticeScoreModel,title='PK Stars'):string{
+  return `${title} · ${model.practice}\n${model.role} · ${model.difficulty} · ${model.paceLabel} ${Math.round(model.pace*100)}%\n${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
 }
 
 interface ShareTarget {

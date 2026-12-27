@@ -2,6 +2,8 @@ import { KEEPERS, SHOOTERS } from './roster';
 import type { Outcome, Role } from './types';
 
 export const DAILY_KICKS = 5;
+/** Past entries in the rolling seven-day calendar are replayable as practice only. */
+export const isDailyArchiveDay=(day:number,today:number):boolean=>Number.isSafeInteger(day)&&day>=0&&day<today&&day>=today-6;
 export const dailyRole = (day: number): Role => day % 2 === 0 ? 'shooter' : 'keeper';
 export interface DailyChallenge { day:number; role:Role; seeds:readonly number[]; keepers:readonly string[]; takers:readonly string[] }
 export interface DailyBest { day:number; best:number }

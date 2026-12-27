@@ -37,9 +37,9 @@ function RivalHistory({card,difficulty}:{card:Card;difficulty:Difficulty}) {
 }
 
 /** The CPU's own base weights; not card attributes or a prediction of the next shot. */
-export function OpponentScout({ card,difficulty }: { card: Card;difficulty?:Difficulty }) {
+export function OpponentScout({ card,difficulty,onPractice }: { card: Card;difficulty?:Difficulty;onPractice?: (()=>void)|undefined }) {
   const t = useT(), lang = useGame(s => s.lang);
-  return <aside className="opponent-scout" aria-label={`${t('scouting')} · ${cardText(lang,card.profile,'name')}`}>
+  return <aside className="opponent-scout" data-opponent-id={card.id} aria-label={`${t('scouting')} · ${cardText(lang,card.profile,'name')}`}>
     <h4>{t('scouting')} · {cardText(lang,card.profile,'name')}</h4>
     <p>{cardText(lang,card.profile,'hint')}</p>
     {card.kind === 'taker' ? <>
@@ -49,5 +49,6 @@ export function OpponentScout({ card,difficulty }: { card: Card;difficulty?:Diff
       <div className="scout-charts"><Mix label={t('kicksT')} rows={tendencies(TECHNIQUE_ORDER,card.profile.kicks)} name={k=>t(kickKey(k))} /></div>
     </> : <Mix rows={tendencies(STRATEGIES,card.profile.strategy)} name={s=>t(STRATEGY_KEYS[s])} />}
     <small>{t('scoutBase')}</small>{difficulty&&<RivalHistory card={card} difficulty={difficulty}/>}
+    {onPractice&&<button className="line scout-practice" onClick={onPractice}><span>{t('scoutPractice')}</span><small>{t('gameSpeed')} · 75%</small></button>}
   </aside>;
 }

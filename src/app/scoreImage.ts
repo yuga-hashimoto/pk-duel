@@ -1,4 +1,4 @@
-import type {DailyScoreModel} from './shareScore';
+import type {DailyScoreModel,SurvivalScoreModel,SoloScoreModel,PracticeScoreModel} from './shareScore';
 const LIMIT=20;
 export const SCORE_IMAGE_SIZE=1080;
 
@@ -66,8 +66,8 @@ export async function createScoreImage(model:Model,brand:string,windowLabel:stri
   return new File([blob],'pk-score.png',{type:'image/png'});
 }
 
-/** A separate one-player daily card; a miss prevented by the keeper is a no-goal, not a fabricated save. */
-export async function createDailyScoreImage(model:DailyScoreModel,brand:string):Promise<File> {
+/** Shared anonymous one-player field-styled score card. */
+function challengeCanvas(brand:string){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=SCORE_IMAGE_SIZE;
   const c=canvas.getContext('2d');if(!c)throw Error('Canvas unavailable');
   const gradient=c.createLinearGradient(0,0,1080,1080);gradient.addColorStop(0,'#1a3550');gradient.addColorStop(.58,ink);gradient.addColorStop(1,'#101c2e');
@@ -77,17 +77,56 @@ export async function createDailyScoreImage(model:DailyScoreModel,brand:string):
   c.fillStyle=lime;c.fillRect(56,52,12,84);
   c.fillStyle=paper;c.font=font(60,900);c.textAlign='left';c.fillText(brand.trim().slice(0,48)||'PK Stars',88,112,910);
   c.fillStyle='#334c66';c.fillRect(56,156,968,3);
-  c.textAlign='center';c.fillStyle=paper;c.font=font(48,800);c.fillText(model.challenge,540,240,960);
-  c.fillStyle=muted;c.font=font(34,600);c.fillText(`${model.date} · ${model.role}`,540,308,950);
+  return {canvas,c};
+}
+
+/** One-player cards use actual outcomes and scale the marks to the series length. */
+async function createSeriesScoreImage(model:Pick<DailyScoreModel,'score'|'metric'|'kicks'>,brand:string,heading:string,subtitle:string,filename:string):Promise<File> {
+  const {canvas,c}=challengeCanvas(brand);
+  c.textAlign='center';c.fillStyle=paper;c.font=font(48,800);c.fillText(heading,540,240,960);
+  c.fillStyle=muted;c.font=font(34,600);c.fillText(subtitle,540,308,950);
   c.fillStyle=lime;c.font=font(200,900);c.fillText(`${model.score}/${model.kicks.length}`,540,550,920);
   c.fillStyle=paper;c.font=font(46,700);c.fillText(model.metric,540,620,950);
   rounded(c,56,674,968,200,20);c.fillStyle='#142339';c.fill();c.strokeStyle='#2c425b';c.lineWidth=2;c.stroke();
+  const spacing=Math.min(180,900/model.kicks.length);
   model.kicks.forEach((won,i)=>{
-    const x=180+i*180;c.beginPath();c.arc(x,774,36,0,Math.PI*2);c.lineWidth=5;
+    const x=540+(i-(model.kicks.length-1)/2)*spacing;c.beginPath();c.arc(x,774,Math.min(36,spacing*.4),0,Math.PI*2);c.lineWidth=5;
     if(won){c.fillStyle=lime;c.fill();}else{c.strokeStyle=muted;c.stroke();}
   });
   c.fillStyle=lime;c.fillRect(56,987,968,12);
   const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
   if(!blob)throw Error('Image unavailable');
-  return new File([blob],`pk-daily-${model.date}.png`,{type:'image/png'});
+  return new File([blob],filename,{type:'image/png'});
+}
+
+/** A daily keeper no-goal is not a fabricated save. */
+export function createDailyScoreImage(model:DailyScoreModel,brand:string):Promise<File> {
+  return createSeriesScoreImage(model,brand,model.challenge,`${model.date} · ${model.role}`,`pk-daily-${model.date}.png`);
+}
+
+/** Normal keeper scores count actual saves, not every no-goal. */
+export function createSoloScoreImage(model:SoloScoreModel,brand:string):Promise<File>{
+  return createSeriesScoreImage(model,brand,model.role,model.difficulty,'pk-solo.png');
+}
+
+/** Clearly label training and the actual single pace; the marks represent
+ * the chosen practice objective, not automatically goals or saves. */
+export function createPracticeScoreImage(model:PracticeScoreModel,brand:string):Promise<File>{
+  const subtitle=`${model.role} · ${model.difficulty} · ${model.paceLabel} ${Math.round(model.pace*100)}%`;
+  return createSeriesScoreImage(model,brand,model.practice,subtitle,'pk-practice.png');
+}
+
+/** A large, readable streak score without stuffing up to one hundred dots into an image. */
+export async function createSurvivalScoreImage(model:SurvivalScoreModel,brand:string):Promise<File>{
+  const {canvas,c}=challengeCanvas(brand);
+  c.textAlign='center';c.fillStyle=paper;c.font=font(48,800);c.fillText(model.challenge,540,240,960);
+  c.fillStyle=muted;c.font=font(34,600);c.fillText(`${model.role} · ${model.difficulty}`,540,310,950);
+  c.fillStyle=lime;c.font=font(244,900);c.fillText(String(model.score),540,590,920);
+  c.fillStyle=paper;c.font=font(46,700);c.fillText(model.metric,540,660,950);
+  rounded(c,116,731,848,140,20);c.fillStyle='#142339';c.fill();c.strokeStyle='#2c425b';c.lineWidth=2;c.stroke();
+  c.fillStyle=muted;c.font=font(40,700);c.fillText(`${model.kicksLabel} ${model.attempts}`,540,817,800);
+  c.fillStyle=lime;c.fillRect(56,987,968,12);
+  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('Image unavailable');
+  return new File([blob],'pk-streak.png',{type:'image/png'});
 }

@@ -17,7 +17,17 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   await expect(week.locator('[data-today=true]')).toHaveAttribute('data-complete','false');
   expect(await week.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await expect(entry).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
+  await expect(entry.locator('[data-daily-reset]')).toContainText('15:00');
   expect(await entry.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const scout=page.locator('.daily-scout');
+  await entry.focus();await page.keyboard.press('ArrowDown');
+  await expect(scout.locator('summary')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(scout.locator('li')).toHaveCount(5);
+  await expect(scout.locator('li').first()).toBeVisible();
+  expect(await scout.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const preview=await scout.locator('li').evaluateAll(rows=>rows.map(row=>(row as HTMLElement).dataset.rival));
+  await scout.locator('summary').click();
   await entry.click();
   await expect(page.locator('.score .dots i')).toHaveCount(5);
   const play=async(wins:number)=>page.evaluate(n=>{
@@ -36,6 +46,7 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   },wins);
   const first=await play(3);
   expect(first.setups.length).toBe(5); expect(first.records).toBe(0);
+  expect(preview).toEqual(first.setups.map(s=>s.human==='shooter'?s.keeper:s.shooter));
   expect(first.best).toBe(3);expect(first.score).toBe(3);
   const day=first.result!.day; expect(first.history).toEqual([{day,best:3}]);expect(first.streak).toEqual({day,current:1,best:1});
   await expect(page.locator('.res-stage')).toContainText(/デイリーPKチャレンジ|Daily PK challenge/);
@@ -99,4 +110,44 @@ test('the offline daily challenge has five deterministic kicks, a local best and
   expect(await homeDaily.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await homeDaily.click();
   await expect(page.locator('.score .dots i')).toHaveCount(5);
+});
+
+test('past daily entries replay the original five conditions without changing history or streak',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  const now=new Date('2026-12-28T00:00:00Z');
+  await page.clock.setFixedTime(now);
+  await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
+  const today=Math.floor((now.getTime()+9*3600*1000)/86400000),past=today-1;
+  await page.evaluate(({today,past})=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true,daily:{day:today,best:2},dailyHistory:[{day:past,best:1},{day:today,best:2}],dailyStreak:{day:today,current:2,best:2}}),{today,past});
+  await page.locator('.solo-line').click();
+  const week=page.locator('.daily-week');
+  await expect(week.locator('.daily-archive')).toHaveCount(6);
+  expect(await week.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await week.locator(`[data-day="${past}"] .daily-archive`).click();
+  await expect(page.locator('.score .meta')).toContainText('Past PK (practice)');
+  const played=await page.evaluate(()=>{
+    const {controller:c,store}=window.__pk as unknown as DailyPage,setups=[];
+    while(store.getState().screen==='play'&&setups.length<6){
+      const s=c.sim,o=s.o;
+      setups.push({seed:o.seed,human:o.human});
+      for(let i=0;i<1200&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      if(!s.result)throw Error('Kick did not finish');
+      s.result.outcome=o.human==='keeper'?'saved':'goal';
+      c.onResult();c.advance();
+    }
+    const g=store.getState();
+    return {setups,records:g.records.length,daily:g.settings.daily,history:g.settings.dailyHistory,streak:g.settings.dailyStreak,result:g.result?.daily};
+  });
+  expect(played.setups).toEqual(Array.from({length:5},(_,i)=>({seed:(Math.imul(past,0x9e3779b1)^Math.imul(i+1,0x85ebca6b))>>>0,human:past%2===0?'shooter':'keeper'})));
+  expect(played.result).toEqual({day:past,best:5,archive:true});
+  expect(played.daily).toEqual({day:today,best:2});expect(played.history).toEqual([{day:past,best:1},{day:today,best:2}]);
+  expect(played.streak).toEqual({day:today,current:2,best:2});expect(played.records).toBe(0);
+  await expect(page.locator('.res-stage')).toContainText('Past PK (practice)');
+  await expect(page.locator('.daily-archive-result')).toBeVisible();
+  await expect(page.locator('.daily-archive-best')).toHaveText('Best score: 1/5');
+  await expect(page.locator('.res-solo .tally')).toHaveText('5/5');
+  await expect(page.locator('.daily-result-streak')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Share score',exact:true})).toHaveCount(0);
+  await page.locator('.res-foot .big').click();
+  expect(await page.evaluate(()=>(window.__pk as unknown as DailyPage).controller.sim.o.seed)).toBe(played.setups[0]!.seed);
 });

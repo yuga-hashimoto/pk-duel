@@ -6,6 +6,10 @@ interface Pk {
   controller:Pick<GameController,'saveSettings'|'practiceNext'|'practiceRetry'|'quit'|'startMatch'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};
   store:typeof useGame;
 }
+// CI uses software WebGL; keep each assertion/poll's own deadline, but allow
+// the complete multi-step interaction (including reload/tutorial transitions).
+test.describe.configure({ timeout: 150_000 });
+
 test('keeper practice rewards pre-contact direction prediction, not a late save or execution error',async({page,isMobile})=>{
   if(isMobile)await page.setViewportSize({width:320,height:640});
   await page.goto('/?offline&quality=low&seed=7');

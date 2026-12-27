@@ -64,3 +64,30 @@ test('clean practice replay hides the overlays and a stage tap restores them wit
   await page.getByRole('button',{name:'Hide controls',exact:true}).click();await show.click();
   await expect(page.locator('.review-info')).toContainText(time);expect(await state()).toEqual(before);
 });
+
+test('the earliest stride remains inspectable after a completed longer goalkeeper drill',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const initial=await page.evaluate(()=>{
+    const {controller:c}=window.__pk as unknown as Pk,r=c as unknown as ReplayCtl;
+    c.saveSettings({language:'en',tutorialDone:true});c.setSeed(17);
+    c.startPractice({human:'keeper',view:'keeper',difficulty:'pro',shooter:'ragna',keeper:'mizuno',patch:{},scale:1,marks:'shooter',gaze:false,cpuRunUp:'normal',technique:'instep'});
+    const s=r.sim,start=s.t,input:Input={start:false,look:0,feint:0,shot:null,dive:null,pending:null};
+    for(let i=0;i<1800&&s.t<4.2;i++){s.step(input);r.tape(s);}
+    if(!s.result)throw Error('Kick did not finish');
+    r.onResult();r.afterResult(false);c.practiceReview();c.practiceSeek(start);
+    return start;
+  });
+  const timeline=()=>page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().hud.reviewTimeline);
+  await expect.poll(async()=>Math.abs((await timeline())!.start-initial)).toBeLessThan(.05);
+  await expect.poll(async()=>Math.abs((await timeline())!.current-initial)).toBeLessThan(.05);
+  await expect(page.locator('.replay-scrubber input')).toHaveValue('0');
+  const loop=page.locator('.drill-controls .replay-runup-loop');
+  await expect(loop).toHaveAttribute('aria-pressed','false');
+  await loop.click();await expect(loop).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(()=>{const c=(window.__pk as unknown as Pk).controller;c.practiceSeek(-.025);c.practiceToggle();});
+  await expect.poll(async()=> (await timeline())!.current).toBeLessThan(-.5);
+  await expect(loop).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceSeek(.25));
+  await expect(loop).toHaveAttribute('aria-pressed','false');
+  await expect.poll(async()=> (await timeline())!.current).toBe(.25);
+});

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NEWCOMER, useClub } from '../app/club';
 import type { GameController } from '../app/controller';
 import { useGame } from '../app/store';
-import { cardOf, figuresOf, strengthOf, STARTERS, type Squad } from '../core/cards';
+import { cardOf, figuresOf, strengthOf, squadStrength, STARTERS, TAKERS, type Squad } from '../core/cards';
 import { DEFAULTS } from '../storage/db';
 import { Ctl } from './hooks';
 import { Team } from './Team';
@@ -13,10 +13,15 @@ import { Team } from './Team';
 describe('lineup comparison before confirming a card replacement', () => {
   let host: HTMLDivElement, root: Root;
   const squad = vi.fn(async (s: Squad) => { useClub.getState().set({ profile: { ...useClub.getState().profile, squad: s } }); });
-  const ctl = { showcase: vi.fn(), club: { squad } } as unknown as GameController;
+  const startCardTrial=vi.fn();
+  const ctl = { showcase: vi.fn(),startCardTrial, club: { squad } } as unknown as GameController;
   const click = (el: Element) => act(() => (el as HTMLElement).click());
   const pickSlot = (i: number) => click(host.querySelectorAll('.squad button')[i]!);
-  const pickCard = (id: string) => click(host.querySelector(`.album button:has(img[src*="/${id}.webp"])`)!);
+  const pickCard = (id: string) => {
+    const find=()=>host.querySelector(`.album button:has(img[src*="/${id}.webp"])`);
+    while(!find()&&host.querySelector('.album-more'))click(host.querySelector('.album-more')!);
+    click(find()!);
+  };
   const confirm = () => click([...host.querySelectorAll('.detail button')].find((b) => b.textContent?.includes('チームに入れる'))!);
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -38,8 +43,31 @@ describe('lineup comparison before confirming a card replacement', () => {
     confirm();
     expect(squad).toHaveBeenCalledWith({ ...STARTERS, takers: ['aoi', ...STARTERS.takers.slice(1)] });
   });
+  it('previews the implicit weakest slot before adding a taker from the album', () => {
+    pickCard('aoi');
+    const {owned,squad:before}=useClub.getState().profile;
+    const at=before.takers.reduce((best,id,i)=>strengthOf(cardOf(id)!,owned[id]??1)<strengthOf(cardOf(before.takers[best]!)!,owned[before.takers[best]!]??1)?i:best,0);
+    const after={...before,takers:before.takers.map((id,i)=>i===at?'aoi':id)};
+    const preview=host.querySelector('.lineup-compare');
+    expect(preview?.textContent).toContain('#'+(at+1));
+    expect(preview?.querySelector('.lineup-team-strength')?.textContent).toContain(`${squadStrength(before,owned)} → ${squadStrength(after,owned)}`);
+    expect(squad).not.toHaveBeenCalled();
+    confirm();
+    expect(squad).toHaveBeenCalledWith(after);
+  });
+  it('previews the existing keeper when adding a keeper without selecting a slot',()=>{
+    const tabs=[...host.querySelectorAll('.tabs button')];
+    click(tabs[1]!);
+    pickCard('silva');
+    expect(host.querySelector('.lineup-compare')?.textContent).toContain('GK');
+    expect(squad).not.toHaveBeenCalled();
+    confirm();
+    expect(squad).toHaveBeenCalledWith({...STARTERS,keeper:'silva'});
+  });
   it('allows swapping two selected starters rather than replacing the weakest', () => {
     pickSlot(1); pickCard(STARTERS.takers[1]!);
+    const strength=squadStrength(STARTERS,useClub.getState().profile.owned);
+    expect(host.querySelector('.lineup-team-strength')?.textContent).toContain(`${strength} → ${strength}`);
     expect(squad).not.toHaveBeenCalled();
     confirm();
     expect(squad).toHaveBeenCalledWith({ ...STARTERS, takers: [STARTERS.takers[1], STARTERS.takers[0], ...STARTERS.takers.slice(2)] });
@@ -62,4 +90,24 @@ describe('lineup comparison before confirming a card replacement', () => {
     pickCard('silva'); confirm();
     expect(squad).toHaveBeenCalledWith({ ...STARTERS, keeper: 'silva' });
   });
+  it('tests a newly acquired player without replacing a starter or spending anything',()=>{
+    pickCard('aoi');click(host.querySelector('.card-trial')!);
+    expect(startCardTrial).toHaveBeenCalledWith('aoi');expect(squad).not.toHaveBeenCalled();
+    click(host.querySelector('.detail .back')!);pickCard('nyberg');
+    expect(host.querySelector('.card-trial')).toBeNull();
+  });
+  it('renders a bounded first album page, grows on demand, and searches the full owned catalog',()=>{
+    const cards=()=>host.querySelectorAll('.album > button');
+    expect(TAKERS.length).toBeGreaterThan(36);expect(cards()).toHaveLength(36);
+    click(host.querySelector('.album-more')!);expect(cards()).toHaveLength(72);
+    const all=Object.fromEntries(TAKERS.map(c=>[c.id,1]));
+    act(()=>useClub.getState().set({profile:{...useClub.getState().profile,owned:{...all,mizuno:1}}}));
+    expect(cards()).toHaveLength(36);
+    const wanted=TAKERS.at(-1)!,search=host.querySelector<HTMLInputElement>('.album-filters input[type="search"]')!;
+    act(()=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(search,wanted.profile.name.en);search.dispatchEvent(new Event('input',{bubbles:true}));});
+    expect(host.querySelector(`.album button img[src*="/${wanted.id}.webp"]`)).not.toBeNull();
+    click(host.querySelector('.album-reset')!);expect(cards()).toHaveLength(36);
+    expect(squad).not.toHaveBeenCalled();
+  });
+
 });

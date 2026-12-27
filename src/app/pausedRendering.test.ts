@@ -96,3 +96,16 @@ it('does not submit a paused frame while graphics are unavailable; restoration r
   useGame.getState().set({graphicsLost:false});
   frame(48);frame(64);expect(render).toHaveBeenCalledExactlyOnceWith(0,0);
 });
+
+it('feeds adaptive resolution only continuous live intervals, not paused gaps or capped simulation time',()=>{
+  const {frame,controller,view}=setup('match','live');
+  const sampleResolution=vi.fn();
+  Object.assign(view,{sampleResolution});
+  Object.assign(controller,{sim:{phase:'runup'},focus:vi.fn(),simulate:vi.fn(),pace:1});
+  useGame.getState().set({paused:false,screen:'play'});
+  frame(16);frame(49);
+  useGame.getState().set({paused:true});frame(4000);
+  useGame.getState().set({paused:false});frame(4001);frame(4034);
+  frame(5000); // raw 966 ms, not the 100 ms cap used for simulation
+  expect(sampleResolution.mock.calls.map(([seconds])=>Math.round(seconds*1000))).toEqual([33,33,966]);
+});

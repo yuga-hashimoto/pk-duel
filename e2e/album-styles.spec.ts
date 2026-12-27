@@ -14,13 +14,15 @@ test('an expanded catalog filters visible rarity and signed-player kick styles o
   });
   await page.locator('.dock button').filter({hasText:'Cards'}).click();
   const filters=page.locator('.album-filters'),cards=page.locator('.album > button');
-  await expect(cards).toHaveCount(TAKERS.length);
+  await expect(cards).toHaveCount(Math.min(36,TAKERS.length));
+  await page.locator('.album-more').click();
+  await expect(cards).toHaveCount(Math.min(72,TAKERS.length));
   const advanced=filters.locator('.album-advanced-toggle');
   await expect(advanced).toHaveAttribute('aria-expanded','false');
   await advanced.click();
   const rarity=filters.getByRole('group',{name:'Rarity',exact:true});
   await rarity.getByRole('button',{name:'★5',exact:true}).click();
-  await expect(cards).toHaveCount(TAKERS.filter(c=>c.rarity===5).length);
+  await expect(cards).toHaveCount(Math.min(36,TAKERS.filter(c=>c.rarity===5).length));
   await expect(cards.locator('.card:not(.r5)')).toHaveCount(0);
   await rarity.getByRole('button',{name:'All players',exact:true}).click();
   await filters.getByRole('button',{name:'Signed',exact:true}).click();
@@ -45,10 +47,10 @@ test('an expanded catalog filters visible rarity and signed-player kick styles o
   expect(await filters.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
   await filters.getByRole('button',{name:'Not signed',exact:true}).click();
   await expect(sig).toHaveCount(0);await expect(form).toHaveCount(0);
-  await expect(cards).toHaveCount(TAKERS.length-signed.length);
+  await expect(cards).toHaveCount(Math.min(36,TAKERS.length-signed.length));
   await expect(cards.locator('.card:not(.dark)')).toHaveCount(0);
   await filters.getByRole('button',{name:'Reset filters',exact:true}).click();
-  await expect(cards).toHaveCount(TAKERS.length);
+  await expect(cards).toHaveCount(Math.min(36,TAKERS.length));
   expect(await page.evaluate(()=>{
     const p=(window.__pk as unknown as {club:typeof useClub}).club.getState().profile;return {squad:p.squad,owned:p.owned};
   })).toEqual(before);

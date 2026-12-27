@@ -8,3 +8,7 @@
 .practice-presets .preset-save { color:var(--lime); }
 .practice-presets button:disabled { opacity:.45; }
 @media(max-width:480px) { .practice-presets li { grid-template-columns:repeat(2,minmax(0,1fr)); } .practice-presets li > div { grid-column:1/-1; } }
+
+.preset-quick li { grid-template-columns:minmax(0,1fr) auto; }
+.preset-quick li .preset-quick-start { color:var(--lime); }
+@media(max-width:480px){.preset-quick li {grid-template-columns:minmax(0,1fr);}}

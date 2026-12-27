@@ -1,4 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
+import type {useGame} from '../src/app/store';
 
 interface View {frame(...args:unknown[]):void; drawCalls?:number}
 const draws=(page:Page)=>page.evaluate(()=>(window.__pk as unknown as {view:View}).view.drawCalls!);
@@ -30,4 +31,44 @@ test('low quality menus keep the picture and stop submitting 3D frames until res
   await expect.poll(()=>draws(page)).toBeGreaterThan(resized);
   await page.waitForFunction(()=>window.__pk.controller.hub.enabled);
   expect(errors).toEqual([]);
+});
+
+test('focused setting sliders keep native keyboard adjustment instead of navigating away',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=7');
+  await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    window.__pk.controller.saveSettings({language:'en',tutorialDone:true,master:.5});
+    window.__pk.store.getState().set({screen:'settings'});
+  });
+  const slider=page.locator('.slide input[type="range"]').first();
+  await slider.focus();
+  await slider.press('ArrowUp');
+  await expect(slider).toBeFocused();
+  await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master)).toBeCloseTo(.55);
+  await slider.press('ArrowDown');
+  await expect(slider).toBeFocused();
+  await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master)).toBeCloseTo(.5);
+  await slider.press('ArrowRight');
+  await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master)).toBeCloseTo(.55);
+});
+
+test('a focused setting slider repeats held gamepad directions and saves the real value',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=7');
+  await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const pad={connected:true,index:0,id:'test-slider',buttons:[],axes:[0,0]};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+    (window as unknown as {setPadAxis(x:number):void}).setPadAxis=x=>{pad.axes[0]=x;};
+    window.__pk.controller.saveSettings({language:'en',tutorialDone:true,master:.5});
+    window.__pk.store.getState().set({screen:'settings'});
+  });
+  const slider=page.locator('.slide input[type="range"]').first();await slider.focus();
+  await frames(page,3);
+  const move=(x:number)=>page.evaluate(x=>(window as unknown as {setPadAxis(x:number):void}).setPadAxis(x),x);
+  const volume=()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master);
+  // A CI software-rendered frame may arrive late; observe the repeated change
+  // rather than requiring the transient first step to still be visible.
+  await move(1);await expect.poll(volume).toBeGreaterThanOrEqual(.6);await expect(slider).toBeFocused();
+  await move(0);await frames(page,3);const held=await volume();await frames(page,5);expect(await volume()).toBe(held);
+  await move(-1);await expect.poll(volume).toBeLessThan(held);await move(0);await expect(slider).toBeFocused();
 });

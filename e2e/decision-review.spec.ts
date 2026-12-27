@@ -19,10 +19,11 @@ test('practice replay jumps to the actual opponent decision and then the player 
   await page.locator('.panel footer .big').click();
   await expect(page.locator('.score.solo')).toContainText('練習');
   const timing=await page.evaluate(()=>{
-    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
+    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;let fakeSent=false;
     for(let i=0;i<1600&&!s.result;i++){
       const input:Input={start:true,look:0,feint:0,shot:null,dive:null,pending:null};
       if(s.o.human==='shooter'&&s.armed&&!s.locked&&s.t>-.15)input.shot={technique:'inside',aim:{x:2.7,y:1},power:.8,curl:0};
+      if(s.o.human==='keeper'&&s.phase==='runup'&&s.t>=-1&&!fakeSent){input.feint=1;fakeSent=true;}
       if(s.o.human==='keeper'&&s.phase==='runup'&&s.t>-.15)input.dive={x:2.7,y:1};
       s.step(input);c.tape(s);
     }
@@ -31,7 +32,7 @@ test('practice replay jumps to the actual opponent decision and then the player 
     const own=s.o.human==='keeper'?s.result.keeperCommitAt:s.result.shooterLockedAt;
     if(!decision||own===null)throw Error('Missing actual decision or input');
     c.onResult();c.afterResult(false);
-    return {opponent:Math.round(decision.lockedAt*1000)+'ms',own:Math.round(own*1000)+'ms',records:store.getState().records.length};
+    return {opponent:Math.round(decision.lockedAt*1000)+'ms',own:Math.round(own*1000)+'ms',records:store.getState().records.length,observed:Number.isFinite(decision.newestObservation)?decision.newestObservation:null,firstFeint:s.result.keeperFeints?.firstAt??null,feints:s.result.keeperFeints?.count??0};
   });
   expect(timing.records).toBe(0);
   await page.locator('.drill-controls button').filter({hasText:'見返す'}).click();
@@ -42,8 +43,22 @@ test('practice replay jumps to the actual opponent decision and then the player 
   await expect(body).toContainText('相手の決定');
   await expect(body).toContainText('自分の操作');
   expect(await body.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  // In a short viewport scroll the panel above the controls, or intentionally layer its minimum-size fallback.
+  expect(await body.evaluate(el=>{const c=document.querySelector('.drill-controls')?.getBoundingClientRect(),b=el.getBoundingClientRect();return !!c&&(c.top-b.top-8<120||b.bottom<=c.top-2);})).toBe(true);
+  expect(timing.observed).not.toBeNull();
+  const observed=body.locator('.decision-observed');
+  await expect(observed).toBeEnabled();await observed.click();
+  await expect.poll(clock).toEqual({at:Math.round(timing.observed!*1000)+'ms',paused:true});
   await body.locator('.decision-jumps button').nth(1).click();
   await expect.poll(clock).toEqual({at:timing.own,paused:true});
+  if(isMobile){
+    expect(timing.feints).toBe(1);expect(timing.firstFeint).not.toBeNull();
+    const fake=body.locator('.decision-feint');
+    await expect(fake).toBeEnabled();await fake.click();
+    await expect.poll(clock).toEqual({at:Math.round(timing.firstFeint!*1000)+'ms',paused:true});
+    await body.locator('.decision-jumps button').nth(1).click();
+    await expect.poll(clock).toEqual({at:timing.own,paused:true});
+  }else await expect(body.locator('.decision-feint')).toHaveCount(0);
   await page.locator('.decision-toggle').click();
   await expect(body).toHaveCount(0);
 

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { SURVIVAL_LIMIT, survivalFinished, survivalScore, survivalBestAfter, sanitizeSurvivalBest } from './survival';
+import { SURVIVAL_LIMIT, survivalFinished, survivalScore, survivalBestAfter, sanitizeSurvivalBest, survivalSuccess } from './survival';
 import { DEFAULTS, sanitize, Storage } from '../storage/db';
 
 describe('goal streak survival', () => {
@@ -32,4 +32,18 @@ describe('goal streak survival', () => {
     expect((await b.loadSettings()).survivalBest).toBe(7);
     expect(b.all()).toHaveLength(0);b.close();
   });
+});
+
+it('ends a keeper streak only when conceding a goal and keeps the shooter rule distinct',()=>{
+  for(const outcome of ['goal','saved','miss','post'] as const){
+    expect(survivalSuccess('shooter',outcome)).toBe(outcome==='goal');
+    expect(survivalSuccess('keeper',outcome)).toBe(outcome!=='goal');
+  }
+});
+it('persists a separate keeper best and repairs its missing or invalid value',async()=>{
+  expect(sanitize(null).survivalKeeperBest).toBe(0);
+  expect(sanitize({survivalBest:5,survivalKeeperBest:9})).toMatchObject({survivalBest:5,survivalKeeperBest:9});
+  expect(sanitize({survivalKeeperBest:101}).survivalKeeperBest).toBe(0);
+  const a=await Storage.open('keeper-survival-best');await a.saveSettings({...DEFAULTS,survivalBest:5,survivalKeeperBest:9});a.close();
+  const b=await Storage.open('keeper-survival-best');expect(await b.loadSettings()).toMatchObject({survivalBest:5,survivalKeeperBest:9});expect(b.all()).toHaveLength(0);b.close();
 });

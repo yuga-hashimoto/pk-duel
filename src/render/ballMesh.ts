@@ -50,10 +50,15 @@ export class Trail {
   }
   reset(): void { this.n = 0; this.fade = 0; this.mesh.visible = false; }
   update(ball: BallState, cam: Camera, dt: number): void {
-    const speed = Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z), want = speed > 9 ? 1 : 0;
-    this.fade += (want - this.fade) * Math.min(1, dt * 14);
-    if (!want && this.fade < 0.02) { this.n = 0; this.mesh.visible = false; return; }
-    const last = this.pts.pop()!; last.set(ball.pos.x, ball.pos.y, ball.pos.z); this.pts.unshift(last); this.n = Math.min(N, this.n + 1);
+    // A still redraw may change the camera, but must not add a fictitious
+    // point to the recorded trail or advance its fade.
+    if(Number.isFinite(dt)&&dt>0){
+      const speed = Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z), want = speed > 9 ? 1 : 0;
+      this.fade += (want - this.fade) * Math.min(1, dt * 14);
+      if (!want && this.fade < 0.02) { this.n = 0; this.mesh.visible = false; return; }
+      const last = this.pts.pop()!; last.set(ball.pos.x, ball.pos.y, ball.pos.z); this.pts.unshift(last); this.n = Math.min(N, this.n + 1);
+    }
+    if(!this.n)return;
     const a = this.mesh.geometry.getAttribute('position') as BufferAttribute;
     for (let i = 0; i < N; i++) {
       const p = this.pts[Math.min(i, this.n - 1)]!, q = this.pts[Math.min(i + 1, this.n - 1)]!;

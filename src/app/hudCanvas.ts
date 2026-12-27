@@ -4,6 +4,7 @@ import type { InputHub } from '../input/hub';
 import type { KickSim } from '../core/session';
 import type { Role, Vec2 } from '../core/types';
 import type { GameView } from '../render/gameView';
+import {traceSwipePath} from './swipeTrace';
 
 const LIME = '#c8ff2e', CORAL = '#ff5a4e', INK = 'rgba(4,8,16,.55)';
 /** seconds of the finger that shows how to shoot, and how long one round takes */
@@ -44,7 +45,7 @@ export class HudCanvas {
 
   private path(hub: InputHub): void {
     const { c } = this; if (hub.swipe.length < 2) return;
-    c.beginPath(); hub.swipe.forEach((s, i) => (i ? c.lineTo(s.x, s.y) : c.moveTo(s.x, s.y))); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = 'rgba(200,255,46,.35)'; c.stroke(); c.lineWidth = 3; c.strokeStyle = LIME; c.stroke();
+    c.beginPath(); traceSwipePath(c,hub.swipe); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 8; c.strokeStyle = 'rgba(200,255,46,.35)'; c.stroke(); c.lineWidth = 3; c.strokeStyle = LIME; c.stroke();
   }
 
   /** Nothing covers the keeper: only the time left, as an arc around the ball, and the line your finger draws. */

@@ -1,7 +1,7 @@
 import { useCallback,useEffect,useMemo,useState } from 'react';
-import { createDailyScoreImage,createScoreImage,imageShareSupported,scoreImageModel,shareScoreImage,SCORE_IMAGE_SIZE } from '../app/scoreImage';
+import { createDailyScoreImage,createSurvivalScoreImage,createSoloScoreImage,createPracticeScoreImage,createScoreImage,imageShareSupported,scoreImageModel,shareScoreImage,SCORE_IMAGE_SIZE } from '../app/scoreImage';
 import { useT } from './hooks';
-import type { DailyScoreModel } from '../app/shareScore';
+import type { DailyScoreModel,SurvivalScoreModel,SoloScoreModel,PracticeScoreModel } from '../app/shareScore';
 import './score-image.css';
 
 export function ScoreImage({you,them,ownLabel,otherLabel}:{you:readonly boolean[];them:readonly boolean[];ownLabel:string;otherLabel:string}) {
@@ -12,6 +12,21 @@ export function ScoreImage({you,them,ownLabel,otherLabel}:{you:readonly boolean[
 
 export function DailyScoreImage({model}:{model:DailyScoreModel}) {
   const generate=useCallback(()=>createDailyScoreImage(model,document.title),[model]);
+  return <GeneratedScoreImage generate={generate}/>;
+}
+
+export function SurvivalScoreImage({model}:{model:SurvivalScoreModel}){
+  const generate=useCallback(()=>createSurvivalScoreImage(model,document.title),[model]);
+  return <GeneratedScoreImage generate={generate}/>;
+}
+
+export function SoloScoreImage({model}:{model:SoloScoreModel}){
+  const generate=useCallback(()=>createSoloScoreImage(model,document.title),[model]);
+  return <GeneratedScoreImage generate={generate}/>;
+}
+
+export function PracticeScoreImage({model}:{model:PracticeScoreModel}){
+  const generate=useCallback(()=>createPracticeScoreImage(model,document.title),[model]);
   return <GeneratedScoreImage generate={generate}/>;
 }
 

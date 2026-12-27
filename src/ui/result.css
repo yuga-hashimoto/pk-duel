@@ -81,12 +81,12 @@
 .res-actions button[aria-expanded]::after { content: " ▾"; }
 .res-actions button[aria-expanded=true]::after { content: " ▴"; }
 .res-review { list-style: none; margin: 0; padding: 0 14px; }
-.res-review li { padding: 12px 0; }
-.res-review li + li { border-top: 1px solid var(--line); }
-.res-review li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-weight: 700; }
+.res-review > li { padding: 12px 0; }
+.res-review > li + li { border-top: 1px solid var(--line); }
+.res-review > li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-weight: 700; }
 .res-review [data-success=true] { color: var(--lime); }
-.res-review small { color: var(--dim); font-size: 13px; }
-.res-review p { margin-top: 4px; }
+.res-review > li > small { color: var(--dim); font-size: 13px; }
+.res-review > li > p { margin-top: 4px; }
 .res-preview { padding: 12px; text-align: center; }
 .res-preview textarea { display: block; width: 100%; border: 0; color: var(--text); background: var(--ink); padding: 8px; font: 16px/1.5 var(--body); resize: none; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 .res-actions :is(li, .res-preview) button { margin-top: 6px; width: 100%; border-radius: 8px; background: #25314b; }
@@ -106,3 +106,22 @@
 
 .res-score-unit { font-size: 14px; color: var(--dim); font-weight: 700; text-align: center; }
 .res-alt .res-switch { font-size:13px;line-height:1.25;overflow-wrap:anywhere;padding:4px 6px; }
+
+.review-opponent { display:block;margin-top:4px;overflow-wrap:anywhere; }
+.res-coach-rival { color:var(--dim);font-size:12px; }
+.res-review-actions { display:flex;flex-wrap:wrap;gap:6px;margin-top:4px; }
+.res-review-actions button { flex:1 1 auto;min-height:44px;overflow-wrap:anywhere; }
+.res-review > li > .opponent-scout { margin-top:8px;min-width:0; }
+
+.res-rematch { min-height:48px; width:100%; overflow-wrap:anywhere; border-color:var(--lime); }
+.res-rematch-comparison { margin:0; font-size:14px; font-weight:700; color:var(--lime); font-variant-numeric:tabular-nums; text-align:center; overflow-wrap:anywhere; }
+
+.review-course-map { margin-top: 8px; padding: 10px; min-width: 0; background: #0d1928; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+
+.review-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:8px 14px 0; }
+.review-filters button { min-width:0; border:1px solid var(--line); border-radius:6px; background:#141e30; overflow-wrap:anywhere; font-size:13px; }
+.review-filters button[aria-pressed=true] { color:var(--lime); border-color:var(--lime); }
+.review-filters button:disabled { opacity:.5; }
+
+.res-role-summary h3 { margin: 0; padding: 10px 10px 0; text-align: center; font-size: 14px; }
+.res-role-summary .stats { padding-top: 8px; }

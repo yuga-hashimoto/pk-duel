@@ -21,6 +21,42 @@ describe('input interruption and pause', () => {
   });
   afterEach(()=>{hub.dispose();stage.remove();vi.unstubAllGlobals()});
 
+  it('leaves Enter and Space on a focused native disclosure to the browser instead of skipping gameplay',()=>{
+    hub.enabled=false;const skip=vi.fn();hub.onSkip=skip;
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Scout';details.append(summary);document.body.append(details);
+    try{
+      summary.focus();
+      for(const code of ['Enter','Space']){
+        const e=new KeyboardEvent('keydown',{code,bubbles:true,cancelable:true});
+        summary.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(false);
+        summary.dispatchEvent(new KeyboardEvent('keyup',{code,bubbles:true,cancelable:true}));
+      }
+      expect(skip).not.toHaveBeenCalled();
+      expect(hub.sample(100)).toMatchObject({start:false,shot:null,dive:null});
+    }finally{details.remove();}
+  });
+
+  it('does not delay an earlier timestamped keeper action behind a later event delivered first',()=>{
+    hub.reset('keeper');hub.enabled=true;
+    key('keydown','KeyD',100); // a newer direct dive is queued first
+    hub.feint(-1,40); // a delayed action carries its original hardware timestamp
+    const earlier=hub.sample(50);expect(earlier.feint).toBe(1);expect(earlier.dive).toBeNull();
+    const later=hub.sample(100);expect(later.feint).toBe(0);expect(later.dive?.x).toBeLessThan(0);
+  });
+  it('keeps a delayed shooter look in its own step and preserves the later shot',()=>{
+    start();key('keydown','ArrowRight',90);key('keydown','Space',100);key('keyup','Space',180);
+    hub.look(-1,80);
+    expect(hub.sample(90)).toMatchObject({look:-1,shot:null});
+    const shot=hub.sample(180);expect(shot.look).toBe(0);expect(shot.shot?.aim.x).toBeGreaterThan(2);
+  });
+  it('preserves enqueue order for equal timestamps instead of reversing simultaneous direction decisions',()=>{
+    hub.reset('keeper');hub.enabled=true;
+    key('keydown','KeyA',100);key('keydown','KeyD',100);
+    expect(hub.sample(100).dive?.x).toBeGreaterThan(0);
+  });
+
   it('does not remember a direction released while the next kick is disabled',()=>{
     key('keydown','ArrowRight',1); hub.enabled=false; key('keyup','ArrowRight',2);
     hub.enabled=true; start(); key('keydown','Space',100); key('keyup','Space',200);
@@ -46,6 +82,57 @@ describe('input interruption and pause', () => {
     ptr('pointerup',280,500,175); expect(hub.sample(180)).toMatchObject({shot:null,start:false});
   });
 
+
+  it('reads the stage rectangle once per coalesced pointer event and preserves every sample and timestamp',()=>{
+    let left=10,top=20;
+    const rect=vi.fn(()=>new DOMRect(left,top,390,844));stage.getBoundingClientRect=rect;
+    ptr('pointerdown',180,600,100);rect.mockClear();
+    const sample=(x:number,y:number,t:number)=>{
+      const e=new PointerEvent('pointermove',{pointerId:1,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true});
+      Object.defineProperty(e,'timeStamp',{value:t});return e;
+    };
+    const move=sample(220,560,140);
+    Object.defineProperty(move,'getCoalescedEvents',{value:()=>[sample(190,590,110),sample(200,580,120),sample(210,570,130),sample(220,560,140)]});
+    stage.dispatchEvent(move);
+    expect(rect).toHaveBeenCalledTimes(1);
+    expect(hub.swipe).toEqual([{x:170,y:580,t:100},{x:180,y:570,t:110},{x:190,y:560,t:120},{x:200,y:550,t:130},{x:210,y:540,t:140}]);
+    // A later browser event uses fresh layout rather than a stale cached rectangle.
+    left=20;top=30;rect.mockClear();stage.dispatchEvent(sample(230,550,150));
+    expect(rect).toHaveBeenCalledTimes(1);expect(hub.swipe.at(-1)).toEqual({x:210,y:520,t:150});
+  });
+
+
+  it('cancels an in-progress swipe across a viewport resize without firing it on release',()=>{
+    ptr('pointerdown',180,600,100);ptr('pointermove',250,520,140);
+    expect(hub.drawing).toBe(true);
+    stage.getBoundingClientRect=()=>new DOMRect(0,0,844,390);
+    hub.resize(844,390);
+    expect(hub.touching).toBe(false);expect(hub.swipe).toEqual([]);
+    ptr('pointerup',530,180,175);
+    expect(hub.sample(200)).toMatchObject({start:false,shot:null,dive:null});
+    // A new gesture in the new coordinate system still works.
+    ptr('pointerdown',420,300,250);ptr('pointermove',500,180,300);ptr('pointerup',540,100,340);
+    expect(hub.sample(350).shot).not.toBeNull();
+  });
+
+  it('also rejects a gesture that ends after geometry changes before the resize observer fires',()=>{
+    ptr('pointerdown',180,600,100);ptr('pointermove',250,520,140);
+    stage.getBoundingClientRect=()=>new DOMRect(0,0,844,390);
+    ptr('pointerup',530,180,175);
+    expect(hub.sample(200)).toMatchObject({start:false,shot:null,dive:null});
+    expect(hub.touching).toBe(false);expect(hub.swipe).toEqual([]);
+  });
+
+  it('does not erase a committed dive or keyboard charge when the viewport resizes',()=>{
+    hub.reset('keeper');hub.enabled=true;
+    ptr('pointerdown',180,600,100);ptr('pointermove',340,400,145);
+    hub.resize(844,390);
+    expect(hub.sample(150).dive).not.toBeNull();ptr('pointerup',350,390,160);
+    expect(hub.sample(170).dive).toBeNull();
+    hub.reset('shooter');hub.enabled=true;start();key('keydown','ArrowRight',90);key('keydown','Space',100);
+    hub.resize(390,844);key('keyup','Space',200);expect(hub.sample(201).shot?.aim.x).toBeGreaterThan(2);
+  });
+
   it('ignores new keyboard and touch gameplay actions while the pause menu is open',()=>{
     start(); hub.suspended=true;
     key('keydown','ArrowRight',100); key('keydown','Space',110); key('keyup','Space',150);
@@ -53,6 +140,32 @@ describe('input interruption and pause', () => {
     hub.poll(200); expect(hub.sample(200)).toMatchObject({shot:null,start:false,look:0});
     hub.suspended=false; key('keydown','Space',300);key('keyup','Space',400);
     expect(hub.sample(400).shot?.aim.x).toBe(0);
+  });
+
+  it('reserves keyboard, pointer and pad actions for the open kick guide, independently of the pause flag',()=>{
+    const pause=vi.fn(),pad={connected:true,axes:[1,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};
+    hub.onPause=pause;vi.stubGlobal('navigator',{getGamepads:()=>[pad]});
+    hub.guideOpen=true;hub.suspended=false; // the next controller frame syncs its pause flag
+    key('keydown','Enter',10);key('keyup','Enter',20);key('keydown','Escape',30);
+    ptr('pointerdown',180,600,40);ptr('pointerup',260,520,70);
+    pad.buttons[0]!.pressed=true;pad.buttons[9]!.pressed=true;hub.poll(80);
+    expect(hub.sample(80)).toMatchObject({start:false,shot:null});
+    expect(pause).not.toHaveBeenCalled();
+    hub.suspended=true;hub.guideOpen=false;expect(hub.suspended).toBe(true);
+    hub.suspended=false;pad.buttons[0]!.pressed=false;pad.buttons[9]!.pressed=false;hub.poll(100);
+    expect(hub.sample(100)).toMatchObject({start:false,shot:null});
+    pad.buttons[0]!.pressed=true;hub.poll(130);expect(hub.sample(130).start).toBe(true);
+  });
+
+  it('does not switch to gameplay keyboard controls on the release of a guide confirmation',()=>{
+    hub.device='touch';hub.guideOpen=true;
+    key('keydown','Enter',10);hub.guideOpen=false;key('keyup','Enter',20);
+    expect(hub.device).toBe('touch');expect(hub.sample(20).start).toBe(false);
+    key('keydown','Enter',50);key('keyup','Enter',60);
+    expect(hub.device).toBe('keyboard');expect(hub.sample(60).start).toBe(true);
+    hub.device='touch';hub.guideOpen=true;key('keydown','Enter',80);
+    hub.reset('shooter');hub.enabled=true;key('keyup','Enter',90);
+    expect(hub.device).toBe('touch');expect(hub.sample(90).start).toBe(false);
   });
 
   it('allows Escape to resume, but a held key does not immediately toggle back',()=>{

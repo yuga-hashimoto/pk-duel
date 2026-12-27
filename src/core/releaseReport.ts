@@ -22,3 +22,14 @@ export function releaseReport(timingError:number,lateWindow:number):ReleaseRepor
 export function releaseFeedbackKey(report:ReleaseReport):'early'|'late'|'perfect' {
   return report.penalty?'late':report.beforeContactMs-report.idealBeforeContactMs>280?'early':'perfect';
 }
+
+export const RELEASE_GRADES=['early','within','late','none'] as const;
+export type ReleaseGrade=typeof RELEASE_GRADES[number];
+
+/** Capture the actual verdict before rounding or a later tuning change.
+ * An early decision may be tactical; only the late grade carries the timing penalty. */
+export function gradeRelease(report:ReleaseReport|null):ReleaseGrade {
+  if(!report)return 'none';
+  const feedback=releaseFeedbackKey(report);
+  return feedback==='perfect'?'within':feedback;
+}

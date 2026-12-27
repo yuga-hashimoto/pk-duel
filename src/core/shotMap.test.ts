@@ -18,6 +18,14 @@ describe('goal-line course map',()=>{
     expect(m.aim?.screen).toEqual(r.target);expect(m.crossing?.screen).toEqual(r.crossing);
     expect(m.dive?.screen).toEqual(r.keeperTarget);expect(m.gap).toBeCloseTo(.5);
   });
+  it('measures the accepted dive command against the intended shot without inventing physical contact',()=>{
+    const result={...r,crossing:null};
+    const map=courseMap(result,'keeper');
+    expect(map.diveAimGap).toBeCloseTo(Math.hypot(4.8,.3));
+    expect(map.gap).toBeNull();
+    expect(courseMap({...result,keeperTarget:null},'keeper').diveAimGap).toBeNull();
+    expect(courseMap(result,'shooter').diveAimGap).toBeNull();
+  });
   it('does not invent a crossing for a save, or a dive target for an automatic block',()=>{
     const m=courseMap({...r,crossing:null,keeperTarget:null},'keeper');
     expect(m.aim?.screen.x).toBe(-2);expect(m.crossing).toBeNull();expect(m.dive).toBeNull();expect(m.gap).toBeNull();

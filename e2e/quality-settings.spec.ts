@@ -83,3 +83,66 @@ test('a slow gameplay report suggests a lower tier without immediately applying 
   await suggestion.click();await expect(suggestion).toHaveCount(0);await expect(card.locator('.quality-apply')).toBeVisible();
   expect(await page.evaluate(()=>{const {store,view}=window.__pk as unknown as Pk;return {quality:store.getState().settings.quality,tier:view.tier,records:store.getState().records.length,href:location.href};})).toEqual({...before,quality:'low'});
 });
+
+test('a write failure after successful boot warns the player and disables a potentially lossy graphics reload',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().persistent)).toBe(true);
+  await page.evaluate(()=>{
+    const original=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(this:IDBObjectStore,...args:Parameters<typeof original>){
+      if(this.name==='kv'&&args[1]==='settings')throw new DOMException('Simulated quota failure','QuotaExceededError');
+      return original.apply(this,args);
+    };
+    (window.__pk as unknown as Pk).controller.saveSettings({language:'en',tutorialDone:true,quality:'medium'});
+  });
+  await expect(page.locator('.title .persistence-warning')).toContainText('Some records or settings may not have been saved');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().persistent)).toBe(false);
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().settings.quality)).toBe('medium');
+  await page.locator('.title header .back').click();
+  await expect(page.locator('.panel .persistence-warning')).toBeVisible();
+  await expect(page.locator('.quality-apply')).toBeDisabled();
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).view.tier)).toBe('low');
+});
+
+test('adaptive resolution applies a queued scale change on the next real browser draw',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const result=await page.evaluate(()=>{
+    const {controller:c,view}=window.__pk as unknown as {controller:GameController;view:GameController['view']};
+    c.stop();c.frame(performance.now()+16);
+    const before=view.renderer.getPixelRatio();
+    for(let i=0;i<90;i++)view.sampleResolution(1/30);
+    const waiting=view.renderer.getPixelRatio();
+    c.frame(performance.now()+32);
+    const after=view.renderer.getPixelRatio();
+    return {before,waiting,after};
+  });
+  expect(result.waiting).toBe(result.before);
+  expect(result.after).toBeLessThan(result.before);
+  expect(result.after).toBeGreaterThanOrEqual(result.before*.5);
+});
+
+test('a WebGL2 device without float render-target support falls back to a playable low tier',async({page})=>{
+  await page.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.getExtension;
+    Object.defineProperty(WebGL2RenderingContext.prototype,'getExtension',{configurable:true,value:function(this:WebGL2RenderingContext,name:string){
+      if(name==='EXT_color_buffer_float'||name==='EXT_color_buffer_half_float')return null;
+      return Reflect.apply(original,this,[name]);
+    }});
+  });
+  await page.goto('/?offline&quality=high&seed=17');await page.waitForSelector('.title');
+  const state=await page.evaluate(()=>{
+    const {controller:c,view,store}=window.__pk as unknown as {controller:GameController;view:GameController['view'];store:typeof useGame};
+    c.saveSettings({language:'en',tutorialDone:true});
+    c.startMatch({mode:'keeper',difficulty:'beginner',opponent:null,soloLength:3});
+    return {tier:view.tier,screen:store.getState().screen,quality:store.getState().settings.quality,canvas:view.renderer.domElement.width};
+  });
+  expect(state.tier).toBe('low');expect(state.screen).toBe('play');
+  expect(state.quality).toBe('auto');expect(state.canvas).toBeGreaterThan(0);
+  await expect(page.locator('.score')).toBeVisible();
+  await page.evaluate(()=>{(window.__pk as unknown as {controller:GameController}).controller.quit();});
+  await page.locator('.title header .back').click();
+  const card=page.locator('.graphics-choice');
+  await expect(card.locator('.quality-fallback')).toContainText('This device cannot render HDR');
+  await expect(card.locator('.quality-apply')).toHaveCount(0);
+});

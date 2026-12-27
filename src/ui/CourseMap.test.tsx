@@ -19,9 +19,14 @@ it('renders distinct measured markers and never invents a goal-line crossing',()
     expect(el.textContent).toContain('-2.00 / 0.80 m');
     expect(el.textContent).toContain('+2.00 / 1.00 m');
     expect(el.querySelector('.course-gap')).toBeNull();
+    expect(el.querySelector('.course-dive-gap')?.textContent).toContain('4.00 m');
+    expect(el.querySelector('svg [data-dive-aim-line]')).not.toBeNull();
     act(()=>root.render(<CourseMap result={{...result,crossing:{x:2.3,y:1.2}}} role="keeper"/>));
     expect(el.querySelectorAll('svg [data-kind]')).toHaveLength(3);
     expect(el.querySelector('.course-gap')?.textContent).toContain('0.50');
+    act(()=>root.render(<CourseMap result={{...result,keeperTarget:null}} role="keeper"/>));
+    expect(el.querySelector('.course-dive-gap')).toBeNull();
+    expect(el.querySelector('svg [data-dive-aim-line]')).toBeNull();
   }finally {act(()=>root.unmount());el.remove();vi.unstubAllGlobals();}
 });
 
@@ -95,4 +100,27 @@ it('shows the intended and chosen keeper-side directions and actual accepted tim
     act(()=>root.render(<CourseMap result={result} role="shooter" read={{side:1,choice:-1,commitMs:40,verdict:'late'}}/>));
     expect(el.querySelector('.read-analysis')).toBeNull();
   }finally {act(()=>root.unmount());el.remove();vi.unstubAllGlobals();}
+});
+
+
+it('shows the intended keeper drill area in the keeper camera while keeping save and miss outcomes independent',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const el=document.createElement('div');document.body.append(el);const root=createRoot(el);
+  useGame.getState().set({lang:'en'});
+  const base={outcome:'saved',target:{x:2.6,y:.5},crossing:null,keeperTarget:{x:2.4,y:1},timingErrorMs:null} as unknown as KickResult;
+  try{
+    for(const zone of [0,1,2,3,4,5] as const){
+      act(()=>root.render(<CourseMap result={base} role="keeper" keeperZone={zone}/>));
+      const rect=el.querySelector('svg [data-keeper-zone]')!;
+      expect(rect.getAttribute('data-keeper-zone')).toBe(String(zone));
+      expect(Number(rect.getAttribute('x'))).toBeCloseTo([186.6,113.4,40.2][zone%3]!);
+      expect(Number(rect.getAttribute('y'))).toBeCloseTo(zone>=3?45.8:84.5);
+      expect(el.querySelector('.course-keeper-target')?.textContent).toContain((zone>=3?'high ':'low ')+['right','centre','left'][zone%3]);
+      expect(el.querySelector('.course-target')).toBeNull();
+      expect(el.textContent).not.toContain('Target missed');
+      expect(el.querySelector('svg [data-kind=crossing]')).toBeNull();
+    }
+    act(()=>root.render(<CourseMap result={base} role="shooter" keeperZone={2}/>));
+    expect(el.querySelector('[data-keeper-zone]')).toBeNull();
+  }finally{act(()=>root.unmount());el.remove();vi.unstubAllGlobals();}
 });

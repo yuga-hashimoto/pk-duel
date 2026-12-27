@@ -58,3 +58,21 @@ describe('saved practice presets',()=>{
     expect(s.practicePresets).toEqual([null,preset,null]);expect(s.practice).toEqual(DEFAULT_PRACTICE);expect(s.difficulty).toBe('legend');expect(b.all()).toHaveLength(0);b.close();
   });
 });
+
+it('restores finite practice lengths and defaults legacy or invalid settings to unlimited',()=>{
+  const prior={...DEFAULT_PRACTICE};
+  expect(sanitizePractice({},'pro').length).toBe(0);
+  expect(sanitizePractice({length:5},'pro').length).toBe(5);
+  expect(sanitizePractice({length:10},'pro').length).toBe(10);
+  expect(sanitizePractice({length:6},'pro').length).toBe(0);
+  expect(sanitize({practice:{...prior,length:undefined},practiceStarted:true}).practiceStarted).toBe(true);
+  expect(sanitize({practice:{...prior,length:6},practiceStarted:true}).practiceStarted).toBe(false);
+});
+
+it('persists a manual keeper bait drill and accepts it in a preset without changing match difficulty',async()=>{
+  const bait={...DEFAULT_PRACTICE,keeperObjective:'bait',length:5,difficulty:'world'} as const;
+  expect(sanitizePractice(bait,'pro')).toEqual(bait);
+  const a=await Storage.open('practice-bait-v1');await a.saveSettings({...DEFAULTS,difficulty:'pro',practice:bait,practiceStarted:true,practicePresets:[bait,null,null]});a.close();
+  const b=await Storage.open('practice-bait-v1'),s=await b.loadSettings();
+  expect(s.practice).toEqual(bait);expect(s.practiceStarted).toBe(true);expect(s.practicePresets[0]).toEqual(bait);expect(s.difficulty).toBe('pro');b.close();
+});

@@ -16,7 +16,7 @@ import { GoalNet } from './goalNet';
 import { MotionMarks } from './motionMarks';
 import { HANDS, type Own } from './ownHands';
 import { Post } from './post';
-import { AdaptiveResolution, isWebKit, QUALITY, type QualitySpec, type Tier } from './quality';
+import { AdaptiveResolution, isWebKit, supportsHalfFloatTarget,effectiveRenderTier,QUALITY, type QualitySpec, type Tier } from './quality';
 import { buildStadium, type Stadium } from './stadium';
 
 export interface Marker { bone: BoneName; mode: 'arrow' | 'ground'; on: boolean; /** points here instead of along the bone */ yaw?: number; lie?: boolean }
@@ -31,6 +31,8 @@ export class GameView {
   shooter: Character | null = null;
   keeper: Character | null = null;
   readonly q: QualitySpec;
+  readonly tier:Tier;
+  readonly hdrAvailable:boolean;
   private readonly backdrop: Backdrop; private readonly post: Post | null; private readonly extras: Extras;
   private readonly ball: Mesh; private readonly trail = new Trail();
   readonly sparks = new Sparks();
@@ -48,17 +50,17 @@ export class GameView {
   private contextLoss=(e:Event)=>{e.preventDefault();this.lost=true;this.onContextChange?.(true);};
   private contextRestore=()=>{this.lost=false;this.invalidate();this.onContextChange?.(false);};
 
-  constructor(canvas: HTMLCanvasElement, readonly tier: Tier) {
-    this.q = QUALITY[tier];
-    this.renderer = new WebGLRenderer({ canvas, antialias: !this.q.glow, powerPreference: 'high-performance', stencil: false });
-    const r = this.renderer; r.domElement.addEventListener('webglcontextlost',this.contextLoss);r.domElement.addEventListener('webglcontextrestored',this.contextRestore); document.addEventListener('visibilitychange', this.visibleAgain); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
+  constructor(canvas: HTMLCanvasElement, readonly requestedTier: Tier) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: !QUALITY[requestedTier].glow, powerPreference: 'high-performance', stencil: false });
+    const r = this.renderer;this.hdrAvailable=supportsHalfFloatTarget(r);this.tier=effectiveRenderTier(requestedTier,this.hdrAvailable);this.q=QUALITY[this.tier];
+    r.domElement.addEventListener('webglcontextlost',this.contextLoss);r.domElement.addEventListener('webglcontextrestored',this.contextRestore); document.addEventListener('visibilitychange', this.visibleAgain); r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1;
     r.shadowMap.enabled = this.q.shadow > 0; r.shadowMap.type = isWebKit(navigator.userAgent) ? BasicShadowMap : PCFShadowMap;
     this.stadium = buildStadium(this.scene, this.q, r);
-    this.backdrop = new Backdrop(this.q.taps, this.q.backdrop); this.scene.add(this.backdrop.quad);
+    this.backdrop = new Backdrop(this.q.taps, this.q.backdrop,this.hdrAvailable); this.scene.add(this.backdrop.quad);
     this.post = this.q.glow ? new Post(this.q.glow, 4) : null;
     this.extras = new Extras(this.scene, this.stadium.far, this.q.backdrop, this.q.taps, this.q.glow > 0); this.extras.setAmbience('night');
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
-    this.ball = ballMesh(tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points);
+    this.ball = ballMesh(this.tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points);
     this.scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(HANDS); });
     this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
     this.soles = [0, 1, 2, 3].map(() => blobShadow(0.17, 0.5)); this.scene.add(...this.soles);
@@ -91,6 +93,11 @@ export class GameView {
   private resized = false;
   private readonly invalidate = (): void => { this.resized = true; };
   private readonly visibleAgain = (): void => { if (!document.hidden) this.invalidate(); };
+  /** Sample only continuous live-gameplay intervals, supplied by the controller.
+   * A resize is deferred until drawing so no cleared/black canvas is exposed. */
+  sampleResolution(seconds:number):void {
+    if(Number.isFinite(seconds)&&seconds>0&&this.adapt.sample(seconds))this.invalidate();
+  }
   /** Even a paused game must repaint after the canvas changes or is restored. */
   get needsDraw(): boolean { return this.resized; }
   get aspect(): number { return this.width / this.height; }
@@ -136,12 +143,17 @@ export class GameView {
   excite(v: number): void { this.stadium.excite(v); }
   /** The team that has just won the kick jumps on the halfway line. */
   cheer(who: 'taker' | 'keeper' | null): void { this.extras.cheer(who); }
-  resetBall(): void { this.trail.reset(); this.net.reset(); this.sparks.clear(); this.grass.clear(); this.kickFx = 'none'; }
+  resetBall(): void { this.restoreReplayEffects([]); }
+  /** A discontinuous replay cursor has no live trail/particles to retain. Net
+   * deformation is rebuilt only from the actual recorded trajectory. */
+  restoreReplayEffects(path:readonly {dt:number;position:Vec3}[]):void {
+    this.trail.reset();this.net.restoreReplayPath(path);this.sparks.clear();this.grass.clear();this.kickFx='none';
+  }
 
   frame(s: Shot, ball: BallState, dt: number, o: { netTouch: boolean; hand: number; real: number }): void {
     if(this.lost)return;
     // A new size wipes the canvas, so it may only change right before something is drawn: afterwards the screen would be black for a frame.
-    if ((o.real > 0 && this.adapt.sample(o.real)) || this.resized) { this.resized = false; this.applyScale(); }
+    if (this.resized) { this.resized = false; this.applyScale(); }
     this.shooter?.swing(dt); this.keeper?.swing(dt);
     this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;

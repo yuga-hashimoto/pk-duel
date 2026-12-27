@@ -45,18 +45,23 @@ async function boot(): Promise<void> {
   const q = new URLSearchParams(location.search), g = useGame.getState();
   watchInstall(); g.set({ lang: chosenLang() === 'ja' ? 'ja' : 'en' }); draw(null); // the loading screen needs no download
   const storage = await Storage.open(q.get('db') ?? undefined), settings = await storage.loadSettings();
-  g.set({ settings, records: storage.all(), persistent: storage.persistent });
+  g.set({ settings, records: storage.all(), persistent: storage.durable });
+  storage.onDurabilityLost=()=>useGame.getState().set({persistent:false});
   // Initialization doesn't need to serialize independent locale, physics and local profile reads.
   const club=new Club(storage);
   await Promise.all([applyLang(),initPhysics(),club.open()]);
   useGame.subscribe((s, p) => { if (s.settings !== p.settings && (failed || s.settings.language !== p.settings.language)) void applyLang(); });
-  window.addEventListener('online', () => { if (failed) void applyLang(); });
+  window.addEventListener('online', () => {
+    if(failed)void applyLang();
+    // Reconcile pending offline lineup edits as soon as the browser reconnects.
+    if(!q.has('offline'))void club.connect();
+  });
   const savedQuality=settings.quality,quality=bootQuality(savedQuality,location.search);
   let view: GameView;
   try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(quality)); } catch (error) { console.error(error);g.set({ screen: 'error',bootFailure:'graphics' }); return; }
   const stage = $('stage'), audio = new GameAudio(), hub = new InputHub(stage), hud = new HudCanvas($<HTMLCanvasElement>('hud'));
   audio.volumes(settings);
-  const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); };
+  const size = () => { const w = stage.clientWidth, h = stage.clientHeight; view.resize(w, h); hud.resize(w, h); hub.resize(w,h); };
   size(); new ResizeObserver(size).observe(stage);
   const c = new GameController(view, audio, storage, hub, hud, new PkWorld(), club, savedQuality);
   view.onContextChange=lost=>c.graphicsChanged(lost);

@@ -30,3 +30,13 @@ it('uses a bounded recent window and ignores invalid timestamps',()=>{
   m.observe(NaN,true);m.observe(-1,true);
   expect(m.report()).toMatchObject({fps:62.5,p95Ms:16,samples:240});
 });
+
+it('returns the same accepted continuous interval used for measurements and rendering adaptation',()=>{
+  const m=new GameplayFrameMeter();
+  expect(m.observe(5000,true)).toBeNull();
+  expect(m.observe(20,true)).toBe(20);
+  expect(m.observe(3000,false)).toBeNull();
+  expect(m.observe(2000,true)).toBeNull();
+  expect(m.observe(140,true)).toBe(140);
+  expect(m.observe(NaN,true)).toBeNull();
+});

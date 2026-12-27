@@ -38,7 +38,12 @@ test('opponent selection shows authentic CPU tendencies beside either role on na
   });
   await page.locator('.solo-line').click();
   await page.locator('.modes button').filter({hasText:/シューター|Shooter/}).click();
-  await brandt.click();
+  const recent=page.locator('[data-recent-rival="brandt"]');
+  await expect(recent).toContainText(scored?'1/1':'0/1');
+  expect(await page.locator('.recent-rivals').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await recent.click();
+  await expect(recent).toHaveAttribute('aria-pressed','true');
+  await expect(brandt).toHaveAttribute('aria-pressed','true');
   const history=scout.locator('.rival-history');
   await expect(history).toContainText(scored?'1/1':'0/1');
   await expect(history).toContainText(scored?'100%':'0%');

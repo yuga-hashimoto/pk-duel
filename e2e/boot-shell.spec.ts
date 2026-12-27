@@ -5,9 +5,11 @@ test('the first paint is visible during the engine download and a failed load ca
   if(isMobile)await page.setViewportSize({width:320,height:640});
   let unblock!:()=>void;
   const gate=new Promise<void>(resolve=>{unblock=resolve;});
-  let first=true;
+  let allowMain=false,aborted=0;
   await page.route('**/assets/main-*.js',async route=>{
-    if(first){first=false;await gate;await route.abort('failed');}
+    // Chromium may request a module again after an aborted speculative load.
+    // Keep the entire first navigation offline until the explicit retry.
+    if(!allowMain){await gate;aborted++;await route.abort('failed');}
     else await route.continue();
   });
   try{
@@ -20,6 +22,8 @@ test('the first paint is visible during the engine download and a failed load ca
     unblock();
     await expect(shell).toHaveAttribute('aria-busy','false');
     await expect(shell.locator('[data-boot-message]')).toContainText(/Could not load|読み込めません/);
+    expect(aborted).toBeGreaterThan(0);
+    allowMain=true;
     await shell.locator('[data-boot-retry]').click();
     await expect(page.locator('.title')).toBeVisible();
     await expect(shell).toHaveCount(0);

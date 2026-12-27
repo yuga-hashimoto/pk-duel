@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Club, ClubError, NEWCOMER, useClub, type Vault } from './club';
 
 const profile = (p: object) => ({ ...NEWCOMER, news: {}, ...p });
@@ -39,4 +39,23 @@ describe('account on this device', () => {
     await gone.open(); expect(await gone.connect()).toBe(true); expect(gone.token).toBe('guest');
     kept = new Map([['token', 'old']]); const other = club(() => [401, { error: 'auth' }]); await other.open(); expect(await other.connect()).toBe(false); expect(other.token).toBe('old');
   });
+});
+
+it('shows a successful fresh join immediately while local token persistence is still pending',async()=>{
+  let release!:()=>void;
+  const pending=new Promise<void>(resolve=>{release=resolve;}),saved:string[]=[];
+  const slowVault:Vault={load:async()=>undefined,save:async(key,value)=>{
+    saved.push(key);kept.set(key,value);
+    if(key==='token')await pending;
+  }};
+  const c=new Club(slowVault,(async()=>Response.json({token:'test-token',profile:profile({id:'fresh',name:'Guest'})})) as typeof fetch);
+  await c.open();
+  const connecting=c.connect();let finished=false;void connecting.then(()=>{finished=true;});
+  try{
+    await vi.waitFor(()=>expect(useClub.getState().net).toBe('online'),{timeout:250});
+    expect(useClub.getState().profile.id).toBe('fresh');expect(c.token).toBe('test-token');
+    expect(saved).toEqual(['token','club']);expect(finished).toBe(false);
+    expect(c.connect()).toBe(connecting);
+  }finally{release();await connecting;}
+  expect(finished).toBe(true);expect(kept.get('token')).toBe('test-token');
 });

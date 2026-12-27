@@ -142,9 +142,10 @@ export class KeeperMotion {
   /** Small lateral repositioning on the line while waiting. */
   shuffleTo(x: number): void { if (!this.dive) this.shuffle = clamp(x / this.body.scale, -0.7, 0.7); }
 
-  feint(kind: FeintKind, dir: -1 | 1, strength: number): void {
-    if (this.dive || this.feintNow) return;
+  feint(kind: FeintKind, dir: -1 | 1, strength: number): boolean {
+    if (this.dive || this.feintNow) return false;
     this.feintNow = { kind, dir, strength: clamp01(strength), start: this.t, dur: lerp(0.3, 0.44, clamp01(strength)) };
+    return true;
   }
 
   /** Starts the dive; visible on the very next step. Later calls are ignored: no take-backs. */

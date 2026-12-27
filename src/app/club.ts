@@ -29,7 +29,9 @@ const TIMEOUT = 9000;
 /** Account, cards and coins. The server decides; the last known state is kept on the device so that the team is there offline. */
 export class Club {
   token: string | null = null;
-  private dirty = false; private joining: Promise<boolean> | null = null;
+  private pendingSquad: Squad | null = null; private sendingSquad: Promise<void> | null = null;
+  private verifiedToken: string | null = null;
+  private joining: Promise<boolean> | null = null;
   /** something is sold on this device: purchases are read at every sign-in, so none gets lost */
   sells = false;
   constructor(private readonly vault: Vault, private readonly fetcher: typeof fetch = (...a) => fetch(...a)) {}
@@ -37,8 +39,12 @@ export class Club {
   async open(): Promise<void> {
     const [token, saved] = await Promise.all([this.vault.load('token'), this.vault.load('club')]);
     if (typeof token === 'string') this.token = token;
-    const p = saved as Profile | undefined;
-    if (p && typeof p === 'object' && p.owned && validSquad(p.squad, p.owned)) useClub.getState().set({ profile: { ...NEWCOMER, ...p, news: {} } });
+    const cached = saved as (Profile & { pendingSquad?: boolean }) | undefined;
+    if (cached && typeof cached === 'object' && cached.owned && validSquad(cached.squad, cached.owned)) {
+      const {pendingSquad,...p}=cached;
+      this.pendingSquad=pendingSquad===true?p.squad:null;
+      useClub.getState().set({ profile: { ...NEWCOMER, ...p, news: {} } });
+    }
   }
 
   private async call<T>(path: string, body?: object): Promise<T> {
@@ -49,9 +55,19 @@ export class Club {
     return v as T;
   }
   private lost(): ClubError { useClub.getState().set({ net: 'offline' }); return new ClubError('offline'); }
+  private saveProfile(p:Profile):Promise<void>{
+    // Keep the pending marker in the same durable snapshot as the edited squad.
+    return this.vault.save('club',{...p,news:{},...(this.pendingSquad?{pendingSquad:true}:{})});
+  }
   private async keep(p: Profile): Promise<Profile> {
     const { news, ...rest } = p, g = useClub.getState();
-    g.set({ net: 'online', at: Date.now(), profile: { ...NEWCOMER, ...rest, news: {} }, ...(news.visit || news.season ? { news } : {}) }); await this.vault.save('club', { ...rest, news: {} }); return p;
+    // Profile refreshes may arrive while a local edit is waiting to be sent.
+    // Only preserve a valid squad on the same account (or the first guest join).
+    if(this.pendingSquad&&((g.profile.id&&g.profile.id!==p.id)||!validSquad(this.pendingSquad,p.owned)))this.pendingSquad=null;
+    const profile={...NEWCOMER,...rest,news:{},squad:this.pendingSquad??p.squad};
+    this.verifiedToken=this.token;
+    g.set({ net:'online',at:Date.now(),profile,...(news.visit||news.season?{news}:{}) });
+    await this.saveProfile(profile);return p;
   }
 
   /** Signs in, or silently makes an account on the first visit. False = no connection. */
@@ -59,8 +75,12 @@ export class Club {
   private async enter(): Promise<boolean> {
     const g = useClub.getState(); if (g.net !== 'online') g.set({ net: 'connecting' });
     try {
-      if (this.token) { const want = this.dirty ? g.profile.squad : null; await this.keep(await this.call<Profile>('me')); if (want) await this.squad(want); return true; }
-      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token; await this.vault.save('token', r.token); await this.keep(r.profile); return true;
+      if (this.token) { await this.keep(await this.call<Profile>('me')); await this.flushSquad(); return true; }
+      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token;
+      // Queue the token write first, then display the successful server profile
+      // without waiting for the local transaction. Connect still awaits both writes.
+      const tokenWrite=this.vault.save('token',r.token);
+      await Promise.all([tokenWrite,this.keep(r.profile)]);await this.flushSquad();return true;
     } catch (e) {
       // The account was deleted, on this device or another: its key opens nothing any more.
       if (e instanceof ClubError && e.why === 'gone') { await this.forget(); return this.enter(); } if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
@@ -84,9 +104,39 @@ export class Club {
   async piggy(): Promise<CardReply> { const r = await this.call<CardReply>('piggy', { odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   /** Shown at once; sent now or with the next connection. */
   async squad(s: Squad): Promise<void> {
-    const g = useClub.getState(), profile = { ...g.profile, squad: s }; g.set({ profile }); this.dirty = true; await this.vault.save('club', profile);
-    if (!this.token) return;
-    try { await this.keep(await this.call<Profile>('squad', { squad: s })); this.dirty = false; } catch (e) { if (e instanceof ClubError && e.why === 'bad') { this.dirty = false; await this.connect(); } }
+    const g=useClub.getState(),profile={...g.profile,squad:s};
+    this.pendingSquad=s;g.set({profile});await this.saveProfile(profile);
+    // A fresh/reconnecting account must be confirmed before sending a cached edit.
+    if(this.joining)await this.joining;
+    await this.flushSquad();
+  }
+  /** Serialize squad writes; coalesce further changes and never paint an older reply over a newer edit. */
+  private flushSquad():Promise<void>{
+    if(!this.token||this.verifiedToken!==this.token||!this.pendingSquad)return Promise.resolve();
+    if(this.sendingSquad)return this.sendingSquad;
+    return this.sendingSquad=this.sendSquad().finally(()=>{this.sendingSquad=null;});
+  }
+  private async sendSquad():Promise<void>{
+    const token=this.token;
+    while(token&&token===this.token&&this.pendingSquad){
+      const sent=this.pendingSquad;
+      try{
+        const p=await this.call<Profile>('squad',{squad:sent});
+        if(token!==this.token)return;
+        if(this.pendingSquad===sent)this.pendingSquad=null;
+        await this.keep(p);
+      }catch(e){
+        if(token!==this.token)return;
+        // An explicit rejection is authoritative only for the edit just sent.
+        if(e instanceof ClubError&&e.why==='bad'){
+          if(this.pendingSquad!==sent)continue;
+          this.pendingSquad=null;
+          try{const p=await this.call<Profile>('me');if(token===this.token){await this.keep(p);continue;}}
+          catch{if(token===this.token)await this.saveProfile(useClub.getState().profile);}
+        }
+        return; // connection failure: preserve the pending marker for another connection
+      }
+    }
   }
   async rename(name: string): Promise<void> { await this.keep(await this.call<Profile>('name', { name })); }
   async cpuMatch(): Promise<void> { if (this.token) try { await this.keep(await this.call<Profile>('cpu', {})); } catch { /* the coins of one match against the CPU */ } }
@@ -115,19 +165,19 @@ export class Club {
     // What was just bought is booked before this account may be left behind.
     if (this.sells) await this.sync();
     const r = await this.call<LoginReply>('login', { ...c, switching });
-    if (r.token) { this.token = r.token; this.dirty = false; await this.vault.save('token', r.token); }
+    if (r.token) { this.token = r.token; this.pendingSquad = null; await this.vault.save('token', r.token); }
     await this.keep(r.profile);
     if (this.sells && r.token) await this.sync();
   }
   async signOut(): Promise<void> { await this.call('logout', {}); await this.forget(); await this.connect(); }
   async deleteAccount(): Promise<void> { await this.call('delete', { sure: true }); await this.forget(); await this.connect(); }
   /** This device has no account any more. */
-  private async forget(): Promise<void> { this.token = null; this.dirty = false; useClub.getState().set({ profile: NEWCOMER, news: null }); await this.vault.save('token', null); await this.vault.save('club', NEWCOMER); }
+  private async forget(): Promise<void> { this.token = null; this.pendingSquad = null; this.verifiedToken=null; useClub.getState().set({ profile: NEWCOMER, news: null }); await this.vault.save('token', null); await this.vault.save('club', NEWCOMER); }
 
   /** Moves an account to this device. */
   async adopt(token: string): Promise<boolean> {
     const was = this.token; this.token = token.trim();
-    try { await this.keep(await this.call<Profile>('me')); await this.vault.save('token', this.token); this.dirty = false; return true; } catch { this.token = was; return false; }
+    try { const p=await this.call<Profile>('me');this.pendingSquad=null;await this.keep(p);await this.vault.save('token',this.token);return true; } catch { this.token=was;return false; }
   }
 }
 

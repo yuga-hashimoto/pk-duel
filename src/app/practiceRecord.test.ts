@@ -9,6 +9,7 @@ it('keeps records for distinct mechanics and actual player/opponent identities s
   for(const other of [key({difficulty:'world'}),key({scale:1}),key({marks:null}),key({patch:{feintRate:1.5}}),key({gaze:true}),key({technique:'instep'}),key({cpuRunUp:'hop'}),key({readDrill:true}),key({},'okoro'),key({},'aoi','silva'),key({},'aoi','mizuno','left'),key({},'aoi','mizuno','right','on')]) expect(other).not.toBe(normal);
   expect(key({manualRecord:undefined})).toBeNull();
   expect(key({targetTour:true})).toBeNull();
+  expect(key({baitDrill:true})).toBeNull();
   expect(key({human:null})).toBeNull();
   expect(key({human:'shooter',view:'shooter',targetZone:0})).not.toBe(key({human:'shooter',view:'shooter',targetZone:1}));
 });
@@ -60,4 +61,14 @@ it('keeps the lowest completed six-zone attempt count, excluding repeated or cha
   expect(practiceBest(records,a)).toBe(6);expect(practiceBest(records,b)).toBe(0);
   expect(practiceRecordAttempt(records,a,0,a,true).records).toBe(records);
   expect(sanitizePracticeRecords([{key:a,best:12},{key:a,best:7},{key:a,best:5},{key:key()!,best:3},{key:key()!,best:5}])).toEqual([{key:a,best:7},{key:key()!,best:5}]);
+});
+
+it('keeps manual bait streaks separate from saves and direction reads and rejects incompatible patches',()=>{
+  const bait=key({baitDrill:true,patch:{bait:5,punish:0,feintRate:0}})!;
+  expect(bait).not.toBeNull();expect(bait).not.toBe(key());expect(bait).not.toBe(key({readDrill:true}));
+  expect(sanitizePracticeRecords([{key:bait,best:3}])).toEqual([{key:bait,best:3}]);
+  expect(practiceRecordAttempt([],null,0,bait,true)).toEqual({records:[{key:bait,best:1}],streak:1});
+  expect(key({baitDrill:true,patch:{bait:5,punish:1,feintRate:0}})).toBeNull();
+  expect(key({baitDrill:true,readDrill:true,patch:{bait:5,punish:0,feintRate:0}})).toBeNull();
+  expect(key({baitDrill:true,patch:{bait:5,punish:0,feintRate:0,feintStrength:1}})).toBeNull();
 });

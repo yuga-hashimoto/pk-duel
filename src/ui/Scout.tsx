@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../app/store';
 import { cardText } from '../i18n';
 import { cardOf } from '../core/cards';
+import {reducedMotionQuery} from '../render/motionPreference';
 import type { Drawn } from '../core/economy';
 import { CardFace, Stars } from './Card';
 import { useCtl, useMenuNav, useT } from './hooks';
@@ -14,16 +15,16 @@ export function Opening({ cards, onDone }: { cards: readonly Drawn[]; onDone: ()
   useEffect(() => () => ctl.showcase(null), [ctl]);
   const next = () => {
     if (all) return;
-    if (stage === 'back') { ctl.sound(big ? 'cheer' : 'confirm'); if (big) { ctl.showcase(c.id); setStage('walk'); } else setStage('face'); } else if (stage === 'walk') setStage('face'); else { ctl.showcase(null); setStage('back'); setI(i + 1); }
+    if (stage === 'back') { ctl.sound(big ? 'cheer' : 'confirm'); if (big&&!reducedMotionQuery()?.matches) { ctl.showcase(c.id); setStage('walk'); } else setStage('face'); } else if (stage === 'walk') setStage('face'); else { ctl.showcase(null); setStage('back'); setI(i + 1); }
   };
-  if (all) return <main className="opening sum" data-menu><h2>{t('done')}</h2><div className="album">{[...order].reverse().map((x, k) => <div key={k}><CardFace card={cardOf(x.id)!} level={x.level} /><Gain d={x} /></div>)}</div><button className="big" data-primary onClick={onDone}><b>{t('close')}</b></button></main>;
+  if (all) return <main className="opening sum" data-menu><h2>{t('done')}</h2><div className="album">{[...order].reverse().map((x, k) => <div key={k}><CardFace card={cardOf(x.id)!} level={x.level} /><Gain d={x} /></div>)}</div><button className="big" data-primary autoFocus onClick={onDone}><b>{t('close')}</b></button></main>;
   return (
     <main className={`opening r${c.rarity} ${stage}`} data-menu onClick={next}>
       <p className="count">{i + 1} / {order.length}</p>
-      {stage === 'back' && <button className={`pack r${c.rarity}`} key={i} data-primary aria-label={t('tapOpen')}><i /><span>{t('appName')}</span></button>}
+      {stage === 'back' && <button className={`pack r${c.rarity}`} key={i} data-primary autoFocus aria-label={t('tapOpen')}><i /><span>{t('appName')}</span></button>}
       {stage === 'walk' && <div className="walk"><Stars n={c.rarity} /><strong>{cardText(lang, c.profile, 'name')}</strong></div>}
       {stage === 'face' && <div className="reveal" key={`f${i}`}><CardFace card={c} level={d.level} /><Gain d={d} /></div>}
-      <footer><span>{t(stage === 'back' ? 'tapOpen' : 'next')}</span>{order.length > 1 && <button onClick={(e) => { e.stopPropagation(); ctl.showcase(null); setI(order.length); }}>{t('skipAll')}</button>}</footer>
+      <footer>{stage==='back'?<span>{t('tapOpen')}</span>:<button className="opening-next" data-primary autoFocus onClick={e=>{e.stopPropagation();next();}}>{t('next')}</button>}{order.length > 1 && <button onClick={(e) => { e.stopPropagation(); ctl.showcase(null); setI(order.length); }}>{t('skipAll')}</button>}</footer>
     </main>
   );
 }
