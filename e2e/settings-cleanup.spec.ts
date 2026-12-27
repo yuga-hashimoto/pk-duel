@@ -18,6 +18,10 @@ test('settings expose essential controls while making optional appearance a clos
   await expect(panel.getByRole('button',{name:'Profile',exact:true})).toBeVisible();
   await expect(panel.locator('.legal a')).toHaveCount(3);
   await expect(weather).toBeHidden();
+  // Closed appearance controls must have no geometry, not just be visually
+  // clipped by the native disclosure. They must not collide with hit testing.
+  const hiddenRects=()=>appearance.locator('.settings-appearance-content button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().width));
+  expect(await hiddenRects()).toEqual([0,0,0,0,0]);
   const summary=appearance.locator('summary');
   await summary.click();
   await expect(weather).toBeVisible();
@@ -28,4 +32,5 @@ test('settings expose essential controls while making optional appearance a clos
   expect(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await summary.click();
   await expect(weather).toBeHidden();
+  expect((await hiddenRects()).every(width=>width===0)).toBe(true);
 });
