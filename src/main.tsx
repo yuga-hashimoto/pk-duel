@@ -45,7 +45,8 @@ async function boot(): Promise<void> {
   const q = new URLSearchParams(location.search), g = useGame.getState();
   watchInstall(); g.set({ lang: chosenLang() === 'ja' ? 'ja' : 'en' }); draw(null); // the loading screen needs no download
   const storage = await Storage.open(q.get('db') ?? undefined), settings = await storage.loadSettings();
-  g.set({ settings, records: storage.all(), persistent: storage.persistent });
+  g.set({ settings, records: storage.all(), persistent: storage.durable });
+  storage.onDurabilityLost=()=>useGame.getState().set({persistent:false});
   // Initialization doesn't need to serialize independent locale, physics and local profile reads.
   const club=new Club(storage);
   await Promise.all([applyLang(),initPhysics(),club.open()]);

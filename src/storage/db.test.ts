@@ -89,3 +89,28 @@ it('retains bounded drill records independently of match history and manual sett
   expect((await b.loadSettings()).practiceRecords).toEqual(practiceRecords);
   b.close();
 });
+
+it('keeps the most recent in-memory value when a later IndexedDB write fails',async()=>{
+  const a=await Storage.open('failed-latest-value');
+  await a.save('draft',{value:'old'});
+  const newValue={value:'new',uncloneable:()=>undefined};
+  await a.save('draft',newValue);
+  expect(await a.load('draft')).toBe(newValue);
+  a.close();
+});
+it('notifies the UI once if an open database stops reliably saving',async()=>{
+  const a=await Storage.open('durability-lost'),warn=vi.fn();
+  a.onDurabilityLost=warn;
+  expect(a.durable).toBe(true);
+  await a.save('first',()=>undefined);
+  expect(a.persistent).toBe(true);
+  expect(a.durable).toBe(false);
+  expect(warn).toHaveBeenCalledTimes(1);
+  await a.save('second',()=>undefined);
+  await a.saveSettings({...DEFAULTS,quality:'low'});
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(a.durable).toBe(false);
+  expect((await a.loadSettings()).quality).toBe('low');
+  expect(await a.flushForRestart({...DEFAULTS,quality:'low'})).toBe(false);
+  a.close();
+});

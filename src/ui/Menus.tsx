@@ -109,7 +109,7 @@ export function Title() {
         {net === 'online' && done && <SeasonBar />}
         <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b></button>
         <InstallHint />
-        {!persistent && <p className="warn">{t('notSaved')}</p>}
+        {!persistent && <p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       </nav>
     </main>
   );

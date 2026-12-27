@@ -8,6 +8,7 @@ import {Panel} from './Menus';
 import './practice-summary.css';
 
 export function PracticeSummaryScreen(){
+  const persistent=useGame(s=>s.persistent);
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace}=summary,opponent=cardOf(s.view==='shooter'?s.keeper:s.shooter);
@@ -16,6 +17,7 @@ export function PracticeSummaryScreen(){
   const backText=s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
   return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
+      {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
       <p className="note">{opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
       <div className="practice-summary-score">

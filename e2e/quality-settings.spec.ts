@@ -83,3 +83,24 @@ test('a slow gameplay report suggests a lower tier without immediately applying 
   await suggestion.click();await expect(suggestion).toHaveCount(0);await expect(card.locator('.quality-apply')).toBeVisible();
   expect(await page.evaluate(()=>{const {store,view}=window.__pk as unknown as Pk;return {quality:store.getState().settings.quality,tier:view.tier,records:store.getState().records.length,href:location.href};})).toEqual({...before,quality:'low'});
 });
+
+test('a write failure after successful boot warns the player and disables a potentially lossy graphics reload',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().persistent)).toBe(true);
+  await page.evaluate(()=>{
+    const original=IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put=function(this:IDBObjectStore,...args:Parameters<typeof original>){
+      if(this.name==='kv'&&args[1]==='settings')throw new DOMException('Simulated quota failure','QuotaExceededError');
+      return original.apply(this,args);
+    };
+    (window.__pk as unknown as Pk).controller.saveSettings({language:'en',tutorialDone:true,quality:'medium'});
+  });
+  await expect(page.locator('.title .persistence-warning')).toContainText('Some records or settings may not have been saved');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().persistent)).toBe(false);
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().settings.quality)).toBe('medium');
+  await page.locator('.title header .back').click();
+  await expect(page.locator('.panel .persistence-warning')).toBeVisible();
+  await expect(page.locator('.quality-apply')).toBeDisabled();
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).view.tier)).toBe('low');
+});

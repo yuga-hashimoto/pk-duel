@@ -73,7 +73,7 @@ const T = {
   role: ['役割', 'Role'], gameSpeed: ['速度', 'Speed'], marks: ['合図を表示', 'Show signs'], feints: ['フェイント', 'Feints'],
   offlineFilesReady:['オフライン起動用データを確認済み','Offline startup files ready'],offlineFilesPending:['オフライン起動用データをまだ確認できません。通信できる状態でお待ちください。','Offline startup files not ready. Stay connected for now.'],
   installT: ['ホーム画面に追加すると、オフラインでも遊べます。', 'Add to your home screen to play offline.'], install: ['追加', 'Install'], installIos: ['共有ボタンから「ホーム画面に追加」を選んでください。', 'Use Share, then “Add to Home Screen”.'],
-  noGl: ['3D表示を開始できませんでした。ブラウザのハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。', '3D graphics could not start. Turn on hardware acceleration or try another browser.'], notSaved: ['この環境では記録を保存できません。閉じると消えます。', 'Records cannot be saved here and will be lost on closing.'],
+  noGl: ['3D表示を開始できませんでした。ブラウザのハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。', '3D graphics could not start. Turn on hardware acceleration or try another browser.'], notSaved: ['一部の記録や設定を保存できなかった可能性があります。終了すると失われる場合があります。', 'Some records or settings may not have been saved and could be lost when closing.'],
   readCenter: ['中央', 'Centre'],
   first1: ['なぞった所へ飛ぶ', 'It goes where you draw'], first1b: ['ボールから、ゴールの狙った場所へスワイプ。', 'Swipe from the ball to a spot in the goal.'], first2b: ['蹴る足の反対、軸足が着いたら、途切れない緑の矢印の方向へスワイプ。', 'When the foot beside the ball lands, swipe the way the solid green arrows point.'],
   t1: ['軸足と腰を見る', 'Watch the plant foot and hips'], t1b: ['ボールの横に着く足のつま先と、腰の向き。この2つは、必ず蹴る方向を指します。', 'The toes of the foot beside the ball and the direction of the hips always point where the shot goes.'],

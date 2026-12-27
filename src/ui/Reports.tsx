@@ -115,6 +115,7 @@ export function Stats() {
 
 export function Result() {
   const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), me = useClub((s) => s.profile); useMenuNav(true);
+  const persistent=useGame(s=>s.persistent);
   const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
   const dailyShare=useMemo(()=>r?.daily&&!r.daily.archive&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
   if (!r) return null;
@@ -136,6 +137,7 @@ export function Result() {
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
         </div>
         <div className="res-mid">
+          {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
           {r.survival && <p className="res-medal survival-best">{r.survival.newBest && <>{t('survivalNewBest')} · </>}{t('weeklyBest',{n:r.survival.best})}</p>}
           {r.daily?.archive&&<p className="note daily-archive-result">{t('dailyArchiveD')}</p>}
           {r.daily&&!r.daily.archive && <p className="res-medal">{t('dailyBest', {n:r.daily.best})}{dailyStreak.day===r.daily.day&&<span className="daily-result-streak"> · {t('dailyStreakNow',{n:dailyStreak.current})}</span>}</p>}
@@ -178,11 +180,13 @@ function Languages({ value, onPick }: { value: Settings['language']; onPick: (v:
 }
 
 export function SettingsScreen() {
+  const persistent=useGame(s=>s.persistent);
   const t = useT(), ctl = useCtl(), s = useGame((x) => x.settings), save = ctl.saveSettings.bind(ctl);
   const onOff = [['on', t('on')], ['off', t('off')]] as const, flag = (k: 'haptics') => <Choice label={t(k)} value={s[k] ? 'on' : 'off'} options={onOff} onPick={(v) => save({ [k]: v === 'on' })} />;
   const slide = (k: 'master' | 'crowd' | 'sfx' | 'sensitivity', lo: number, hi: number) => <label className="slide"><span>{t(k)}</span><input type="range" min={lo} max={hi} step={0.05} value={s[k]} onChange={(e) => save({ [k]: Number(e.target.value) })} /><b>{Math.round(s[k] * 100)}</b></label>;
   return (
     <Panel title={t('settings')}>
+      {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       <Languages value={s.language} onPick={(language) => save({ language })} />
       {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
       <GraphicsChoice />

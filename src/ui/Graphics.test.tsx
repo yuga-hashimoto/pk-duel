@@ -34,7 +34,7 @@ describe('graphics settings',()=>{
     act(()=>useGame.getState().set({persistent:false}));
     pick('低');
     expect(host.querySelector<HTMLButtonElement>('.quality-apply')!.disabled).toBe(true);
-    expect(host.textContent).toContain('閉じると消えます');
+    expect(host.textContent).toContain('終了すると失われる場合があります');
     expect(restart).not.toHaveBeenCalled();
   });
   it('reports a blocked restart without claiming the setting was applied',async()=>{
