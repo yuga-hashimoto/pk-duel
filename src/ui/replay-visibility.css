@@ -1,0 +1,9 @@
+.replay-visibility { position:absolute; z-index:6; bottom:calc(6px + var(--sb)); left:50%; transform:translateX(-50%); max-width:calc(100% - 24px); pointer-events:auto; }
+.replay-visibility button { min-height:44px; padding:6px 14px; border:1px solid var(--line); border-radius:7px; background:#111a2de8; font-size:13px; overflow-wrap:anywhere; }
+.hud.letter .drill-controls { bottom:max(calc(12% + var(--sb)),calc(54px + var(--sb))); }
+
+/* Keep the stage covered until the complete click/tap has finished. Revealing on
+   pointerdown lets mobile browsers retarget the following synthetic click to
+   the newly mounted scrubber or buttons, moving the recording unexpectedly. */
+.replay-reveal-surface { position:absolute; inset:0; z-index:5; pointer-events:auto; touch-action:manipulation; }
+.clean-replay .pause { z-index:7; }

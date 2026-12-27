@@ -42,3 +42,19 @@ describe('manual practice preferences', () => {
     expect(b.all()).toHaveLength(0); b.close();
   });
 });
+
+describe('saved practice presets',()=>{
+  it('keeps three independent slots and rejects malformed slots without silently creating drills',()=>{
+    const setup={...DEFAULT_PRACTICE,role:'shooter',targetZone:'tour',difficulty:'pro'} as const;
+    expect(sanitize(null).practicePresets).toEqual([null,null,null]);
+    expect(sanitize({practicePresets:[setup,7,{role:'duel'},setup]}).practicePresets).toEqual([setup,null,null]);
+    expect(sanitize({practicePresets:[{role:'keeper',speed:12,opponents:{shooter:'aoi',keeper:'mizuno'}}]}).practicePresets[0]).toEqual(DEFAULT_PRACTICE);
+  });
+  it('persists slots separately from last played drill and normal match difficulty',async()=>{
+    const preset={...DEFAULT_PRACTICE,role:'shooter',targetZone:0,speed:.5,difficulty:'pro',opponents:{shooter:'brandt',keeper:'okoro'}} as const;
+    const a=await Storage.open('practice-preset-slots-v1');
+    await a.saveSettings({...DEFAULTS,difficulty:'legend',practicePresets:[null,preset,null]});a.close();
+    const b=await Storage.open('practice-preset-slots-v1');const s=await b.loadSettings();
+    expect(s.practicePresets).toEqual([null,preset,null]);expect(s.practice).toEqual(DEFAULT_PRACTICE);expect(s.difficulty).toBe('legend');expect(b.all()).toHaveLength(0);b.close();
+  });
+});

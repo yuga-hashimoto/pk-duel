@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recentForm, type FormKick } from './recentForm';
+import { recentForm, rivalForm, type FormKick, type RivalKick } from './recentForm';
 
 const shot = (success: boolean, changes: Partial<FormKick> = {}): FormKick => ({
   mode: 'shooter', role: 'shooter', difficulty: 'pro', outcome: success ? 'goal' : 'saved', success, ...changes,
@@ -23,5 +23,20 @@ describe('recent form', () => {
     expect(recentForm(series(4, 2), 'shooter', 'pro')).toEqual({ previous: null, latest: { attempts: 4, success: 2 }, sample: 4 });
     expect(recentForm([...series(9, 9), ...series(10, 0)], 'shooter', 'pro')).toEqual({ previous: null, latest: { attempts: 10, success: 0 }, sample: 19 });
     expect(recentForm([], 'shooter', 'pro')).toEqual({ previous: null, latest: { attempts: 0, success: 0 }, sample: 0 });
+  });
+});
+
+describe('rival form',()=>{
+  const rival=(success:boolean,extra:Partial<RivalKick>={}):RivalKick=>({...shot(success),opponentId:'brandt',...extra});
+  it('uses at most the latest ten comparable shots against the chosen rival at the exact difficulty',()=>{
+    const records=[...Array.from({length:8},()=>rival(true)),...Array.from({length:10},(_,i)=>rival(i<3)),
+      rival(true,{opponentId:'mizuno'}),rival(true,{difficulty:'world'}),rival(true,{mode:'duel'}),rival(true,{mode:'practice'})];
+    expect(rivalForm(records,'brandt','shooter','pro')).toEqual({attempts:10,success:3});
+    expect(rivalForm(records,'mizuno','shooter','pro')).toEqual({attempts:1,success:1});
+  });
+  it('counts only actual keeper save opportunities, including normal shootouts',()=>{
+    const keep=(success:boolean,extra:Partial<RivalKick>={})=>rival(success,{opponentId:'vega',mode:'keeper',role:'keeper',outcome:success?'saved':'goal',...extra});
+    expect(rivalForm([keep(true,{mode:'shootout'}),keep(false),keep(false,{outcome:'miss'}),keep(false,{outcome:'post'}),keep(true,{mode:'tutorial'})],'vega','keeper','pro')).toEqual({attempts:2,success:1});
+    expect(rivalForm([keep(true)],'brandt','keeper','pro')).toEqual({attempts:0,success:0});
   });
 });

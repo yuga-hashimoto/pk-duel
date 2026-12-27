@@ -1,0 +1,44 @@
+import {expect,test} from '@playwright/test';
+import type {GameController} from '../src/app/controller';
+import type {GameView} from '../src/render/gameView';
+import type {KickSim} from '../src/core/session';
+import type {useGame} from '../src/app/store';
+type Pk={controller:GameController;view:GameView;store:typeof useGame};
+type Ctl={sim:KickSim};
+test('real WebGL context loss pauses offline play and restoration does not resume the kick automatically',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const {controller:c,view}=window.__pk as unknown as Pk;
+    c.saveSettings({language:'en',tutorialDone:true});
+    c.startPractice({human:'keeper',view:'keeper',difficulty:'amateur',shooter:'aoi',keeper:'mizuno',patch:{},scale:.75,marks:null,gaze:false});
+    const ext=view.renderer.getContext().getExtension('WEBGL_lose_context');
+    if(!ext)throw Error('WEBGL_lose_context unavailable');
+    Object.assign(window,{__lostContext:ext});
+  });
+  await page.waitForFunction(()=>{const {controller:c}=window.__pk as unknown as Pk;return c.hub.enabled;});
+  await page.evaluate(()=>(window as unknown as {__lostContext:WEBGL_lose_context}).__lostContext.loseContext());
+  const waiting=page.getByRole('status').filter({hasText:'Waiting for recovery'});
+  await expect(waiting).toBeVisible();
+  const resume=page.getByRole('button',{name:'Resume',exact:true});await expect(resume).toBeDisabled();
+  const current=()=>page.evaluate(()=>{const {controller:c,store}=window.__pk as unknown as Pk,s=(c as unknown as Ctl).sim,g=store.getState();return {time:s.t,seed:s.o.seed,paused:g.paused,lost:g.graphicsLost};});
+  const interrupted=await current();expect(interrupted.paused).toBe(true);expect(interrupted.lost).toBe(true);
+  await page.waitForTimeout(150);expect(await current()).toEqual(interrupted);
+  await page.evaluate(()=>(window as unknown as {__lostContext:WEBGL_lose_context}).__lostContext.restoreContext());
+  await expect(page.getByRole('status').filter({hasText:'3D graphics restored'})).toBeVisible({timeout:20000});
+  await expect(resume).toBeEnabled();expect(await current()).toEqual({...interrupted,lost:false});
+  const colors=await page.evaluate(()=>{
+    const {controller:c,view}=window.__pk as unknown as Pk;
+    const stage=document.getElementById('stage')!;
+    view.resize(stage.clientWidth,stage.clientHeight);
+    c.frame(performance.now());
+    const sampled=document.createElement('canvas');sampled.width=sampled.height=16;
+    const ctx=sampled.getContext('2d')!;ctx.drawImage(view.renderer.domElement,0,0,16,16);
+    const data=ctx.getImageData(0,0,16,16).data,unique=new Set<string>();
+    for(let i=0;i<data.length;i+=4)if(data[i+3]!>0)unique.add([data[i],data[i+1],data[i+2]].join(','));
+    return unique.size;
+  });
+  expect(colors).toBeGreaterThan(5);expect(await current()).toEqual({...interrupted,lost:false});
+  await resume.click();
+  expect(await current()).toMatchObject({paused:false,lost:false,seed:interrupted.seed});
+});

@@ -1,0 +1,4 @@
+.replay-scrubber { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; max-width:540px; min-width:0; padding:3px 6px; background:#101b29e8; }
+.replay-scrubber input { width:100%; min-width:0; height:44px; accent-color:var(--lime); touch-action:none; }
+.replay-scrubber button { min-height:44px; min-width:56px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.replay-scrubber button:disabled { opacity:.5; }

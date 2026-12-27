@@ -52,4 +52,17 @@ describe('graphics settings',()=>{
     expect(host.querySelector('.quality-measurement')?.textContent).toContain('37.3ms');
   });
 
+  it('suggests the measured slower tier without automatically restarting or overriding a pending choice',()=>{
+    Object.defineProperty(ctl,'gameplayPerformance',{value:{fps:36,p95Ms:40,samples:180},configurable:true});
+    act(()=>root.render(<Ctl.Provider value={ctl}><GraphicsChoice/></Ctl.Provider>));
+    const suggestion=host.querySelector<HTMLButtonElement>('.quality-suggestion');
+    expect(suggestion).not.toBeNull();
+    expect(useGame.getState().settings.quality).toBe('auto');
+    act(()=>suggestion!.click());
+    expect(useGame.getState().settings.quality).toBe('low');
+    expect(restart).not.toHaveBeenCalled();
+    expect(host.querySelector('.quality-suggestion')).toBeNull();
+    expect(host.querySelector('.quality-apply')).not.toBeNull();
+  });
+
 });

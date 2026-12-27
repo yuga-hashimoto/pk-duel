@@ -49,3 +49,17 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
     },
   };
 }
+
+
+export type PracticePresets = readonly [PracticeSetup|null,PracticeSetup|null,PracticeSetup|null];
+export const EMPTY_PRACTICE_PRESETS:PracticePresets=[null,null,null];
+
+/** Three explicit local slots, independent of the automatically remembered last drill. */
+export function sanitizePracticePresets(raw:unknown,difficultyFallback:Difficulty):PracticePresets {
+  const list=Array.isArray(raw)?raw:[];
+  const slot=(i:number)=>{
+    const value=list[i] as unknown,r=object(value);
+    return r.role==='shooter'||r.role==='keeper'?sanitizePractice(value,difficultyFallback):null;
+  };
+  return [slot(0),slot(1),slot(2)];
+}

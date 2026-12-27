@@ -77,3 +77,15 @@ it('ignores invalid record dimensions without deleting the stored rows or droppi
   const check=await openDB('record-dimensions',1);
   expect(await check.count('kicks')).toBe(5);check.close();
 });
+
+it('retains bounded drill records independently of match history and manual settings',async()=>{
+  const a=await Storage.open('practice-records');
+  const practiceRecords=[{key:'[1,"keeper","aoi","mizuno","pro",0.75,"shooter",false,0,null,null,false,"right","auto"]',best:4}];
+  await a.saveSettings({...DEFAULTS,practiceRecords});await a.addKick(kick());a.close();
+  const b=await Storage.open('practice-records');
+  expect((await b.loadSettings()).practiceRecords).toEqual(practiceRecords);
+  expect((await b.loadSettings()).practice).toEqual(DEFAULTS.practice);
+  await b.clearKicks();
+  expect((await b.loadSettings()).practiceRecords).toEqual(practiceRecords);
+  b.close();
+});
