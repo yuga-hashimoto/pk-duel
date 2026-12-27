@@ -35,6 +35,7 @@ test('sudden death challenge starts with a real empty scorecard, plays tied pair
   // Scoreboard goals and goalkeeper saves are not the same as CPU misses.
   await expect(page.locator('[data-match-role="shooter"]')).toContainText('2/2');
   await expect(page.locator('[data-match-role="keeper"]')).toContainText('0/2');
+  await expect(page.locator('[data-match-role="keeper"]')).toContainText('1/2');
   expect(await page.locator('.res-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.locator('.res-foot .big').click();
   await expect(page.locator('.score .side.you .dots i')).toHaveCount(1);

@@ -160,6 +160,7 @@ export function Result() {
   const nextRole=ctl.nextSoloRole;
   const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? soloSeriesGood(r.you);
+  const keeperKicks=r.kicks.filter(k=>k.role==='keeper'),actualSaves=keeperKicks.filter(k=>k.outcome==='saved').length,noGoals=keeperKicks.filter(k=>k.outcome!=='goal').length;
   return (
     <main className={`final ${good ? 'good' : r.won === null ? 'none' : 'bad'}`} data-menu>
       <div className="res-scroll">
@@ -180,17 +181,19 @@ export function Result() {
           {cup === 'champion' && <p className="res-medal">🏅 +1 · {t('medalsTotal', { n: medals })}</p>}
           <div className="res-card">
             {r.mode==='shootout'?(['shooter','keeper'] as const).map(role=>{
-              const own=summarize(r.kicks,{role}),count=role==='shooter'?own.success:r.kicks.filter(k=>k.role===role&&k.outcome==='saved').length;
+              const own=summarize(r.kicks,{role}),count=role==='shooter'?own.success:actualSaves;
               return <section className="res-role-summary" data-match-role={role} key={role}>
                 <h3>{t(role)}</h3>
                 <dl className="stats">
                   <Stat label={t(role==='shooter'?'goals':'saves')} value={`${count}/${own.kicks}`}/>
+                  {role==='keeper'&&<Stat label={t('noGoalKicks')} value={`${noGoals}/${own.kicks}`}/>}
                   <Stat label={t('avgReaction')} value={ms(own.reactionMs)}/>
                   {role==='shooter'&&<Stat label={t('avgTiming')} value={ms(own.leadMs)}/>}
                 </dl>
               </section>;
             }):<dl className="stats">
-              {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={r.kicks.filter((k) => k.role === 'keeper' && k.outcome === 'saved').length} />}
+              {r.mode !== 'keeper' && <Stat label={t('goals')} value={r.kicks.filter((k) => k.role === 'shooter' && k.success).length} />}{r.mode !== 'shooter' && <Stat label={t('saves')} value={actualSaves} />}
+              {r.mode==='keeper'&&metric==='saves'&&<Stat label={t('noGoalKicks')} value={`${noGoals}/${keeperKicks.length}`}/>} 
               <Stat label={t('avgReaction')} value={ms(s.reactionMs)} />{r.mode !== 'keeper' && <Stat label={t('avgTiming')} value={ms(s.leadMs)} />}
             </dl>}
           </div>
