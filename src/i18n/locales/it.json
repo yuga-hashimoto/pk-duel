@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Fino a 20 tiri registrati contro la CPU, anche fuori porta. Misura la lettura della direzione voluta prima del contatto, indipendentemente dalle parate.",
 "practiceHistoryT":"Record personali di allenamento",
 "practiceHistoryD":"Rivedi i record e riprova gli stessi esercizi.",
 "practiceHistoryRetry":"Prova questo esercizio",

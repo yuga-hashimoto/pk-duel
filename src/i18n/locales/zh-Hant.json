@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"最近最多20次已記錄的電腦射門，包括射偏。獨立評估觸球前對預定方向的判斷，不以撲救結果計分。",
 "practiceHistoryT":"訓練個人最佳",
 "practiceHistoryD":"回顧個人紀錄，並再次挑戰相同訓練。",
 "practiceHistoryRetry":"挑戰此訓練",

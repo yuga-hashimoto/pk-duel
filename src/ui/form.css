@@ -13,3 +13,10 @@
 .form-col > small { color: var(--dim); font-variant-numeric: tabular-nums; }
 .form-delta { text-align: center; font-weight: 700; font-size: 15px; direction: ltr; }
 .form-delta[data-change="1"] { color: var(--lime); }
+.read-form-rate { display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px; }
+.read-form-rate b { font-size:30px;color:var(--lime);font-variant-numeric:tabular-nums; }
+.read-form-counts { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0; }
+.read-form-counts div { min-width:0;display:grid;gap:4px;padding:9px;background:#0c1524;border-radius:7px; }
+.read-form-counts dt { color:var(--dim);font-size:12px;overflow-wrap:anywhere; }
+.read-form-counts dd { font-weight:700;font-size:18px;margin:0;font-variant-numeric:tabular-nums; }
+.read-form-drill { min-height:48px;overflow-wrap:anywhere; }

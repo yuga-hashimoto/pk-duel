@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Enintään 20 kirjattua CPU-laukausta, myös ohi menneet. Mittaa aiotun suunnan lukemista ennen pallokosketusta, erillään torjunnoista.",
 "practiceHistoryT":"Harjoittelun henkilökohtaiset ennätykset",
 "practiceHistoryD":"Katso ennätyksesi ja kokeile samoja harjoituksia uudelleen.",
 "practiceHistoryRetry":"Kokeile harjoitusta",

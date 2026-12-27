@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Legfeljebb 20 rögzített CPU-rúgás, a mellélövésekkel együtt. A tervezett irány felismerését méri a labdaérintés előtt, a védésektől függetlenül.",
 "practiceHistoryT":"Személyes edzésrekordok",
 "practiceHistoryD":"Nézd meg a rekordjaidat és próbáld újra ugyanazokat a gyakorlatokat.",
 "practiceHistoryRetry":"Gyakorlat újrapróbálása",

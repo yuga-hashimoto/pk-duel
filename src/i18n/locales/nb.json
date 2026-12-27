@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Opptil 20 registrerte CPU-skudd, også bomskudd. Måler lesing av tilsiktet retning før ballkontakt, uavhengig av redninger.",
 "practiceHistoryT":"Personlige treningsrekorder",
 "practiceHistoryD":"Se rekordene dine og prøv de samme øvelsene igjen.",
 "practiceHistoryRetry":"Prøv denne øvelsen",

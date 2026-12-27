@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"빗나간 슛을 포함한 최근 기록된 CPU 킥 최대 20개. 선방과 별도로 공을 차기 전 의도한 방향을 읽었는지 평가합니다.",
 "practiceHistoryT":"훈련 개인 최고 기록",
 "practiceHistoryD":"최고 기록을 확인하고 같은 훈련에 다시 도전하세요.",
 "practiceHistoryRetry":"이 조건으로 도전",

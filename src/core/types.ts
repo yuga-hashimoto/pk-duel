@@ -82,4 +82,6 @@ export interface KickResult {
 export interface KickRecord extends KickResult {
   id?: number; at: number; mode: GameMode; role: Role; difficulty: Difficulty;
   opponentId: string; success: boolean;
+  /** Present on tracked CPU keeper kicks; null means no accepted commitment. */
+  keeperBeforeContact?: boolean | null;
 }

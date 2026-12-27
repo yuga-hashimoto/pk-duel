@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Op til 20 registrerede CPU-spark, også skud forbi mål. Måler aflæsning af den tilsigtede retning før boldkontakt, ikke redninger.",
 "practiceHistoryT":"Personlige træningsrekorder",
 "practiceHistoryD":"Se dine rekorder og prøv de samme øvelser igen.",
 "practiceHistoryRetry":"Prøv denne øvelse",

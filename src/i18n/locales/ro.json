@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Până la 20 de șuturi CPU înregistrate, inclusiv cele ratate. Măsoară citirea direcției intenționate înainte de contactul cu mingea, separat de parade.",
 "practiceHistoryT":"Recorduri personale de antrenament",
 "practiceHistoryD":"Revizuiește recordurile și încearcă din nou aceleași exerciții.",
 "practiceHistoryRetry":"Încearcă exercițiul",

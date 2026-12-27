@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA, même hors cadre. Mesure la lecture de la direction visée avant la frappe, indépendamment des arrêts.",
 "practiceHistoryT":"Records personnels d’entraînement",
 "practiceHistoryD":"Consultez vos records et retentez les mêmes exercices.",
 "practiceHistoryRetry":"Retenter cet exercice",
