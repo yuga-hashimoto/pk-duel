@@ -18,6 +18,8 @@ export interface Scenario {
   choose?: boolean;
   /** Optional fixed physical goal area for shooter placement practice. */
   targetZone?: TargetZone;
+  /** Clear all six physical zones, advancing only after a successful goal. */
+  targetTour?: boolean;
   /** Count pre-contact direction reads independently of actual saves. */
   readDrill?: boolean;
 }

@@ -175,13 +175,13 @@ export function Practice() {
   const [difficulty, setDifficulty] = useState(saved.difficulty);
   const [role, setRole] = useState(saved.role), [scale, setScale] = useState<PracticeSpeed>(saved.speed), [marks, setMarks] = useState(saved.marks), [feints, setFeints] = useState(saved.feints), [kick, setKick] = useState<Technique | 'any'>(saved.technique);
   const [runUp, setRunUp] = useState<RunUp | 'any'>(saved.runUp);
-  const [targetZone, setTargetZone] = useState<TargetZone | 'free'>(saved.targetZone);
+  const [targetZone, setTargetZone] = useState<TargetZone | 'free'|'tour'>(saved.targetZone);
   const [keeperObjective,setKeeperObjective]=useState(saved.keeperObjective);
   const [opp, setOpp] = useState(saved.opponents);
   const rivals = { shooter: useRivals('keeper'), keeper: useRivals('shooter') };
   const chosen = (r: 'shooter' | 'keeper') => (rivals[r].find((c) => c.id === opp[r]) ?? rivals[r][0]!).id;
   const start = () => {
-    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role === 'shooter' && targetZone !== 'free' ? {targetZone} : {}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
+    const s: Scenario = { human: role, view: role, shooter: chosen('keeper'), keeper: chosen('shooter'), difficulty, patch: feints === 'off' ? { feintRate: 0 } : { feintRate: 1.5 }, scale, marks: marks === 'on' ? (role === 'keeper' ? 'shooter' : 'keeper') : null, gaze: marks === 'on' && feints === 'on', choose: true, ...(role === 'keeper' && kick !== 'any' ? { technique: kick } : {}), ...(role === 'keeper' && runUp !== 'any' ? { cpuRunUp: runUp } : {}), ...(role==='shooter'&&targetZone==='tour'?{targetTour:true}:role==='shooter'&&typeof targetZone==='number'?{targetZone}:{}), ...(role === 'keeper' && keeperObjective==='read'?{readDrill:true}:{}) };
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
     ctl.saveSettings({ practice: { ...saved, role, speed: scale, marks, feints, technique: kick, runUp, targetZone, keeperObjective, difficulty, opponents: { shooter: chosen('shooter'), keeper: chosen('keeper') } } });
     ctl.startPractice(s);
@@ -196,8 +196,8 @@ export function Practice() {
         {keeperObjective==='read'&&<p className="note">{t('readDrillD')}</p>}<Choice label={t('kicksT')} value={kick} options={[['any', t('anyKick')] as const, ...TECHNIQUE_ORDER.map((k) => [k, t(kickKey(k))] as const)]} onPick={setKick} grid />
         <Choice label={t('runUpT')} value={runUp} options={[['any', t('anyKick')] as const, ...RUN_UP_ORDER.map((r) => [r, t(runKey(r))] as const)]} onPick={setRunUp} grid />
         {runUp !== 'any' && <p className="note">{t(`${runKey(runUp)}D` as Key)}</p>}</>}
-      {role === 'shooter' && <><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
-        {targetZone !== 'free' && <p className="note">{t('targetDrillD')}</p>}</>}
+      {role === 'shooter' && <div className="practice-target-choice"><Choice label={t('targetDrillT')} value={targetZone} options={[[ 'free', t('targetDrillFree')] as const,['tour',t('targetTourT')] as const, ...TARGET_ZONES.map(z=>[z,t(`z${z}`)] as const)]} onPick={setTargetZone} grid />
+        {targetZone !== 'free' && <p className="note">{t(targetZone==='tour'?'targetTourD':'targetDrillD')}</p>}</div>}
       <Difficulties value={difficulty} onPick={setDifficulty} />
       <Opponents role={role === 'keeper' ? 'shooter' : 'keeper'} value={chosen(role)} random={false} onPick={(id) => id && setOpp({ ...opp, [role]: id })} />
     </Panel>

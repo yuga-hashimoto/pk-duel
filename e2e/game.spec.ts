@@ -135,9 +135,49 @@ test('a change of the resolution never leaves the screen empty for a frame', asy
   for (let i = 0; i < 6; i++) { await page.waitForTimeout(100); expect(await weight()).toBeGreaterThan(full * 0.6); } expect(errors).toEqual([]);
 });
 
-test('works offline after the first visit', async ({ page, context }) => {
+test('plays a complete CPU series offline after the first visit, including a previously unopened language and saved records', async ({ page, context }) => {
   await open(page); await page.evaluate(async () => { await navigator.serviceWorker.ready; }); await page.reload(); await page.waitForSelector('.title');
-  await context.setOffline(true); await page.reload(); await expect(page.locator('.title')).toBeVisible({ timeout: 20_000 }); await context.setOffline(false);
+  try {
+    await context.setOffline(true); await page.reload(); await expect(page.locator('.title')).toBeVisible({ timeout:20_000 });
+    expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+    // A separate lazy language chunk must also be available from the installed cache.
+    await page.evaluate(()=>window.__pk.controller.saveSettings({language:'es',tutorialDone:true,soloLength:3,replay:'off'}));
+    await expect(page.locator('html')).toHaveAttribute('lang','es');
+    await page.evaluate(()=>window.__pk.controller.startMatch({mode:'shooter',difficulty:'amateur',opponent:'mizuno',soloLength:3}));
+    await expect(page.locator('.score .side.you .dots i')).toHaveCount(3);
+    const series=await page.evaluate(()=>{
+      const {controller:c,store}=window.__pk as unknown as {
+        controller:{sim:import('../src/core/session').KickSim;onResult():void;advance():void};
+        store:typeof import('../src/app/store').useGame;
+      };
+      const timings:number[]=[];
+      for(let kick=0;kick<3;kick++){
+        const s=c.sim;
+        for(let i=0;i<1600&&!s.result;i++){
+          const shot=s.armed&&s.t>=-.13?{technique:'inside' as const,aim:{x:2.5,y:1.5},power:.75,curl:0}:null;
+          s.step({start:true,look:0,feint:0,shot,dive:null,pending:null});
+        }
+        if(!s.result||s.result.timingErrorMs===null)throw Error('Real offline shot did not finish');
+        timings.push(s.result.timingErrorMs);c.onResult();c.advance();
+      }
+      const g=store.getState();return {timings,screen:g.screen,records:g.records.length,kicks:g.result?.you.length};
+    });
+    expect(series).toMatchObject({screen:'result',records:3,kicks:3});
+    expect(series.timings.every(Number.isFinite)).toBe(true);
+    // Read only the real IndexedDB record count, waiting for normal asynchronous writes.
+    await page.waitForFunction(()=>new Promise<boolean>(resolve=>{
+      const request=indexedDB.open('pk-duel');
+      request.onerror=()=>resolve(false);
+      request.onsuccess=()=>{
+        const db=request.result, count=db.transaction('kicks').objectStore('kicks').count();
+        count.onsuccess=()=>{db.close();resolve(count.result===3);};
+        count.onerror=()=>{db.close();resolve(false);};
+      };
+    }));
+    await page.reload();await expect(page.locator('.title')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang','es');
+    expect(await page.evaluate(()=>window.__pk.store.getState().records.length)).toBe(3);
+  }finally{await context.setOffline(false);}
 });
 
 test('a reaction in a match against the CPU: the player acts it out and the CPU answers', async ({ page }) => {

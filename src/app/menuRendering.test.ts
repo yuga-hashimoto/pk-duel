@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GameplayFrameMeter } from '../render/frameMeter';
 import { GameController } from './controller';
 import { useGame, type Screen } from './store';
 
 function setup(tier: 'low' | 'medium' | 'high' = 'low', screen: Screen = 'solo', stage = 'menu') {
   const view = { tier, needsDraw: false };
   const render = vi.fn(() => { view.needsDraw = false; }), hub = {suspended:false,poll:vi.fn()};
-  const controller = { view, render, sim:{}, hub, stage, flow:null, last:0, time:0, stageT:0, restedMenu:null, restedShake:null, shakeEnabled:true, pace:1,
+  const controller = { frameMeter:new GameplayFrameMeter(),view, render, sim:{}, hub, stage, flow:null, last:0, time:0, stageT:0, restedMenu:null, restedShake:null, shakeEnabled:true, pace:1,
     focus:vi.fn(), simulate:vi.fn(), showFrame:vi.fn(), duelFrame:vi.fn() };
   useGame.getState().set({ screen, paused:false });
   const frame = (now:number) => GameController.prototype.frame.call(controller as unknown as GameController, now);

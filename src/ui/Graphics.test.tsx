@@ -16,6 +16,7 @@ const pick = (text:string) => act(()=>Array.from(host.querySelectorAll('button')
 describe('graphics settings',()=>{
   beforeEach(()=>{
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();
+    Object.defineProperty(ctl,'gameplayPerformance',{value:null,configurable:true});
     useGame.getState().set({settings:{...DEFAULTS},persistent:true,lang:'ja'});
     host=document.createElement('div');root=createRoot(host);document.body.append(host);
     act(()=>root.render(<Ctl.Provider value={ctl}><GraphicsChoice/></Ctl.Provider>));
@@ -43,4 +44,12 @@ describe('graphics settings',()=>{
     expect(host.textContent).toContain('現在の画質: 中');
     expect(host.querySelector('[role=alert]')?.textContent).toContain('再起動できませんでした');
   });
+  it('shows measured live frame cadence only when the controller has a sufficient sample',()=>{
+    expect(host.querySelector('.quality-measurement')).toBeNull();
+    Object.defineProperty(ctl,'gameplayPerformance',{value:{fps:47.6,p95Ms:37.25,samples:120},configurable:true});
+    act(()=>root.render(<Ctl.Provider value={ctl}><GraphicsChoice/></Ctl.Provider>));
+    expect(host.querySelector('.quality-measurement')?.textContent).toContain('48 FPS');
+    expect(host.querySelector('.quality-measurement')?.textContent).toContain('37.3ms');
+  });
+
 });

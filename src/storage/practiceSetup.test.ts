@@ -22,6 +22,7 @@ describe('manual practice preferences', () => {
     expect(sanitizePractice({},'pro').targetZone).toBe('free');
     expect(sanitizePractice({targetZone:0},'pro').targetZone).toBe(0);
     expect(sanitizePractice({targetZone:5},'pro').targetZone).toBe(5);
+    expect(sanitizePractice({targetZone:'tour'},'pro').targetZone).toBe('tour');
     expect(sanitizePractice({targetZone:6},'pro').targetZone).toBe('free');
     expect(sanitizePractice({targetZone:'0'},'pro').targetZone).toBe('free');
   });

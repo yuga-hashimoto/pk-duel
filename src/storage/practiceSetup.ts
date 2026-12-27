@@ -14,7 +14,7 @@ export interface PracticeSetup {
   /** A fixed CPU run-up, when the drill offers that option. */
   runUp: RunUp | 'any';
   /** Optional physical goal area for shooter placement drills. */
-  targetZone: TargetZone | 'free';
+  targetZone: TargetZone | 'free' | 'tour';
   /** Keeper training can assess a save or a truthful pre-contact direction read. */
   keeperObjective: 'save' | 'read';
   difficulty: Difficulty;
@@ -40,7 +40,7 @@ export function sanitizePractice(raw: unknown, difficultyFallback: Difficulty): 
     feints: oneOf(r.feints, ['on', 'off'], d.feints),
     technique: oneOf(r.technique, ['any', ...TECHNIQUE_ORDER], d.technique),
     runUp: oneOf(r.runUp, ['any', ...RUN_UP_ORDER], d.runUp),
-    targetZone: isTargetZone(r.targetZone) ? r.targetZone : d.targetZone,
+    targetZone: r.targetZone==='tour'||isTargetZone(r.targetZone) ? r.targetZone : d.targetZone,
     keeperObjective: oneOf(r.keeperObjective,['save','read'],d.keeperObjective),
     difficulty: oneOf(r.difficulty, DIFFICULTY_ORDER, difficultyFallback),
     opponents: {
