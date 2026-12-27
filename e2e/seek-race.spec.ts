@@ -59,3 +59,23 @@ test('a silent initial matchmaking handshake stops without submitting another qu
   await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().duel?.phase)).toBe('failed');
   expect(requests).toBe(1);
 });
+
+test('a real friend-code waiting screen copies leading zeroes and can be cancelled by keyboard',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:568});
+  await page.routeWebSocket(/\/api\/queue$/,ws=>ws.onMessage(()=>ws.send(JSON.stringify({k:'waiting',code:'0042'}))));
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(async()=>{
+    const {controller:c}=window.__pk as unknown as {controller:GameController};
+    c.saveSettings({language:'en',tutorialDone:true});c.club.connect=async()=>true;c.club.token='test-only-not-a-code';
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async(text:string)=>{document.body.dataset.copiedCode=text;}},configurable:true});
+    await c.seek({mode:'friend'});
+  });
+  const code=page.locator('.seek .code');
+  await expect(code).toHaveValue('0042');
+  await page.getByRole('button',{name:'Copy',exact:true}).click();
+  await expect(page.locator('body')).toHaveAttribute('data-copied-code','0042');
+  await expect(page.locator('.seek [role="status"]')).toHaveText('Copied');
+  expect(await page.locator('.seek').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.seek')).toHaveCount(0);
+});

@@ -170,3 +170,11 @@
 .card-form-levels,.card-form-difficulties { justify-content:flex-start !important;gap:4px !important; }
 .card-form-levels button,.card-form-difficulties button { min-height:44px;padding:3px 9px;border:1px solid var(--line);font-size:13px; }
 .card-form-levels button[aria-pressed=true],.card-form-difficulties button[aria-pressed=true] { background:var(--lime);color:#081000;font-weight:800; }
+
+/* Keep all four digits selectable and within a narrow or landscape WebView. */
+.seek { grid-template-columns:minmax(0,1fr); }
+.seek h2 { overflow-wrap:anywhere;min-width:0; }
+.seek input.code { width:min(100%,3.5em);min-width:0;padding:0;border:0;background:none;text-align:center;color:var(--lime);user-select:text;-webkit-user-select:text; }
+.seek .invite-code-status { min-height:1.3em;margin:0;color:var(--lime);font-size:13px; }
+.seek .copy-invite-code { border-color:var(--lime); }
+@media(max-height:520px) { .seek { gap:6px;padding:10px; } .seek h2 { font-size:clamp(16px,5vh,26px); } .seek input.code { font-size:min(15vh,72px); } .seek button { min-height:44px; } .seek .radar { display:none; } }

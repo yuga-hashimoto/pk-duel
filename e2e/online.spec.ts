@@ -73,7 +73,7 @@ test('two people play a match by code, and both see the same score', async ({ br
   // A name and a photo for the host, a name for the guest: each has to show up on the other phone.
   await a.p.click('.me'); await a.p.locator('.myface input[type=file]').setInputFiles('public/icons/icon-192.png'); await expect(a.p.locator('.myface .avatar.photo')).toBeVisible();
   for (const [p, name] of [[a.p, 'ホスト'], [b.p, 'ゲスト']] as const) await p.evaluate((name) => (window as unknown as { __pk: { controller: { club: { rename(n: string): Promise<void> } } } }).__pk.controller.club.rename(name), name);
-  await pk(a.p, (g) => void g.controller.seek({ mode: 'friend' })); await expect(a.p.locator('.seek .code')).toHaveText(/^\d{4}$/); const code = await a.p.locator('.seek .code').innerText();
+  await pk(a.p, (g) => void g.controller.seek({ mode: 'friend' })); await expect(a.p.locator('.seek .code')).toHaveValue(/^\d{4}$/); const code = await a.p.locator('.seek .code').inputValue();
   await go(b.p, /フレンド|Friends/); await b.p.fill('.friends input', code); await b.p.locator('.friends form button').click();
   await Promise.all([a, b].map(async (x) => { await expect(x.p.locator('.versus .card')).toHaveCount(12); await playOn(x.p); }));
   await expect(b.p.locator('.score .side.cpu b')).toHaveText('ホスト', { timeout: 40_000 }); await expect(b.p.locator('.score .side.cpu .avatar.photo')).toHaveCount(1); await expect(a.p.locator('.score .side.cpu b')).toHaveText('ゲスト', { timeout: 40_000 });

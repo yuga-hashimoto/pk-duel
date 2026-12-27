@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FriendList } from '../core/account';
 import { useClub } from '../app/club';
-import { useGame } from '../app/store';
+import { useGame,type Duel } from '../app/store';
 import { cardOf, squadStrength } from '../core/cards';
 import { affordable, PIGGY, STREAK } from '../core/economy';
 import { EMOTES, other, type PlayerInfo } from '../core/duel/protocol';
@@ -25,12 +25,34 @@ function FriendsList() {
   const action=(id:string,a:string)=>void ctl.club.friendAction(id,a).then(setList,()=>setError(true));
   return <section className="history"><h3>{t('friendsList')}</h3>{error&&<p role="alert">{t('netError')}</p>}{list&&<><label><input type="checkbox" checked={list.visible} onChange={e=>void ctl.club.visibility(e.target.checked).then(setList,()=>setError(true))}/>{t('shareOnline')}</label><ol>{list.rows.map(r=><li key={r.id}><b>{r.name} · {t(`rel_${r.state}`)} {r.state==='friend'&&r.available?'●':''}</b>{r.state==='incoming'&&<><button onClick={()=>action(r.id,'accept')}>{t('accept')}</button><button onClick={()=>action(r.id,'decline')}>{t('decline')}</button></>}{r.state==='friend'&&<><button disabled={!r.available} onClick={()=>void ctl.seek({mode:'friend',target:r.id})}>{t('invite')}</button>{r.invite&&<><button onClick={()=>void ctl.seek({mode:'friend',code:r.invite!})}>{t('joinInvite')}</button><button onClick={()=>void ctl.club.declineInvite(r.id).then(setList,()=>setError(true))}>{t('declineInvite')}</button></>}<button onClick={()=>action(r.id,'remove')}>{t('unfriend')}</button></>}{r.state==='blocked'?<button onClick={()=>action(r.id,'unblock')}>{t('unblock')}</button>:<button onClick={()=>action(r.id,'block')}>{t('block')}</button>}</li>)}</ol></>}</section>;
 }
+/** The public room code is not the account's private transfer token. */
+function InviteCode({code}:{code:string}){
+  const t=useT(),input=useRef<HTMLInputElement>(null),[copied,setCopied]=useState(false);
+  const copy=async()=>{
+    setCopied(false);
+    try{
+      if(navigator.clipboard){await navigator.clipboard.writeText(code);setCopied(true);return;}
+    }catch{/* Clipboard may be denied on a non-secure or native WebView. */}
+    input.current?.focus();input.current?.select();
+  };
+  return <>
+    <input className="code" ref={input} aria-label={t('yourCode')} value={code} readOnly inputMode="none" dir="ltr" onFocus={e=>e.currentTarget.select()}/>
+    <button className="copy-invite-code" data-primary onClick={()=>void copy()}>{t('copy')}</button>
+    <p className="invite-code-status" role="status">{copied?t('copied'):''}</p>
+  </>;
+}
+function Seeking({duel,stake,cancel}:{duel:Duel;stake?:number;cancel:()=>void}){
+  const t=useT();useMenuNav(true,cancel);
+  const code=duel.mode==='friend'&&duel.code&&/^\d{4}$/.test(duel.code)?duel.code:null;
+  return <main className="seek" data-menu><i className="radar" /><h2>{t(code?'yourCode':'seeking')}</h2>
+    {code?<InviteCode key={code} code={code}/>:duel.mode==='ranked'&&!!stake&&<p className="pot"><span className="coin">{(stake*2).toLocaleString()}</span></p>}
+    <button onClick={cancel} data-primary={code?undefined:''}>{t('cancel')}</button></main>;
+}
+
 export function Lobby() {
   const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel), venue = useGame((s) => s.settings.venue), { coins, rookie } = useClub((s) => s.profile), [code, setCode] = useState('');
   const back = () => { ctl.cancelSeek(); useGame.getState().set({ screen: 'title' }); }, stake = affordable(coins, venue, rookie)?.stake;
-  if (duel?.phase === 'seeking') return (
-    <main className="seek" data-menu><i className="radar" /><h2>{t(duel.code ? 'yourCode' : 'seeking')}</h2>{duel.code ? <p className="code">{duel.code}</p> : duel.mode === 'ranked' && stake && <p className="pot"><span className="coin">{(stake * 2).toLocaleString()}</span></p>}<button onClick={() => (duel.mode === 'ranked' ? back() : ctl.cancelSeek())} data-primary>{t('cancel')}</button></main>
-  );
+  if (duel?.phase === 'seeking') return <Seeking duel={duel} stake={stake} cancel={duel.mode==='ranked'?back:()=>ctl.cancelSeek()}/>;
   return (
     <Panel docked title={t('friends')} onBack={back}>
       <NetGate>
