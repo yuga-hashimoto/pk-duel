@@ -52,7 +52,7 @@ test('focused setting sliders keep native keyboard adjustment instead of navigat
   await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master)).toBeCloseTo(.55);
 });
 
-test('a focused setting slider adjusts from gamepad left and right and saves the real value',async({page})=>{
+test('a focused setting slider repeats held gamepad directions and saves the real value',async({page})=>{
   await page.goto('/?offline&quality=low&seed=7');
   await page.waitForSelector('.title');
   await page.evaluate(()=>{
@@ -66,6 +66,9 @@ test('a focused setting slider adjusts from gamepad left and right and saves the
   await frames(page,3);
   const move=(x:number)=>page.evaluate(x=>(window as unknown as {setPadAxis(x:number):void}).setPadAxis(x),x);
   const volume=()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master);
-  await move(1);await expect.poll(volume).toBeCloseTo(.55);await expect(slider).toBeFocused();
-  await move(0);await frames(page,3);await move(-1);await expect.poll(volume).toBeCloseTo(.5);await expect(slider).toBeFocused();
+  // A CI software-rendered frame may arrive late; observe the repeated change
+  // rather than requiring the transient first step to still be visible.
+  await move(1);await expect.poll(volume).toBeGreaterThanOrEqual(.6);await expect(slider).toBeFocused();
+  await move(0);await frames(page,3);const held=await volume();await frames(page,5);expect(await volume()).toBe(held);
+  await move(-1);await expect.poll(volume).toBeLessThan(held);await move(0);await expect(slider).toBeFocused();
 });

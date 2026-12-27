@@ -80,12 +80,19 @@ export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefOb
     // The first sample of a newly joined or replacement controller is a
     // baseline, never a confirmation edge. A held button must be released and
     // pressed again, especially after disconnect has opened a pause menu.
-    let raf=0,was=padAction();
-    const pad=()=>{
+    let raf=0,was=padAction(),repeatAt=Infinity;
+    const pad=(at:number)=>{
       raf=requestAnimationFrame(pad);
       const now=padAction();
-      if(now&&was&&now.identity===was.identity&&now.action!==was.action){
-        const action=now.action;
+      // Hold a direction to browse long lists or adjust a slider. Confirm,
+      // back, and the baseline of a newly connected controller never repeat.
+      if(!now||!was||now.identity!==was.identity)repeatAt=Infinity;
+      else{
+        const action=now.action,edge=action!==was.action,direction=action==='u'||action==='d'||action==='l'||action==='r';
+        if(edge)repeatAt=direction?at+350:Infinity;
+        const repeat=direction&&!edge&&at>=repeatAt;
+        if(repeat)repeatAt=at+120; // a stalled frame advances once, never bursts through several controls
+        if(!edge&&!repeat){was=now;return;}
         if(action==='a'){
           const list=items(),focused=document.activeElement as HTMLElement|null;
           if(focused&&list.includes(focused))focused.click();else primary(list);

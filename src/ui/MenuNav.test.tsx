@@ -22,7 +22,7 @@ describe('menu navigation',()=>{
   const behind=vi.fn(),resume=vi.fn(),quit=vi.fn();
   const button=(id:string)=>host.querySelector<HTMLButtonElement>('#'+id)!;
   const key=(code:string,shiftKey=false)=>{const e=new KeyboardEvent('keydown',{code,key:code,shiftKey,bubbles:true,cancelable:true});document.activeElement!.dispatchEvent(e);return e;};
-  const frame=()=>{const next=raf;raf=null;act(()=>next?.(10));};
+  const frame=(at=10)=>{const next=raf;raf=null;act(()=>next?.(at));};
   const render=(modal=true,disclosure=false,editor=false)=>act(()=>root.render(<Menu {...{behind,resume,quit,modal,disclosure,editor}}/>));
   beforeEach(()=>{
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;padX=0;padY=0;raf=null;
@@ -84,6 +84,25 @@ describe('menu navigation',()=>{
     padX=0;frame();padX=-1;frame();expect(range.value).toBe('0.5');expect(host.querySelector('#volume')?.textContent).toBe('0.5');expect(document.activeElement).toBe(range);
     padX=0;frame();range.style.direction='rtl';padX=1;frame();expect(range.value).toBe('0.45');
     padX=0;frame();padY=-1;frame();expect(document.activeElement).toBe(button('resume'));
+  });
+  it('repeats held directions after a delay without repeatedly confirming or jumping after a slow frame',()=>{
+    render(false,false,true);
+    const range=host.querySelector<HTMLInputElement>('#range')!;range.focus();
+    padX=1;frame(100);expect(range.value).toBe('0.55');
+    frame(449);expect(range.value).toBe('0.55');
+    frame(450);expect(range.value).toBe('0.6');
+    frame(451);expect(range.value).toBe('0.6');
+    // A slow frame repeats one step rather than replaying missed intervals.
+    frame(1500);expect(range.value).toBe('0.65');
+    padX=0;frame(1510);frame(2000);expect(range.value).toBe('0.65');
+    button('resume').focus();pressed=true;frame(2010);frame(2500);frame(3500);
+    expect(resume).toHaveBeenCalledOnce();
+  });
+  it('does not repeat a direction held during a controller replacement until a new press',()=>{
+    render(false,true);button('resume').focus();padIndex=1;padY=1;
+    frame(100);frame(700);frame(1500);expect(document.activeElement).toBe(button('resume'));
+    padY=0;frame(1510);padY=1;frame(1520);expect(document.activeElement?.id).toBe('summary');
+    frame(1870);expect(document.activeElement).toBe(button('quit'));
   });
   it('leaves native slider and text editing arrow keys to the focused control',()=>{
     render(false,false,true);
