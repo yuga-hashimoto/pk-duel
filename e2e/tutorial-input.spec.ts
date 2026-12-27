@@ -42,6 +42,12 @@ test('first-visit instructions follow mouse, touch, keyboard and controller with
 
   await page.waitForFunction(() => window.__pk.controller.hub.enabled);
   await page.evaluate(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [], configurable: true }));
+  // An actively used controller disappearing is now an intentional safety pause.
+  // Wait for it rather than racing the keyboard event against the disconnect poll.
+  await expect(page.getByRole('status').filter({hasText:/Controller disconnected|コントローラーの接続が切れました/})).toBeVisible();
+  const time=()=>page.evaluate(()=>(window.__pk.controller.sim as unknown as {t:number}).t);
+  const frozen=await time();await page.waitForTimeout(100);expect(await time()).toBe(frozen);
+  await page.getByRole('button',{name:/^Resume$|^再開$/}).click();
   await page.keyboard.press('ArrowRight');
   await expect(body).toContainText(/Q W E A S D/);
   const panel = await page.locator('.tut').boundingBox();
