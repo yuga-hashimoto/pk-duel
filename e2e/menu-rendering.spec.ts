@@ -51,3 +51,21 @@ test('focused setting sliders keep native keyboard adjustment instead of navigat
   await slider.press('ArrowRight');
   await expect.poll(()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master)).toBeCloseTo(.55);
 });
+
+test('a focused setting slider adjusts from gamepad left and right and saves the real value',async({page})=>{
+  await page.goto('/?offline&quality=low&seed=7');
+  await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const pad={connected:true,index:0,id:'test-slider',buttons:[],axes:[0,0]};
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
+    (window as unknown as {setPadAxis(x:number):void}).setPadAxis=x=>{pad.axes[0]=x;};
+    window.__pk.controller.saveSettings({language:'en',tutorialDone:true,master:.5});
+    window.__pk.store.getState().set({screen:'settings'});
+  });
+  const slider=page.locator('.slide input[type="range"]').first();await slider.focus();
+  await frames(page,3);
+  const move=(x:number)=>page.evaluate(x=>(window as unknown as {setPadAxis(x:number):void}).setPadAxis(x),x);
+  const volume=()=>page.evaluate(()=>(window.__pk.store as unknown as typeof useGame).getState().settings.master);
+  await move(1);await expect.poll(volume).toBeCloseTo(.55);await expect(slider).toBeFocused();
+  await move(0);await frames(page,3);await move(-1);await expect.poll(volume).toBeCloseTo(.5);await expect(slider).toBeFocused();
+});

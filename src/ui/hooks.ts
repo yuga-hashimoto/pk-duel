@@ -68,6 +68,15 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
       const action=b(0)?'a':b(1)?'b':b(12)||y<-.6?'u':b(13)||y>.6?'d':b(14)||x<-.6?'l':b(15)||x>.6?'r':'';
       return {identity:`${p.index}:${p.id}`,action};
     };
+    const adjustRange=(direction:number):boolean=>{
+      const el=document.activeElement;
+      if(!(el instanceof HTMLInputElement)||el.type!=='range'||!items().includes(el))return false;
+      const before=el.value,rtl=getComputedStyle(el).direction==='rtl';
+      // Use the native step/min/max semantics, just as a keyboard does.
+      try{if((direction>0)!==rtl)el.stepUp();else el.stepDown();}catch{return false;}
+      if(el.value!==before){el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
+      return true;
+    };
     // The first sample of a newly joined or replacement controller is a
     // baseline, never a confirmation edge. A held button must be released and
     // pressed again, especially after disconnect has opened a pause menu.
@@ -81,7 +90,7 @@ export function useMenuNav(active: boolean, onBack?: () => void): void {
           const list=items(),focused=document.activeElement as HTMLElement|null;
           if(focused&&list.includes(focused))focused.click();else primary(list);
         }
-        if(action==='b')onBack?.();if(action==='u')move(0,-1);if(action==='d')move(0,1);if(action==='l')move(-1,0);if(action==='r')move(1,0);
+        if(action==='b')onBack?.();if(action==='u')move(0,-1);if(action==='d')move(0,1);if(action==='l'&&!adjustRange(-1))move(-1,0);if(action==='r'&&!adjustRange(1))move(1,0);
       }
       was=now;
     };
