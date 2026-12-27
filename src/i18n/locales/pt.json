@@ -658,6 +658,7 @@
 "rvObservation":"Última observação do adversário: {at} · atraso de reação: {n} ms",
 "rvOutside":"Tempos fora do replay não podem ser vistos.",
 "rvStop":"Pausar",
+"rvLoopRunup":"Repetir corrida",
 "rvPlant":"Apoio do pé",
 "rvStrike":"Chute",
 "rvAngleNet":"Atrás da baliza",

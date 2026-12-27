@@ -658,6 +658,7 @@
 "rvObservation":"상대의 최신 관측: {at} · 반응 지연: {n}ms",
 "rvOutside":"리플레이 기록 범위 밖 시간은 볼 수 없습니다.",
 "rvStop":"정지",
+"rvLoopRunup":"도움닫기 반복",
 "rvPlant":"디딤발 순간",
 "rvStrike":"킥",
 "rvAngleNet":"골대 뒤",

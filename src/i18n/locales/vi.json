@@ -658,6 +658,7 @@
 "rvObservation":"Quan sát cuối của đối thủ: {at} · độ trễ phản ứng: {n} ms",
 "rvOutside":"Không thể xem thời điểm ngoài bản phát lại.",
 "rvStop":"Dừng",
+"rvLoopRunup":"Lặp lại chạy đà",
 "rvPlant":"Đặt chân trụ",
 "rvStrike":"Cú sút",
 "rvAngleNet":"Sau khung thành",

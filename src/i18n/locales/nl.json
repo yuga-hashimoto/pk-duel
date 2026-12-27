@@ -658,6 +658,7 @@
 "rvObservation":"Laatste waarneming tegenstander: {at} · reactievertraging: {n} ms",
 "rvOutside":"Tijden buiten de replay kunnen niet worden getoond.",
 "rvStop":"Pauze",
+"rvLoopRunup":"Aanloop herhalen",
 "rvPlant":"Standbeen",
 "rvStrike":"Schot",
 "rvAngleNet":"Achter het doel",

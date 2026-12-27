@@ -97,7 +97,7 @@ export class GameController {
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
-  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewRate:PracticeReplayRate=.5; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean;marks:boolean}|null=null;
+  private practiceOptions: KickOptions | null = null; private retryPractice = false; private reviewPaused = false; private reviewLoop=false; private reviewRate:PracticeReplayRate=.5; private reviewAngle: ReplayAngle = 'strike'; private restedReview:{at:number;angle:ReplayAngle;shake:boolean;marks:boolean}|null=null;
   private readonly buffer = new ReplayBuffer(); private odd = false; private replayT = 0; private replayEffectsDirty=false; private angle: ReplayAngle = 'strike';
   private readonly S = vec(); private readonly K = vec();
   private metId = ''; private introFor = INTRO;
@@ -236,7 +236,7 @@ export class GameController {
     }
     this.nextKick();
   }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start;this.replayEffectsDirty=true; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false,reviewMarks:true}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewLoop=false; this.reviewAngle = 'strike'; this.restedReview=null; this.replayT = this.buffer.start;this.replayEffectsDirty=true; this.audio.setSlow(this.reviewRate<1,2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewLoop:false,reviewTimeline:this.reviewTimeline(),reviewAngle:this.reviewAngle,reviewRate:this.reviewRate,reviewHidden:false,reviewMarks:true}); }
   practiceToggle(): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return;
     // Play from the beginning after the final frame; a pause midway resumes in place.
@@ -246,13 +246,22 @@ export class GameController {
   }
   private reviewTimeline() { return {start:this.buffer.start,end:this.buffer.end,current:this.replayT}; }
   practiceCanSeek(t: number | null): boolean { return this.flow?.kind === 'practice' && this.stage === 'replay' && replayHasTime(t, this.buffer.start, this.buffer.end); }
+  get practiceCanLoop():boolean{return this.flow?.kind==='practice'&&this.stage==='replay'&&this.buffer.start<0&&this.buffer.end>=0;}
+  /** Loop only the lead-up to contact, never simulate a new kick. */
+  practiceToggleLoop():void{
+    if(!this.practiceCanLoop)return;
+    this.reviewLoop=!this.reviewLoop;
+    if(this.reviewLoop){this.replayT=this.buffer.start;this.reviewPaused=false;this.replayEffectsDirty=true;this.follow=0;}
+    useGame.getState().patchHud({reviewLoop:this.reviewLoop,reviewPaused:this.reviewPaused,reviewTimeline:this.reviewTimeline()});
+  }
   practicePlant(): void { this.practiceSeek(this.buffer.plantTime); }
   practiceSeek(t: number): void {
     if (this.flow?.kind !== 'practice' || this.stage !== 'replay' || !Number.isFinite(t)) return;
     const target=Math.max(this.buffer.start,Math.min(this.buffer.end,t));
     if(target!==this.replayT)this.replayEffectsDirty=true;
     this.replayT=target;this.reviewPaused = true;
-    useGame.getState().patchHud({reviewPaused:true,reviewTimeline:this.reviewTimeline()});
+    if(this.reviewLoop&&target>0)this.reviewLoop=false;
+    useGame.getState().patchHud({reviewPaused:true,reviewLoop:!!this.reviewLoop,reviewTimeline:this.reviewTimeline()});
   }
   practiceCycleRate():void {
     if(this.flow?.kind!=='practice'||this.stage!=='replay')return;
@@ -1007,11 +1016,17 @@ export class GameController {
   }
 
   private playReplay(real: number): void {
-    const { buffer, view } = this, from = this.replayT, s = this.sim!;
+    const { buffer, view } = this, s = this.sim!;let from=this.replayT;
     const practice = this.flow?.kind === 'practice';
     // The strike and the touch are slow; what the ball does after that runs nearly at its real pace.
     const loose = this.looseAt, pace = practice?this.reviewRate:loose !== null && from > loose ? lerp(REPLAY_SPEED, REBOUND_PACE, smooth(loose + 0.1, loose + 0.35, from)) : REPLAY_SPEED * (from > 0.02 ? 1.25 : 1);
-    if(practice)this.replayT=advancePracticeReplay(this.replayT,real,this.reviewRate,this.reviewPaused,buffer.end);else this.replayT+=real*pace;
+    if(practice){
+      const looping=this.reviewLoop&&this.practiceCanLoop;
+      this.replayT=advancePracticeReplay(this.replayT,real,this.reviewRate,this.reviewPaused,buffer.end,looping?buffer.start:undefined);
+      if(looping&&!this.reviewPaused&&from+real*this.reviewRate>=0){
+        from=buffer.start;this.replayEffectsDirty=true;this.follow=0;view.clearShake();
+      }
+    }else this.replayT+=real*pace;
     if (practice && this.replayT >= buffer.end) { this.replayT = buffer.end; if (!this.reviewPaused) this.practiceToggle(); }
     const f = buffer.at(this.replayT), goal = s.result!.outcome === 'goal';
     if (!f || (!practice && this.replayT >= Math.min(buffer.end, loose === null ? 1.05 : Math.max(1.05, loose + REBOUND)))) { this.advance(); return; }

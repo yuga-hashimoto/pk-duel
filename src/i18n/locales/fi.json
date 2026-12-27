@@ -658,6 +658,7 @@
 "rvObservation":"Vastustajan viimeisin havainto: {at} · reaktioviive: {n} ms",
 "rvOutside":"Tallenteen ulkopuolisia aikoja ei voi katsoa.",
 "rvStop":"Tauko",
+"rvLoopRunup":"Toista vauhdinotto",
 "rvPlant":"Tukijalka",
 "rvStrike":"Laukaus",
 "rvAngleNet":"Maalin takaa",

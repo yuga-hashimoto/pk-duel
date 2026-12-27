@@ -658,6 +658,7 @@
 "rvObservation":"Ostatnia obserwacja przeciwnika: {at} · opóźnienie reakcji: {n} ms",
 "rvOutside":"Czas poza powtórką jest niewidoczny.",
 "rvStop":"Pauza",
+"rvLoopRunup":"Powtarzaj rozbieg",
 "rvPlant":"Noga postawna",
 "rvStrike":"Strzał",
 "rvAngleNet":"Za bramką",

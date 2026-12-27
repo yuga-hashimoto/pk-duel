@@ -658,6 +658,7 @@
 "rvObservation":"Modstanderen så senest: {at} · reaktionstid: {n} ms",
 "rvOutside":"Tider uden for replay kan ikke vises.",
 "rvStop":"Pause",
+"rvLoopRunup":"Gentag tilløb",
 "rvPlant":"Støttebenet",
 "rvStrike":"Sparket",
 "rvAngleNet":"Bag målet",

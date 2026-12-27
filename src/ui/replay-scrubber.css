@@ -2,3 +2,4 @@
 .replay-scrubber input { width:100%; min-width:0; height:44px; accent-color:var(--lime); touch-action:none; }
 .replay-scrubber button { min-height:44px; min-width:56px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .replay-scrubber button:disabled { opacity:.5; }
+.drill-controls .replay-runup-loop[aria-pressed=true] { border-color:var(--lime); background:var(--lime);color:#0c1400;font-weight:700; }

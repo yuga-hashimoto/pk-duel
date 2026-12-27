@@ -658,6 +658,7 @@
 "rvObservation":"Letzte Beobachtung des Gegners: {at} · Reaktionsverzögerung: {n} ms",
 "rvOutside":"Zeitpunkte außerhalb des Replays sind nicht ansehbar.",
 "rvStop":"Pause",
+"rvLoopRunup":"Anlauf wiederholen",
 "rvPlant":"Standbein",
 "rvStrike":"Schuss",
 "rvAngleNet":"Hinter dem Tor",

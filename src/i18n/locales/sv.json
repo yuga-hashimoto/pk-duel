@@ -658,6 +658,7 @@
 "rvObservation":"Motståndarens senaste observation: {at} · reaktionsfördröjning: {n} ms",
 "rvOutside":"Tid utanför reprisen kan inte visas.",
 "rvStop":"Pausa",
+"rvLoopRunup":"Upprepa ansatsen",
 "rvPlant":"Stödfoten",
 "rvStrike":"Tillslag",
 "rvAngleNet":"Bakom målet",

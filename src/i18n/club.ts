@@ -152,6 +152,7 @@ export const CLUB = {
   rvOutside: ['映像の記録範囲外の時刻には移動できません。', 'Times outside the replay cannot be viewed.'],
   rvPlay: ['再生', 'Play'],
   rvStop: ['停止', 'Pause'],
+  rvLoopRunup: ['助走をループ', 'Loop run-up'],
   rvPlant: ['軸足付近', 'Plant phase'],
   rvStrike: ['キック', 'Strike'],
   rvAngle: ['視点', 'Angle'],rvAngleNet:['ゴール裏','Behind goal'],rvAngleWide:['全体','Wide view'],rvHideControls:['操作表示を隠す','Hide controls'],rvShowControls:['操作表示を戻す','Show controls'],

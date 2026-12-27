@@ -658,6 +658,7 @@
 "rvObservation":"Ultima observație a adversarului: {at} · întârziere reacție: {n} ms",
 "rvOutside":"Momentele din afara reluării nu pot fi vizionate.",
 "rvStop":"Pauză",
+"rvLoopRunup":"Repetă elanul",
 "rvPlant":"Piciorul de sprijin",
 "rvStrike":"Șut",
 "rvAngleNet":"În spatele porții",

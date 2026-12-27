@@ -658,6 +658,7 @@
 "rvObservation":"Poslední pozorování soupeře: {at} · zpoždění reakce: {n} ms",
 "rvOutside":"Čas mimo záznam nelze zobrazit.",
 "rvStop":"Pauza",
+"rvLoopRunup":"Opakovat rozběh",
 "rvPlant":"Stojná noha",
 "rvStrike":"Kop",
 "rvAngleNet":"Za brankou",

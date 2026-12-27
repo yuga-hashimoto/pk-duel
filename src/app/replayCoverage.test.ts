@@ -4,6 +4,7 @@ import {KickSim,type Input} from '../core/session';
 import {DIFFICULTIES} from '../core/difficulty';
 import {takerProfile,goalieProfile} from '../core/cards';
 import {habits} from '../core/stats';
+import {PLANT_T} from '../core/constants';
 import {ReplayBuffer} from './replay';
 
 it('retains the first stride of a long CPU run-up even when practice waits after the result',async()=>{
@@ -23,6 +24,7 @@ it('retains the first stride of a long CPU run-up even when practice waits after
       expect(sim.result,cpuRunUp).not.toBeNull();
       expect(b.start,cpuRunUp).toBeCloseTo(first,1);
       expect(b.end,cpuRunUp).toBeGreaterThan(4.16);
+      expect(b.plantTime,cpuRunUp).toBe(PLANT_T);
       const contact=b.at(0);expect(contact,cpuRunUp).not.toBeNull();
       expect(contact!.a.t).toBeLessThanOrEqual(0);
       expect(contact!.b.t).toBeGreaterThanOrEqual(0);

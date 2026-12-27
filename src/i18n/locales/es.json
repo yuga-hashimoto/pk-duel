@@ -658,6 +658,7 @@
 "rvObservation":"Última observación del rival: {at} · retardo de reacción: {n} ms",
 "rvOutside":"No se pueden ver tiempos fuera de la repetición.",
 "rvStop":"Pausa",
+"rvLoopRunup":"Repetir carrera",
 "rvPlant":"Apoyo del pie",
 "rvStrike":"Golpeo",
 "rvAngleNet":"Detrás de la portería",

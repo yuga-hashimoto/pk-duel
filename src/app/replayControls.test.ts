@@ -2,10 +2,10 @@ import {afterEach,describe,expect,it} from 'vitest';
 import {GameController} from './controller';
 import {emptyHud,useGame} from './store';
 
-type State={flow:{kind:string};stage:string;buffer:{start:number;end:number};reviewPaused:boolean;replayT:number;replayEffectsDirty:boolean};
+type State={flow:{kind:string};stage:string;buffer:{start:number;end:number};reviewPaused:boolean;reviewLoop:boolean;replayT:number;replayEffectsDirty:boolean};
 function controller(overrides:Partial<State>={}) {
   return Object.assign(Object.create(GameController.prototype) as object,{
-    flow:{kind:'practice'},stage:'replay',buffer:{start:-1.234,end:.567},reviewPaused:false,replayT:-.25,replayEffectsDirty:false,...overrides,
+    flow:{kind:'practice'},stage:'replay',buffer:{start:-1.234,end:.567},reviewPaused:false,reviewLoop:false,replayT:-.25,replayEffectsDirty:false,...overrides,
   }) as unknown as GameController;
 }
 afterEach(()=>useGame.getState().set({hud:emptyHud}));
@@ -38,6 +38,22 @@ describe('practice replay controls',()=>{
     c.practiceSeek(NaN);expect(state.replayEffectsDirty).toBe(false);
     const end=controller({reviewPaused:true,replayT:.567}),endState=end as unknown as State;
     end.practiceToggle();expect(endState.replayEffectsDirty).toBe(true);
+  });
+  it('loops the actual pre-contact interval and leaves inspection of ball flight available',()=>{
+    const c=controller({reviewPaused:true,replayT:.3}),state=c as unknown as State;
+    c.practiceToggleLoop();
+    expect(useGame.getState().hud.reviewLoop).toBe(true);
+    expect(state.replayT).toBe(-1.234);expect(state.reviewPaused).toBe(false);expect(state.replayEffectsDirty).toBe(true);
+    c.practiceSeek(-.2);expect(state.reviewLoop).toBe(true);expect(state.reviewPaused).toBe(true);
+    c.practiceSeek(.2);expect(state.reviewLoop).toBe(false);expect(useGame.getState().hud.reviewLoop).toBe(false);
+    expect(state.replayT).toBe(.2);expect(state.reviewPaused).toBe(true);
+    c.practiceToggleLoop();c.practiceToggleLoop();
+    expect(state.replayT).toBe(-1.234);expect(state.reviewPaused).toBe(false);expect(state.reviewLoop).toBe(false);
+  });
+  it('rejects lead-up loops without a recorded ball-contact boundary or outside practice',()=>{
+    for(const c of [controller({buffer:{start:.01,end:.567}}),controller({buffer:{start:-1,end:-.1}}),controller({flow:{kind:'duel'}})]){
+      c.practiceToggleLoop();expect((c as unknown as State).reviewLoop).toBe(false);
+    }
   });
   it('never seeks in online or ordinary match replays',()=>{
     const c=controller({flow:{kind:'duel'}});c.practiceSeek(0);expect(useGame.getState().hud.reviewTimeline).toBeUndefined();

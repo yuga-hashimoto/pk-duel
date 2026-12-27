@@ -1,3 +1,4 @@
+import {PLANT_T} from '../core/constants';
 import {Quaternion} from 'three';
 import { copyPose, createPose } from '../core/pose';
 import type { KickSim, SimEvent } from '../core/session';
@@ -28,7 +29,7 @@ export class ReplayBuffer {
     if(!same){this.head = (this.head + 1) % CAP; this.n = Math.min(CAP, this.n + 1);}
   }
   private get(i: number): Frame { return this.frames[(this.head - this.n + i + CAP) % CAP]!; }
-  get plantTime():number { for(let i=0;i<this.n;i++) {const f=this.get(i); if(f.t>-.25 && f.t<0) return f.t;} return Math.max(this.start,-.2); }
+  get plantTime():number { return Math.max(this.start,Math.min(this.end,PLANT_T)); }
   get start(): number { return this.n ? this.get(0).t : 0; }
   get end(): number { return this.n ? this.get(this.n - 1).t : 0; }
   /** Frames around time t with the blend factor between them. */
@@ -70,8 +71,11 @@ export function interpolateReplayBall(a:BallState,b:BallState,k:number,out:BallS
 export type PracticeReplayRate=.25|.5|1;
 export const nextPracticeReplayRate=(rate:PracticeReplayRate):PracticeReplayRate=>rate===.25?.5:rate===.5?1:.25;
 /** Step only the recorded playback cursor; the original simulation is never advanced. */
-export function advancePracticeReplay(cursor:number,real:number,rate:PracticeReplayRate,paused:boolean,end:number):number {
-  return paused?cursor:Math.min(end,cursor+real*rate);
+export function advancePracticeReplay(cursor:number,real:number,rate:PracticeReplayRate,paused:boolean,end:number,loopStart?:number):number {
+  if(paused)return cursor;
+  const next=cursor+real*rate;
+  if(loopStart!==undefined&&Number.isFinite(loopStart)&&loopStart<0&&end>=0&&cursor>=loopStart&&cursor<=0&&next>=0)return loopStart+next%(-loopStart);
+  return Math.min(end,next);
 }
 
 /** A clean replay is genuinely clean, including the 3D cue markers.

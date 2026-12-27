@@ -658,6 +658,7 @@
 "rvObservation":"Motstanderens siste observasjon: {at} · reaksjonsforsinkelse: {n} ms",
 "rvOutside":"Tid utenfor replay kan ikke vises.",
 "rvStop":"Pause",
+"rvLoopRunup":"Gjenta tilløpet",
 "rvPlant":"Standfoten",
 "rvStrike":"Skuddet",
 "rvAngleNet":"Bak målet",

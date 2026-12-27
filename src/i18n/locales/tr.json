@@ -658,6 +658,7 @@
 "rvObservation":"Rakibin son gözlemi: {at} · tepki gecikmesi: {n} ms",
 "rvOutside":"Tekrarın dışındaki zamanlar görüntülenemez.",
 "rvStop":"Duraklat",
+"rvLoopRunup":"Koşuyu tekrarla",
 "rvPlant":"Destek ayağı",
 "rvStrike":"Vuruş",
 "rvAngleNet":"Kale arkası",

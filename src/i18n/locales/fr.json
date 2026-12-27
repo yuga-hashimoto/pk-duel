@@ -658,6 +658,7 @@
 "rvObservation":"Dernière observation adverse : {at} · délai de réaction : {n} ms",
 "rvOutside":"Les instants hors du replay ne sont pas visibles.",
 "rvStop":"Pause",
+"rvLoopRunup":"Répéter la course",
 "rvPlant":"Pose d’appui",
 "rvStrike":"Frappe",
 "rvAngleNet":"Derrière le but",

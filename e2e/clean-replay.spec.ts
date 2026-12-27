@@ -81,4 +81,13 @@ test('the earliest stride remains inspectable after a completed longer goalkeepe
   await expect.poll(async()=>Math.abs((await timeline())!.start-initial)).toBeLessThan(.05);
   await expect.poll(async()=>Math.abs((await timeline())!.current-initial)).toBeLessThan(.05);
   await expect(page.locator('.replay-scrubber input')).toHaveValue('0');
+  const loop=page.locator('.drill-controls .replay-runup-loop');
+  await expect(loop).toHaveAttribute('aria-pressed','false');
+  await loop.click();await expect(loop).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(()=>{const c=(window.__pk as unknown as Pk).controller;c.practiceSeek(-.025);c.practiceToggle();});
+  await expect.poll(async()=> (await timeline())!.current).toBeLessThan(-.5);
+  await expect(loop).toHaveAttribute('aria-pressed','true');
+  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceSeek(.25));
+  await expect(loop).toHaveAttribute('aria-pressed','false');
+  await expect.poll(async()=> (await timeline())!.current).toBe(.25);
 });

@@ -658,6 +658,7 @@
 "rvObservation":"对手最新观察：{at} · 反应延迟：{n}ms",
 "rvOutside":"无法跳转到回放记录范围外的时刻。",
 "rvStop":"暂停",
+"rvLoopRunup":"循环播放助跑",
 "rvPlant":"支撑脚瞬间",
 "rvStrike":"触球",
 "rvAngleNet":"球门后方",

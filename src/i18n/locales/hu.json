@@ -658,6 +658,7 @@
 "rvObservation":"Ellenfél utolsó megfigyelése: {at} · reakciókésés: {n} ms",
 "rvOutside":"A visszajátszáson kívüli idők nem láthatók.",
 "rvStop":"Szünet",
+"rvLoopRunup":"Nekifutás ismétlése",
 "rvPlant":"Támaszláb",
 "rvStrike":"Rúgás",
 "rvAngleNet":"Kapumögül",
