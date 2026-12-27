@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Az offline indítófájlok készen állnak",
+"offlineFilesPending":"Az offline indítófájlok még nincsenek készen. Maradj kapcsolatban.",
+
 "difficultyShootD":"CPU jelérzékelési késés {r} ms",
 "difficultyKeepD":"Alap testjelzés {l} ms-mal előbb · alap labdasebesség {s} km/h",
 "difficultyBase":"Alapértékek 100%-os sebességnél. A játékos, nekifutás, rúgás és edzésbeállítások módosíthatják.",

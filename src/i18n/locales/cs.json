@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Soubory pro offline spuštění připraveny",
+"offlineFilesPending":"Soubory pro offline spuštění ještě nejsou připraveny. Zůstaňte připojeni.",
+
 "difficultyShootD":"zpoždění vjemu CPU {r} ms",
 "difficultyKeepD":"Základní předstih signálu těla {l} ms · základní rychlost míče {s} km/h",
 "difficultyBase":"Základní hodnoty při 100% rychlosti. Hráč, rozběh, kop a nastavení tréninku je mohou měnit.",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Dateien für den Offline-Start bereit",
+"offlineFilesPending":"Dateien für den Offline-Start noch nicht bereit. Bleibe vorerst verbunden.",
+
 "difficultyShootD":"CPU-Signalverzögerung {r} ms",
 "difficultyKeepD":"Basis-Körpersignal {l} ms vorher · Basis-Balltempo {s} km/h",
 "difficultyBase":"Basiswerte bei 100 % Tempo. Spieler, Anlauf, Schuss und Trainingseinstellungen können sie verändern.",

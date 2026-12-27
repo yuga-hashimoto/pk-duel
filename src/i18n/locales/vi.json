@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Tệp khởi động ngoại tuyến đã sẵn sàng",
+"offlineFilesPending":"Tệp khởi động ngoại tuyến chưa sẵn sàng. Hãy giữ kết nối lúc này.",
+
 "difficultyShootD":"độ trễ đọc tín hiệu CPU {r} ms",
 "difficultyKeepD":"Dấu hiệu cơ thể cơ bản trước {l} ms · tốc độ bóng cơ bản {s} km/h",
 "difficultyBase":"Giá trị cơ bản ở tốc độ 100%. Cầu thủ, đà chạy, cú sút và cài đặt bài tập có thể thay đổi chúng.",

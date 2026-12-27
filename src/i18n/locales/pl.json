@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Pliki uruchamiania offline gotowe",
+"offlineFilesPending":"Pliki uruchamiania offline nie są jeszcze gotowe. Pozostań połączony.",
+
 "difficultyShootD":"opóźnienie odczytu CPU {r} ms",
 "difficultyKeepD":"Bazowa wskazówka ciała {l} ms wcześniej · bazowa prędkość piłki {s} km/h",
 "difficultyBase":"Wartości bazowe przy prędkości 100%. Zawodnik, rozbieg, strzał i ustawienia treningu mogą je zmieniać.",

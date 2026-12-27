@@ -59,6 +59,7 @@ const T = {
   switchSoloRole:['役割変更：{role}','Switch to {role}'],
   practicePresets:['お気に入り練習','Saved drills'],presetLoad:['読み込む','Load'],presetReplace:['上書き','Replace'],
   role: ['役割', 'Role'], gameSpeed: ['速度', 'Speed'], marks: ['合図を表示', 'Show signs'], feints: ['フェイント', 'Feints'],
+  offlineFilesReady:['オフライン起動用データを確認済み','Offline startup files ready'],offlineFilesPending:['オフライン起動用データをまだ確認できません。通信できる状態でお待ちください。','Offline startup files not ready. Stay connected for now.'],
   installT: ['ホーム画面に追加すると、オフラインでも遊べます。', 'Add to your home screen to play offline.'], install: ['追加', 'Install'], installIos: ['共有ボタンから「ホーム画面に追加」を選んでください。', 'Use Share, then “Add to Home Screen”.'],
   noGl: ['3D表示を開始できませんでした。ブラウザのハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。', '3D graphics could not start. Turn on hardware acceleration or try another browser.'], notSaved: ['この環境では記録を保存できません。閉じると消えます。', 'Records cannot be saved here and will be lost on closing.'],
   readCenter: ['中央', 'Centre'],

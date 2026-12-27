@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Archivos de inicio sin conexión preparados",
+"offlineFilesPending":"Los archivos de inicio sin conexión aún no están listos. Mantén la conexión por ahora.",
+
 "difficultyShootD":"retardo de percepción CPU {r} ms",
 "difficultyKeepD":"Señal corporal base {l} ms antes · velocidad base del balón {s} km/h",
 "difficultyBase":"Valores base al 100% de velocidad. El jugador, la carrera, el tiro y los ajustes del ejercicio pueden variarlos.",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Oppstartsfiler for frakoblet bruk klare",
+"offlineFilesPending":"Oppstartsfiler for frakoblet bruk er ikke klare ennå. Forbli tilkoblet.",
+
 "difficultyShootD":"CPU-signalforsinkelse {r} ms",
 "difficultyKeepD":"Grunnleggende kroppsvarsel {l} ms før · grunnfart på ballen {s} km/t",
 "difficultyBase":"Grunnverdier ved 100 % hastighet. Spiller, tilløp, skudd og øvingsinnstillinger kan endre dem.",

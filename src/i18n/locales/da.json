@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Offline-startfiler klar",
+"offlineFilesPending":"Offline-startfiler er endnu ikke klar. Forbliv online.",
+
 "difficultyShootD":"CPU-signalforsinkelse {r} ms",
 "difficultyKeepD":"Grundlæggende forvarsel {l} ms · grundlæggende boldhastighed {s} km/t",
 "difficultyBase":"Grundværdier ved 100 % hastighed. Spiller, tilløb, spark og øvelsesindstillinger kan ændre dem.",

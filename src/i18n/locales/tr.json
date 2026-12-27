@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Çevrimdışı başlangıç dosyaları hazır",
+"offlineFilesPending":"Çevrimdışı başlangıç dosyaları henüz hazır değil. Şimdilik bağlı kalın.",
+
 "difficultyShootD":"CPU ipucu gecikmesi {r} ms",
 "difficultyKeepD":"Temel vücut ipucu {l} ms önce · temel top hızı {s} km/sa",
 "difficultyBase":"%100 hızdaki temel değerler. Oyuncu, koşu, vuruş ve antrenman ayarları bunları değiştirebilir.",

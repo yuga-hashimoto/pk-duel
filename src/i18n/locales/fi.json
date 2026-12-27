@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Offline-käynnistystiedostot valmiina",
+"offlineFilesPending":"Offline-käynnistystiedostot eivät ole vielä valmiina. Pysy yhteydessä.",
+
 "difficultyShootD":"CPU:n havaintoviive {r} ms",
 "difficultyKeepD":"Kehon vihjeen perusennakko {l} ms · pallon perusnopeus {s} km/h",
 "difficultyBase":"Perusarvot 100 % nopeudella. Pelaaja, vauhdinotto, potku ja harjoitusasetukset voivat muuttaa niitä.",

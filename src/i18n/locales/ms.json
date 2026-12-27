@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Fail permulaan luar talian sedia",
+"offlineFilesPending":"Fail permulaan luar talian belum sedia. Kekal dalam talian buat masa ini.",
+
 "difficultyShootD":"kelewatan isyarat CPU {r} ms",
 "difficultyKeepD":"Isyarat badan asas {l} ms sebelum sentuhan · kelajuan asas bola {s} km/j",
 "difficultyBase":"Nilai asas pada kelajuan 100%. Pemain, larian, sepakan dan tetapan latihan boleh mengubahnya.",

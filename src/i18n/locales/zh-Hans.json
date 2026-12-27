@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"离线启动文件已准备就绪",
+"offlineFilesPending":"离线启动文件尚未准备好。请暂时保持联网。",
+
 "difficultyShootD":"电脑读取动作延迟 {r}ms",
 "difficultyKeepD":"身体提示基准提前 {l}ms · 基础球速 {s}km/h",
 "difficultyBase":"100%速度时的基础值。球员、助跑、踢法和训练设置均可影响实际数值。",

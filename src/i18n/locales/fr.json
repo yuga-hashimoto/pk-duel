@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Fichiers de démarrage hors ligne prêts",
+"offlineFilesPending":"Les fichiers de démarrage hors ligne ne sont pas prêts. Restez connecté pour le moment.",
+
 "difficultyShootD":"délai de perception IA {r} ms",
 "difficultyKeepD":"Indice corporel de base {l} ms avant · vitesse de balle de base {s} km/h",
 "difficultyBase":"Valeurs de base à 100 % de vitesse. Le joueur, l’élan, la frappe et les réglages d’exercice peuvent les modifier.",

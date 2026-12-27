@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Offline-startfilerna är klara",
+"offlineFilesPending":"Offline-startfilerna är inte klara ännu. Förbli ansluten tills vidare.",
+
 "difficultyShootD":"CPU-signalens fördröjning {r} ms",
 "difficultyKeepD":"Grundläggande kroppssignal {l} ms före · grundhastighet på bollen {s} km/h",
 "difficultyBase":"Grundvärden vid 100 % hastighet. Spelare, ansats, skott och träningsinställningar kan ändra dem.",

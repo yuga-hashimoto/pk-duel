@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"File di avvio offline pronti",
+"offlineFilesPending":"I file di avvio offline non sono ancora pronti. Resta connesso per ora.",
+
 "difficultyShootD":"ritardo percettivo CPU {r} ms",
 "difficultyKeepD":"Segnale corporeo base {l} ms prima · velocità base del pallone {s} km/h",
 "difficultyBase":"Valori base al 100% della velocità. Giocatore, rincorsa, tiro e impostazioni di allenamento possono modificarli.",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"offlineFilesReady":"Fișierele de pornire offline sunt gata",
+"offlineFilesPending":"Fișierele de pornire offline nu sunt încă gata. Rămâi conectat.",
+
 "difficultyShootD":"întârzierea percepției CPU {r} ms",
 "difficultyKeepD":"Indiciu corporal de bază cu {l} ms înainte · viteză de bază a mingii {s} km/h",
 "difficultyBase":"Valori de bază la viteză 100%. Jucătorul, elanul, șutul și setările exercițiului le pot schimba.",
