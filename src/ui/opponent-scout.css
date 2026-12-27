@@ -1,0 +1,13 @@
+.players .opponent-scout { grid-column: 1 / -1; display: grid; gap: 7px; min-width: 0; padding: 12px; border: 1px solid #54693f; border-radius: 9px; background: #111d2e; overflow-wrap: anywhere; }
+.opponent-scout h4, .opponent-scout p { margin: 0; font-size: 13px; }
+.opponent-scout > h4 { color: var(--lime); font-size: 14px; }
+.opponent-scout .scout-foot { display: flex; justify-content: space-between; gap: 6px; }
+.opponent-scout .scout-foot strong { color: var(--lime); }
+.scout-charts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 8px; }
+.scout-mix { min-width: 0; }
+.scout-mix ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 5px; }
+.scout-mix li { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(32px,auto); align-items: center; gap: 6px; font-size: 12px; }
+.scout-mix li > i { background: #29384d; height: 7px; border-radius: 6px; overflow: hidden; }
+.scout-mix li > i u { display: block; border-radius: 6px; background: var(--lime); height: 100%; }
+.scout-mix strong { font-variant-numeric: tabular-nums; text-align: end; }
+.players .opponent-scout > small { color: var(--dim); line-height: 1.4; }

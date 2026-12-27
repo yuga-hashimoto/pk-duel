@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
 import type { Scenario } from '../app/scenarios';
@@ -10,6 +10,7 @@ import { GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, Technique } from '../core/types';
 import { cardText, type Key } from '../i18n';
 import { InstallHint } from './Install';
+import { OpponentScout } from './OpponentScout';
 import { useCtl, useMenuNav, useServerNow, useT } from './hooks';
 import { kickKey } from './Kicks';
 import { TierBadge } from './Online';
@@ -139,14 +140,13 @@ function useRivals(role: 'shooter' | 'keeper'): readonly Card[] {
 }
 
 function Opponents({ role, value, onPick, random }: { role: 'shooter' | 'keeper'; value: string | null; onPick: (id: string | null) => void; random: boolean }) {
-  const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role), cur = list.find((c) => c.id === value)?.profile;
+  const t = useT(), lang = useGame((s) => s.lang), list = useRivals(role);
   return (
     <section><h3>{t('opponent')}</h3>
       <div className="players">
         {random && <button aria-pressed={value === null} onClick={() => onPick(null)}><b>?</b><span>{t('random')}</span></button>}
-        {list.map((c) => { const o = c.profile, k = kitOf(c); return <button key={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>; })}
+        {list.map((c) => { const o = c.profile, k = kitOf(c); return <Fragment key={o.id}><button data-opponent={o.id} aria-pressed={o.id === value} onClick={() => onPick(o.id)}><b style={{ background: k.shirt, color: ink(k.shirt, k.shorts), outlineColor: k.accent }}>{o.number}</b><span>{cardText(lang, o, 'name')}<small>{cardText(lang, o, 'tag')}</small></span></button>{o.id === value && <OpponentScout card={c} />}</Fragment>; })}
       </div>
-      {cur && <div className="scout"><p><em>{t('scouting')}</em>{cardText(lang, cur, 'hint')}</p></div>}
     </section>
   );
 }
