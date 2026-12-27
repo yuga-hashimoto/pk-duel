@@ -115,3 +115,5 @@
 
 .res-rematch { min-height:48px; width:100%; overflow-wrap:anywhere; border-color:var(--lime); }
 .res-rematch-comparison { margin:0; font-size:14px; font-weight:700; color:var(--lime); font-variant-numeric:tabular-nums; text-align:center; overflow-wrap:anywhere; }
+
+.review-course-map { margin-top: 8px; padding: 10px; min-width: 0; background: #0d1928; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }

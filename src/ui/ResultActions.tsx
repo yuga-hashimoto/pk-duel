@@ -4,6 +4,7 @@ import { useGame, type ReviewedKick } from '../app/store';
 import { cardText,reasonText } from '../i18n';
 import { cardOf } from '../core/cards';
 import { OpponentScout } from './OpponentScout';
+import { CourseMap } from './CourseMap';
 import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
 import { formKey,kickKey } from './Kicks';
@@ -36,7 +37,8 @@ function MatchCoach({ kicks }: { kicks: readonly ReviewedKick[] }) {
 }
 
 function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
-  const t=useT(),ctl=useCtl(),lang=useGame(s=>s.lang),[open,setOpen]=useState<number|null>(null);
+  const t=useT(),ctl=useCtl(),lang=useGame(s=>s.lang),[open,setOpen]=useState<{index:number;kind:'scout'|'course'}|null>(null);
+  const toggle=(index:number,kind:'scout'|'course')=>setOpen(v=>v?.index===index&&v.kind===kind?null:{index,kind});
   return <ol className="res-review">
     {kicks.map((kick,i)=>{
       const rival=rivalForKick(kick);
@@ -48,9 +50,11 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
         {kick.reason&&<p>{reasonText(lang,kick.reason)}</p>}
         <div className="res-review-actions">
           <button className="review-retry" aria-label={`${t('kickN',{n:i+1})} · ${t('rvRetry')}`} onClick={()=>ctl.practiceFromResult(i)}>{t('practice')} · {t('rvRetry')}</button>
-          {rival&&<button className="review-scout" aria-expanded={open===i} aria-label={`${t('kickN',{n:i+1})} · ${t('scouting')}`} onClick={()=>setOpen(v=>v===i?null:i)}>{t('scouting')}</button>}
+          <button className="review-course" aria-expanded={open?.index===i&&open.kind==='course'} aria-label={`${t('kickN',{n:i+1})} · ${t('courseMap')}`} onClick={()=>toggle(i,'course')}>{t('courseMap')}</button>
+          {rival&&<button className="review-scout" aria-expanded={open?.index===i&&open.kind==='scout'} aria-label={`${t('kickN',{n:i+1})} · ${t('scouting')}`} onClick={()=>toggle(i,'scout')}>{t('scouting')}</button>}
         </div>
-        {open===i&&rival&&<OpponentScout card={rival} difficulty={kick.difficulty}/>}
+        {open?.index===i&&open.kind==='scout'&&rival&&<OpponentScout card={rival} difficulty={kick.difficulty}/>}
+        {open?.index===i&&open.kind==='course'&&<section className="review-course-map" aria-label={t('courseMap')}><CourseMap result={kick} role={kick.role}/></section>}
       </li>;
     })}
   </ol>;

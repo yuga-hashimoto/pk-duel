@@ -8,24 +8,32 @@ interface Pk {controller:Pick<GameController,'saveSettings'|'startMatch'> & {sim
 test('card detail shows actual same-level CPU form without assigning older or upgraded kicks to the new level',async({page,isMobile})=>{
   if(isMobile)await page.setViewportSize({width:320,height:640});
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
-  const id=await page.evaluate(()=>{
+  const fixture=await page.evaluate(()=>{
     const {controller:c,club,store}=window.__pk as unknown as Pk,p=club.getState().profile,id=p.squad.takers[0]!;
     c.saveSettings({language:'en',tutorialDone:true,difficulty:'pro'});
     club.getState().set({profile:{...p,owned:{...p.owned,[id]:3}}});
-    c.startMatch({mode:'shooter',difficulty:'pro',opponent:'silva',soloLength:3});
-    // The first kick already has level-three skill. Updating ownership now must
-    // not relabel that attempt; subsequent fresh kicks use level four.
+    const start=()=>c.startMatch({mode:'shooter',difficulty:'pro',opponent:'silva',soloLength:3});
+    const finish=(first:'goal'|'saved')=>{
+      for(let i=0;i<3;i++){
+        const s=c.sim;
+        for(let j=0;j<1600&&!s.result;j++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+        if(!s.result)throw Error('Kick did not finish');
+        s.result.outcome=i===0?first:'goal';c.onResult();c.advance();
+      }
+      if(store.getState().screen!=='result')throw Error('Series did not finish');
+    };
+    start();
+    // The first kick has level-three skill even after the player's card is
+    // upgraded. A solo series rotates through the squad, so play another
+    // series for each subsequent appearance of this selected card.
     club.getState().set({profile:{...p,owned:{...p.owned,[id]:4}}});
-    for(let i=0;i<3;i++){
-      const s=c.sim;
-      for(let j=0;j<1600&&!s.result;j++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
-      if(!s.result)throw Error('Kick did not finish');
-      s.result.outcome=i<2?'goal':'saved';c.onResult();c.advance();
-    }
-    if(store.getState().screen!=='result')throw Error('Series did not finish');
-    return id;
+    finish('goal');start();finish('goal');start();finish('saved');
+    return {id,other:p.squad.takers.slice(1,3).map(id=>({id,level:p.owned[id]??1}))};
   });
-  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.map(k=>k.playerCard))).toEqual([{id,level:3},{id,level:4},{id,level:4}]);
+  const {id,other}=fixture;
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.map(k=>k.playerCard))).toEqual([
+    {id,level:3},...other,{id,level:4},...other,{id,level:4},...other,
+  ]);
   await page.locator('.res-foot').getByRole('button',{name:'Quit to title',exact:true}).click();
   await page.locator('.dock button').filter({hasText:'Cards'}).click();
   await page.locator(`.album button:has(img[src*="/${id}.webp"])`).click();

@@ -74,4 +74,28 @@ describe('post-match practice recommendation', () => {
     expect(practiceFromResult).toHaveBeenCalledWith(0);
   });
 
+  it('shows the actual shot course for one reviewed kick at a time and preserves the retry target',()=>{
+    render([kick({opponentId:'brandt',target:{x:1,y:1},crossing:{x:2,y:1},timingErrorMs:10}),
+      kick({role:'keeper',opponentId:'vega',target:{x:2,y:1},crossing:null,keeperTarget:{x:-1,y:.5}})]);
+    act(()=>host.querySelector<HTMLButtonElement>('.res-actions > div > button')!.click());
+    const rows=host.querySelectorAll<HTMLLIElement>('.res-review > li');
+    expect(rows[0]!.querySelector('.course-pitch')).toBeNull();
+    act(()=>rows[0]!.querySelector<HTMLButtonElement>('.review-course')!.click());
+    const first=rows[0]!.querySelector('.review-course-map')!;
+    expect(first.querySelector('[data-kind="aim"]')?.getAttribute('transform')).toBe('translate(180 89)');
+    expect(first.querySelector('[data-kind="crossing"]')?.getAttribute('transform')).toBe('translate(210 89)');
+    expect(rows[1]!.querySelector('.review-course-map')).toBeNull();
+    act(()=>rows[1]!.querySelector<HTMLButtonElement>('.review-course')!.click());
+    expect(rows[0]!.querySelector('.review-course-map')).toBeNull();
+    const second=rows[1]!.querySelector('.review-course-map')!;
+    expect(second.querySelector('[data-kind="aim"]')?.getAttribute('transform')).toBe('translate(90 89)');
+    expect(second.querySelector('.course-pitch [data-kind="crossing"]')).toBeNull();
+    expect(second.querySelector('[data-kind="dive"]')?.getAttribute('transform')).toBe('translate(180 104)');
+    act(()=>rows[1]!.querySelector<HTMLButtonElement>('.review-scout')!.click());
+    expect(rows[1]!.querySelector('.review-course-map')).toBeNull();
+    expect(rows[1]!.querySelector('.opponent-scout')).not.toBeNull();
+    act(()=>rows[1]!.querySelector<HTMLButtonElement>('.review-retry')!.click());
+    expect(practiceFromResult).toHaveBeenCalledWith(1);
+  });
+
 });

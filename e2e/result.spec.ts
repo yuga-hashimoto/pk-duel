@@ -49,6 +49,12 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await expect(reviewed.locator('[data-review-opponent]')).toHaveAttribute('data-review-opponent',rival!);
   await reviewed.locator('.review-scout').click();
   await expect(reviewed.locator('.opponent-scout')).toHaveAttribute('data-opponent-id',rival!);
+  await reviewed.locator('.review-course').click();
+  await expect(reviewed.locator('.opponent-scout')).toHaveCount(0);
+  const map=reviewed.locator('.review-course-map');
+  await expect(map.locator('.course-pitch')).toBeVisible();
+  await expect(map.locator('.course-legend > div')).toHaveCount(3);
+  expect(await page.locator('.res-scroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await reviewed.locator('.review-retry').click();
   await expect(page.locator('.score.solo')).toContainText('練習');
   const actual = await page.evaluate(() => {
