@@ -384,6 +384,7 @@
 "replays":"Visszajátszás",
 "all":"Mindig",
 "highlights":"Csak a javát",
+"switchSoloRole":"Szerepváltás: {role}",
 "role":"Szerep",
 "survivalT":"Gólsorozat-kihívás",
 "survivalD":"Az első gól nélküli lövésig · max. 100 · nincs jutalom",

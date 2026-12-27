@@ -384,6 +384,7 @@
 "replays":"回放",
 "all":"每次",
 "highlights":"仅精彩场面",
+"switchSoloRole":"切换角色：{role}",
 "role":"角色",
 "survivalT":"连续进球挑战",
 "survivalD":"首次未进球即结束 · 最多100球 · 无奖励",

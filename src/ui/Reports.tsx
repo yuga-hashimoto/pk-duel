@@ -102,6 +102,7 @@ export function Result() {
   if (!r) return null;
   const cup = cupFinish(r.cupStage, r.won);
   const metric = scoreMetric(r.mode, !!r.daily);
+  const nextRole=ctl.nextSoloRole;
   const action = cup === 'champion' ? 'cupNew' : cup === 'advance' ? 'cupNext' : 'again';
   const n = (k: readonly boolean[]) => k.filter(Boolean).length, s = summarize(r.kicks), good = r.won ?? soloSeriesGood(r.you);
   return (
@@ -131,7 +132,7 @@ export function Result() {
       </div>
       <footer className="res-foot">
         <button className="big" data-primary onClick={() => ctl.restart()}><b>{t(action)}</b></button>
-        <div className="res-alt"><button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
+        <div className="res-alt">{nextRole&&<button className="res-switch" onClick={()=>ctl.switchSoloRole()}>{t('switchSoloRole',{role:t(nextRole)})}</button>}<button onClick={() => useGame.getState().set({ screen: 'stats' })}>{t('stats')}</button><button onClick={() => useGame.getState().set({ screen: 'title' })}>{t('quit')}</button></div>
       </footer>
     </main>
   );

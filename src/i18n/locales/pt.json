@@ -384,6 +384,7 @@
 "replays":"Replays",
 "all":"Sempre",
 "highlights":"Melhores lances",
+"switchSoloRole":"Mudar função: {role}",
 "role":"Função",
 "survivalT":"Desafio de gols seguidos",
 "survivalD":"Até o primeiro chute sem gol · máx. 100 · sem recompensas",

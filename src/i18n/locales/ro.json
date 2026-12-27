@@ -384,6 +384,7 @@
 "replays":"Reluări",
 "all":"Mereu",
 "highlights":"Momente tari",
+"switchSoloRole":"Schimbă rolul: {role}",
 "role":"Rol",
 "survivalT":"Provocare goluri consecutive",
 "survivalD":"Până la primul șut fără gol · max. 100 · fără recompense",

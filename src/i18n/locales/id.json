@@ -384,6 +384,7 @@
 "replays":"Ulangan",
 "all":"Selalu",
 "highlights":"Momen terbaik",
+"switchSoloRole":"Ganti peran: {role}",
 "role":"Peran",
 "survivalT":"Tantangan gol beruntun",
 "survivalD":"Hingga tembakan pertama yang tidak masuk · maks. 100 · tanpa hadiah",

@@ -384,6 +384,7 @@
 "replays":"Repriser",
 "all":"Alltid",
 "highlights":"Höjdpunkter",
+"switchSoloRole":"Byt roll: {role}",
 "role":"Roll",
 "survivalT":"Målsvit-utmaning",
 "survivalD":"Till första skottet utan mål · max 100 · inga belöningar",

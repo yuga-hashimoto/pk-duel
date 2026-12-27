@@ -384,6 +384,7 @@
 "replays":"Opakování",
 "all":"Vždy",
 "highlights":"Jen nejlepší",
+"switchSoloRole":"Přepnout na {role}",
 "role":"Role",
 "survivalT":"Výzva gólové série",
 "survivalD":"Do prvního gólu, který nepadne · max. 100 · bez odměn",

@@ -384,6 +384,7 @@
 "replays":"Herhalingen",
 "all":"Altijd",
 "highlights":"Hoogtepunten",
+"switchSoloRole":"Wissel rol: {role}",
 "role":"Rol",
 "survivalT":"Doelpuntenreeks",
 "survivalD":"Tot het eerste schot zonder doelpunt · max. 100 · geen beloning",

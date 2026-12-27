@@ -384,6 +384,7 @@
 "replays":"Uusinnat",
 "all":"Aina",
 "highlights":"Huippuhetket",
+"switchSoloRole":"Vaihda rooliin: {role}",
 "role":"Rooli",
 "survivalT":"Maaliputkihaaste",
 "survivalD":"Ensimmäiseen maalittomaan laukaukseen · enint. 100 · ei palkintoja",

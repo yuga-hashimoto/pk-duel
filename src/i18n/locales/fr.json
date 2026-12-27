@@ -384,6 +384,7 @@
 "replays":"Ralentis",
 "all":"Toujours",
 "highlights":"Temps forts",
+"switchSoloRole":"Changer de rôle : {role}",
 "role":"Rôle",
 "survivalT":"Défi série de buts",
 "survivalD":"Jusqu’au premier tir sans but · max. 100 · sans récompense",

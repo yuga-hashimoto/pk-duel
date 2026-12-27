@@ -384,6 +384,7 @@
 "replays":"Wiederholungen",
 "all":"Immer",
 "highlights":"Höhepunkte",
+"switchSoloRole":"Rolle wechseln: {role}",
 "role":"Rolle",
 "survivalT":"Torserien-Challenge",
 "survivalD":"Bis zum ersten Schuss ohne Tor · max. 100 · keine Belohnung",

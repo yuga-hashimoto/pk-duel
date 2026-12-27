@@ -1,4 +1,6 @@
 import { targetTourCompleted,targetTourDone,TARGET_TOUR_ORDER } from '../core/targetTour';
+import {useState} from 'react';
+import {OpponentScout} from './OpponentScout';
 import { COURSES } from '../app/scenarios';
 import { tutorialInstructions } from '../app/tutorialInstructions';
 import { useGame } from '../app/store';
@@ -103,9 +105,18 @@ export function Play() {
   );
 }
 
-function Pause() {
-  const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null); useMenuNav(true);
+export function Pause() {
+  const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null), h=useGame(s=>s.hud);
+  const [scout,setScout]=useState(false);useMenuNav(true);
+  const opponent=!duel&&h.mode!=='tutorial'&&h.mode!=='duel'?cardOf(h.opponent):null;
   if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
-  return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button><button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
+  if(scout&&opponent)return <div className="veil pause-scout" data-menu>
+    <header><h2>{t('scouting')}</h2></header>
+    <div className="pause-scout-body" role="region" aria-label={t('scouting')} tabIndex={0} onKeyDown={e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key))e.stopPropagation();}}>
+      <OpponentScout card={opponent}/>
+    </div>
+    <div className="pause-scout-actions"><button autoFocus onClick={()=>setScout(false)}>{t('back')}</button><button className="big" data-primary onClick={()=>ctl.resume()}><b>{t('resume')}</b></button></div>
+  </div>;
+  return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button>{opponent&&<button onClick={()=>setScout(true)}>{t('scouting')}</button>}<button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
 

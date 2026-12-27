@@ -384,6 +384,7 @@
 "replays":"重播",
 "all":"每次",
 "highlights":"僅精彩畫面",
+"switchSoloRole":"切換角色：{role}",
 "role":"角色",
 "survivalT":"連續進球挑戰",
 "survivalD":"首次未進球即結束 · 最多100球 · 無獎勵",

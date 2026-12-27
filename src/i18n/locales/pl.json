@@ -384,6 +384,7 @@
 "replays":"Powtórki",
 "all":"Zawsze",
 "highlights":"Najlepsze",
+"switchSoloRole":"Zmień rolę: {role}",
 "role":"Rola",
 "survivalT":"Wyzwanie serii goli",
 "survivalD":"Do pierwszego strzału bez gola · maks. 100 · bez nagród",

@@ -384,6 +384,7 @@
 "replays":"리플레이",
 "all":"매번",
 "highlights":"명장면만",
+"switchSoloRole":"역할 변경: {role}",
 "role":"역할",
 "survivalT":"연속 골 챌린지",
 "survivalD":"첫 득점 실패까지 · 최대 100회 · 보상 없음",

@@ -384,6 +384,7 @@
 "replays":"Tekrarlar",
 "all":"Her zaman",
 "highlights":"Öne çıkanlar",
+"switchSoloRole":"Rol değiştir: {role}",
 "role":"Rol",
 "survivalT":"Gol serisi mücadelesi",
 "survivalD":"İlk gol olmayan şuta kadar · en çok 100 · ödül yok",

@@ -384,6 +384,7 @@
 "replays":"Repriser",
 "all":"Alltid",
 "highlights":"Høydepunkter",
+"switchSoloRole":"Bytt rolle: {role}",
 "role":"Rolle",
 "survivalT":"Målrekke-utfordring",
 "survivalD":"Til første spark uten mål · maks 100 · ingen belønning",

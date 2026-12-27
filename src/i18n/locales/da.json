@@ -384,6 +384,7 @@
 "replays":"Gentagelser",
 "all":"Altid",
 "highlights":"Højdepunkter",
+"switchSoloRole":"Skift til {role}",
 "role":"Rolle",
 "survivalT":"Målstimer",
 "survivalD":"Til første spark uden mål · maks. 100 · ingen belønning",
