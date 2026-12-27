@@ -73,9 +73,10 @@ export function TutorialCard() {
 
 export function Play() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), versus = useGame((s) => s.duel?.phase === 'versus');
-  if (versus) return <div className="hud"><Versus />{paused && <Pause />}</div>;
+  if (versus) return <div className="hud"><div className="hud-content" inert={paused}><Versus /></div>{paused && <Pause />}</div>;
   return (
     <div className={`hud ${h.replay ? 'letter' : ''}`}>
+      <div className="hud-content" inert={paused}>
       <Score />
       {h.mode === 'practice' && h.replay && !paused && ctl.sim?.result && <ReplayDecisionReview result={ctl.sim.result} role={h.role} />}
       <button className="pause" aria-label={t('pause')} onClick={() => ctl.pause()}><i /><i /></button>
@@ -86,6 +87,7 @@ export function Play() {
       {h.mode === 'practice' && h.outcome && <div className="drill-controls" data-menu onPointerDown={e=>e.stopPropagation()}>{h.replay ? <>{h.reviewInfo&&<p className="review-info">{t('rvTime',{n:h.reviewInfo.time})} · {t('rvInput',{n:h.reviewInfo.input})} · {t('rvMine',{n:h.reviewInfo.mine})} · {t('rvTheirs',{n:h.reviewInfo.opponent})}</p>}<button onClick={()=>ctl.practiceToggle()}>{t(h.reviewPaused?'rvPlay':'rvStop')}</button><button onClick={()=>ctl.practicePlant()}>{t('rvPlant')}</button><button onClick={()=>ctl.practiceSeek(0)}>{t('rvStrike')}</button><button onClick={()=>ctl.practiceAngle()}>{t('rvAngle')}</button></> : <><button onClick={()=>ctl.practiceReview()}>{t('rvReview')}</button>{ctl.sim?.result&&<PracticeCourseButton result={ctl.sim.result} role={h.role}/>}</>}<button onClick={()=>ctl.practiceRetry()}>{t('rvRetry')}</button><button onClick={()=>ctl.practiceNext()}>{t('next')}</button></div>}
       {h.replay && h.mode !== 'practice' && <div className="replay"><b>{t('replay')}</b><span>{t('trueTell')}</span><small>{t('tapSkip')}</small></div>}
       <TutorialCard />
+      </div>
       {paused && <Pause />}
     </div>
   );
@@ -93,7 +95,7 @@ export function Play() {
 
 function Pause() {
   const t = useT(), ctl = useCtl(), duel = useGame((s) => s.duel !== null); useMenuNav(true);
-  if (duel) return <div className="veil" data-menu><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
-  return <div className="veil" data-menu><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button><button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
+  if (duel) return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t(duel?'online':'pause')}><h2>{t('online')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.quit()}>{t('giveUp')}</button><p>{t('giveUpD')}</p></div>;
+  return <div className="veil" data-menu data-menu-modal role="dialog" aria-modal="true" aria-label={t(duel?'online':'pause')}><h2>{t('pause')}</h2><button className="big" data-primary autoFocus onClick={() => ctl.resume()}><b>{t('resume')}</b></button><button onClick={() => ctl.restart()}>{t('restart')}</button><button onClick={() => ctl.quit()}>{t('quit')}</button></div>;
 }
 

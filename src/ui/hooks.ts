@@ -15,26 +15,55 @@ export function useServerNow(): number { useClub((s) => s.at); const [, tick] = 
 export function useMenuNav(active: boolean, onBack?: () => void): void {
   useEffect(() => {
     if (!active) return;
-    const items = () => [...document.querySelectorAll<HTMLElement>('[data-menu] button:not(:disabled), [data-menu] input')].filter((e) => e.offsetParent !== null);
+    const modal = () => [...document.querySelectorAll<HTMLElement>('[data-menu-modal]')].filter(e=>e.offsetParent!==null).at(-1);
+    const controls = 'button:not(:disabled), input:not(:disabled), select:not(:disabled)';
+    const visible = (el: HTMLElement) => el.offsetParent !== null && !el.closest('[inert]');
+    const items = () => {
+      const scope = modal();
+      return [...(scope ?? document).querySelectorAll<HTMLElement>(scope ? controls : '[data-menu] button:not(:disabled), [data-menu] input:not(:disabled), [data-menu] select:not(:disabled)')].filter(visible);
+    };
+    const primary = (list: HTMLElement[]) => (list.find(e=>e.dataset.primary!==undefined) ?? list[0])?.focus();
     const move = (dx: number, dy: number) => {
       const list = items(), cur = document.activeElement as HTMLElement | null; if (!list.length) return;
-      if (!cur || !list.includes(cur)) { (list.find((e) => e.dataset.primary !== undefined) ?? list[0]!).focus(); return; }
+      if (!cur || !list.includes(cur)) { primary(list); return; }
       const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best: HTMLElement | null = null, score = Infinity;
       for (const e of list) { if (e === cur) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (along > 4 && along + off * 2.2 < score) { score = along + off * 2.2; best = e; } }
       best?.focus();
     };
     const key = (e: KeyboardEvent) => {
+      const scope = modal();
+      if(scope) {
+        const focused = document.activeElement as HTMLElement | null;
+        if(e.code==='Tab') {
+          const tabStops=[...scope.querySelectorAll<HTMLElement>(controls+', [tabindex]:not([tabindex="-1"])')].filter(el=>visible(el)&&!el.matches(':disabled')&&el.tabIndex>=0);
+          const first=tabStops[0],last=tabStops.at(-1);
+          if(!focused||!scope.contains(focused)||!tabStops.includes(focused)||(!e.shiftKey&&focused===last)||(e.shiftKey&&focused===first)) {
+            e.preventDefault();(e.shiftKey?last:first)?.focus();return;
+          }
+        }
+        if((e.code==='Enter'||e.code==='Space')&&(!focused||!scope.contains(focused))) { e.preventDefault();primary(items());return; }
+      }
       const range = (e.target as HTMLElement).tagName === 'INPUT', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (d && !(range && d[0])) { e.preventDefault(); move(d[0]!, d[1]!); }
       if (e.code === 'Escape' && onBack) { e.preventDefault(); onBack(); }
     };
-    let raf = 0, was = '';
+    const padAction = () => {
+      const p = navigator.getGamepads?.().find(g=>g?.connected); if(!p)return '';
+      const b = (i: number) => !!p.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0;
+      return b(0) ? 'a' : b(1) ? 'b' : b(12) || y < -0.6 ? 'u' : b(13) || y > 0.6 ? 'd' : b(14) || x < -0.6 ? 'l' : b(15) || x > 0.6 ? 'r' : '';
+    };
+    // Do not carry the press that opened a new menu into its confirmation action.
+    let raf = 0, was = padAction();
     const pad = () => {
       raf = requestAnimationFrame(pad);
-      const p = navigator.getGamepads?.().find((g) => g?.connected); if (!p) return;
-      const b = (i: number) => !!p.buttons[i]?.pressed, x = p.axes[0] ?? 0, y = p.axes[1] ?? 0;
-      const now = b(0) ? 'a' : b(1) ? 'b' : b(12) || y < -0.6 ? 'u' : b(13) || y > 0.6 ? 'd' : b(14) || x < -0.6 ? 'l' : b(15) || x > 0.6 ? 'r' : '';
-      if (now !== was) { if (now === 'a') (document.activeElement as HTMLElement | null)?.click(); if (now === 'b') onBack?.(); if (now === 'u') move(0, -1); if (now === 'd') move(0, 1); if (now === 'l') move(-1, 0); if (now === 'r') move(1, 0); }
+      const now = padAction();
+      if (now !== was) {
+        if (now === 'a') {
+          const list=items(),focused=document.activeElement as HTMLElement|null;
+          if(focused&&list.includes(focused))focused.click();else primary(list);
+        }
+        if (now === 'b') onBack?.(); if (now === 'u') move(0, -1); if (now === 'd') move(0, 1); if (now === 'l') move(-1, 0); if (now === 'r') move(1, 0);
+      }
       was = now;
     };
     window.addEventListener('keydown', key); raf = requestAnimationFrame(pad);
