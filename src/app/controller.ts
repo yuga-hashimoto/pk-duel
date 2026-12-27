@@ -165,11 +165,22 @@ export class GameController {
   }
   practiceRetry(): void { if (this.flow?.kind !== 'practice' || !this.practiceOptions) return; this.retryPractice = true; this.nextKick(); }
   practiceNext(): void { if (this.flow?.kind === 'practice') this.nextKick(); }
-  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false}); }
-  practiceToggle(): void { if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return; this.reviewPaused = !this.reviewPaused; useGame.getState().patchHud({reviewPaused:this.reviewPaused}); }
+  practiceReview(): void { if (this.flow?.kind !== 'practice' || !this.sim?.result) return; this.stage = 'replay'; this.follow = 0; this.reviewPaused = false; this.reviewAngle = 'strike'; this.replayT = this.buffer.start; this.audio.setSlow(true, 2600); useGame.getState().patchHud({replay:true,reviewPaused:false,reviewTimeline:this.reviewTimeline()}); }
+  practiceToggle(): void {
+    if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return;
+    // Play from the beginning after the final frame; a pause midway resumes in place.
+    if(this.reviewPaused&&this.replayT>=this.buffer.end)this.replayT=this.buffer.start;
+    this.reviewPaused = !this.reviewPaused;
+    useGame.getState().patchHud({reviewPaused:this.reviewPaused,reviewTimeline:this.reviewTimeline()});
+  }
+  private reviewTimeline() { return {start:this.buffer.start,end:this.buffer.end,current:this.replayT}; }
   practiceCanSeek(t: number | null): boolean { return this.flow?.kind === 'practice' && this.stage === 'replay' && replayHasTime(t, this.buffer.start, this.buffer.end); }
   practicePlant(): void { this.practiceSeek(this.buffer.plantTime); }
-  practiceSeek(t: number): void { if (this.flow?.kind !== 'practice' || this.stage !== 'replay') return; this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true; useGame.getState().patchHud({reviewPaused:true}); }
+  practiceSeek(t: number): void {
+    if (this.flow?.kind !== 'practice' || this.stage !== 'replay' || !Number.isFinite(t)) return;
+    this.replayT = Math.max(this.buffer.start,Math.min(this.buffer.end,t)); this.reviewPaused = true;
+    useGame.getState().patchHud({reviewPaused:true,reviewTimeline:this.reviewTimeline()});
+  }
   practiceAngle(): void { if (this.flow?.kind === 'practice') this.reviewAngle = this.reviewAngle === 'strike' ? 'front' : this.reviewAngle === 'front' ? 'net' : 'strike'; }
   /** The just-finished CPU match owns these setups. Never persist or send them. */
   practiceFromResult(index: number): void {
@@ -745,7 +756,7 @@ export class GameController {
     if (!this.shakeEnabled) { replay.roll = 0; view.clearShake(); }
     view.frame(replay, this.ball, real * pace, { netTouch: true, hand: 0, real });
     this.hud.clear();
-    if (practice) { const r=s.result!, own=this.role==='keeper'?r.keeperTarget:r.target, opponent=this.role==='keeper'?r.target:r.keeperTarget, at=this.role==='keeper'?r.keeperCommitAt:r.shooterLockedAt; const fmt=(n:number|null)=>n===null?'–':Math.round(n*1000)+'ms'; useGame.getState().patchHud({reviewInfo:{time:fmt(this.replayT),input:fmt(at),mine:own?own.x.toFixed(2):'–',opponent:opponent?opponent.x.toFixed(2):'–'}}); }
+    if (practice) { const r=s.result!, own=this.role==='keeper'?r.keeperTarget:r.target, opponent=this.role==='keeper'?r.target:r.keeperTarget, at=this.role==='keeper'?r.keeperCommitAt:r.shooterLockedAt; const fmt=(n:number|null)=>n===null?'–':Math.round(n*1000)+'ms'; useGame.getState().patchHud({reviewTimeline:this.reviewTimeline(),reviewInfo:{time:fmt(this.replayT),input:fmt(at),mine:own?own.x.toFixed(2):'–',opponent:opponent?opponent.x.toFixed(2):'–'}}); }
   }
 }
 
