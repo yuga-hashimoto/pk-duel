@@ -1,4 +1,5 @@
 import { IDEAL_RELEASE } from './constants';
+import { TECHNIQUE_ORDER } from './kick';
 import { clamp } from './mathx';
 import type { Difficulty, KickRecord, Role, Technique, Vec2, Zone } from './types';
 
@@ -45,6 +46,23 @@ export function techniqueStats(records: readonly KickRecord[], role: Role): Part
     out[k.technique] = { attempts: s.attempts + 1, success: s.success + (k.success ? 1 : 0) };
   }
   return out;
+}
+
+/**
+ * Recommend an isolated keeper drill from recent on-target CPU shots at one difficulty.
+ * A miss or post is not a failed save. Require five attempts and at least three goals
+ * conceded before calling a technique a weakness; ignore old/online/training records.
+ */
+export function keeperFocus(records: readonly KickRecord[], difficulty: Difficulty): (ZoneStat & { technique: Technique }) | null {
+  const recent = records.filter((k) => k.role === 'keeper' && k.difficulty === difficulty
+    && (k.mode === 'keeper' || k.mode === 'shootout')
+    && (k.outcome === 'goal' || k.outcome === 'saved')).slice(-60)
+    .filter((k) => k.technique && TECHNIQUE_ORDER.includes(k.technique));
+  const by = techniqueStats(recent, 'keeper');
+  const list = TECHNIQUE_ORDER.flatMap((technique) => by[technique] ? [{ technique, ...by[technique] }] : [])
+    .filter((s) => s.attempts >= 5 && s.attempts - s.success >= 3 && s.success / s.attempts < 0.6)
+    .sort((a, b) => a.success / a.attempts - b.success / b.attempts || b.attempts - a.attempts);
+  return list[0] ?? null;
 }
 
 export function strengths(records: readonly KickRecord[], role: Role, min = 3): { best: number | null; worst: number | null } {

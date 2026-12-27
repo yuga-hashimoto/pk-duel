@@ -44,14 +44,14 @@ export function Lobby() {
 /** Teams of the house have a name in both languages; people's names are shown as they are. */
 export const useTeamName = () => { const t = useT(); return (p: PlayerInfo): string => { const k = p.id.replace(':', '_'); return p.id.startsWith('house:') && k in table ? t(k as Key) : p.name; }; };
 
-function Side({ p, cpu, side }: { p: PlayerInfo; cpu: boolean; side: 'mine' | 'theirs' }) {
+function Side({ p, side }: { p: PlayerInfo; side: 'mine' | 'theirs' }) {
   const t = useT(), named = useTeamName();
-  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}</h2><TierBadge rating={p.rating} />{cpu && <em>{t('cpuDriven')}</em>}<span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
+  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
 }
 /** Both teams, before the first kick. */
 export function Versus() {
   const t = useT(), d = useGame((s) => s.duel), m = d?.match; if (d?.phase !== 'versus' || !m) return null;
-  return <div className="versus"><Side p={m.players[other(m.seat)]} cpu={m.cpu === other(m.seat)} side="theirs" /><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><Side p={m.players[m.seat]} cpu={false} side="mine" /></div>;
+  return <div className="versus"><Side p={m.players[other(m.seat)]} side="theirs" /><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><Side p={m.players[m.seat]} side="mine" /></div>;
 }
 
 /** The two cards of this kick, shown while everybody takes their place. */
@@ -111,14 +111,14 @@ export function DuelResult() {
             {!card && <p className="res-row"><span className="res-pips">{Array.from({ length: STREAK.card }, (_, i) => <i key={i} data-on={i < into} />)}</span><span className="res-rest">{t('streakCard', { n: STREAK.card - into, s: STREAK.stars })}</span></p>}
             <p className="res-row"><b>{t('piggyT')}</b><i><u style={{ width: `${(reward.piggy / PIGGY.matches) * 100}%` }} /></i><span>{reward.piggy} / {PIGGY.matches}</span></p>
           </div>}
-          {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu, cpu: cpu !== null }} />}
+          {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu, cpu: false }} />}
           {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(them.id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
           {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
         </div>
       </div>
       <footer className="res-foot">
         {why && <p className="note">{t(why)}</p>}
-        {rematch && <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{theirs && !mine && cpu === null ? <span>{t('againAsked')}</span> : price(cost)}</button>}
+        {rematch && <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{theirs && !mine ? <span>{t('againAsked')}</span> : price(cost)}</button>}
         {onward && <button className="big" data-primary onClick={next}><b>{label}</b>{price(nextCost)}</button>}
         {home && <button className="big" data-primary onClick={() => ctl.quit()}><b>{t('home')}</b><span>{t('noFunds')}</span></button>}
         {!home && <div className="res-alt">{rematch && <button onClick={next} disabled={nextCost === undefined}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>}

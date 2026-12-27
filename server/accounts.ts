@@ -5,6 +5,7 @@ import { other, type PlayerInfo, type Reward, type Seat } from '../src/core/duel
 import { advanceGoals, cardDue, dayOf, draw, gain, goalsOf, PIGGY, POINTS, PRICE, REFILL, REWARD, ROAD, rookieCoins, rookieLeft, seasonEnd, shelfOf, seasonOf, START, stepsAt, STREAK, streakBonus, trainPrice, weekOf, type DailyGoal, type Drawn, type GoalKind } from '../src/core/economy';
 import { change, newSeason, START_RATING, tierOf } from '../src/core/rating';
 import { avatarCard, jpegSize, PHOTO, type Provider } from '../src/core/social';
+import { isBot } from './bots';
 import { Social } from './social';
 
 import { AD, adKind, nextSeason, PASS, PASS_PRODUCT, prevSeason, productOf, type Age, type Pay } from '../src/core/shop';
@@ -324,7 +325,7 @@ export class Accounts {
   approved(a:string,b:string):boolean { return this.relation(a,b)==='friend' && this.relation(b,a)==='friend'; }
   blocked(a:string,b:string):boolean { return this.relation(a,b)==='blocked' || this.relation(b,a)==='blocked'; }
   friendAction(a:string,b:unknown,action:unknown):boolean {
-    if (typeof b !== 'string' || a===b || !this.row(b)) return false;
+    if (typeof b !== 'string' || a===b || (!this.row(b) && !isBot(b))) return false;
     const put = (x:string,y:string,state:string) => this.sql.exec('INSERT INTO friends VALUES (?,?,?) ON CONFLICT(a,b) DO UPDATE SET state=excluded.state',x,y,state);
     const clear = () => this.sql.exec("DELETE FROM friends WHERE (a=? AND b=? OR a=? AND b=?) AND state!='blocked'",a,b,b,a);
     if (action==='block') { clear(); put(a,b,'blocked'); return true; }

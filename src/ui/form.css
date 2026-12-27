@@ -1,0 +1,15 @@
+.recent-form { display: grid; gap: 10px; padding: 14px; border: 1px solid #33425e; border-radius: 12px; background: #111b2d; min-width: 0; }
+.recent-form h3, .recent-form p { margin: 0; }
+.form-levels { display: flex; flex-wrap: wrap; gap: 5px; }
+.form-levels button { flex: 1 1 auto; min-height: 44px; min-width: 0; padding: 5px 9px; background: #1d2b42; font-size: 13px; overflow-wrap: anywhere; }
+.form-levels [aria-pressed=true] { color: #0c1400; background: var(--lime); font-weight: 700; }
+.form-chart { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; }
+.form-col { display: grid; grid-template-rows: minmax(2.6em,auto) auto 70px auto; gap: 3px; justify-items: center; text-align: center; min-width: 0; padding: 7px; border-radius: 7px; background: #0c1524; }
+.form-col > span { align-self: end; color: var(--dim); overflow-wrap: anywhere; font-size: 12px; }
+.form-col > b { font-size: 23px; font-variant-numeric: tabular-nums; }
+.form-col > i { display: flex; flex-direction: column; justify-content: end; width: min(60px,65%); background: #23324a; border-radius: 5px; overflow: hidden; }
+.form-col > i u { width: 100%; background: #879bb9; border-radius: 5px; }
+.form-col:last-child > i u { background: var(--lime); }
+.form-col > small { color: var(--dim); font-variant-numeric: tabular-nums; }
+.form-delta { text-align: center; font-weight: 700; font-size: 15px; direction: ltr; }
+.form-delta[data-change="1"] { color: var(--lime); }

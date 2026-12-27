@@ -50,6 +50,8 @@ export class OwnHands {
     back.set(0, 0, 1).addScaledVector(along, -along.z).normalize(); thumb.crossVectors(along, back);
     m.matrix.makeBasis(q < 0 ? along : along.clone().negate(), back, q < 0 ? thumb : thumb.clone().negate()).setPosition(elbow); m.matrixWorldNeedsUpdate = true;
   }
+  /** A previous dive must not carry through the cut into the next kick. */
+  reset(): void { this.time = this.reach = this.lean = 0; this.to.x = 0; this.to.y = 1; this.arms.visible = false; }
   dispose(): void { this.geometry.forEach((g) => g.dispose()); this.material.dispose(); this.eyes.removeFromParent(); }
 }
 const hand = new Vector3(), elbow = new Vector3(), along = new Vector3(), back = new Vector3(), thumb = new Vector3();

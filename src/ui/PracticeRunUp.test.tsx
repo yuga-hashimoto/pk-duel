@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NEWCOMER, useClub } from '../app/club';
+import type { GameController } from '../app/controller';
+import { useGame } from '../app/store';
+import { DEFAULTS } from '../storage/db';
+import { Ctl } from './hooks';
+import { Practice } from './Menus';
+
+describe('practice run-up setup', () => {
+  let root: Root, host: HTMLDivElement;
+  const startPractice = vi.fn();
+  const ctl = { startPractice } as unknown as GameController;
+  const click = (group: string, label: string) => {
+    const b = [...host.querySelectorAll<HTMLButtonElement>(`[aria-label="${group}"] button`)].find(b => b.textContent === label);
+    expect(b).toBeDefined();
+    act(() => b!.click());
+  };
+  const start = () => act(() => host.querySelector<HTMLButtonElement>('footer button')!.click());
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.clearAllMocks();
+    useGame.getState().set({ screen: 'practice', lang: 'en', settings: DEFAULTS });
+    useClub.getState().set({ profile: NEWCOMER });
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    act(() => root.render(<Ctl.Provider value={ctl}><Practice /></Ctl.Provider>));
+  });
+  afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+
+  it('passes a chosen CPU run-up and technique into the drill', () => {
+    click('Run-up', 'Hop');
+    click('Kicks', 'Power');
+    start();
+    expect(startPractice.mock.calls[0]![0]).toMatchObject({ human: 'keeper', cpuRunUp: 'hop', technique: 'instep' });
+  });
+  it('defaults to any run-up and never forces it when playing as the shooter', () => {
+    start();
+    expect(startPractice.mock.calls[0]![0].cpuRunUp).toBeUndefined();
+    click('Run-up', 'Hop');
+    click('Role', 'Shooter');
+    expect(host.querySelector('[aria-label="Run-up"]')).toBeNull();
+    start();
+    expect(startPractice.mock.calls[1]![0].cpuRunUp).toBeUndefined();
+  });
+});

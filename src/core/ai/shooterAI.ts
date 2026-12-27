@@ -35,12 +35,14 @@ export class ShooterAI {
   private readonly punishes: boolean;
   private sawFake = false;
 
-  constructor(private readonly me: ShooterProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, forced: Technique | null = null) {
+  constructor(private readonly me: ShooterProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, forced: Technique | null = null, forcedRunUp?: RunUp) {
     this.eyes = new CueBuffer<KeeperCues>(cfg.reaction);
     this.punishes = rng.chance(cfg.punish * lerp(0.5, 1.4, me.waits));
     const mem = cfg.memory * past.weight, central = past.dives[1];
     this.technique = forced ?? pick(rng, { ...me.kicks, ...(me.kicks.panenka ? { panenka: me.kicks.panenka * (1 + mem * (central < 0.15 ? 1.5 : 0)) } : {}) });
-    this.runUp = pick(rng, me.runUps);
+    // Preserve the usual random draw even in a drill; only the run-up changes.
+    const sampledRunUp = pick(rng, me.runUps);
+    this.runUp = forcedRunUp ?? sampledRunUp;
     const weights = zonesFor(me.zones, me.foot).map((w, i) => {
       const dive = past.dives[i % 3]!; // where you like to go
       return w * lerp(1, clamp((1 - dive) * 1.5, 0.15, 1.5) ** 1.6, mem);

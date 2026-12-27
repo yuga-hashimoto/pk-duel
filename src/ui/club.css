@@ -27,6 +27,14 @@
 .detail { position: absolute; inset: 0; display: flex; justify-content: flex-end; align-items: stretch; pointer-events: none !important; } .detail > .back { position: absolute; left: calc(18px + var(--sl)); top: calc(16px + var(--st)); background: var(--plate); z-index: 2; }
 .detail section { pointer-events: auto; width: min(460px, 48%); overflow-y: auto; touch-action: pan-y; padding: calc(26px + var(--st)) calc(30px + var(--sr)) calc(22px + var(--sb)) 34px; display: flex; flex-direction: column; gap: 12px; background: linear-gradient(90deg, rgba(7, 11, 20, 0), rgba(7, 11, 20, .93) 14%); } .detail h2 { font-size: clamp(32px, 4.6vw, 52px); line-height: 1.05; font-style: italic; } .detail .tag { font-weight: 700; color: var(--lime); } .skill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-weight: 700; font-size: 14.5px; } .skill span { display: inline-flex; align-items: center; gap: 6px; } .skill svg { width: 26px; height: 26px; }
 .lvl { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--dim); } .lvl b { color: var(--text); margin-right: 6px; } .lvl i { width: 18px; height: 7px; background: #26324d; } .lvl i[data-on=true] { background: var(--lime); }
+.lineup-compare { display: grid; gap: 4px; padding: 9px 12px; border-inline-start: 3px solid var(--lime); background: #111a2d; overflow-wrap: anywhere; }
+.lineup-compare small { color: var(--dim); font-size: 13px; }
+.lineup-compare b { font-variant-numeric: tabular-nums; }
+.figures.comparing button { grid-template-columns: minmax(44px, 1fr) minmax(0, 1.4fr) 32px 40px; column-gap: 6px; }
+.figures.comparing small { grid-column: 2 / -1; }
+.figure-delta { text-align: right; font: 700 14px/1.2 var(--body); font-variant-numeric: tabular-nums; color: var(--dim); }
+.figure-delta[data-sign="1"] { color: var(--lime); }
+.figure-delta[data-sign="-1"] { color: #ff8c82; }
 .figures { display: grid; gap: 2px; } .figures button { display: grid; grid-template-columns: 44px 1fr 32px; column-gap: 10px; align-items: center; width: 100%; min-height: 32px; text-align: left; } .figures b { font-size: 14px; } .figures i { height: 8px; background: #1c2741; } .figures u { display: block; height: 100%; background: linear-gradient(90deg, #6f9b10, var(--lime)); } .figures strong { font: 800 21px/1 var(--cond); text-align: right; } .figures small { grid-column: 2 / 4; font-size: 12px; color: var(--dim); line-height: 1.35; }
 .big:disabled, .line:disabled { opacity: .45; cursor: default; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 50px; padding: 8px 18px; border: 1px solid var(--line); background: rgba(12, 19, 35, .92); text-align: left; } .line b { font: 800 19px/1.2 var(--cond); } .line span { font-size: 13px; color: var(--dim); } .line:hover:not(:disabled) { background: #16223c; }
@@ -133,3 +141,7 @@
 .history { display:grid; gap:8px; } .history ol { display:grid; gap:6px; padding:0; list-style:none; } .history li { display:grid; gap:4px; padding:10px; border:1px solid var(--line); overflow-wrap:anywhere; } .history small { color:var(--dim); }
 .drill-controls { position:absolute; z-index:8; bottom:calc(12% + var(--sb)); left:10px; right:10px; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; pointer-events:auto; } .drill-controls button { padding:8px; border:1px solid var(--line); background:#172235; color:white; border-radius:5px; }
 .review-info { width:100%; text-align:center; background:#101b29e8; padding:4px; font-size:12px; }
+
+/* Album filters do not affect the selected squad or reveal locked players. */
+.album-filters { display:grid; gap:8px; margin-top:12px; } .album-filters .choice { gap:6px; } .album-filters .choice button { white-space:normal; overflow-wrap:anywhere; } .album-filters input { width:100%; min-height:44px; border:1px solid var(--line); background:#111a2d; color:var(--text); font:inherit; padding:8px 12px; border-radius:0; } .album-count { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; color:var(--dim); font-size:13px; gap:8px; } .album-reset { min-height:44px; color:var(--lime); }
+.album-filters .choice > div { flex-wrap:wrap; min-width:0; max-width:100%; } .album-filters .choice button { flex:1 1 auto; min-width:0; max-width:100%; }
