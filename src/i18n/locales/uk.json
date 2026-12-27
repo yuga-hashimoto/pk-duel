@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Перший прийнятий фінт",
+"rvFeintBaited":"Відреагував на фінт",
+"rvFeintPunish":"Використав раннє рішення",
+"rvFeintPlan":"Зберіг запланований удар",
+
 "tutorialPick":"Вибрати урок",
 "tutorialDemo":"Демонстрація",
 "rematchSame":"Реванш із тими самими суперниками",

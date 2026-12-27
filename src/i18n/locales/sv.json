@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Första godkända finten",
+"rvFeintBaited":"Reagerade på finten",
+"rvFeintPunish":"Utnyttjade det tidiga beslutet",
+"rvFeintPlan":"Behöll det planerade skottet",
+
 "tutorialPick":"Välj en lektion",
 "tutorialDemo":"Demo",
 "rematchSame":"Omspel mot samma motståndare",

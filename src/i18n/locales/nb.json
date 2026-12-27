@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Første aksepterte finte",
+"rvFeintBaited":"Reagerte på finten",
+"rvFeintPunish":"Utnyttet den tidlige avgjørelsen",
+"rvFeintPlan":"Beholdt det planlagte skuddet",
+
 "tutorialPick":"Velg en leksjon",
 "tutorialDemo":"Demo",
 "rematchSame":"Omspill mot de samme motstanderne",

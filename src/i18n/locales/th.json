@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"การหลอกครั้งแรกที่ระบบรับ",
+"rvFeintBaited":"ตอบสนองต่อการหลอก",
+"rvFeintPunish":"สวนการตัดสินใจที่เร็วเกินไป",
+"rvFeintPlan":"ยิงตามแผนเดิม",
+
 "tutorialPick":"เลือกบทเรียน",
 "tutorialDemo":"สาธิต",
 "rematchSame":"แข่งใหม่กับคู่แข่งเดิม",

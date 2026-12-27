@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Prima fentă acceptată",
+"rvFeintBaited":"A reacționat la fentă",
+"rvFeintPunish":"A contracarat decizia timpurie",
+"rvFeintPlan":"A păstrat șutul planificat",
+
 "tutorialPick":"Alege o lecție",
 "tutorialDemo":"Demonstrație",
 "rematchSame":"Revanșă cu aceiași adversari",

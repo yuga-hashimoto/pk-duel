@@ -5,6 +5,8 @@ import { PROFILE } from './profile';
 
 /** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
+  rvFeintFirst:['最初に受け付けた誘い','First accepted feint'],rvFeintBaited:['誘いに反応','Reacted to the feint'],rvFeintPunish:['早いコミットへの対応','Countered the early commitment'],rvFeintPlan:['予定の狙い','Kept its planned shot'],
+
   ...CLUB,
   ...PROFILE,
   appName: ['ピケスタ', 'PK Stars'],

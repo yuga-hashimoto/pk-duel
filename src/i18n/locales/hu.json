@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Első elfogadott csel",
+"rvFeintBaited":"Reagált a cselre",
+"rvFeintPunish":"Kihasználta a korai döntést",
+"rvFeintPlan":"Megtartotta a tervezett lövést",
+
 "tutorialPick":"Válassz leckét",
 "tutorialDemo":"Bemutató",
 "rematchSame":"Visszavágó ugyanazokkal az ellenfelekkel",

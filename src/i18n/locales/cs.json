@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"První přijatá finta",
+"rvFeintBaited":"Zareagoval na fintu",
+"rvFeintPunish":"Potrestal brzký pohyb",
+"rvFeintPlan":"Držel se plánované střely",
+
 "tutorialPick":"Vyberte lekci",
 "tutorialDemo":"Ukázka",
 "rematchSame":"Odveta se stejnými soupeři",

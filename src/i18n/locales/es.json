@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Primera finta aceptada",
+"rvFeintBaited":"Reaccionó a la finta",
+"rvFeintPunish":"Contrarrestó la decisión temprana",
+"rvFeintPlan":"Mantuvo el tiro planeado",
+
 "tutorialPick":"Elige una lección",
 "tutorialDemo":"Demostración",
 "rematchSame":"Revancha contra los mismos rivales",

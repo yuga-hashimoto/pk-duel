@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"첫 유효 페인트",
+"rvFeintBaited":"페인트에 반응",
+"rvFeintPunish":"이른 결정에 대응",
+"rvFeintPlan":"계획한 슛 유지",
+
 "tutorialPick":"레슨 선택",
 "tutorialDemo":"시범",
 "rematchSame":"같은 상대와 재대결",

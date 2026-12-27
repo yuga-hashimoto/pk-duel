@@ -24,3 +24,20 @@ it('opens at the precise opponent decision and will not jump outside the recorde
     expect(seek).toHaveBeenLastCalledWith(-.45);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('shows accepted fake timing and lets the keeper jump to it without calling a conceded goal a save',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const host=document.createElement('div'),root=createRoot(host);document.body.append(host);
+  const seek=vi.fn(),result={outcome:'goal',decisions:[{by:'shooter',lockedAt:-.3,reactionDelay:.26,newestObservation:-.57,strategy:'baited'}],keeperCommitAt:-.45,keeperFeints:{count:1,firstAt:-1}} as unknown as KickResult;
+  useGame.getState().set({lang:'en'});
+  try{
+    act(()=>root.render(<DecisionReviewPanel result={result} role="keeper" canSeek={()=>true} seek={seek}/>));
+    act(()=>host.querySelector<HTMLButtonElement>('.decision-toggle')!.click());
+    const button=host.querySelector<HTMLButtonElement>('.decision-feint')!;
+    expect(button?.textContent).toContain('First accepted feint');
+    expect(host.querySelector('.decision-feint-strategy')?.textContent).toContain('Reacted to the feint');
+    act(()=>button.click());expect(seek).toHaveBeenLastCalledWith(-1);
+    act(()=>root.render(<DecisionReviewPanel result={result} role="keeper" canSeek={v=>v===-.3} seek={seek}/>));
+    expect(host.querySelector<HTMLButtonElement>('.decision-feint')?.disabled).toBe(true);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

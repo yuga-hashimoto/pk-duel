@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Helah pertama yang diterima",
+"rvFeintBaited":"Bertindak balas terhadap helah",
+"rvFeintPunish":"Mengatasi komitmen awal",
+"rvFeintPlan":"Meneruskan sepakan yang dirancang",
+
 "tutorialPick":"Pilih pelajaran",
 "tutorialDemo":"Demo",
 "rematchSame":"Perlawanan semula dengan lawan yang sama",

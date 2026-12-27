@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Pierwszy zaakceptowany zwód",
+"rvFeintBaited":"Zareagował na zwód",
+"rvFeintPunish":"Skontrował wczesną decyzję",
+"rvFeintPlan":"Zachował zaplanowany strzał",
+
 "tutorialPick":"Wybierz lekcję",
 "tutorialDemo":"Pokaz",
 "rematchSame":"Rewanż z tymi samymi przeciwnikami",

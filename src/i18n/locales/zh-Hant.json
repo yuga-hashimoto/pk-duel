@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"首次有效假動作",
+"rvFeintBaited":"對假動作作出反應",
+"rvFeintPunish":"反制提前行動",
+"rvFeintPlan":"保持原定射門",
+
 "tutorialPick":"選擇課程",
 "tutorialDemo":"示範",
 "rematchSame":"與相同對手再戰",

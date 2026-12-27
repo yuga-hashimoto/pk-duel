@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Gerak tipu pertama yang diterima",
+"rvFeintBaited":"Bereaksi terhadap gerak tipu",
+"rvFeintPunish":"Membalas komitmen awal",
+"rvFeintPlan":"Mempertahankan tembakan yang direncanakan",
+
 "tutorialPick":"Pilih pelajaran",
 "tutorialDemo":"Demo",
 "rematchSame":"Tanding ulang melawan lawan yang sama",

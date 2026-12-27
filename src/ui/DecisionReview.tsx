@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { decisionReview } from '../core/decisionReview';
+import { decisionReview,feintReview } from '../core/decisionReview';
 import type { KickResult,Role } from '../core/types';
 import { useCtl,useT } from './hooks';
 import './decision-review.css';
@@ -11,7 +11,8 @@ export function DecisionReviewPanel({result,role,canSeek,seek}:{result:KickResul
   const t=useT(),[open,setOpen]=useState(false),review=decisionReview(result,role);
   if(!review)return null;
   const {opponentAt,ownAt,observedAt,reactionMs,offsetMs}=review;
-  const cpuAvailable=canSeek(opponentAt),ownAvailable=canSeek(ownAt);
+  const cpuAvailable=canSeek(opponentAt),ownAvailable=canSeek(ownAt),feint=role==='keeper'?feintReview(result):null;
+  const feintAvailable=feint!==null&&canSeek(feint.firstAt);
   const toggle=()=>{setOpen(!open);if(!open&&cpuAvailable)seek(opponentAt);};
   return <aside className="decision-review" data-menu onPointerDown={e=>e.stopPropagation()}>
     <button className="decision-toggle" aria-expanded={open} onClick={toggle}>{t('rvDecisionReview')}</button>
@@ -21,9 +22,13 @@ export function DecisionReviewPanel({result,role,canSeek,seek}:{result:KickResul
         <button disabled={!cpuAvailable} onClick={()=>seek(opponentAt)}><span>{t('rvCpuDecision')}</span><strong>{ms(opponentAt)}</strong></button>
         <button disabled={!ownAvailable} onClick={()=>{if(ownAt!==null)seek(ownAt);}}><span>{t('rvOwnDecision')}</span><strong>{ownAt===null?t('rvNoInput'):ms(ownAt)}</strong></button>
       </div>
+      {feint&&<div className="decision-feint-panel"><button className="decision-feint" disabled={!feintAvailable} onClick={()=>seek(feint.firstAt)}>
+        <span>{t('rvFeintFirst')} · {t('feints')} {feint.count}</span><strong>{ms(feint.firstAt)}</strong></button>
+        {feint.strategy&&<p className="decision-feint-strategy">{t('rvCpuDecision')}: {t(feint.strategy==='baited'?'rvFeintBaited':feint.strategy==='punish'?'rvFeintPunish':'rvFeintPlan')}</p>}
+      </div>}
       {offsetMs!==null&&<p className="decision-offset">{t(offsetMs<0?'rvEarlier':offsetMs>0?'rvLater':'rvSame',offsetMs===0?undefined:{n:Math.abs(offsetMs)})}</p>}
       {observedAt!==null&&reactionMs!==null&&<p>{t('rvObservation',{at:ms(observedAt),n:reactionMs})}</p>}
-      {(!cpuAvailable||(ownAt!==null&&!ownAvailable))&&<p>{t('rvOutside')}</p>}
+      {(!cpuAvailable||(ownAt!==null&&!ownAvailable)||(feint!==null&&!feintAvailable))&&<p>{t('rvOutside')}</p>}
     </div>}
   </aside>;
 }

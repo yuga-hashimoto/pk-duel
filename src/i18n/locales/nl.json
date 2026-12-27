@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Eerste geaccepteerde schijnbeweging",
+"rvFeintBaited":"Reageerde op de schijnbeweging",
+"rvFeintPunish":"Counterde de vroege keuze",
+"rvFeintPlan":"Hield vast aan het geplande schot",
+
 "tutorialPick":"Kies een les",
 "tutorialDemo":"Demo",
 "rematchSame":"Rematch tegen dezelfde tegenstanders",

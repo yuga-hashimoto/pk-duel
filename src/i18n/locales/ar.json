@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"أول خدعة مقبولة",
+"rvFeintBaited":"استجاب للخدعة",
+"rvFeintPunish":"واجه الالتزام المبكر",
+"rvFeintPlan":"أبقى تسديدته المخططة",
+
 "tutorialPick":"اختر درسًا",
 "tutorialDemo":"عرض توضيحي",
 "rematchSame":"إعادة المباراة ضد الخصوم أنفسهم",

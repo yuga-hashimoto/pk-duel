@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Первый принятый финт",
+"rvFeintBaited":"Отреагировал на финт",
+"rvFeintPunish":"Использовал раннее решение",
+"rvFeintPlan":"Сохранил запланированный удар",
+
 "tutorialPick":"Выбрать урок",
 "tutorialDemo":"Демонстрация",
 "rematchSame":"Реванш с теми же соперниками",

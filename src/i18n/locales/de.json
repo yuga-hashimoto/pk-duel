@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Erste ausgeführte Finte",
+"rvFeintBaited":"Reagierte auf die Finte",
+"rvFeintPunish":"Konterte die frühe Festlegung",
+"rvFeintPlan":"Blieb beim geplanten Schuss",
+
 "tutorialPick":"Lektion auswählen",
 "tutorialDemo":"Demo",
 "rematchSame":"Revanche gegen dieselben Gegner",

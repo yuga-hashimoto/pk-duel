@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"पहली स्वीकृत चाल",
+"rvFeintBaited":"छल पर प्रतिक्रिया दी",
+"rvFeintPunish":"जल्दी किए निर्णय का जवाब दिया",
+"rvFeintPlan":"योजनाबद्ध शॉट रखा",
+
 "tutorialPick":"एक पाठ चुनें",
 "tutorialDemo":"प्रदर्शन",
 "rematchSame":"उन्हीं प्रतिद्वंद्वियों से फिर खेलें",

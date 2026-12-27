@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"ההטעיה הראשונה שהתקבלה",
+"rvFeintBaited":"הגיב להטעיה",
+"rvFeintPunish":"ניצל את ההתחייבות המוקדמת",
+"rvFeintPlan":"שמר על הבעיטה המתוכננת",
+
 "tutorialPick":"בחרו שיעור",
 "tutorialDemo":"הדגמה",
 "rematchSame":"משחק חוזר מול אותם יריבים",

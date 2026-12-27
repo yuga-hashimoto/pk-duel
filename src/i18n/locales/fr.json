@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Première feinte acceptée",
+"rvFeintBaited":"A réagi à la feinte",
+"rvFeintPunish":"A contré l’engagement précoce",
+"rvFeintPlan":"A gardé le tir prévu",
+
 "tutorialPick":"Choisir une leçon",
 "tutorialDemo":"Démonstration",
 "rematchSame":"Revanche contre les mêmes adversaires",

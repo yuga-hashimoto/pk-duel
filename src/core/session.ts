@@ -104,6 +104,7 @@ export class KickSim {
   private tellT: number | null = null; private loadSeen: { at: number; side: number } | null = null; private flickedAt: number | null = null;
   private keeperCommitT: number | null = null; private keeperTarget: Vec2 | null = null;
   private keeperCommitBeforeContact: boolean | null = null;
+  private keeperFeints={count:0,firstAt:null as number|null};
   /** Actual simulation phase of the accepted commitment, not rounded kick time. */
   get keeperBeforeContact(): boolean | null { return this.keeperCommitBeforeContact; }
   private stepIndex = 0; private landed = false;
@@ -154,7 +155,12 @@ export class KickSim {
     if (this.shooterAI) this.shooterAI.act(this.t, this.keeper.cues); else this.playerShoots(input);
     this.moveShooter();
     this.keeper.show = this.phase === 'ready' ? 1 : 1 - smooth(-1, -0.55, this.t);
-    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load + (this.o.heavy ?? 0), 1); else if (input.feint && this.phase === 'runup') this.keeper.feint('step', input.feint, this.gloves.tricks);
+    if (this.keeperAI) this.cpuKeeps(); else if (input.dive) this.dive(input.dive, this.gloves.load + (this.o.heavy ?? 0), 1); else if (input.feint && this.phase === 'runup') {
+      if(this.keeper.feint('step',input.feint,this.gloves.tricks)&&this.o.human==='keeper'&&this.shooterAI){
+        this.keeperFeints.count++;
+        this.keeperFeints.firstAt??=this.t;
+      }
+    }
     this.moveKeeper();
     if (this.phase === 'runup' && this.t >= -1e-6) this.strikeBall();
     this.o.world.step();
@@ -280,6 +286,7 @@ export class KickSim {
       reactionMs: plausible(reaction),
       timingErrorMs: !this.shooterAI && this.command && this.releaseT !== null ? Math.round(this.command.timingError * 1000) : null,
       decisions: [this.shooterAI?.log, this.keeperAI?.log].flatMap((l) => (l ? [l] : [])),
+      ...(human==='keeper'&&this.shooterAI?{keeperFeints:{...this.keeperFeints}}:{}),
       technique: this.technique, runUp: this.runUp, touch: world.firstTouch,
     };
     this.reasons = human ? this.explain(human === 'keeper' ? 'keeper' : 'shooter') : [];

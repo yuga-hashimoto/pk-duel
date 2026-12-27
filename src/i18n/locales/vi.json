@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"Động tác giả đầu tiên được ghi nhận",
+"rvFeintBaited":"Phản ứng với động tác giả",
+"rvFeintPunish":"Khai thác quyết định sớm",
+"rvFeintPlan":"Giữ cú sút đã định",
+
 "tutorialPick":"Chọn bài học",
 "tutorialDemo":"Minh họa",
 "rematchSame":"Tái đấu với cùng đối thủ",

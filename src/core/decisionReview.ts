@@ -19,3 +19,12 @@ export function decisionReview(result:Pick<KickResult,'decisions'|'keeperCommitA
 export function replayHasTime(t:number|null,start:number,end:number):boolean {
   return finite(t)&&finite(start)&&finite(end)&&start<end&&t>=start&&t<=end;
 }
+
+/** Separate accepted player input from the CPU's logged final decision. A
+ * baited decision is not necessarily a save or proof that the first feint changed the aim. */
+export function feintReview(result:Pick<KickResult,'keeperFeints'|'decisions'>){
+  const f=result.keeperFeints;
+  if(!f||!Number.isInteger(f.count)||f.count<=0||!finite(f.firstAt))return null;
+  const strategy=result.decisions?.find(d=>d.by==='shooter')?.strategy;
+  return {count:f.count,firstAt:f.firstAt,strategy:strategy==='baited'||strategy==='punish'||strategy==='plan'?strategy:null};
+}

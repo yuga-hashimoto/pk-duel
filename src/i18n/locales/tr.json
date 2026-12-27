@@ -1,5 +1,10 @@
 {
 "ui":{
+"rvFeintFirst":"İlk kabul edilen aldatma",
+"rvFeintBaited":"Aldatmaya tepki verdi",
+"rvFeintPunish":"Erken kararı tersine kullandı",
+"rvFeintPlan":"Planlanan şutunu korudu",
+
 "tutorialPick":"Bir ders seç",
 "tutorialDemo":"Gösterim",
 "rematchSame":"Aynı rakiplerle rövanş",
