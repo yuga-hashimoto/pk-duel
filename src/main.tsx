@@ -51,7 +51,11 @@ async function boot(): Promise<void> {
   const club=new Club(storage);
   await Promise.all([applyLang(),initPhysics(),club.open()]);
   useGame.subscribe((s, p) => { if (s.settings !== p.settings && (failed || s.settings.language !== p.settings.language)) void applyLang(); });
-  window.addEventListener('online', () => { if (failed) void applyLang(); });
+  window.addEventListener('online', () => {
+    if(failed)void applyLang();
+    // Reconcile pending offline lineup edits as soon as the browser reconnects.
+    if(!q.has('offline'))void club.connect();
+  });
   const savedQuality=settings.quality,quality=bootQuality(savedQuality,location.search);
   let view: GameView;
   try { view = new GameView($<HTMLCanvasElement>('gl'), pickTier(quality)); } catch (error) { console.error(error);g.set({ screen: 'error',bootFailure:'graphics' }); return; }
