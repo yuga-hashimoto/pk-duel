@@ -71,6 +71,6 @@ export function ResultActions({ kicks, score }: {
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
-    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'))} score={score} />}
+    {open === 'share' && score && <ScorePreview text={scoreText(score.you, score.them, t('you'), t(score.cpu ? 'cpu' : 'opponent'), t('appName'))} score={score} />}
   </section>;
 }

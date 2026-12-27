@@ -50,7 +50,7 @@ export async function createScoreImage(model:Model,brand:string,windowLabel:stri
   for(const x of [30,870])c.strokeRect(x,338,180,404);
   c.restore();
   c.fillStyle=lime;c.fillRect(56,52,12,84);
-  c.fillStyle=paper;c.font=font(60,900);c.textAlign='left';c.fillText(brand.trim().slice(0,48)||'PK DUEL',88,112,910);
+  c.fillStyle=paper;c.font=font(60,900);c.textAlign='left';c.fillText(brand.trim().slice(0,48)||'PK Stars',88,112,910);
   c.fillStyle='#334c66';c.fillRect(56,156,968,3);
   const [home,away]=[model.home,model.away];
   c.font=font(188,900);c.textAlign='center';c.fillStyle=home.total>away.total?lime:paper;c.fillText(String(home.total),290,351,320);

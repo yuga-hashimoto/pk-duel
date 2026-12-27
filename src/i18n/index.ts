@@ -7,6 +7,7 @@ import { PROFILE } from './profile';
 const T = {
   ...CLUB,
   ...PROFILE,
+  appName: ['ピケスタ', 'PK Stars'],
   loading: ['スタジアムを準備中', 'Preparing the stadium'],
   stats: ['戦績', 'Records'], settings: ['設定', 'Settings'], back: ['戻る', 'Back'], close: ['閉じる', 'Close'], next: ['次へ', 'Next'], skip: ['スキップ', 'Skip'], start: ['キックオフ', 'Kick off'],
   shootout: ['PK対決', 'Shootout'], shooter: ['シューター', 'Shooter'], keeper: ['ゴールキーパー', 'Goalkeeper'], practice: ['練習', 'Practice'], tutorial: ['チュートリアル', 'Tutorial'],

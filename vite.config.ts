@@ -16,8 +16,8 @@ export default defineConfig(({ mode }) => ({
             includeAssets: ['icons/*.png'],
             manifest: {
               id: './',
-              name: 'PK DUEL',
-              short_name: 'PK DUEL',
+              name: 'PK Stars',
+              short_name: 'PK Stars',
               description: 'A 3D penalty shootout where you read your opponent’s body',
               lang: 'en',
               start_url: './',

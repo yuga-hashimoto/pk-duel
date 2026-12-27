@@ -1,10 +1,10 @@
 import { KICKS_EACH } from '../core/match';
 
 /** Accept only kick outcomes and generic translated labels. Never serialize a player or match. */
-export function scoreText(you: readonly boolean[], them: readonly boolean[], ownLabel: string, otherLabel: string) {
+export function scoreText(you: readonly boolean[], them: readonly boolean[], ownLabel: string, otherLabel: string, title = 'PK Stars') {
   const row = (kicks: readonly boolean[]) => kicks.map((goal, i) =>
     (i > 0 && i % KICKS_EACH === 0 ? ' ' : '') + (goal ? '●' : '○')).join('');
-  return `PK DUEL  ${you.filter(Boolean).length}–${them.filter(Boolean).length}\n${ownLabel}  ${row(you)}\n${otherLabel}  ${row(them)}`;
+  return `${title}  ${you.filter(Boolean).length}–${them.filter(Boolean).length}\n${ownLabel}  ${row(you)}\n${otherLabel}  ${row(them)}`;
 }
 
 interface ShareTarget {

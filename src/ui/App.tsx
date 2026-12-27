@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useGame } from '../app/store';
 import type { GameController } from '../app/controller';
 import { translate } from '../i18n';
@@ -15,8 +16,9 @@ import { Result, SettingsScreen, Stats } from './Reports';
 
 export function App({ controller }: { controller: GameController | null }) {
   const screen = useGame((s) => s.screen), lang = useGame((s) => s.lang), duel = useGame((s) => s.duel !== null);
-  if (screen === 'error') return <div className="boot"><h1>PK DUEL</h1><p>{translate(lang, 'noGl')}</p>{new URLSearchParams(location.search).get('quality') !== 'low' && <button className="big" onClick={() => { const url = new URL(location.href); url.searchParams.set('quality', 'low'); location.replace(url.href); }}><b>{translate(lang, 'qualitySafe')}</b></button>}</div>;
-  if (screen === 'boot' || !controller) return <div className="boot"><h1>PK DUEL</h1><p>{translate(lang, 'loading')}</p><i /></div>;
+  useEffect(() => { document.title = translate(lang, 'appName'); }, [lang]);
+  if (screen === 'error') return <div className="boot"><h1>{translate(lang, 'appName')}</h1><p>{translate(lang, 'noGl')}</p>{new URLSearchParams(location.search).get('quality') !== 'low' && <button className="big" onClick={() => { const url = new URL(location.href); url.searchParams.set('quality', 'low'); location.replace(url.href); }}><b>{translate(lang, 'qualitySafe')}</b></button>}</div>;
+  if (screen === 'boot' || !controller) return <div className="boot"><h1>{translate(lang, 'appName')}</h1><p>{translate(lang, 'loading')}</p><i /></div>;
   return (
     <Ctl.Provider value={controller}>
       {screen === 'title' && <Title />}{screen === 'road' && <Road />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen === 'play' && <Play />}
