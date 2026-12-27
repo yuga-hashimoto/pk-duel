@@ -1,11 +1,11 @@
-import { cleanName, type CardReply, type DrawReply, type Profile, type Receipt, type FriendList, type FriendRow, type Ranking, type RoadReply } from '../src/core/account';
+import { cleanName, type CardReply, type DrawReply, type Profile, type Receipt, type FriendList, type FriendRow, type RankRow, type Ranking, type RoadReply } from '../src/core/account';
 import { cardOf, membersOf, STARTER_CARDS, STARTERS, validSquad, type Owned, type Rarity, type Squad } from '../src/core/cards';
 import type { MatchReport } from '../src/core/duel/room';
 import { other, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
 import { advanceGoals, cardDue, dayOf, draw, gain, goalsOf, PIGGY, POINTS, PRICE, REFILL, REWARD, ROAD, rookieCoins, rookieLeft, seasonEnd, shelfOf, seasonOf, START, stepsAt, STREAK, streakBonus, trainPrice, weekOf, type DailyGoal, type Drawn, type GoalKind } from '../src/core/economy';
 import { change, newSeason, START_RATING, tierOf } from '../src/core/rating';
 import { avatarCard, jpegSize, PHOTO, type Provider } from '../src/core/social';
-import { isBot } from './bots';
+import { BOTS,isBot } from './bots';
 import { Social } from './social';
 
 import { AD, adKind, nextSeason, PASS, PASS_PRODUCT, prevSeason, productOf, type Age, type Pay } from '../src/core/shop';
@@ -45,7 +45,8 @@ export class Accounts {
       CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL,b TEXT NOT NULL,state TEXT NOT NULL,PRIMARY KEY(a,b));
       CREATE TABLE IF NOT EXISTS presence (player TEXT PRIMARY KEY,visible INTEGER NOT NULL DEFAULT 0,last INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS weekly_best (week INTEGER NOT NULL, player TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY(week,player));
-      CREATE INDEX IF NOT EXISTS receipt_player ON receipts(player,at DESC);`);
+      CREATE INDEX IF NOT EXISTS receipt_player ON receipts(player,at DESC);
+      CREATE TABLE IF NOT EXISTS cpu_ladder (season TEXT NOT NULL,bot TEXT NOT NULL,rating INTEGER NOT NULL,wins INTEGER NOT NULL,losses INTEGER NOT NULL,PRIMARY KEY(season,bot));`);
     const has = new Set(sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'players').toArray().map((c) => c.name)); for (const [k, type] of Object.entries(LATER)) if (!has.has(k)) sql.exec(`ALTER TABLE players ADD COLUMN ${k} ${type}`);
     this.social = new Social(sql, now);
   }
@@ -288,6 +289,18 @@ export class Accounts {
     return near.length >= 4 ? this.info(near[Math.floor(random() * near.length)]!.id) : null;
   }
 
+  /** Dedicated opponents start each season at their published strength.
+   * Only completed ranked matches create wins, losses or rating changes. */
+  rankedBots(): readonly (PlayerInfo & {wins:number;losses:number})[] {
+    const saved=new Map(this.sql.exec<{bot:string;rating:number;wins:number;losses:number}>('SELECT bot,rating,wins,losses FROM cpu_ladder WHERE season=?',seasonOf(this.now())).toArray().map(r=>[r.bot,r]));
+    return BOTS.map(b=>{const r=saved.get(b.id);return {...b,rating:r?.rating??b.rating,wins:r?.wins??0,losses:r?.losses??0};});
+  }
+  private settleBot(bot:PlayerInfo,rival:PlayerInfo,won:boolean):void{
+    const entry=this.rankedBots().find(b=>b.id===bot.id);if(!entry)return;
+    const rating=entry.rating+change(entry.rating,rival.rating,won,entry.wins+entry.losses,true);
+    this.sql.exec('INSERT INTO cpu_ladder VALUES (?,?,?,?,?) ON CONFLICT(season,bot) DO UPDATE SET rating=excluded.rating,wins=excluded.wins,losses=excluded.losses',seasonOf(this.now()),entry.id,rating,entry.wins+Number(won),entry.losses+Number(!won));
+  }
+
   /** Books a finished match once, however often it is reported. The stakes are already aside: the winner takes both. */
   settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number }): [Reward | null, Reward | null] {
     const known = this.sql.exec<{ result: string }>('SELECT result FROM matches WHERE id = ?', match).toArray()[0]; if (known) return JSON.parse(known.result) as [Reward | null, Reward | null];
@@ -314,6 +327,8 @@ export class Accounts {
       this.sql.exec("UPDATE receipts SET state='settled', reason=?, net=?, base=?, bonus=?, rookie=?, goals=?, other=? WHERE game=? AND player=? AND state='pending'", (won?'win':'loss') + ':' + report.reason, net+extra,net,bonus,rookie?.coins ?? 0,g.coins,deal?.coins ?? 0,match,row.id);
       out[s] = { coins: net + extra, rating, delta, streak, bonus, card: deal?.cards[0] ?? null, rookie, piggy };
     }
+    // No synthetic CPU-vs-CPU matches or results from the unranked weekly/friendly mode.
+    if(!o.friendly&&report.reason!=='absent'&&o.cpu!==null&&out[other(o.cpu)]&&isBot(players[o.cpu].id))this.settleBot(players[o.cpu],players[other(o.cpu)],report.winner===o.cpu);
     if (report.reason !== 'absent') for (const s of [0, 1] as const) if (s !== o.cpu && this.exists(players[s].id) && this.exists(players[s === 0 ? 1 : 0].id)) this.social.meet(players[s].id, players[s === 0 ? 1 : 0].id);
     const t = this.now(); this.sql.exec('DELETE FROM stakes WHERE game = ?', match); this.sql.exec('INSERT INTO matches VALUES (?,?,?)', match, t, JSON.stringify(out)); this.sql.exec('DELETE FROM matches WHERE at < ?', t - 7 * 86_400_000);
     return out;
@@ -351,12 +366,25 @@ export class Accounts {
     return {week,ends,mine,rank,rows};
   }
   ranking(id: string): Ranking {
-    const t = this.now(), season = seasonOf(t), me = this.fresh(id)!.row;
-    const rows = this.sql.exec<Row>('SELECT * FROM players WHERE season = ? AND season_duels > 0 ORDER BY rating DESC, wins DESC, id LIMIT 100', season).toArray();
-    const players = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE season = ? AND season_duels > 0', season).one().n;
-    const above = this.sql.exec<{ n: number }>('SELECT COUNT(*) AS n FROM players WHERE season = ? AND season_duels > 0 AND (rating > ? OR (rating = ? AND (wins > ? OR (wins = ? AND id < ?))))', season, me.rating, me.rating, me.wins, me.wins, id).one().n;
-    const hidden = new Set(this.sql.exec<{ b: string }>("SELECT b FROM friends WHERE a = ? AND state = 'blocked'", id).toArray().map((x) => x.b));
-    return { season, ends: seasonEnd(t), players, mine: me.season_duels > 0 ? above + 1 : null, rows: rows.map((r, i) => { const s = JSON.parse(r.squad) as Squad, gone = hidden.has(r.id), v = shown(r); return { rank: i + 1, id: r.id, name: gone ? '—' : v.name, avatar: gone ? '' : v.avatar, rating: r.rating, keeper: s.keeper, ace: s.takers[0]!, wins: r.wins, me: r.id === id }; }) };
+    const t=this.now(),season=seasonOf(t),me=this.fresh(id)!.row,limit=200;
+    // Only the top limit human rows are needed to produce the exact combined top limit.
+    const humans=this.sql.exec<Row>('SELECT * FROM players WHERE season = ? AND season_duels > 0 ORDER BY rating DESC, wins DESC, id LIMIT ?',season,limit).toArray();
+    const humanCount=this.sql.exec<{n:number}>('SELECT COUNT(*) AS n FROM players WHERE season = ? AND season_duels > 0',season).one().n;
+    const humanAbove=this.sql.exec<{n:number}>('SELECT COUNT(*) AS n FROM players WHERE season = ? AND season_duels > 0 AND (rating > ? OR (rating = ? AND (wins > ? OR (wins = ? AND id < ?))))',season,me.rating,me.rating,me.wins,me.wins,id).one().n;
+    const hidden=new Set(this.sql.exec<{b:string}>("SELECT b FROM friends WHERE a=? AND state='blocked'",id).toArray().map(x=>x.b));
+    const humanRow=(r:Row):RankRow=>{
+      const s=JSON.parse(r.squad) as Squad,v=shown(r),gone=hidden.has(r.id);
+      return {rank:0,id:r.id,name:gone?'—':v.name,avatar:gone?'':v.avatar,rating:r.rating,keeper:s.keeper,ace:s.takers[0]!,wins:r.wins,me:r.id===id,cpu:false};
+    };
+    const bots:RankRow[]=this.rankedBots().map(b=>({rank:0,id:b.id,name:hidden.has(b.id)?'—':b.name,avatar:hidden.has(b.id)?'':b.avatar??'',rating:b.rating,keeper:b.squad.keeper,ace:b.squad.takers[0]!,wins:b.wins,me:false,cpu:true}));
+    // Match SQLite's tie break: rating DESC, wins DESC, binary id ASC.
+    const compare=(a:Pick<RankRow,'rating'|'wins'|'id'>,b:Pick<RankRow,'rating'|'wins'|'id'>)=>b.rating-a.rating||b.wins-a.wins||(a.id<b.id?-1:a.id>b.id?1:0);
+    const mine=me.season_duels>0?humanAbove+bots.filter(b=>compare(b,me)<0).length+1:null;
+    const rows=[...humans.map(humanRow),...bots].sort(compare).slice(0,limit).map((r,i)=>({...r,rank:i+1}));
+    // A player below the public leading rows still sees their real place.
+    if(mine!==null&&mine>limit)rows.push({...humanRow(me),rank:mine});
+    return {season,ends:seasonEnd(t),players:humanCount+bots.length,cpuTeams:bots.length,mine,rows};
+
   }
 }
 

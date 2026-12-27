@@ -8,7 +8,7 @@ import { withoutMine } from '../src/core/cpu';
 import { Rng } from '../src/core/rng';
 import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
 import { closest, distance } from '../src/core/duel/matchmaking';
-import { botPool, botTeam } from './bots';
+import { rankedBotPool,botTeam } from './bots';
 import { adCallback, KEYS_URL } from './admob';
 import { syncPurchases, webhook } from './revenuecat';
 import { jpegSize, PHOTO } from '../src/core/social';
@@ -187,18 +187,16 @@ export class Hub extends DurableObject<Env> {
       this.forget(ws); if (ws.readyState !== WebSocket.READY_STATE_OPEN) return;
       const rival = find();
       if (rival) { this.forget(rival.ws); void this.pair([rival, candidate], null, venue); }
-      else void this.pair([candidate, { ws: null, me: this.stranger(candidate, venue), maxStake: 0 }], 1, venue);
+      else {const cpu=this.stranger(candidate,venue);if(!cpu)this.tell(ws,{k:'fail',why:'busy'});else void this.pair([candidate,{ws:null,me:cpu,maxStake:0}],1,venue);}
     }, LOOK) });
     this.tell(ws, { k: 'waiting' });
   }
-  /** A team for the CPU to play with: somebody's from the table, or one of the many bots. The dearer the place, the better it has to be. */
-  private stranger(a: { id: string; me: PlayerInfo; rookie: boolean; since: number }, venue: Venue): PlayerInfo {
-    const near = Math.max(a.me.rating, venue.level), p = this.accounts.neighbour(a.id, near);
-    const safe = (me: PlayerInfo) => me.rating >= venue.level && Number.isFinite(distance(a, { me, rookie: false, since: a.since }, a.since + LOOK)) && !this.accounts.blocked(a.id, me.id);
-    const human = p && safe(p) ? p : null, bot = botPool(near, random, safe), fallback = botPool(near, random, (b) => !this.accounts.blocked(a.id, b.id)) ?? botTeam(near, random);
-    // Mostly the bots (there are many of them, so opponents vary), now and then a real team from the table.
-    const team = human && bot ? (random() < 0.4 ? human : bot) : human ?? bot ?? { ...a.me, id: fallback.id, name: fallback.name, avatar: fallback.avatar, rating: near };
-    return { ...team, ...withoutMine(team, a.me.squad, random) };
+  /** Match against a dedicated CPU profile with the same rating as on the
+   * ladder. Never borrow an absent person's name, photo or team. */
+  private stranger(a:{id:string;me:PlayerInfo;rookie:boolean;since:number},venue:Venue):PlayerInfo|null{
+    const near=Math.max(a.me.rating,venue.level),team=rankedBotPool(near,venue.level,random,this.accounts.rankedBots(),
+      b=>!this.accounts.blocked(a.id,b.id),b=>Number.isFinite(distance(a,{me:b,rookie:false,since:a.since},a.since+LOOK)));
+    return team?{...team,...withoutMine(team,a.me.squad,random)}:null;
   }
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {
     if (code) { const host = this.waiting.find((w) => w.code === code); if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me, maxStake: 0 }], null, null); }
@@ -236,7 +234,7 @@ export class Hub extends DurableObject<Env> {
   renew(match: string, players: readonly [PlayerInfo, PlayerInfo], o: { cpu: Seat | null; stake: number; maxStake: readonly [number, number] }): [PlayerInfo, PlayerInfo] | 'coins' {
     if (players.some((p, i) => i !== o.cpu && (this.accounts.active(p.id) || entryCost(o.stake,Number(this.accounts.rookie(p.id))) > o.maxStake[i]!))) return 'coins';
     if (this.accounts.stake(match, players.filter((_, i) => i !== o.cpu).map((p) => p.id), o.stake, o.cpu !== null).length) return 'coins';
-    return players.map((p, i) => (i === o.cpu ? p : this.accounts.info(p.id) ?? p)) as [PlayerInfo, PlayerInfo];
+    return players.map((p,i)=>i===o.cpu?{...p,rating:this.accounts.rankedBots().find(b=>b.id===p.id)?.rating??p.rating}:this.accounts.info(p.id)??p) as [PlayerInfo,PlayerInfo];
   }
 }
 
