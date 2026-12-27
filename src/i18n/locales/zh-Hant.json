@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"將戰績匯出為CSV",
+"statsExportFailed":"無法匯出CSV，請重試。",
 "cardFormScope":"統計同一球員、等級及難度下最近最多20次CPU對戰。",
 "rivalCoachScope":"基於相同難度下最近60次CPU對戰中與該對手至少5次的紀錄。",
 "signatureT":"招牌射門",

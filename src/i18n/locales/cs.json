@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Exportovat záznamy do CSV",
+"statsExportFailed":"Export CSV se nezdařil. Zkuste to znovu.",
 "cardFormScope":"Až 20 posledních kopů proti CPU s tímto hráčem, úrovní a obtížností.",
 "rivalCoachScope":"Nejméně pět pokusů proti tomuto soupeři z posledních 60 kopů proti CPU na stejné obtížnosti.",
 "signatureT":"Speciální kop",

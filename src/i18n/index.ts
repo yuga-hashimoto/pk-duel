@@ -5,6 +5,7 @@ import { PROFILE } from './profile';
 
 /** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
+  statsExport:['戦績をCSVに書き出す','Export records as CSV'],statsExportFailed:['CSVを書き出せませんでした。再試行してください。','Could not export CSV. Please try again.'],
   cardFormScope:['同じ選手・レベル・難易度の直近20本までのCPU戦を集計。','Up to 20 recent CPU kicks with this player, level and difficulty.'],
   rivalCoachScope:['同じ難易度の直近60本のCPU戦で、5本以上対戦した相手を集計。','Based on at least five attempts against this rival within the last 60 CPU kicks at this difficulty.'],
   signatureT:['得意キック','Signature kick'],

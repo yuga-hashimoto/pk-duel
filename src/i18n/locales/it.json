@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Esporta statistiche in CSV",
+"statsExportFailed":"Impossibile esportare il CSV. Riprova.",
 "cardFormScope":"Fino a 20 tiri recenti contro la CPU con questo giocatore, livello e difficoltà.",
 "rivalCoachScope":"Almeno cinque tentativi contro questo avversario negli ultimi 60 tiri contro la CPU a questa difficoltà.",
 "signatureT":"Tiro caratteristico",

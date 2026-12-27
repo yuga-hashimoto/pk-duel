@@ -1,3 +1,4 @@
+import {recordsCsv,saveRecordsCsv} from '../app/recordExport';
 import { dailyScoreModel } from '../app/shareScore';
 import { useEffect, useMemo, useState } from 'react';
 import { useClub } from '../app/club';
@@ -115,7 +116,12 @@ function RoleReport({ role }: { role: Role }) {
 }
 
 export function Stats() {
-  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), role=useGame(s=>s.statsRole), [sure, setSure] = useState(false);
+  const t = useT(), ctl = useCtl(), n = useGame((s) => s.records.length), role=useGame(s=>s.statsRole), [sure, setSure] = useState(false),[exportFailed,setExportFailed]=useState(false);
+  const exportRecords=async()=>{
+    setExportFailed(false);
+    try{if(!await saveRecordsCsv(recordsCsv(useGame.getState().records)))setExportFailed(true);}
+    catch{setExportFailed(true);}
+  };
   return (
     <Panel title={t('stats')}>
       <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => useGame.getState().set({statsRole:k})}>{t(k)}</button>)}</div>
@@ -123,6 +129,8 @@ export function Stats() {
       <FormReport role={role} key={role} onTry={difficulty=>ctl.startMatch({mode:role,difficulty,opponent:null,soloLength:5})} />
       {role==='keeper'?<><KeeperReadForm/><KeeperFeintForm/></>:<ShooterReleaseForm/>}
       <RoleReport role={role} />
+      {n>0&&<button className="line records-export" onClick={()=>void exportRecords()}><b>{t('statsExport')}</b></button>}
+      {exportFailed&&<p className="warn" role="alert">{t('statsExportFailed')}</p>}
       {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
     </Panel>
   );

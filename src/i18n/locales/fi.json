@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Vie tilastot CSV-tiedostoksi",
+"statsExportFailed":"CSV-vienti epäonnistui. Yritä uudelleen.",
 "cardFormScope":"Enintään 20 viimeistä CPU-potkua tällä pelaajalla, pelaajatasolla ja vaikeustasolla.",
 "rivalCoachScope":"Vähintään viisi yritystä tätä vastustajaa vastaan viimeisistä 60 CPU-potkusta samalla vaikeustasolla.",
 "signatureT":"Erikoispotku",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Eksporter statistikk som CSV",
+"statsExportFailed":"Kunne ikke eksportere CSV. Prøv igjen.",
 "cardFormScope":"Opptil 20 siste CPU-spark med denne spilleren, nivået og vanskelighetsgraden.",
 "rivalCoachScope":"Minst fem forsøk mot denne motstanderen blant de siste 60 CPU-sparkene på samme vanskelighetsgrad.",
 "signatureT":"Signaturspark",

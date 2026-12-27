@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Eredmények exportálása CSV-be",
+"statsExportFailed":"A CSV exportálása sikertelen. Próbáld újra.",
 "cardFormScope":"Legfeljebb 20 legutóbbi CPU-rúgás ezzel a játékossal, szinttel és nehézséggel.",
 "rivalCoachScope":"Legalább öt kísérlet e rivális ellen az utolsó 60 CPU-rúgásból ezen a nehézségen.",
 "signatureT":"Jellegzetes lövés",

@@ -1,0 +1,34 @@
+import {expect,test} from '@playwright/test';
+import type {GameController} from '../src/app/controller';
+import type {KickSim} from '../src/core/session';
+import type {useGame} from '../src/app/store';
+interface Pk {controller:Pick<GameController,'saveSettings'|'startMatch'> & {sim:KickSim;onResult():void;advance():void};store:typeof useGame}
+
+test('the records screen locally exports ordinary CPU kick data as a CSV file',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    const {controller:c}=window.__pk as unknown as Pk;
+    c.saveSettings({language:'en',tutorialDone:true});
+    c.startMatch({mode:'shooter',difficulty:'pro',opponent:'silva',soloLength:3});
+    for(let i=0;i<3;i++){
+      const s=c.sim;
+      for(let j=0;j<1600&&!s.result;j++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      if(!s.result)throw Error('Kick did not finish');
+      s.result.outcome=i===0?'goal':'saved';c.onResult();c.advance();
+    }
+    // Verify browser download without opening a native share sheet in CI.
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+  });
+  await page.locator('.res-foot').getByRole('button',{name:'Records',exact:true}).click();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export records as CSV',exact:true}).click();
+  const file=await download;expect(file.suggestedFilename()).toBe('pk-records.csv');
+  const stream=await file.createReadStream();if(!stream)throw Error('CSV not available');
+  const parts:Buffer[]=[];for await(const part of stream)parts.push(Buffer.from(part));
+  const content=Buffer.concat(parts).toString('utf8').replace(/^\uFEFF/,'').trimEnd().split('\r\n');
+  expect(content).toHaveLength(4);expect(content[0]).toContain('opponent_id,player_id,player_level,success,outcome');
+  expect(content[1]).toContain('"shooter","shooter","pro","silva"');
+  expect(content.join('\n')).not.toContain('token');
+  expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(3);
+});

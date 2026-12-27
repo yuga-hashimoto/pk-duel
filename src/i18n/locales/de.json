@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Statistiken als CSV exportieren",
+"statsExportFailed":"CSV konnte nicht exportiert werden. Bitte erneut versuchen.",
 "cardFormScope":"Bis zu 20 letzte CPU-Schüsse mit diesem Spieler, dieser Stufe und Schwierigkeit.",
 "rivalCoachScope":"Mindestens fünf Versuche gegen diesen Gegner unter den letzten 60 CPU-Schüssen auf derselben Schwierigkeit.",
 "signatureT":"Spezialschuss",

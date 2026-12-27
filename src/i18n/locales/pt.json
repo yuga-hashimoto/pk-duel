@@ -1,5 +1,7 @@
 {
 "ui":{
+"statsExport":"Exportar registos como CSV",
+"statsExportFailed":"Não foi possível exportar o CSV. Tente novamente.",
 "cardFormScope":"Até 20 remates recentes contra a CPU com este jogador, nível e dificuldade.",
 "rivalCoachScope":"Pelo menos cinco tentativas contra este adversário nos últimos 60 remates contra a CPU nesta dificuldade.",
 "signatureT":"Remate especial",
