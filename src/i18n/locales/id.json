@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Hingga 20 tendangan CPU tercatat, termasuk yang meleset. Mengukur pembacaan arah yang dituju sebelum kontak bola, terpisah dari penyelamatan.",
 "graphicsWaiting":"Grafis 3D terhenti. Menunggu pemulihan.",
 "graphicsRestored":"Grafis 3D pulih. Lanjutkan saat siap.",
 "graphicsOnline":"Grafis 3D terhenti. Pertandingan daring tetap berjalan.",

@@ -602,7 +602,7 @@ export class GameController {
     }
     g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecordNew:recordNew, tourRecord:f?.kind==='practice'&&f.tourLap?.key?{best:practiceBest(useGame.getState().settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:tourNew}:null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:f.tour&&targetTourDone(f.tour)?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique, runUp: s.runUp });
     if (f?.kind === 'match' && human) {
-      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success };
+      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success, ...(human==='keeper'?{keeperBeforeContact:s.keeperBeforeContact}:{}) };
       f.kicks.push({ ...rec, reason });
       // The shooter may change their run-up after the original options were built.
       f.setups.push({ ...s.o, runUp: s.runUp });

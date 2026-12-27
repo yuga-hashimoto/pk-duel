@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Do 20 zarejestrowanych strzałów CPU, także niecelnych. Ocenia odczyt zamierzonego kierunku przed kontaktem z piłką, niezależnie od obron.",
 "graphicsWaiting":"Grafika 3D została przerwana. Oczekiwanie na przywrócenie.",
 "graphicsRestored":"Grafika 3D przywrócona. Wznów, gdy będziesz gotów.",
 "graphicsOnline":"Grafika 3D przerwana. Mecz online trwa.",

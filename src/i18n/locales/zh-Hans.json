@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"最近最多20次已记录的电脑射门，包括射偏。单独评估触球前对预定方向的判断，不以扑救结果计分。",
 "graphicsWaiting":"3D画面暂时中断，正在等待恢复。",
 "graphicsRestored":"3D画面已恢复，准备好后请继续。",
 "graphicsOnline":"3D画面暂时中断，在线比赛仍在进行。",

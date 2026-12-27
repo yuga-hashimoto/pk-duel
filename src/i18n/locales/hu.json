@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Legfeljebb 20 rögzített CPU-rúgás, a mellélövésekkel együtt. A tervezett irány felismerését méri a labdaérintés előtt, a védésektől függetlenül.",
 "graphicsWaiting":"A 3D grafika megszakadt. Várakozás a helyreállításra.",
 "graphicsRestored":"A 3D grafika helyreállt. Folytasd, ha készen állsz.",
 "graphicsOnline":"A 3D grafika megszakadt. Az online mérkőzés folytatódik.",

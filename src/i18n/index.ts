@@ -32,6 +32,7 @@ const T = {
   targetDrillT: ['指定コース', 'Target area'], targetDrillFree: ['自由にシュート', 'Free shooting'], targetDrillD: ['目印の範囲にゴールを決めよう。実際のゴール通過位置で判定します。', 'Score in the marked area. Only the actual goal-line crossing counts.'],
   targetDrillAim: ['狙い：{z}', 'Target: {z}'], targetDrillHits: ['コース成功', 'Target hits'], targetDrillHit: ['指定コース成功！', 'Target hit!'], targetDrillMiss: ['指定コース未達', 'Target missed'],
   readDrillObjective: ['練習目標','Drill objective'], readDrillT: ['方向予測','Read the direction'], readDrillD: ['蹴られる前に左・中央・右を予測して動こう。セーブの成否ではなく、狙った方向の読みを評価します。','Commit left, centre or right before contact. Score the intended direction, not the save.'],
+  readFormScope: ['記録対象の直近20本（CPU戦）。枠外も含め、シュート前に狙いを読めたかをセーブとは別に評価します。','Up to 20 tracked CPU kicks, including misses. Measures reading the intended direction before contact, separately from saves.'],
   readDrillHits: ['予測成功','Correct reads'], readDrillCorrect: ['予測成功！','Correct read!'], readDrillWrong: ['方向が違った','Wrong direction'], readDrillLate: ['キック後の反応','After contact'], readDrillNoCommit: ['ダイブ未入力','No committed dive'],
   suddenChallengeT: ['サドンデスチャレンジ','Sudden death challenge'], suddenChallengeD: ['1本ずつ · 決着まで · 報酬なし','One kick each · ties continue · no rewards'],
   releaseReportT: ['リリース分析','Release timing'], releaseBefore: ['キックの{n}ms前','{n} ms before contact'], releaseIdeal: ['理想：キックの{n}ms前','Ideal: {n} ms before contact'],

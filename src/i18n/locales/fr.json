@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA, même hors cadre. Mesure la lecture de la direction visée avant la frappe, indépendamment des arrêts.",
 "graphicsWaiting":"Affichage 3D interrompu. En attente du rétablissement.",
 "graphicsRestored":"Affichage 3D rétabli. Reprenez quand vous êtes prêt.",
 "graphicsOnline":"Affichage 3D interrompu. Le match en ligne continue.",

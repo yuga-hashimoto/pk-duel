@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Až 20 zaznamenaných kopů proti CPU včetně střel mimo. Hodnotí čtení zamýšleného směru před kopem, odděleně od zákroků.",
 "graphicsWaiting":"3D grafika byla přerušena. Čeká se na obnovení.",
 "graphicsRestored":"3D grafika obnovena. Pokračujte, až budete připraveni.",
 "graphicsOnline":"3D grafika přerušena. Online zápas pokračuje.",

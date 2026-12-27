@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"最近最多20次已記錄的電腦射門，包括射偏。獨立評估觸球前對預定方向的判斷，不以撲救結果計分。",
 "graphicsWaiting":"3D畫面暫時中斷，正在等待復原。",
 "graphicsRestored":"3D畫面已復原，準備好後請繼續。",
 "graphicsOnline":"3D畫面暫時中斷，線上比賽仍在進行。",

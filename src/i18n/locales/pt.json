@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Até 20 remates registados contra a CPU, incluindo falhados. Mede a leitura da direção pretendida antes do contacto com a bola, independentemente das defesas.",
 "graphicsWaiting":"Gráficos 3D interrompidos. A aguardar recuperação.",
 "graphicsRestored":"Gráficos 3D restaurados. Continua quando estiveres pronto.",
 "graphicsOnline":"Gráficos 3D interrompidos. O jogo online continua.",

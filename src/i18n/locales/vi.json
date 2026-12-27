@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Tối đa 20 cú sút CPU đã ghi nhận, kể cả sút trượt. Đánh giá khả năng đọc hướng dự định trước khi chạm bóng, tách biệt với pha cứu thua.",
 "graphicsWaiting":"Đồ họa 3D bị gián đoạn. Đang chờ khôi phục.",
 "graphicsRestored":"Đồ họa 3D đã khôi phục. Tiếp tục khi sẵn sàng.",
 "graphicsOnline":"Đồ họa 3D bị gián đoạn. Trận trực tuyến vẫn tiếp tục.",

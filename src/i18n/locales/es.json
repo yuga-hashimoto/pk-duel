@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Hasta 20 tiros registrados contra la CPU, también los fallados. Mide la lectura de la dirección prevista antes del golpeo, aparte de las paradas.",
 "graphicsWaiting":"Gráficos 3D interrumpidos. Esperando la recuperación.",
 "graphicsRestored":"Gráficos 3D restaurados. Continúa cuando estés listo.",
 "graphicsOnline":"Gráficos 3D interrumpidos. El partido en línea continúa.",

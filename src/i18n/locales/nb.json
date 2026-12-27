@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Opptil 20 registrerte CPU-skudd, også bomskudd. Måler lesing av tilsiktet retning før ballkontakt, uavhengig av redninger.",
 "graphicsWaiting":"3D-grafikken ble avbrutt. Venter på gjenoppretting.",
 "graphicsRestored":"3D-grafikken er gjenopprettet. Fortsett når du er klar.",
 "graphicsOnline":"3D-grafikken ble avbrutt. Nettkampen fortsetter.",

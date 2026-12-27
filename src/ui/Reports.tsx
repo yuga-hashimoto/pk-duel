@@ -6,6 +6,7 @@ import { CUP, cupFinish } from '../core/cup';
 import { dailyDate } from './DailyEntry';
 import { ResultActions } from './ResultActions';
 import { FormReport } from './FormReport';
+import { KeeperReadForm } from './KeeperReadForm';
 import { DIFFICULTY_ORDER } from '../core/difficulty';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { REAL } from '../core/realData';
@@ -91,6 +92,7 @@ export function Stats() {
     <Panel title={t('stats')}>
       <div className="tabs">{(['shooter', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === role} onClick={() => setRole(k)}>{t(k)}</button>)}</div>
       <FormReport role={role} key={role} />
+      {role==='keeper'&&<KeeperReadForm/>}
       <RoleReport role={role} />
       {n > 0 && <p className="erase"><button onClick={() => { if (sure) void ctl.clearRecords(); setSure(!sure); }}>{t('clear')}</button>{sure && <span>{t('clearSure')}</span>}</p>}
     </Panel>

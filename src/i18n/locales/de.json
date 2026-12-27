@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Bis zu 20 erfasste CPU-Schüsse, auch Fehlschüsse. Bewertet das Lesen der beabsichtigten Richtung vor Ballkontakt, unabhängig von Paraden.",
 "graphicsWaiting":"3D-Grafik unterbrochen. Warte auf Wiederherstellung.",
 "graphicsRestored":"3D-Grafik wiederhergestellt. Setze fort, wenn du bereit bist.",
 "graphicsOnline":"3D-Grafik unterbrochen. Das Online-Spiel läuft weiter.",

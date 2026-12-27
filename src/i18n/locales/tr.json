@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Iskalar dâhil en fazla 20 kayıtlı CPU şutu. Kurtarışlardan bağımsız olarak topa temastan önce hedeflenen yönü okumayı ölçer.",
 "graphicsWaiting":"3D grafik kesintiye uğradı. Düzelmesi bekleniyor.",
 "graphicsRestored":"3D grafik geri geldi. Hazır olunca devam et.",
 "graphicsOnline":"3D grafik kesintiye uğradı. Çevrimiçi maç sürüyor.",

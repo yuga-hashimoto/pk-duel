@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Upp till 20 registrerade CPU-skott, även missar. Mäter avläsning av avsedd riktning före bollkontakt, oberoende av räddningar.",
 "graphicsWaiting":"3D-grafiken avbröts. Väntar på återställning.",
 "graphicsRestored":"3D-grafiken är återställd. Fortsätt när du är redo.",
 "graphicsOnline":"3D-grafiken avbröts. Onlinematchen fortsätter.",

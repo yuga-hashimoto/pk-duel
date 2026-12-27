@@ -1,5 +1,6 @@
 {
 "ui":{
+"readFormScope":"Până la 20 de șuturi CPU înregistrate, inclusiv cele ratate. Măsoară citirea direcției intenționate înainte de contactul cu mingea, separat de parade.",
 "graphicsWaiting":"Grafica 3D a fost întreruptă. Se așteaptă recuperarea.",
 "graphicsRestored":"Grafica 3D a fost restabilită. Reia când ești gata.",
 "graphicsOnline":"Grafica 3D a fost întreruptă. Meciul online continuă.",
