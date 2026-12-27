@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
 import type {Scenario} from './scenarios';
-import {createPracticeSummary,practiceObjectiveKey} from './practiceSummary';
+import {createPracticeSummary,practiceObjectiveKey,beginSetComparison,observeSetComparison} from './practiceSummary';
 import {GameController} from './controller';
 import {useGame} from './store';
 import {beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,TARGET_TOUR_ORDER} from '../core/targetTour';
@@ -64,4 +64,21 @@ it('keeps the last result and replay available but prevents an extra kick after 
   c.practiceNext();expect(finishPractice).toHaveBeenCalledTimes(1);
   f.progress.attempts=4;
   expect(c.practiceSetComplete).toBe(false);c.practiceNext();expect(nextKick).toHaveBeenCalledTimes(1);
+});
+
+it('compares complete fresh finite sets only with the same actual conditions',()=>{
+  const s={...scenario,limit:5 as const},progress={attempts:5,successes:4,best:3,streak:1};
+  const track=observeSetComparison(beginSetComparison(s)!,'same-key',false);
+  const prior={key:'same-key',attempts:5,successes:2};
+  const summary=createPracticeSummary(s,progress,null,[{scale:.75,attempts:5,successes:4}],{track,prior})!;
+  expect(summary.reference).toEqual({key:'same-key',attempts:5,successes:4});
+  expect(summary.previous).toEqual(prior);
+  for(const invalid of [observeSetComparison(track,'changed-key',false),observeSetComparison(track,'same-key',true),observeSetComparison(track,null,false)]){
+    const result=createPracticeSummary(s,progress,null,[],{track:invalid,prior})!;
+    expect(result.reference).toBeUndefined();expect(result.previous).toBeUndefined();
+  }
+  expect(createPracticeSummary(s,{...progress,attempts:4},null,[],{track,prior})?.previous).toBeUndefined();
+  expect(createPracticeSummary(s,progress,null,[],{track,prior:{...prior,key:'other'}})?.previous).toBeUndefined();
+  expect(beginSetComparison({...s,targetTour:true})).toBeNull();
+  expect(beginSetComparison({...s,manualRecord:undefined})).toBeNull();
 });

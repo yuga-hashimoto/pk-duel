@@ -43,3 +43,18 @@ it('returns a report drill to the same goalkeeper statistics tab after its summa
     expect(useGame.getState()).toMatchObject({screen:'stats',statsRole:'keeper',practiceSummary:null});
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('shows only a comparable previous set and passes the fresh reference when repeating',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const c={startPractice:vi.fn()} as unknown as GameController;
+  const s:Scenario={human:'shooter',view:'shooter',shooter:'aoi',keeper:'brandt',difficulty:'pro',scale:.75,marks:'keeper',gaze:false,patch:{},manualRecord:true,limit:5};
+  const summary=createPracticeSummary(s,{attempts:5,successes:4,best:3,streak:1},null,[],{track:{key:'same',eligible:true},prior:{key:'same',attempts:5,successes:2}})!;
+  useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:summary});
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  try{
+    act(()=>root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>));
+    expect(host.querySelector('.practice-set-comparison')?.textContent).toContain('Previous 2/5 → 4/5');
+    act(()=>host.querySelector<HTMLButtonElement>('.practice-summary-repeat')!.click());
+    expect(c.startPractice).toHaveBeenCalledWith(summary.scenario,null,summary.reference);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

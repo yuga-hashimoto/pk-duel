@@ -78,7 +78,16 @@ test('a five-kick practice set retains the final replay and ends with exactly fi
   await page.locator('.drill-controls .practice-finish').click();
   await expect(page.locator('.practice-summary')).toContainText('5/5');
   await expect(page.locator('.practice-summary .practice-set-complete')).toBeVisible();
+  const first=await page.locator('.practice-summary-score b').textContent();
+  await expect(page.locator('.practice-set-comparison')).toHaveCount(0);
   expect(await page.evaluate(()=>(window.__pk as unknown as Pk).store.getState().records.length)).toBe(0);
   await page.locator('.practice-summary-repeat').click();
   await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+  for(let i=1;i<=5;i++){
+    if(i>1)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+    await finish();
+  }
+  await page.locator('.drill-controls .practice-finish').click();
+  const second=await page.locator('.practice-summary-score b').textContent();
+  await expect(page.locator('.practice-set-comparison')).toHaveText('Previous '+first+' → '+second);
 });

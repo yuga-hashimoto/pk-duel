@@ -15,7 +15,7 @@ export function PracticeSummaryScreen(){
   const back=()=>useGame.getState().set({screen:s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});
   const rate=Math.round(100*p.successes/p.attempts);
   const backText=s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
-  return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>ctl.startPractice(s)}><b>{t('again')}</b></button>}>
+  return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>summary.reference?ctl.startPractice(s,null,summary.reference):ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
       {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
@@ -23,6 +23,7 @@ export function PracticeSummaryScreen(){
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>
+      {summary.previous&&<p className="res-rematch-comparison practice-set-comparison">{t('rematchPrevious',{n:summary.previous.successes,m:summary.previous.attempts})} → {p.successes}/{p.attempts}</p>}
       <dl className="stats">
         <div className="stat"><dt>{t('kicks')}</dt><dd>{p.attempts}{s.limit&&!tour?`/${s.limit}`:''}</dd></div>
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
