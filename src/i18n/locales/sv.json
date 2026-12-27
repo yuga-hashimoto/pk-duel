@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Upp till 20 senaste CPU-sparkar med denna spelare, nivå och svårighetsgrad.",
 "rivalCoachScope":"Minst fem försök mot denna motståndare bland de senaste 60 CPU-sparkarna på samma svårighetsgrad.",
 "signatureT":"Signaturspark",
 "cardTrial":"Testa den här spelaren",

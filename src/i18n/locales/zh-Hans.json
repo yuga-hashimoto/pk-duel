@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"统计同一球员、等级及难度下最近最多20次CPU对战。",
 "rivalCoachScope":"基于相同难度下最近60次CPU对战中与该对手至少5次的记录。",
 "signatureT":"招牌射门",
 "cardTrial":"试用这名球员",

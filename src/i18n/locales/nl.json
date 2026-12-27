@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Maximaal 20 recente CPU-schoten met deze speler, dit niveau en deze moeilijkheid.",
 "rivalCoachScope":"Minstens vijf pogingen tegen deze tegenstander binnen de laatste 60 CPU-schoten op deze moeilijkheid.",
 "signatureT":"Speciale trap",
 "cardTrial":"Test deze speler",

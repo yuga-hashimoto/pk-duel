@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Jusqu’aux 20 derniers tirs face à l’IA avec ce joueur, ce niveau et cette difficulté.",
 "rivalCoachScope":"Au moins cinq tentatives contre cet adversaire parmi les 60 derniers tirs face à l’IA à cette difficulté.",
 "signatureT":"Tir signature",
 "cardTrial":"Tester ce joueur",

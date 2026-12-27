@@ -60,7 +60,7 @@ import type { KickOptions } from '../core/session';
 
 export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; dailyArchive?:true; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
-type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
+type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch;playerCard?:{id:string;level:number}; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; progress: PracticeProgress; byPace:readonly PaceProgress[]; paceStreak: number; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
 /** s: between two stamps, before the CPU answers, and after a result before a body is free again */
 const STAMP_GAP = 1.2, ANSWER = 1.1, SETTLE = 0.6;
@@ -438,6 +438,7 @@ export class GameController {
     const { squad, owned } = useClub.getState().profile, daily = cfg.daily === undefined ? null : dailyChallenge(cfg.daily);
     const mineId = daily ? (human === 'keeper' ? 'mizuno' : 'aoi') : cfg.survival ? 'aoi' : human === 'keeper' ? squad.keeper : takerAt({ squad }, so ? kicksOf(so, 'you').length : f.kicks.length);
     const mine = cardOf(mineId)!, level = daily || cfg.survival ? 1 : owned[mineId] ?? 1;
+    f.playerCard={id:mineId,level};
     this.build(human, human === 'shooter' ? takerProfile(mineId) : shooter, human === 'keeper' ? goalieProfile(mineId) : keeper, DIFFICULTIES[cfg.difficulty], cfg.difficulty, pressure, mine.kind === 'taker' ? { shooter: takerSkill(mine, level) } : { keeper: goalieSkill(mine, level) }, daily?.seeds[n0]);
     const youK = so ? kicksOf(so, 'you') : f.kicks.map((k) => k.success), n = so ? Math.floor(so.kicks.length / 2) + 1 : f.kicks.length + 1;
     const label: Key | null = cfg.dailyArchive?'dailyArchive':cfg.survival ? 'survivalT' : !stake ? (so && isSuddenDeath(so) ? 'sudden' : null) : human === 'shooter' ? (stake === 'win' ? 'win' : 'must') : stake === 'must' ? 'saveWin' : 'saveMust';
@@ -696,7 +697,7 @@ export class GameController {
     }
     g.patchHud({ practice: f?.kind === 'practice' ? f.progress : null, practiceRecordNew:recordNew, tourRecord:f?.kind==='practice'&&f.tourLap?.key?{best:practiceBest(useGame.getState().settings.practiceRecords,f.tourLap.key),eligible:f.tourLap.eligible,newBest:tourNew}:null, practiceRecord:f?.kind==='practice'&&f.recordKey?practiceBest(useGame.getState().settings.practiceRecords,f.recordKey):null, practicePace:f?.kind==='practice'?{current:f.s.scale,next:this.practiceSetComplete||(f.tour&&targetTourDone(f.tour))?null:nextPracticeSpeed(f.s.scale,f.paceStreak)}:null, targetTour:f?.kind==='practice'?f.tour:null, targetDrill, readDrill, baitDrill, releaseDrill, outcome: r.outcome, success, reason, speed: Math.round(r.speed * 3.6), reaction: human ? s.reactionOf(human) : null, timing: human === 'shooter' ? r.timingErrorMs : null, hint: null, choosing: false, canFeint: false, technique: s.technique });
     if (f?.kind === 'match' && human) {
-      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success, ...(human==='keeper'?{keeperBeforeContact:s.keeperBeforeContact}:{releaseGrade:gradeRelease(s.releaseAnalysis)}) };
+      const rec: KickRecord = { ...r, at: Date.now(), mode: f.cfg.mode, role: human, difficulty: f.cfg.difficulty, opponentId: human === 'shooter' ? s.o.keeper.id : s.o.shooter.id, success, ...(f.playerCard&&f.playerCard.id===(human==='shooter'?s.o.shooter.id:s.o.keeper.id)?{playerCard:{...f.playerCard}}:{}), ...(human==='keeper'?{keeperBeforeContact:s.keeperBeforeContact}:{releaseGrade:gradeRelease(s.releaseAnalysis)}) };
       f.kicks.push({ ...rec, reason });
       f.setups.push(s.o);
       if (f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) { void this.storage.addKick(rec); g.set({ records: this.storage.all() }); }

@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Hasta 20 tiros recientes contra la CPU con este jugador, nivel y dificultad.",
 "rivalCoachScope":"Al menos cinco intentos contra este rival entre los últimos 60 tiros contra la CPU en esta dificultad.",
 "signatureT":"Disparo especial",
 "cardTrial":"Probar este jugador",

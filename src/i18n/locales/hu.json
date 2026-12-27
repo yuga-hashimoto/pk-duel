@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Legfeljebb 20 legutóbbi CPU-rúgás ezzel a játékossal, szinttel és nehézséggel.",
 "rivalCoachScope":"Legalább öt kísérlet e rivális ellen az utolsó 60 CPU-rúgásból ezen a nehézségen.",
 "signatureT":"Jellegzetes lövés",
 "cardTrial":"Játékos kipróbálása",

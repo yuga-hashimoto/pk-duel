@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Bu oyuncu, seviye ve zorlukla son en fazla 20 CPU vuruşu.",
 "rivalCoachScope":"Aynı zorlukta son 60 CPU vuruşunda bu rakibe karşı en az beş denemeye dayanır.",
 "signatureT":"İmza vuruşu",
 "cardTrial":"Bu oyuncuyu dene",

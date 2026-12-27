@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Do 20 ostatnich strzałów przeciw CPU tym samym graczem, poziomem i trudnością.",
 "rivalCoachScope":"Co najmniej pięć prób z tym rywalem w ostatnich 60 strzałach przeciw CPU na tym samym poziomie trudności.",
 "signatureT":"Popisowy strzał",
 "cardTrial":"Wypróbuj tego gracza",

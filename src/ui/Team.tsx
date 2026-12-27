@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect,useMemo,useState } from 'react';
+import {cardRecentForm} from '../core/cardRecentForm';
 import { ClubError, useClub } from '../app/club';
 import { useGame } from '../app/store';
 import type { ApiError } from '../core/account';
@@ -36,6 +37,19 @@ function Training({ card, level, main }: { card: Card; level: number; main: bool
   return <div className="training"><button className={main ? 'big' : 'line'} data-primary={main ? '' : undefined} disabled={busy || coins < price} onClick={() => void train()}><b>{t('trainTo', { n: level + 1 })}</b><span><em className="coin">{price.toLocaleString()}</em> {t('trainD', { n: PER_LEVEL })}</span></button>{gemsToo && <button className="line" disabled={busy || gems < price} onClick={() => void train('gems')}><b>{t('trainGems')}</b><em className="gem">{price.toLocaleString()}</em></button>}{why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}</div>;
 }
 
+function CardRecentForm({card,level}:{card:Card;level:number}){
+  const t=useT(),records=useGame(s=>s.records),difficulty=useGame(s=>s.settings.difficulty);
+  const form=useMemo(()=>cardRecentForm(records,card.id,level,difficulty),[records,card.id,level,difficulty]);
+  if(!form.attempts)return null;
+  const percent=Math.round(form.success*100/form.attempts);
+  return <div className="card-form" aria-label={t('stats')}>
+    <h3>{t('stats')} · {t('cpu')} · {t('levelN',{n:level})} · {t(difficulty)}</h3>
+    <div><b>{t(card.kind==='taker'?'goals':'saves')} {form.success}/{form.attempts}</b><strong>{percent}%</strong></div>
+    <i aria-hidden="true"><u style={{width:`${percent}%`}}/></i>
+    <small>{t('cardFormScope')}{card.kind==='keeper'&&<> · {t('formScope')}</>}</small>
+  </div>;
+}
+
 interface LineupComparison { card: Card; level: number; slot: Slot }
 export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: (pay: Pay) => void }
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
@@ -54,6 +68,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         {onTrial&&level&&<button className="line card-trial" onClick={onTrial}><b>{t('cardTrial')}</b><small>{t('cardTrialD')}</small></button>}
+        {level&&!offer&&<CardRecentForm card={card} level={level}/>}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
         {card.kind === 'taker' && <p className="note">{t('formHow')}</p>}

@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"같은 선수, 레벨, 난이도의 최근 CPU전 최대 20회를 집계합니다.",
 "rivalCoachScope":"같은 난이도의 최근 CPU전 60회 중 이 상대와 5회 이상 겨룬 기록을 기준으로 합니다.",
 "signatureT":"특기 킥",
 "cardTrial":"이 선수로 시험하기",

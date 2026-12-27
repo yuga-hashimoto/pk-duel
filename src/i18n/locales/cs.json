@@ -1,5 +1,6 @@
 {
 "ui":{
+"cardFormScope":"Až 20 posledních kopů proti CPU s tímto hráčem, úrovní a obtížností.",
 "rivalCoachScope":"Nejméně pět pokusů proti tomuto soupeři z posledních 60 kopů proti CPU na stejné obtížnosti.",
 "signatureT":"Speciální kop",
 "cardTrial":"Vyzkoušet tohoto hráče",

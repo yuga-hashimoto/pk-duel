@@ -85,6 +85,8 @@ export interface KickResult {
 export interface KickRecord extends KickResult {
   id?: number; at: number; mode: GameMode; role: Role; difficulty: Difficulty;
   opponentId: string; success: boolean;
+  /** Actual local card and level at kick start; older records intentionally omit this. */
+  playerCard?:{id:string;level:number};
   /** Present on tracked CPU keeper kicks; null means no accepted commitment. */
   keeperBeforeContact?: boolean | null;
   /** Present on newly tracked shooter kicks; 'none' means no accepted release. */
