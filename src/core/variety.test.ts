@@ -67,6 +67,23 @@ describe('every kick is its own kick', () => {
       }
     }
   });
+  it('the real toe-poke surface preserves the former short-run launch and verdict',()=>{
+    for(const playerFoot of ['left','right'] as const)for(const technique of TECHNIQUE_ORDER){
+      const base={...sim(5,'shooter').o,human:'both' as const,playerFoot,runUp:'short' as const};
+      const shoot=(form:'classic'|'toePoke')=>{
+        const s=new KickSim({...base,skill:{shooter:{...PLAIN_SHOOTER,form}}});
+        const shot={technique,aim:{x:2.4,y:1.2},power:.7,curl:.35};
+        return play(s,x=>({...idleInput(),start:true,shot:x.t>LAST_RELEASE-.04?shot:null}));
+      };
+      const ordinary=shoot('classic'),toe=shoot('toePoke');
+      expect(toe.technique).toBe(technique);
+      expect(toe.speed).toBe(ordinary.speed);
+      expect(toe.target).toEqual(ordinary.target);
+      expect(toe.shooterLockedAt).toBe(ordinary.shooterLockedAt);
+      expect(toe.crossing).toEqual(ordinary.crossing);
+      expect(toe.outcome).toBe(ordinary.outcome);
+    }
+  });
   it('curl bends away from the straight line, the outside of the boot bends the other way, a knuckleball does not spin', () => {
     const start = (t: Technique, foot: 'right' | 'left') => { const l = launch(t, { x: 0, y: 1 }, 21, foot, 0.8, 0, new Rng(5)); return l.vel.x; };
     expect(start('curl', 'right')).toBeGreaterThan(1); expect(start('curl', 'left')).toBeLessThan(-1); expect(start('outside', 'right')).toBeLessThan(-0.8);

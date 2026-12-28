@@ -74,7 +74,7 @@ describe('forms', () => {
         if (a.ball[s].y < 0.028 && b.ball[s].y < 0.028 && d > slid) { slid = d; at = `${s} at ${b.t}`; }
       }
       expect(slid, `${form} ${at}`).toBeLessThan(0.012);
-      if(form!=='backheel')expect(contact(frames).ankle[K].distanceTo(contact(classic).ankle[K])).toBeLessThan(0.01);
+      if(form!=='backheel'&&form!=='toePoke')expect(contact(frames).ankle[K].distanceTo(contact(classic).ankle[K])).toBeLessThan(0.01);
       expect(frames.map((f) => f.cues)).toEqual(classic.map((f) => f.cues));
       expect(kick(mine).map((f) => f.pose)).toEqual(frames.map((f) => f.pose));
     });
@@ -99,7 +99,7 @@ describe('forms', () => {
   });
 
   it('keeps its feet with every kind of kick', () => {
-    for (const technique of ['instep', 'curl', 'outside', 'low', 'panenka'] as const) for (const form of FORM_ORDER.filter(f=>f!=='backheel')) {
+    for (const technique of ['instep', 'curl', 'outside', 'low', 'panenka'] as const) for (const form of FORM_ORDER.filter(f=>f!=='backheel'&&f!=='toePoke')) {
       const mine = contact(kick(plan(form, 'right'), 'none', technique)), classic = contact(kick(plan(form, 'right', { form: 'classic' }), 'none', technique));
       expect(mine.ankle.R.distanceTo(classic.ankle.R), `${form} ${technique}`).toBeLessThan(0.01);
     }
@@ -205,4 +205,42 @@ describe('backheel',()=>{
     }
   });
 
+});
+
+describe('futsal toe-poke',()=>{
+  it.each(FEET)('%s: jabs with the front of the boot at the ball, not a shortened instep swing',foot=>{
+    const form='toePoke' as const, fk=new Fk(), previous=new Fk(), strike=foot==='right'?'R':'L', plant=foot==='right'?'L':'R';
+    // The foremost slice of the actual generated boot is at z=.205m.
+    const tip=(f:Fk)=>f.point(`foot${strike}`,foot==='right'?.004:-.004,-.053,.205,new Vector3());
+    const ball=new Vector3(0,.11,11), forward=new Vector3(0,0,1);
+    for(const technique of ['inside','instep','curl','outside','knuckle','low','panenka'] as const)
+      for(const x of [-3,0,3])for(const y of [.35,2.1]){
+        const control:ShooterInput={aim:{x,y},power:y<1?.65:1,technique};
+        const own=plan(form,foot,{scale:y<1?.9:1.07}), frames=kick(own,'none',technique,control);
+        const standard=kick({...own,form:'classic'},'none',technique,control);
+        fk.update(contact(frames).pose);
+        const end=tip(fk), shoe=forward.clone().applyQuaternion(fk.rot[`foot${strike}`]);
+        const support=fk.pos[`foot${plant}`].clone();
+        expect(end.distanceTo(ball),`${technique}/${x}/${y}`).toBeCloseTo(.11,2);
+        expect(ball.clone().sub(end).normalize().dot(shoe)).toBeGreaterThan(.95);
+        expect(shoe.z).toBeLessThan(-.8);
+        const heel=fk.point(`foot${strike}`,0,-.025,-.077,new Vector3());
+        expect(heel.distanceTo(ball)).toBeGreaterThan(.3);
+        fk.update(frames.find(f=>f.t>=-.035)!.pose);
+        expect(tip(fk).z-end.z).toBeGreaterThan(.055);
+        expect(fk.pos[`foot${plant}`].distanceTo(support)).toBeLessThan(.012);
+        expect(frames.map(f=>f.cues)).toEqual(standard.map(f=>f.cues));
+        // Foot contact is a forward jab, with no intersecting shins or teleport.
+        for(let i=1;i<frames.length;i++){
+          const a=frames[i-1]!, b=frames[i]!; if(b.t<-.2||b.t>.42)continue;
+          fk.update(b.pose);previous.update(a.pose);
+          if(b.t<-.005)expect(tip(fk).distanceTo(ball)).toBeGreaterThan(.11);
+          let clearance=Infinity;
+          for(let j=0;j<=10;j++)for(let k=0;k<=10;k++)clearance=Math.min(clearance,
+            fk.pos.shinL.clone().lerp(fk.pos.footL,j/10).distanceTo(fk.pos.shinR.clone().lerp(fk.pos.footR,k/10)));
+          expect(clearance,`${technique}/${x}/${y} t=${b.t}`).toBeGreaterThan(.09);
+          for(const name of ['footL','footR','shinL','shinR','hips','chest','head'] as const)expect(fk.pos[name].distanceTo(previous.pos[name]),`${name} t=${b.t}`).toBeLessThan(.12);
+        }
+      }
+  });
 });

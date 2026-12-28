@@ -55,7 +55,7 @@ export interface Steps {
 }
 /** Multiples of the swing of the technique. Never `open`: that decides where the foot meets the ball. */
 export interface SwingScale { back?: number; follow?: number; through?: number; wrap?: number; side?: number; over?: number }
-export interface KickForm { /** Strike the ball with the kicking boot crossing behind the opposite support leg. */ crossBehind?: boolean; /** Turn away from the goal and contact the ball with the heel. */ backHeel?: boolean; runUp: RunUp; angle?: number; ritual?: Act; carry?: Act; steps?: Steps; swing?: SwingScale; finish?: Act }
+export interface KickForm { /** Strike the ball with the kicking boot crossing behind the opposite support leg. */ crossBehind?: boolean; /** Turn away from the goal and contact the ball with the heel. */ backHeel?: boolean; /** Short, straight jab with the front of the boot, as in futsal. */ toeStrike?: boolean; runUp: RunUp; angle?: number; ritual?: Act; carry?: Act; steps?: Steps; swing?: SwingScale; finish?: Act }
 
 export type FormId =
   | 'classic' | 'sidewinder' | 'crane' | 'robot' | 'spin' | 'whip' | 'prayer'
@@ -242,7 +242,7 @@ export const FORMS: Readonly<Record<FormId, KickForm>> = {
     finish: (a) => { const cut = smooth(0.18, 0.3, a.t); a.arm('L', -0.15, 0.3, 1.7, 1, true); a.arm('R', lerp(0.55, 0.95, cut), lerp(-0.5, 1.65, cut), lerp(1.45, 0.02, cut), 1, true); a.chest(0.2 - 0.24 * cut); },
   },
   toePoke: {
-    runUp: 'short', swing: { back: 0.5, follow: 0.4, through: 0.62, wrap: 0.4, side: 0.3, over: 2.2 },
+    runUp: 'short', toeStrike:true, swing: { back: 0.5, follow: 0.4, through: 0.62, wrap: 0.4, side: 0.3, over: 2.2 },
     ritual: (a) => { a.arms(0.35, 0.28, 0.9); a.chest(0.2); a.head(0.3); a.hips(0.03); },
     carry: (a) => { a.arm('L', 0.35 - 0.25 * a.beat, 0.3, 0.9); a.arm('R', 0.35 + 0.25 * a.beat, 0.3, 0.9); a.chest(0.22); },
     finish: (a) => { a.arms(0.6, 0.7, 0.7); a.chest(0.08); },
