@@ -4,6 +4,8 @@ import type { Lang } from '../src/i18n';
 
 interface Pk { controller: Pick<GameController,'saveSettings'> }
 test('the game title fits beside localized settings without wrapping or clipping', async ({page,isMobile}) => {
+  // Up to forty layouts, each redrawn over the 3D stadium: CI has no graphics card and draws about two frames a second.
+  test.setTimeout(360_000);
   await page.goto('/?offline&quality=low&seed=17');
   await page.waitForSelector('.title');
   const title=page.locator('.title > header h1'), settings=page.locator('.title > header .back');
