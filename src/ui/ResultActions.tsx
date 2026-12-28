@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import { dailyScoreText, survivalScoreText, soloScoreText, scoreText, shareScore, type DailyScoreModel, type SurvivalScoreModel, type SoloScoreModel, type ShareStatus } from '../app/shareScore';
+import { useRef, useState, type ReactNode } from 'react';
+import {Capacitor} from '@capacitor/core';
+import { dailyScoreText, survivalScoreText, soloScoreText, scoreText, shareScore, shareNativeScore, type DailyScoreModel, type SurvivalScoreModel, type SoloScoreModel, type ShareStatus } from '../app/shareScore';
 import { useGame, type ReviewedKick } from '../app/store';
 import { cardText,reasonText } from '../i18n';
 import { cardOf } from '../core/cards';
@@ -71,12 +72,18 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
 }
 
 export function ScorePreview({ text, children }: { text: string; children: ReactNode }) {
-  const t = useT(), [status, setStatus] = useState<ShareStatus>('idle');
+  const t=useT(),native=Capacitor.isNativePlatform(),[status,setStatus]=useState<ShareStatus>('idle'),[busy,setBusy]=useState(false),pending=useRef(false);
+  const share=async()=>{
+    if(pending.current)return;
+    pending.current=true;setBusy(true);setStatus('idle');
+    try{setStatus(await (native?shareNativeScore(text):shareScore(navigator,text)));}
+    finally{pending.current=false;setBusy(false);}
+  };
   return <div className="res-preview">
     <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />
-    <div role="status">{status === 'copied' && t('copied')}</div>
-    {status !== 'manual' && <button onClick={() => void shareScore(navigator, text).then(setStatus)}>
-      {t(typeof navigator.share === 'function' ? 'shareScore' : 'copy')}
+    <div role="status">{status==='copied'?t('copied'):native&&status==='manual'?t('e_bad'):null}</div>
+    {(native||status!=='manual')&&<button disabled={busy} onClick={()=>void share()}>
+      {t(native||typeof navigator.share==='function'?'shareScore':'copy')}
     </button>}
     {children}
   </div>;
