@@ -10,25 +10,31 @@ function Menu({behind,resume,quit,modal=true,disclosure=false,editor=false}:{beh
     <div data-menu data-menu-modal={modal?'':undefined}><button id="resume" data-primary onClick={resume}>Resume</button>{disclosure&&<details id="disclosure"><summary id="summary">Scout</summary><button id="hidden">Rival</button></details>}{editor&&<><input id="range" type="range" min={0} max={1} step={.05} value={volume} onChange={e=>setVolume(Number(e.target.value))}/><output id="volume">{volume}</output><input id="search" type="search"/><textarea id="copy" readOnly value="score"/></>}<button id="quit" onClick={quit}>Quit</button></div></>;
 }
 
-function NativeDialog({close}:{close:()=>void}){
+function NativeDialog({close,save=()=>{}}:{close:()=>void;save?:()=>void}){
   const ref=useRef<HTMLDialogElement>(null);
   useMenuNav(true,close,ref);
   return <dialog ref={ref} open data-menu data-menu-modal onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close();}}}>
-    <button id="resume">Close</button><button id="quit">Save</button>
+    <button id="resume" onClick={close}>Close</button><button id="quit" onClick={save}>Save</button>
   </dialog>;
 }
+function NestedMenu({close,save,back}:{close:()=>void;save:()=>void;back:()=>void}){
+  const [open,setOpen]=useState(true);
+  useMenuNav(true,back);
+  return <div data-menu><button id="behind" onClick={back}>Back</button>{open&&<NativeDialog close={()=>{setOpen(false);close();}} save={save}/>}</div>;
+}
+
 describe('menu navigation',()=>{
-  let root:Root,host:HTMLDivElement,raf:FrameRequestCallback|null,pressed:boolean,connected:boolean,padIndex:number,padX:number,padY:number;
+  let root:Root,host:HTMLDivElement,rafs:Map<number,FrameRequestCallback>,rafId:number,clockBase=0,frameTime=0,pressed:boolean,padBack:boolean,connected:boolean,padIndex:number,padX:number,padY:number;
   const behind=vi.fn(),resume=vi.fn(),quit=vi.fn();
   const button=(id:string)=>host.querySelector<HTMLButtonElement>('#'+id)!;
   const key=(code:string,shiftKey=false)=>{const e=new KeyboardEvent('keydown',{code,key:code,shiftKey,bubbles:true,cancelable:true});document.activeElement!.dispatchEvent(e);return e;};
-  const frame=(at=10)=>{const next=raf;raf=null;act(()=>next?.(at));};
+  const frame=(at=frameTime+16)=>{frameTime=at;const next=[...rafs.values()];rafs.clear();act(()=>next.forEach(f=>f(clockBase+at)));};
   const render=(modal=true,disclosure=false,editor=false)=>act(()=>root.render(<Menu {...{behind,resume,quit,modal,disclosure,editor}}/>));
   beforeEach(()=>{
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;padX=0;padY=0;raf=null;
-    vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{raf=f;return 1;});
-    vi.stubGlobal('cancelAnimationFrame',()=>{raf=null;});
-    vi.stubGlobal('navigator',{getGamepads:()=>connected?[{connected:true,index:padIndex,id:'controller-'+padIndex,buttons:[{pressed}],axes:[padX,padY]}]:[]});
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;padX=0;padY=0;padBack=false;rafs=new Map();rafId=0;clockBase+=10000;frameTime=0;
+    vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{rafs.set(++rafId,f);return rafId;});
+    vi.stubGlobal('cancelAnimationFrame',(id:number)=>{rafs.delete(id);});
+    vi.stubGlobal('navigator',{getGamepads:()=>connected?[{connected:true,index:padIndex,id:'controller-'+padIndex,buttons:[{pressed},{pressed:padBack}],axes:[padX,padY]}]:[]});
     vi.spyOn(HTMLElement.prototype,'offsetParent','get').mockReturnValue(document.body);
     vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(this:HTMLElement){
       const y=this.id==='behind'?0:this.id==='resume'?100:this.id==='summary'?150:this.id==='hidden'?175:this.id==='range'?170:this.id==='search'?180:this.id==='copy'?190:200;return new DOMRect(0,y,60,30);
@@ -45,6 +51,17 @@ describe('menu navigation',()=>{
       key('ArrowUp');expect(document.activeElement).toBe(button('resume'));
       key('Escape');expect(close).toHaveBeenCalledOnce();expect(game).not.toHaveBeenCalled();
     }finally{window.removeEventListener('keydown',game);}
+  });
+  it('a scoped native dialog alone handles gamepad confirm and back, then releases navigation to the parent',()=>{
+    const close=vi.fn(),save=vi.fn(),back=vi.fn();
+    act(()=>root.render(<NestedMenu {...{close,save,back}}/>));
+    button('quit').focus();pressed=true;frame();
+    expect(save).toHaveBeenCalledOnce();
+    pressed=false;frame();padBack=true;frame();
+    expect(close).toHaveBeenCalledOnce();expect(back).not.toHaveBeenCalled();
+    expect(host.querySelector('dialog')).toBeNull();
+    frame();expect(back).not.toHaveBeenCalled();
+    padBack=false;frame();padBack=true;frame();expect(back).toHaveBeenCalledOnce();
   });
   it('does not move keyboard focus to controls behind a modal',()=>{
     render();button('resume').focus();key('ArrowUp');expect(document.activeElement).toBe(button('resume'));
