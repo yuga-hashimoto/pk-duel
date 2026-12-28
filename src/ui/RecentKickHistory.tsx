@@ -1,11 +1,11 @@
 import {useId,useState} from 'react';
 import {useGame} from '../app/store';
 import {cardOf} from '../core/cards';
-import {RUN_UP_ORDER,TECHNIQUE_ORDER} from '../core/kick';
+import {RUN_UP_ORDER} from '../core/kick';
 import type {KickRecord} from '../core/types';
 import {cardText} from '../i18n';
 import {CourseMap} from './CourseMap';
-import {kickKey,runKey} from './Kicks';
+import {recordedKickKey,runKey} from './Kicks';
 import {useT} from './hooks';
 import './recent-kick-history.css';
 
@@ -19,6 +19,7 @@ export function RecentKickHistory({kicks}:{kicks:readonly KickRecord[]}){
   const pick=(i:number)=>{const next=kicks[i];if(next)setSelected(next);};
   const description=(r:KickRecord,i:number)=>`${t('kickN',{n:i+1})} · ${t(r.outcome)} · ${t(r.difficulty)}`;
   const c=cardOf(k.opponentId),rival=c?.kind===(k.role==='keeper'?'taker':'keeper')?c:null;
+  const technique=recordedKickKey(k);
   const speed=Number.isFinite(k.speed)&&k.speed>0?Math.round(k.speed*3.6):null;
   const reaction=k.reactionMs!==null&&Number.isFinite(k.reactionMs)&&k.reactionMs>0?Math.round(k.reactionMs):null;
   const result={...k,timingErrorMs:k.releaseGrade!=='none'&&Number.isFinite(k.timingErrorMs)?k.timingErrorMs:null};
@@ -33,7 +34,7 @@ export function RecentKickHistory({kicks}:{kicks:readonly KickRecord[]}){
         <button className="recent-kick-next" disabled={index===kicks.length-1} aria-label={t('kickN',{n:Math.min(kicks.length,index+2)})} onClick={()=>pick(index+1)}>›</button>
       </div>}
       <div className="recent-kick-outcome" aria-live="polite"><b>{index+1}/{kicks.length}</b><strong>{t(k.outcome)} · {t(k.difficulty)}</strong></div>
-      <p className="note">{t(k.mode==='duel'?'online':k.mode)}{k.technique&&TECHNIQUE_ORDER.includes(k.technique)&&<> · {t(kickKey(k.technique))}</>}{k.runUp&&RUN_UP_ORDER.includes(k.runUp)&&<> · {t(runKey(k.runUp))}</>}</p>
+      <p className="note">{t(k.mode==='duel'?'online':k.mode)}{technique&&<> · {t(technique)}</>}{k.runUp&&RUN_UP_ORDER.includes(k.runUp)&&<> · {t(runKey(k.runUp))}</>}</p>
       {rival&&<p className="recent-kick-rival note" data-opponent-card={rival.id}>{t('opponent')}: {cardText(lang,rival.profile,'name')}</p>}
       {(speed!==null||reaction!==null)&&<p className="recent-kick-measurements note">{speed!==null&&<span>{t('speed',{n:speed})}</span>}{reaction!==null&&<span>{t('reaction',{n:reaction})}</span>}</p>}
       <CourseMap result={result} role={k.role}/>

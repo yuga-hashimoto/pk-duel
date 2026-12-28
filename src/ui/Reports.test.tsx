@@ -70,6 +70,23 @@ describe('personal keeper drill from the stats screen', () => {
     expect(startPractice).not.toHaveBeenCalled();
   });
 
+  it('shows no accepted release rather than the automatic Inside fallback in recent shooter records',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    act(()=>host.querySelectorAll<HTMLButtonElement>('.tabs button')[0]!.click());
+    record([
+      kick({role:'shooter',technique:'inside',releaseGrade:'within',timingErrorMs:0}),
+      kick({role:'shooter',technique:'inside',releaseGrade:'none',timingErrorMs:null,outcome:'miss'}),
+    ]);
+    const history=host.querySelector('.recent-kick-history')!;
+    act(()=>history.querySelector<HTMLButtonElement>('.recent-kick-toggle')!.click());
+    const detail=()=>history.querySelector('.recent-kick-detail p.note')?.textContent;
+    expect(detail()).toContain('No release recorded');
+    expect(detail()).not.toContain('Side-foot');
+    act(()=>history.querySelector<HTMLButtonElement>('.recent-kick-prev')!.click());
+    expect(detail()).toContain('Side-foot');
+    expect(detail()).not.toContain('No release recorded');
+  });
+
   it('shows difficulty-specific success counts and the actual reaction sample denominator',()=>{
     act(()=>useGame.getState().set({lang:'en'}));
     record([kick({...saved,difficulty:'pro',reactionMs:100}),kick({difficulty:'pro',reactionMs:null}),kick({difficulty:'pro',reactionMs:-10}),

@@ -827,6 +827,8 @@ export class GameController {
   }
   /** A signature kick leaves its trail. */
   private ignite(s: KickSim): void {
+    // The automatic timeout strike is not a player's accepted signature kick. A CPU's actual decision still counts.
+    if((s.o.human==='shooter'||s.o.human==='both')&&s.releaseAnalysis===null)return;
     const c = cardOf(s.o.shooter.id); if (c?.kind !== 'taker' || c.signature !== s.technique || s.o.skill?.shooter?.signature!==s.technique || this.stage === 'menu') return;
     useGame.getState().patchHud({ signature: true }); this.view.kickFx = c.fx; if (c.fx !== 'none') { this.view.sparks.burst(c.fx, this.world.ball.pos, 40, 2.4); this.audio.play('confirm', 0.5); }
   }
