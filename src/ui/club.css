@@ -222,3 +222,15 @@
 .album-signature { color:#ffdc72; font-weight:700; }
 .album-signature i { font-style:normal; }
 .album > button > small { top:2px; right:2px; }
+
+/* A completed training action gets an earned, non-blocking mini celebration.
+   MAX keeps the gold/platinum palette; never animate a passive card refresh. */
+.training-gain { scroll-margin-block:6px; position:relative; isolation:isolate; overflow:hidden; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; min-width:0; padding:7px 10px; border:1px solid #86b44d; border-radius:7px; background:linear-gradient(110deg,#20392d,#132824); color:#e9ffc4; font-size:13px; overflow-wrap:anywhere; }
+.training-gain b { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.training-gain strong { white-space:nowrap; font-variant-numeric:tabular-nums; font-size:15px; }
+.training-gain[data-max=true] { border-color:#ffe6a4; background:linear-gradient(110deg,#3d2811,#171c35 60%,#483014); color:#fff0c7; box-shadow:0 0 10px #ffcf6c55,inset 0 0 8px #ffe6a422; }
+.training-max-medal { padding:2px 7px; border-radius:3px; background:linear-gradient(120deg,#fff8d0,#dca64d,#fff1b8); color:#2b1804; font-weight:900; letter-spacing:.06em; }
+@media(prefers-reduced-motion:no-preference) {
+  .training-gain[data-max=true]::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(115deg,transparent 35%,#fff1b833 50%,transparent 65%); transform:translateX(-100%); animation:earned-max-sweep .85s ease-out 1; pointer-events:none; }
+  @keyframes earned-max-sweep { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
+}
