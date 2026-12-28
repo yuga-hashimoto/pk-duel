@@ -1,4 +1,4 @@
-import { useState,useCallback,useLayoutEffect } from 'react';
+import { useState,useCallback,useLayoutEffect,useId } from 'react';
 import { useGame } from '../app/store';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import type { RunUp, Technique } from '../core/types';
@@ -23,8 +23,8 @@ const FLICKS: Readonly<Record<Technique, string>> = {
   inside: 'M14 34 L25 12', instep: 'M12 35 L28 7', curl: 'M21 35 C35 26 33 13 17 8', outside: 'M19 35 C5 26 7 13 23 8', knuckle: 'M17 35 C36 27 4 17 23 7', low: 'M17 32 L23 21', panenka: 'M20 35 L20 6',
 };
 function FlickIcon({ kind, left }: { kind: Technique; left: boolean }) {
-  const d = FLICKS[kind], [x, y] = d.slice(1).split(' ').map(Number);
-  return <svg viewBox="0 0 40 40" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="currentColor" /></marker></defs><g transform={left && (kind === 'curl' || kind === 'outside') ? 'matrix(-1 0 0 1 40 0)' : undefined}><path d={d} className={`path ${kind}`} markerEnd="url(#tip)" /><circle cx={x} cy={y} r="3.4" /></g></svg>;
+  const d = FLICKS[kind], [x, y] = d.slice(1).split(' ').map(Number),tip=useId();
+  return <svg viewBox="0 0 40 40" aria-hidden="true"><defs><marker id={tip} viewBox="0 0 6 6" refX="3" refY="3" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="currentColor" /></marker></defs><g transform={left && (kind === 'curl' || kind === 'outside') ? 'matrix(-1 0 0 1 40 0)' : undefined}><path d={d} className={`path ${kind}`} markerEnd={`url(#${tip})`} /><circle cx={x} cy={y} r="3.4" /></g></svg>;
 }
 
 /** Shown while the ball waits on the spot. Everything else on the screen is there to swipe on, these buttons included. */
@@ -37,6 +37,9 @@ export function KickPicker() {
 function Coach() {
   const t = useT(), ctl = useCtl(), h = useGame((s) => s.hud), paused = useGame((s) => s.paused), [open, setOpen] = useState(false), mouse = ctl.hub.device === 'mouse', left = h.foot === 'left', close = useCallback(()=>setOpen(false),[]);
   const guideActive=open&&!paused;
+  // Make the actual card signature visible before the other swipe examples.
+  // Keyboard/gamepad numbering still uses the fixed TECHNIQUE_ORDER below.
+  const guideKicks=h.signatureTechnique?[h.signatureTechnique,...TECHNIQUE_ORDER.filter(k=>k!==h.signatureTechnique)]:TECHNIQUE_ORDER;
   useLayoutEffect(()=>{ctl.hub.guideOpen=guideActive;return()=>{ctl.hub.guideOpen=false;};},[ctl,guideActive]);
   useMenuNav(guideActive,close);
   return (
@@ -48,9 +51,8 @@ function Coach() {
       {open && !paused && (
         <div className="sheet" onClick={close}>
           <section role="dialog" aria-modal="true" data-menu data-menu-modal aria-label={t('kicksT')} onClick={(e) => e.stopPropagation()}>
-            <h3>{t('kicksHow')}</h3>
-            <ul>{TECHNIQUE_ORDER.map((k) => <li key={k} data-signature={h.signatureTechnique===k?'':undefined}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em>{h.signatureTechnique===k&&<em className="signature-marker">★ {t('signatureT')}</em>}</b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p>
-            <button className="line" data-primary autoFocus onClick={close}><b>{t('close')}</b></button>
+            <header className="guide-heading"><h3>{t('kicksHow')}</h3><button className="line" data-primary autoFocus onClick={close}><b>{t('close')}</b></button></header>
+            <ul>{guideKicks.map((k) => <li key={k} data-signature={h.signatureTechnique===k?'':undefined}><FlickIcon kind={k} left={left} /><b>{t(kickKey(k))}<em>{t(`g_${k}`)}</em>{h.signatureTechnique===k&&<em className="signature-marker">★ {t('signatureT')}</em>}</b><span>{t(`k_${k}D`)}</span></li>)}</ul><p>{t('lookHow')}</p>
           </section>
         </div>
       )}

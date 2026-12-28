@@ -15,6 +15,13 @@ export function practiceFoot(role:Role|null,cardFoot:Foot,legacy:Foot,historical
   return role==='shooter'?historical??cardFoot:legacy;
 }
 
+/** Let a keyboard/gamepad player try a card's real signature immediately.
+ * A deliberate choice remains local to the current free shooter practice set;
+ * a pointer flick still classifies its own technique. */
+export function practiceTechnique(s:Scenario,preferred:Technique,signature:Technique|null,picked?:Technique):Technique{
+  return s.human==='shooter'&&s.choose?(picked??(s.trialCard?signature??preferred:preferred)):preferred;
+}
+
 /** One translation of a manual practice setup, used by both the editor and
  * the last-setup shortcut; never force the other role's drill filters. */
 export function scenarioForPractice(p:PracticeSetup):Scenario{
