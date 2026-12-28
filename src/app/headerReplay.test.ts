@@ -35,3 +35,14 @@ it('bounds unusually long recordings and starts at the oldest retained physical 
   expect(tape.end).toBeCloseTo(399/60);
   tape.sample(0,out,bo);expect(bo.pos.x).toBe(144);
 });
+
+it('exposes only a retained exact contact transition, never a miss or clipped contact',()=>{
+  const tape=new HeaderReplayBuffer(),p=createPose(),b=ball();
+  tape.record(0,p,b,false,true);tape.record(.1,p,b,false,true);
+  expect(tape.contactTime).toBeNull();
+  tape.record(.108333,p,b,true,true);tape.record(.2,p,b,true,true);
+  expect(tape.contactTime).toBe(.108333);
+  for(let i=20;i<400;i++)tape.record(i/60,p,b,true,true);
+  expect(tape.contactTime).toBeNull();
+  tape.clear();expect(tape.contactTime).toBeNull();
+});

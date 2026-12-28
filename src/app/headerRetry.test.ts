@@ -10,7 +10,7 @@ function setUp(mode:HeaderHud['mode']='free',phase:HeaderHud['phase']='result',g
     headerDrill:{serve,result:phase==='result'?'noContact':null},headerAcc:2,headerDirty:false,rand,
     view:{resetBall:vi.fn(),cheer:vi.fn()},
   }) as GameController;
-  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null,contactLeadMs:null,goalLane:null,replaying:false};
+  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false};
   useGame.getState().set({screen:'headerPractice',graphicsLost,headerHud:hud});
   return {controller,serve,rand,hud};
 }

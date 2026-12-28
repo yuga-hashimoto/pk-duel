@@ -14,7 +14,7 @@ it('plays only captured header poses, never advances the scored drill, and resto
   const drill={result:'goal',contact:{},tailActive:true,offPitch:createPose(),step:vi.fn(),serve:vi.fn(),interrupt:vi.fn()};
   const view={aspect:1.6,pose:vi.fn(),frame:vi.fn(),resetBall:vi.fn(),cheer:vi.fn()},audio={play:vi.fn()};
   const controller=Object.assign(Object.create(GameController.prototype),{headerTape:tape,headerPlayback:null,headerDrill:drill,headerAcc:0,view,audio,outS:createPose(),ball:ball()}) as Pick<GameController,'startHeaderReplay'|'interruptHeaderPractice'|'serveHeader'|'retryHeader'|'selectHeaderMode'>&{headerFrame(real:number):void};
-  const h:HeaderHud={phase:'result',mode:'free',challenge:null,attempts:1,goals:1,result:'goal',timingHint:null,contactLeadMs:450,goalLane:1,replaying:false};
+  const h:HeaderHud={phase:'result',mode:'free',challenge:null,attempts:1,goals:1,result:'goal',timingHint:null,contactLeadMs:450,goalLane:1,replaying:false,replayPaused:false};
   useGame.getState().set({screen:'headerPractice',graphicsLost:false,headerHud:{...h,phase:'cross'}});
   controller.startHeaderReplay();expect(useGame.getState().headerHud?.replaying).toBe(false);
   useGame.getState().set({headerHud:h});controller.startHeaderReplay();
@@ -28,4 +28,25 @@ it('plays only captured header poses, never advances the scored drill, and resto
   expect(useGame.getState().headerHud).toEqual(h);expect(drill.step).not.toHaveBeenCalled();
   controller.startHeaderReplay();controller.interruptHeaderPractice();
   expect(useGame.getState().headerHud).toEqual(h);expect(drill.interrupt).not.toHaveBeenCalled();
+});
+
+it('pauses on the exact contact sample, renders it once, then resumes the same recorded cursor without simulation',()=>{
+  const tape=new HeaderReplayBuffer(),pose=createPose(),b=ball();
+  tape.record(0,pose,b,false,true);b.pos.x=2;tape.record(.4,pose,b,true,true);b.pos.x=4;tape.record(.8,pose,b,true,true);
+  const drill={result:'goal',contact:{},tailActive:true,offPitch:createPose(),step:vi.fn()};
+  const view={aspect:1.6,pose:vi.fn(),frame:vi.fn(),resetBall:vi.fn(),cheer:vi.fn(),needsDraw:false};
+  const c=Object.assign(Object.create(GameController.prototype),{headerTape:tape,headerPlayback:null,headerDrill:drill,headerAcc:0,view,audio:{},outS:createPose(),ball:ball()}) as Pick<GameController,'startHeaderReplay'|'jumpHeaderContact'|'toggleHeaderReplayPause'|'stopHeaderReplay'>&{headerFrame(real:number):void;headerPlayback:number|null};
+  const h:HeaderHud={phase:'result',mode:'free',challenge:null,attempts:1,goals:1,result:'goal',timingHint:null,contactLeadMs:400,goalLane:0,replaying:false,replayPaused:false};
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,headerHud:h});
+  c.startHeaderReplay();c.jumpHeaderContact();
+  expect(c.headerPlayback).toBe(.4);expect(useGame.getState().headerHud?.replayPaused).toBe(true);
+  c.headerFrame(.2);c.headerFrame(.2);c.headerFrame(.2);
+  expect(c.headerPlayback).toBe(.4);expect(view.frame).toHaveBeenCalledTimes(1);
+  expect(view.pose.mock.calls[0]![2].pos.x).toBe(2);
+  expect(view.frame.mock.calls[0]![0].look.x).toBe(2);
+  view.needsDraw=true;c.headerFrame(.2);view.needsDraw=false;
+  expect(view.frame).toHaveBeenCalledTimes(2);
+  c.toggleHeaderReplayPause();c.headerFrame(.2);
+  expect(c.headerPlayback).toBeCloseTo(.5);expect(useGame.getState().headerHud?.replayPaused).toBe(false);
+  expect(drill.step).not.toHaveBeenCalled();c.stopHeaderReplay();expect(useGame.getState().headerHud).toEqual(h);
 });

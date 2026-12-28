@@ -133,7 +133,7 @@ export class GameController {
 
   private headerDrill:HeaderDrill|null=null;
   private headerAcc=0;private headerDirty=false;
-  private headerTape:HeaderReplayBuffer|null=null;private headerPlayback:number|null=null;
+  private headerTape:HeaderReplayBuffer|null=null;private headerPlayback:number|null=null;private headerReplayDirty=false;private headerContactView=false;
   /** Headers are not valid penalties. This isolated empty-goal practice never enters
    * match/practice/session settlement, competitive records or the online protocol. */
   startHeaderPractice():void{
@@ -145,7 +145,7 @@ export class GameController {
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
     this.hub.reset('none');this.hub.enabled=false;this.view.only(null);if(this.view.keeper)this.view.keeper.root.visible=false;this.view.own.show=0;this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
-    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,mode:'free',challenge:null},paused:false,pauseReason:null});
+    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,mode:'free',challenge:null},paused:false,pauseReason:null});
   }
   private resetHeaderPicture():void{
     this.headerDrill?.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
@@ -155,12 +155,12 @@ export class GameController {
   selectHeaderMode(mode:'free'|'target'):void{
     const g=useGame.getState(),h=g.headerHud;
     if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,mode,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge}});
+    this.resetHeaderPicture();g.set({headerHud:{...h,mode,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge}});
   }
   restartHeaderChallenge():void{
     const g=useGame.getState(),h=g.headerHud;
     if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.replaying||h.mode!=='target'||!h.challenge||h.challenge.attempts<HEADER_TARGET_CROSSES||!['ready','result'].includes(h.phase))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,challenge:beginHeaderTarget(()=>this.rand())}});
+    this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,challenge:beginHeaderTarget(()=>this.rand())}});
   }
   serveHeader():void{this.beginHeaderCross(false);}
   /** The completed free attempt can be repeated with the identical side
@@ -174,7 +174,7 @@ export class GameController {
     if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});
     this.headerTape?.clear();this.headerTape?.record(d.time,d.pose,d.ball,false,true);this.headerPlayback=null;
     this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false}});
+    g.set({headerHud:{...h,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
   }
   diveHeader(aim:HeaderAim):void{
     const g=useGame.getState(),h=g.headerHud;
@@ -188,7 +188,7 @@ export class GameController {
     if(h.replaying){this.stopHeaderReplay();return;}
     if(!['cross','dive','contact'].includes(h.phase))return;
     d.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
-    g.set({headerHud:{...h,phase:'interrupted',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false}});
+    g.set({headerHud:{...h,phase:'interrupted',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
   }
   exitHeaderPractice():void{
     if(useGame.getState().screen!=='headerPractice')return;
@@ -201,27 +201,52 @@ export class GameController {
   startHeaderReplay():void{
     const g=useGame.getState(),h=g.headerHud,tape=this.headerTape;
     if(!this.canReviewHeader||g.graphicsLost||!h||!tape)return;
-    this.headerPlayback=tape.start;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,replaying:true}});
+    this.headerPlayback=tape.start;this.headerReplayDirty=true;this.headerContactView=false;this.view.resetBall();this.view.cheer(null);
+    g.set({headerHud:{...h,replaying:true,replayPaused:false}});
   }
   stopHeaderReplay():void{
     const g=useGame.getState(),h=g.headerHud;
     if(g.screen!=='headerPractice'||!h?.replaying)return;
-    this.headerPlayback=null;this.headerDirty=true;this.view.resetBall();
-    g.set({headerHud:{...h,replaying:false}});
+    this.headerPlayback=null;this.headerReplayDirty=false;this.headerContactView=false;this.headerDirty=true;this.view.resetBall();
+    g.set({headerHud:{...h,replaying:false,replayPaused:false}});
+  }
+  get canJumpHeaderContact():boolean{
+    const g=useGame.getState();
+    return g.screen==='headerPractice'&&!!g.headerHud?.replaying&&this.headerTape?.contactTime!=null;
+  }
+  jumpHeaderContact():void{
+    const g=useGame.getState(),h=g.headerHud,at=this.headerTape?.contactTime;
+    if(g.screen!=='headerPractice'||!h?.replaying||g.graphicsLost||at==null)return;
+    this.headerPlayback=at;this.headerContactView=true;this.headerReplayDirty=true;
+    this.view.resetBall();g.set({headerHud:{...h,replayPaused:true}});
+  }
+  toggleHeaderReplayPause():void{
+    const g=useGame.getState(),h=g.headerHud;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h?.replaying)return;
+    const paused=!h.replayPaused;
+    if(!paused)this.headerContactView=false;
+    this.headerReplayDirty=true;g.set({headerHud:{...h,replayPaused:paused}});
   }
   /** Draw only immutable recorded poses and ball states; the judged physical
    * world, tail animation, attempts and challenge best are not stepped here. */
   private headerReplayFrame(real:number,d:HeaderDrill):void{
     const tape=this.headerTape,at=this.headerPlayback;
     if(!tape||at===null){this.stopHeaderReplay();return;}
-    const next=Math.min(tape.end,at+Math.max(0,real)*HEADER_REPLAY_RATE);
+    const paused=!!useGame.getState().headerHud?.replayPaused;
+    if(paused&&!this.headerReplayDirty&&!this.view.needsDraw)return;
+    const next=paused?at:Math.min(tape.end,at+Math.max(0,real)*HEADER_REPLAY_RATE);
     const frame=tape.sample(next,this.outS,this.ball);
     if(!frame){this.stopHeaderReplay();return;}
-    this.headerPlayback=next;
+    this.headerPlayback=next;this.headerReplayDirty=false;
     this.view.pose(this.outS,d.offPitch,this.ball);
-    this.view.frame({pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)},this.ball,next-at,{netTouch:frame.contact,hand:0,real});
-    if(next>=tape.end)this.stopHeaderReplay();
+    const p=this.ball.pos;
+    // The side close-up is anchored at the real forehead/ball contact
+    // sample, not at a fabricated ideal point. Resume returns to wide view.
+    const camera=this.headerContactView&&paused
+      ?{pos:{x:p.x+3.45,y:p.y+.65,z:p.z+.8},look:{x:p.x,y:p.y-(this.view.aspect>=1?.27:.05),z:p.z+.55},fov:fit(38,55,this.view.aspect)}
+      :{pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)};
+    this.view.frame(camera,this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
+    if(!paused&&next>=tape.end)this.stopHeaderReplay();
   }
   private headerFrame(real:number):void{
     const g=useGame.getState(),d=this.headerDrill,h=g.headerHud;
