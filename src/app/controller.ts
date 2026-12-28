@@ -949,15 +949,16 @@ export class GameController {
   cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }
 
   // ---- reactions ------------------------------------------------------------
+  private cancelReactionReply():void { this.reply=null; if(this.quickReply!==null)clearTimeout(this.quickReply);this.quickReply=null; }
   private clearReactions(): void {
-    this.gestures.fill(null); this.reply = null; if (this.quickReply !== null) clearTimeout(this.quickReply); this.quickReply = null; this.stamped = -Infinity; useGame.getState().set({ emotes:[null,null] });
+    this.gestures.fill(null); this.cancelReactionReply(); this.stamped = -Infinity; useGame.getState().set({ emotes:[null,null] });
   }
   /** Who is across the pitch in the match being played. */
   private get opposite(): 'cpu' | 'person' | null {
     const f = this.flow, d = useGame.getState().duel;
     if (f?.kind === 'duel') {
       const m = f.link.client.match;
-      if (!m || d?.broken || d?.away || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && (m.cpu!==null||d.again?.why!=='left') && d.mode !== 'weekly'))) return null;
+      if (!m || d?.broken || d?.away || d?.again?.why==='left' || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && d.mode !== 'weekly'))) return null;
       return m.cpu === null ? 'person' : 'cpu';
     }
     return f?.kind === 'match' && this.stage !== 'menu' && this.stage !== 'show' ? 'cpu' : null;
@@ -971,8 +972,8 @@ export class GameController {
       const answer = preset === 'rematch' ? null : cpuAnswer(i,Math.random);
       if (this.stage === 'menu') {
         const d = useGame.getState().duel;
-        if (this.quickReply !== null) clearTimeout(this.quickReply);
-        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away) this.stamp(1,answer); }, ANSWER*1000);
+        this.cancelReactionReply();
+        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away && current?.again?.why!=='left') this.stamp(1,answer); }, ANSWER*1000);
       } else this.answerLater(answer);
     }
     return true;
@@ -1002,15 +1003,15 @@ export class GameController {
   }
   private linked(s: LinkState): void {
     if (s.at === 'seeking') this.patchDuel({ code: s.code }); else if (s.at === 'playing') this.patchDuel({ broken: false });
-    else if (s.at === 'gone') { const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,again: { wants: [false, false], ...a, open: false } }); }
+    else if (s.at === 'gone') { this.cancelReactionReply(); const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,again: { wants: [false, false], ...a, open: false } }); }
     else { this.flow = null; useGame.getState().set({ screen: 'lobby' }); this.failed(s.why); if (this.stage !== 'menu') this.demo(); }
   }
   private heard(link: DuelLink, m: ServerMsg): void {
     const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link) return; const c = link.client;
     if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
     else if (m.k === 'kick' || (m.k === 'state' && m.spec)) this.duelKick(f);
-    else if (m.k === 'emote') this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset);
-    else if (m.k === 'again') this.patchDuel({ again: m });
+    else if (m.k === 'emote') { if(g.duel?.again?.why!=='left')this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset); }
+    else if (m.k === 'again') { if(m.why==='left')this.cancelReactionReply();this.patchDuel({ again: m }); }
     else if (m.k === 'away') this.patchDuel({ away: c.awayUntil !== null });
     else if (m.k === 'end') {
       // End may arrive before the next rendered frame, or after a reconnect.

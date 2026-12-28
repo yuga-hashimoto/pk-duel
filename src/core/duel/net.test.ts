@@ -205,13 +205,15 @@ describe('another match', () => {
     const kicks = () => messages(n, 0, 'kick').map((m) => (m.k === 'kick' ? m.spec.seen?.length ?? 0 : -1)), first = kicks(); expect(first).toEqual(first.map((_, i) => i)); // it remembers every kick of yours
     a.want(); await on(n, 100); expect(a.end).toBeNull(); expect(a.match).not.toBeNull(); await on(n, PACE.known + 200); expect(kicks()).toEqual([...first, first.length]); // and still does in the next match
   }, 30_000);
-  it('permits a farewell after the CPU declines, without allowing another stake',async()=>{
+  it('does not echo any reaction after the CPU leaves or reserve another stake',async()=>{
     const n=new Net({cpu:1,seed:5,again:false}),a=n.connect(0);n.run(400000,people(n,0));await on(n,200);await on(n,AGAIN.cpu+200);
     expect(a.end?.reason).toBe('score');expect(a.again).toMatchObject({open:false,why:'left'});
     n.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));await on(n,100);
-    expect(messages(n,0,'emote')).toEqual([{k:'emote',seat:0,i:0,preset:'hello'}]);
+    expect(messages(n,0,'emote')).toEqual([]);
+    await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4}));await on(n,100);
+    expect(messages(n,0,'emote')).toEqual([]);
     await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'rematch'}));await on(n,100);
-    expect(messages(n,0,'emote')).toHaveLength(1);
+    expect(messages(n,0,'emote')).toEqual([]);
     a.want();await on(n,300);expect(n.booked).toEqual([0]);expect(a.end).not.toBeNull();
   },30000);
   it('closes the farewell chat for the remaining person when their opponent leaves after rematch expiry',async()=>{
@@ -230,6 +232,8 @@ describe('another match', () => {
     const end = () => { const n = new Net({ cpu: 1, seed: 5, again: true }); n.connect(0); n.run(400_000, people(n, 0)); return n; };
     const late = end(); await on(late,200); await on(late, AGAIN.wait + 300); expect(late.clients[0]!.again!.open).toBe(false); expect(late.closed).toBe(true); late.clients[0]!.want(); await on(late, 300); expect(late.clients[0]!.end).not.toBeNull();
     const poor = end(); poor.poor = true; await on(poor,200); await on(poor, AGAIN.cpu + 200); poor.clients[0]!.want(); await on(poor, 200); expect(poor.clients[0]!.again).toMatchObject({ open: false, why: 'coins' });
+    poor.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));await on(poor,100);
+    expect(messages(poor,0,'emote')).toEqual([{k:'emote',seat:0,i:0,preset:'hello'}]);
     const no = new Net({ cpu: 1, seed: 5, again: false }); const observer = no.connect(0); no.run(400_000, people(no, 0)); await on(no,200); await on(no, AGAIN.cpu + 200); expect(observer.again).toMatchObject({ open: false, why: 'left' }); expect(no.closed).toBe(true);
   }, 60_000);
 });

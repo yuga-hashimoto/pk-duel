@@ -42,8 +42,18 @@ describe('online quick-chat',()=>{
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('負けないぞ！');
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('AI');
   });
-  it('keeps farewell emojis available when the CPU declines, but removes the unavailable invitation',()=>{
-    act(()=>useGame.getState().set({screen:'result',duel:{...versus(1),phase:'over',again:{open:false,wants:[false,false],why:'left'},result:{won:true,reason:'score',reward:null}}}));
+  it.each([null,1] as const)('closes and disables chat immediately when the opponent leaves (CPU seat: %s)',(cpu)=>{
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(cpu),phase:'over',again:{open:true,wants:[false,false]},result:{won:true,reason:'score',reward:null}},emotes:[{i:0,at:1,preset:'hello'},null]}));
+    render(true);const chat=host.querySelector<HTMLButtonElement>('.duel-result-messages button')!;
+    expect(chat.disabled).toBe(false);act(()=>chat.click());expect(button('手を振る')).toBeDefined();
+    act(()=>useGame.getState().set({duel:{...useGame.getState().duel!,again:{open:false,wants:[false,false],why:'left'}}}));
+    expect(chat.disabled).toBe(true);expect(chat.getAttribute('aria-expanded')).toBe('false');
+    expect(host.querySelector('.quick-popover')).toBeNull();expect(button('手を振る')).toBeUndefined();
+    expect(host.querySelector('[data-message-side="me"]')?.textContent).toContain('よろしく！');
+    act(()=>chat.click());expect(emote).not.toHaveBeenCalled();
+  });
+  it.each([undefined,'coins'] as const)('keeps farewell emojis when only the rematch closes (%s)',(why)=>{
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(1),phase:'over',again:{open:false,wants:[false,false],why},result:{won:true,reason:'score',reward:null}}}));
     render(true);const chat=host.querySelector<HTMLButtonElement>('.duel-result-messages button')!;
     expect(chat.disabled).toBe(false);act(()=>chat.click());
     expect(button('再戦しよう！')).toBeUndefined();const wave=button('手を振る')!;expect(wave).toBeDefined();act(()=>wave.click());expect(emote).toHaveBeenCalledWith(0,undefined);
