@@ -51,6 +51,13 @@ describe('lineup comparison before confirming a card replacement', () => {
     expect(host.querySelector('.detail.max-level')).toBeNull();
     expect(ctl.showcase).toHaveBeenLastCalledWith('nyberg',false);
   });
+  it('offers card image sharing only for owned cards',()=>{
+    pickCard('aoi');
+    expect(host.querySelector('.card-share-button')).not.toBeNull();
+    click(host.querySelector('.detail .back')!);
+    pickCard('nyberg');
+    expect(host.querySelector('.card-share-button')).toBeNull();
+  });
   it('previews current and candidate card strengths/figures, and commits the selected slot only on confirmation', () => {
     pickSlot(1); pickCard('aoi');
     expect(squad).not.toHaveBeenCalled();
