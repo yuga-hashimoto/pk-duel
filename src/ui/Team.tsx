@@ -89,7 +89,11 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
 }
 
 export function Team() {
-  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), { squad, owned } = useClub((s) => s.profile), [slot, setSlot] = useState<Slot | null>(null), [kind, setKind] = useState<'taker' | 'keeper'>('taker'), [open, setOpen] = useState<Card | null>(null);
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), { squad, owned } = useClub((s) => s.profile);
+  const [returning]=useState(()=>useGame.getState().teamReturn),returned=returning?cardOf(returning.id):null;
+  const [slot, setSlot] = useState<Slot | null>(returned?returning!.slot:null), [kind, setKind] = useState<'taker' | 'keeper'>(returned?.kind??'taker'), [open, setOpen] = useState<Card | null>(returned??null);
+  // Consume once after the card is reopened, so unrelated visits start normally.
+  useEffect(()=>{if(returning&&useGame.getState().teamReturn===returning)useGame.getState().set({teamReturn:null});},[returning]);
   const album = useAlbum(kind, owned, lang), list = album.visible, mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
   const assign = (c: Card, at: Slot) => { void ctl.club.squad(place(squad, at, c.id)); setSlot(null); };
   if (open) {
@@ -104,7 +108,7 @@ export function Team() {
           teamBefore:squadStrength(squad,owned),teamAfter:squadStrength(place(squad,target,open.id),owned) } : undefined;
     return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
       using={using}
-      onTrial={()=>ctl.startCardTrial(open.id)}
+      onTrial={()=>at===null?ctl.startCardTrial(open.id):ctl.startCardTrial(open.id,at)}
       onUse={owned[open.id] ? () => { assign(open,target); setOpen(null); } : undefined} />;
   }
   return (

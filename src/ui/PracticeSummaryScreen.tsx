@@ -24,7 +24,7 @@ export function PracticeSummaryScreen(){
   const share=useMemo(()=>summary?practiceScoreModel(summary.progress,summary.recentResults,t('practiceSummaryT'),t(summary.scenario.view),t(practiceObjectiveKey(summary.scenario)),t(summary.scenario.difficulty),t('gameSpeed')):null,[summary,t]);
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace,byRunUp,byOpponent,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
-  const back=()=>{if(s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary){ctl.returnToPracticeSummary();return;}if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
+  const back=()=>{if(s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary){ctl.returnToPracticeSummary();return;}if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}if(s.trialCard&&ctl.canReturnToTeam){ctl.returnToTeam();return;}useGame.getState().set({screen:s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
   const followUp=recommendPracticeFollowUp(summary);
   const rate=Math.round(100*p.successes/p.attempts),keeperOutcomes=s.human==='keeper'?practiceKeeperOutcomes(byPace):null;
   const backText=s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary?`${t('back')} · ${t('practiceSummaryT')}`:s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t('cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');

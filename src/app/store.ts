@@ -89,6 +89,8 @@ export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', d
 
 interface State {
   headerHud: HeaderHud|null;
+  /** One-shot navigation back to the tested card and original lineup position. Never persisted. */
+  teamReturn:{id:string;slot:number|null}|null;
   bootFailure: 'engine' | 'graphics' | null;
   pauseReason:'controller'|'graphics'|null;
   graphicsLost:boolean;
@@ -99,7 +101,7 @@ interface State {
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  headerHud:null,bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
+  headerHud:null,teamReturn:null,bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
 
