@@ -1,5 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 import type {useGame} from '../src/app/store';
+import type {GameController} from '../src/app/controller';
+import type {GameView} from '../src/render/gameView';
 
 interface View {frame(...args:unknown[]):void; drawCalls?:number}
 const draws=(page:Page)=>page.evaluate(()=>(window.__pk as unknown as {view:View}).view.drawCalls!);
@@ -71,4 +73,36 @@ test('a focused setting slider repeats held gamepad directions and saves the rea
   await move(1);await expect.poll(volume).toBeGreaterThanOrEqual(.6);await expect(slider).toBeFocused();
   await move(0);await frames(page,3);const held=await volume();await frames(page,5);expect(await volume()).toBe(held);
   await move(-1);await expect.poll(volume).toBeLessThan(held);await move(0);await expect(slider).toBeFocused();
+});
+
+test('medium decorative menus submit about half as many 3D frames at a 60Hz clock while play and input remain unthrottled',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/?offline&quality=medium&seed=17');await page.waitForSelector('.title');
+  await page.evaluate(()=>{
+    window.__pk.controller.saveSettings({language:'en',tutorialDone:true});
+    window.__pk.store.getState().set({screen:'settings'});
+  });
+  await expect(page.locator('.panel')).toBeVisible();
+  const measured=await page.evaluate(()=>{
+    const {controller:c,view}=window.__pk as unknown as {controller:GameController;view:GameView};
+    const timing=c as unknown as {last:number;time:number};
+    const draw=view.frame.bind(view),poll=c.hub.poll.bind(c.hub);
+    c.stop();let submissions=0,inputs=0;
+    view.frame=(...args:Parameters<typeof view.frame>)=>{submissions++;draw(...args)};
+    c.hub.poll=(...args:Parameters<typeof c.hub.poll>)=>{inputs++;poll(...args)};
+    let now=timing.last;const before=timing.time,step=()=>{now+=1000/60;c.frame(now);};
+    for(let i=0;i<12;i++)step();
+    const menu={submissions,inputs,seconds:timing.time-before,tier:view.tier};
+    const beforePlay=submissions,inputsBeforePlay=inputs;
+    c.startMatch({mode:'shooter',difficulty:'beginner',opponent:'mizuno'});
+    for(let i=0;i<4;i++)step();
+    return {menu,play:{submissions:submissions-beforePlay,inputs:inputs-inputsBeforePlay}};
+  });
+  expect(measured.menu.tier).toBe('medium');
+  expect(measured.menu.inputs).toBe(12);expect(measured.menu.seconds).toBeCloseTo(.2,3);
+  expect(measured.menu.submissions).toBeGreaterThanOrEqual(5);expect(measured.menu.submissions).toBeLessThanOrEqual(7);
+  expect(measured.play.submissions).toBe(4);expect(measured.play.inputs).toBe(4);
+  expect(errors).toEqual([]);
 });

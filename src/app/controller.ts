@@ -82,6 +82,8 @@ const DEAD = 1.5, CLOSE_UP = 0.95, WATCH = 2.8, WATCH_DUEL = 1.7;
 const REBOUND = 2, REBOUND_PACE = 0.9;
 /** The recording ends here (seconds after the strike), so that a long wait cannot push the strike out of the replay. */
 const TAPE = 4.2;
+/** Decorative scenes behind menus need not submit the full live-game frame rate. */
+const MENU_DRAW_INTERVAL=1/30;
 /** ms: how long the hint says that a swipe came too early; and before a lost request for the run-up is repeated */
 const SAY = 1300, ASK_AGAIN = 700;
 /** seconds after the strike in which a swipe that was held up on its way still counts, online */
@@ -96,7 +98,8 @@ export class GameController {
   get gameplayPerformance(){return this.frameMeter.report();}
   interruptFrameMeasurement():void {this.frameMeter.interrupt();}
   private get shakeEnabled(): boolean { return cameraShakeEnabled(useGame.getState().settings.shake, this.reducedMotion?.matches ?? false); }
-  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private restedShake: boolean | null = null; private flow: Flow = null; private reviewedPracticeSummary:PracticeSessionSummary|null=null; private reviewedMatch:{flow:Extract<Flow,{kind:'match'}>;result:MatchResult}|null=null; private scenario: Scenario | null = null;
+  private stage: Stage = 'menu'; private stageT = 0; private restedMenu: Screen | null = null; private restedShake: boolean | null = null;
+  private menuDrawScreen:Screen|null=null; private menuDrawDt=0; private menuDrawReal=0; private menuDrawCredit=0; private flow: Flow = null; private reviewedPracticeSummary:PracticeSessionSummary|null=null; private reviewedMatch:{flow:Extract<Flow,{kind:'match'}>;result:MatchResult}|null=null; private scenario: Scenario | null = null;
   private acc = 0; private last = 0; private raf = 0; private scale = 1; private pace = 1; private focused = false; private time = 0; private seed = (Date.now() ^ 0x5bd1e995) >>> 0;
   private readonly prevS = createPose(); private readonly prevK = createPose(); private readonly outS = createPose(); private readonly outK = createPose();
   private readonly ball: BallState = { pos: vec(), vel: vec(), spin: vec(), quat: [0, 0, 0, 1] }; private readonly prevBall = vec();
@@ -665,7 +668,9 @@ export class GameController {
   // ---- frame --------------------------------------------------------------
   frame(now: number): void {
     const elapsed=now-this.last,real=Math.min(0.1,Math.max(0,elapsed/1000));this.last=now;
-    const {paused,screen,graphicsLost}=useGame.getState();
+    const {paused,screen,graphicsLost}=useGame.getState(),reduced=this.reducedMotion?.matches??false;
+    const decorative=this.stage==='menu'&&screen!=='title'&&screen!=='boot'&&screen!=='play'&&screen!=='error'&&screen!=='headerPractice'&&!paused&&!graphicsLost&&!reduced&&this.view.tier!=='low';
+    if(!decorative){this.menuDrawScreen=null;this.menuDrawDt=this.menuDrawReal=this.menuDrawCredit=0;}
     if(screen==='headerPractice'){this.headerFrame(real);return;}
     const sample=this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&!graphicsLost&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden));
     // Use the real, continuous gameplay interval, never the capped simulation
@@ -697,7 +702,6 @@ export class GameController {
     // Honor the system's motion preference for decorative scenes at every quality.
     // Live play and purposeful replay never freeze. Low quality also rests menu
     // backgrounds (except the animated title) for responsiveness and battery life.
-    const reduced=this.reducedMotion?.matches??false;
     const restMenu=this.stage==='menu'&&screen!=='boot'&&screen!=='play'&&(reduced||(this.view.tier==='low'&&screen!=='title'));
     const restShow=reduced&&this.stage==='show'&&screen!=='play';
     if (restMenu||restShow) {
@@ -724,7 +728,23 @@ export class GameController {
     if (this.stage === 'replay') { this.playReplay(real); return; }
     if (this.stage !== 'intro') this.simulate(now, real);
     if (this.stage === 'after' && this.stageT >= this.cut + (AFTER - CLOSE_UP)) this.afterResult(false);
-    this.render(real * this.pace, real);
+    // Leave live simulation, audio, input polling and the title/card showcase
+    // at their existing cadence. Only the decorative 3D submission behind a
+    // normal menu is capped on medium/high. A resize or new menu draws now.
+    if(decorative&&this.stage==='menu'&&useGame.getState().screen===screen){
+      const first=this.menuDrawScreen!==screen;
+      if(first){this.menuDrawScreen=screen;this.menuDrawDt=this.menuDrawReal=this.menuDrawCredit=0;}
+      this.menuDrawDt+=real*this.pace;this.menuDrawReal+=real;this.menuDrawCredit+=real;
+      const immediate=first||this.view.needsDraw;
+      if(!immediate&&this.menuDrawCredit+1e-6<MENU_DRAW_INTERVAL)return;
+      // Carry only the scheduling remainder, not another frame of animation.
+      // This avoids falling to 20Hz when two nominal 60Hz callbacks are early.
+      this.menuDrawCredit=immediate?0:Math.max(0,this.menuDrawCredit-MENU_DRAW_INTERVAL)%MENU_DRAW_INTERVAL;
+      const dt=Math.min(.1,this.menuDrawDt),drawReal=Math.min(.1,this.menuDrawReal);
+      this.menuDrawDt=this.menuDrawReal=0;this.render(dt,drawReal);
+    }else{
+      this.menuDrawScreen=null;this.menuDrawDt=this.menuDrawReal=this.menuDrawCredit=0;this.render(real*this.pace,real);
+    }
   }
 
   /** What the person at this device does in the current kick. */

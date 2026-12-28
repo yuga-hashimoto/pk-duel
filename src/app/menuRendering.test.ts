@@ -5,8 +5,8 @@ import { useGame, type Screen } from './store';
 
 function setup(tier: 'low' | 'medium' | 'high' = 'low', screen: Screen = 'solo', stage = 'menu') {
   const view = { tier, needsDraw: false };
-  const render = vi.fn(() => { view.needsDraw = false; }), hub = {suspended:false,poll:vi.fn()};
-  const controller = { frameMeter:new GameplayFrameMeter(),view, render, sim:{}, hub, stage, flow:null, last:0, time:0, stageT:0, restedMenu:null, restedShake:null, shakeEnabled:true, reducedMotion:{matches:false}, pace:1,
+  const render = vi.fn<(dt:number,real:number)=>void>(() => { view.needsDraw = false; }), hub = {suspended:false,poll:vi.fn()};
+  const controller = { frameMeter:new GameplayFrameMeter(),view, render, sim:{}, hub, stage, flow:null, last:0, time:0, stageT:0, restedMenu:null, restedShake:null, menuDrawScreen:null,menuDrawDt:0,menuDrawReal:0,menuDrawCredit:0, shakeEnabled:true, reducedMotion:{matches:false}, pace:1,
     focus:vi.fn(), simulate:vi.fn(), showFrame:vi.fn(), duelFrame:vi.fn() };
   useGame.getState().set({ screen, paused:false });
   const frame = (now:number) => GameController.prototype.frame.call(controller as unknown as GameController, now);
@@ -51,6 +51,36 @@ describe('low quality menu resting', () => {
     expect(show.controller.showFrame).toHaveBeenCalledTimes(2);
     const live=setup('low','play','live');live.frame(16);live.frame(32);
     expect(live.controller.simulate).toHaveBeenCalledTimes(2);
+  });
+  it.each(['medium','high'] as const)('limits %s decorative menu drawing without reducing input or fixed-step simulation updates',tier=>{
+    const {controller,frame,render,hub}=setup(tier,'settings');
+    for(let i=1;i<=60;i++)frame(i*1000/60);
+    expect(hub.poll).toHaveBeenCalledTimes(60);
+    expect(controller.simulate).toHaveBeenCalledTimes(60);
+    expect(render.mock.calls.length).toBeLessThanOrEqual(31);
+    expect(render.mock.calls.length).toBeGreaterThanOrEqual(29);
+    expect(controller.time).toBeCloseTo(1);
+    const elapsed=render.mock.calls.reduce((n,args)=>n+Number(args[1]),0);
+    expect(elapsed).toBeCloseTo(1,1);
+  });
+  it('keeps the decorative cadence stable with slightly irregular frame intervals',()=>{
+    const {frame,render,hub}=setup('high','settings');
+    let now=0;
+    for(let i=0;i<62;i++){now+=i%2===0?15:17;frame(now);}
+    expect(hub.poll).toHaveBeenCalledTimes(62);
+    expect(render.mock.calls.length).toBeGreaterThanOrEqual(29);
+    expect(render.mock.calls.length).toBeLessThanOrEqual(31);
+  });
+  it('redraws a resized or newly opened decorative menu immediately and does not carry the accumulated delay into play',()=>{
+    const {controller,frame,render,view,hub}=setup('medium','settings');
+    frame(16);frame(32);expect(render).toHaveBeenCalledTimes(1);
+    view.needsDraw=true;frame(48);expect(render).toHaveBeenCalledTimes(2);
+    frame(64);expect(render).toHaveBeenCalledTimes(2);
+    useGame.getState().set({screen:'stats'});frame(80);expect(render).toHaveBeenCalledTimes(3);
+    frame(96);expect(render).toHaveBeenCalledTimes(3);
+    controller.stage='live';useGame.getState().set({screen:'play'});frame(112);frame(128);
+    expect(render).toHaveBeenCalledTimes(5);expect(render).toHaveBeenLastCalledWith(.016,.016);
+    expect(hub.poll).toHaveBeenCalledTimes(8);
   });
   it('honors reduced motion on the title and high-quality menus without freezing live play',()=>{
     const title=setup('high','title');title.controller.reducedMotion.matches=true;
