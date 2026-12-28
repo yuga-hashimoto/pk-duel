@@ -965,15 +965,16 @@ export class GameController {
   }
   /** Online it shows when the server sends it back, as it does for the other one. */
   emote(i: number, preset?: EmotePreset): boolean {
-    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='rematch'&&d?.phase==='over'&&d.again?.open===false) || now-this.stamped < STAMP_GAP * 1000) return false;
+    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='goodGame'&&(this.flow?.kind!=='duel'||d?.phase!=='over')) || (preset==='rematch'&&d?.phase==='over'&&d.again?.open===false) || now-this.stamped < STAMP_GAP * 1000) return false;
     const f = this.flow; if (f?.kind === 'duel') { if (!f.link.emote(i,preset)) return false; } else this.stamp(0,i,preset);
     this.stamped = now;
     if (to === 'cpu') {
-      const answer = preset === 'rematch' ? null : cpuAnswer(i,Math.random);
+      // Sportsmanship acknowledges the match, not a rematch decision.
+      const answer = preset === 'rematch' ? null : preset==='goodGame' ? (Math.random()<.7?4:null) : cpuAnswer(i,Math.random);
       if (this.stage === 'menu') {
         const d = useGame.getState().duel;
         this.cancelReactionReply();
-        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away && current?.again?.why!=='left') this.stamp(1,answer); }, ANSWER*1000);
+        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away && current?.again?.why!=='left') this.stamp(1,answer,preset==='goodGame'?'goodGame':undefined); }, ANSWER*1000);
       } else this.answerLater(answer);
     }
     return true;
