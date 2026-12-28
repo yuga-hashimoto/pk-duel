@@ -1,0 +1,43 @@
+import {expect,test} from '@playwright/test';
+import type {useGame} from '../src/app/store';
+import type {useClub} from '../src/app/club';
+import type {GameController} from '../src/app/controller';
+import {HEADER_DIVE_CONTACT,HEADER_PRACTICE_PACE} from '../src/core/headerDrill';
+interface Pk{controller:GameController;store:typeof useGame;club:typeof useClub}
+test('offline diving headers have their own controls and never affect PK records, rewards or practice settings',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
+  const snapshot=()=>page.evaluate(()=>{const {store,club}=window.__pk as unknown as Pk;const g=store.getState(),p=club.getState().profile;return {records:g.records,settings:g.settings,coins:p.coins,rating:p.rating,wins:p.wins,losses:p.losses};});
+  await page.evaluate(()=>{window.__pk.controller.saveSettings({language:'en',tutorialDone:true});window.__pk.store.getState().set({screen:'solo'});});
+  const before=await snapshot();await page.getByRole('button',{name:/Diving header/}).click();
+  const screen=page.locator('.header-practice');await expect(screen).toBeVisible();await expect(screen).toContainText('Open goal');
+  await screen.getByRole('button',{name:'Serve cross',exact:true}).click();
+  // No head contact: the incoming ball alone never counts as a goal.
+  await expect(screen).toContainText('No forehead contact',{timeout:35000});
+  await expect(screen.locator('.header-score')).toContainText('0/1');
+  await screen.getByRole('button',{name:'Serve cross',exact:true}).click();
+  // In software-rendered CI, wall-clock input latency is unpredictable.
+  // Hold the real simulation at the central timing cue (without altering
+  // its pose, collision or result), then use actual touch/keyboard input.
+  await page.evaluate(({lead,pace})=>{
+    const c=(window.__pk as unknown as Pk).controller as unknown as {headerDrill:{time:number;feed:{arrival:number};result:string|null;inputAt:number|null};headerFrame:(real:number)=>void};
+    const d=c.headerDrill,stop=d.feed.arrival-lead,frame=c.headerFrame.bind(c);
+    c.headerFrame=(elapsed:number)=>{
+      if(d!==c.headerDrill||d.inputAt!==null||d.result){c.headerFrame=frame;frame(elapsed);return;}
+      if(d.time<stop)frame(Math.min(elapsed,Math.max(.012,(stop-d.time+.008)/pace)));
+    };
+  },{lead:HEADER_DIVE_CONTACT+.05,pace:HEADER_PRACTICE_PACE});
+  await page.waitForFunction(lead=>{const d=((window.__pk as unknown as Pk).controller as unknown as {headerDrill:{time:number;feed:{arrival:number}}}).headerDrill;return d.time>=d.feed.arrival-lead;},HEADER_DIVE_CONTACT+.05,{timeout:35000});
+  if(isMobile)await screen.getByRole('button',{name:'Right',exact:true}).tap();else await page.keyboard.press('3');
+  await expect(screen.locator('.header-score')).toContainText('1/2',{timeout:35000});
+  await screen.getByRole('button',{name:'Serve cross',exact:true}).click();
+  await page.evaluate(()=>{(window.__pk as unknown as Pk).controller.interruptHeaderPractice();});
+  await expect(screen).toContainText('Cross interrupted. Serve again.');
+  await expect(screen.locator('.header-score')).toContainText('1/2');
+  await screen.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(page.getByRole('button',{name:/Diving header/})).toBeVisible();
+  expect(await snapshot()).toEqual(before);
+  await page.evaluate(() => window.__pk.controller.startMatch({mode:'shooter',difficulty:'beginner',opponent:'mizuno'}));
+  await expect(page.locator('.hud')).toBeVisible();
+  expect(await page.evaluate(()=>{const {controller,store}=window.__pk as unknown as Pk;const c=controller as unknown as {sim:{o:{world:{ball:{pos:{x:number;y:number;z:number}}}}}};return {screen:store.getState().screen,ball:c.sim.o.world.ball.pos};})).toEqual({screen:'play',ball:{x:0,y:.11,z:11}});
+});

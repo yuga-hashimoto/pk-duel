@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Colpo di testa in tuffo",
+"headerD":"Allenamento sui cross · Porta vuota · Nessuna ricompensa",
+"headerCue":"Osserva il cross e scegli una direzione appena prima che la palla raggiunga la testa.",
+"headerServe":"Effettua il cross",
+"headerNoContact":"Nessun contatto con la fronte",
+"headerContact":"Colpo di testa!",
+"headerCenter":"Centro",
+"headerInterrupted":"Cross interrotto. Effettuane un altro.",
 "aiCandidates":"Squadre IA non classificate ({n})",
 "aiInitialRating":"Valutazione iniziale",
 "dailyResetIn":"Prossima sfida tra {time} (h:mm)",

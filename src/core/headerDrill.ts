@@ -1,0 +1,109 @@
+import {Quaternion,Vector3} from 'three';
+import {solveLaunch} from './ball';
+import {BALL_R,DT,GRAVITY} from './constants';
+import {clamp,lerp,smooth} from './mathx';
+import {createPose,copyPose,Fk,PoseBuilder} from './pose';
+import type {Pose,Vec3} from './types';
+import type {PkWorld} from './world';
+
+export type HeaderAim=-1|0|1;
+export interface HeaderServe{side:-1|1;arrival:number}
+export type HeaderResult='goal'|'miss'|'noContact';
+export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number}
+export const HEADER_DIVE_CONTACT=.42;
+/** A fixed teaching pace allows a readable 130ms real-time contact window. */
+export const HEADER_PRACTICE_PACE=.75;
+/** Radius of the small frontal surface patch on the existing humanoid head. */
+export const HEADER_CONTACT_REACH=.045;
+const Y=new Vector3(0,1,0),X=new Vector3(1,0,0),ZERO={x:0,y:0,z:0};
+const plain=(v:Vector3):Vec3=>({x:v.x,y:v.y,z:v.z});
+const fk=new Fk(),v=new Vector3();
+/** Joint offset from the same 1.83m rig used to render the player. */
+export const headerForehead=(pose:Pose):Vec3=>plain(fk.update(pose).point('head',0,.175,.083,v));
+const headNormal=(pose:Pose):Vector3=>new Vector3(0,0,1).applyQuaternion(fk.update(pose).rot.head);
+
+/** Whole-body dive with crouch, push-off, forward flight and braced landing. IK
+ * uses the normal fixed-length limbs, never a ball-position-driven body snap. */
+export class HeaderMotion{
+  readonly pose=createPose();
+  private readonly b=new PoseBuilder();private readonly yaw=new Quaternion();private readonly q=new Quaternion();
+  private local(x:number,y:number,z:number,out:Vector3){return out.set(x,y,z).applyQuaternion(this.yaw).add(this.b.hipsPos);}
+  update(age:number|null,aim:HeaderAim=0):Pose{
+    const t=age??0,b=this.b,load=smooth(0,.15,t),push=smooth(.15,.42,t),land=smooth(.48,.93,t);
+    const dive=Math.max(0,push),pitch=lerp(lerp(.03,.32,load),1.30,dive),lower=lerp(lerp(.94,.70,load),1.05,push);
+    b.hipsPos.set(0,lerp(lower,.24,land),8-1.25*push-.55*land);
+    this.yaw.setFromAxisAngle(Y,Math.PI);b.hipsRot.copy(this.yaw).multiply(this.q.setFromAxisAngle(X,lerp(pitch,1.43,land)));
+    b.chestRot.copy(this.yaw).multiply(this.q.setFromAxisAngle(X,lerp(pitch,1.47,land)));
+    // Neck extends during flight rather than pointing the face at the ground.
+    b.headRot.setFromAxisAngle(Y,Math.PI-.15*aim*push).multiply(this.q.setFromAxisAngle(X,lerp(.05,.38,push)+.18*land));
+    for(const side of ['L','R'] as const){
+      const sign=side==='L'?1:-1;
+      // Feet remain on grass while loading; follow the body backward after push-off.
+      this.local(sign*.14,lerp(.08-b.hipsPos.y,-.25,push),lerp(.06+(8-b.hipsPos.z),-.73,push),b.foot[side]);
+      b.foot[side].y=lerp(Math.max(.08,b.foot[side].y),.10,land);
+      b.footRot[side].copy(this.yaw).multiply(this.q.setFromAxisAngle(X,-.55*push));
+      b.kneePole[side].set(0,1,1).applyQuaternion(this.yaw);
+      this.local(sign*lerp(.31,.46,push),lerp(.18,.20,push),lerp(.18,.13,push),b.hand[side]);
+      b.hand[side].y=lerp(b.hand[side].y,.12,land);
+      b.hand[side].z-=land*.45;
+      b.elbowPole[side].set(sign,-1,-1).applyQuaternion(this.yaw);
+    }
+    return b.build(this.pose);
+  }
+}
+
+/** Offline arcade-only session. Not a PK technique, practice-record key or duel.
+ * Incoming cross follows a gravity arc; a real spatial forehead overlap is
+ * required to transfer it to the existing Rapier ball/goal simulation. */
+export class HeaderDrill{
+  time=0;inputAt:number|null=null;contact:HeaderContact|null=null;result:HeaderResult|null=null;
+  active=false;aim:HeaderAim=0;private resultAt:number|null=null;
+  get tailActive():boolean{return !!this.contact&&this.resultAt!==null&&this.time-this.resultAt<.65;}
+  readonly motion=new HeaderMotion();
+  readonly incoming={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:3,z:0},quat:[0,0,0,1] as [number,number,number,number]};
+  readonly offPitch=createPose();
+  private from:Vec3={...ZERO};private launch:Vec3={...ZERO};
+  constructor(private readonly world:PkWorld,private feed:HeaderServe){this.offPitch.root=[50,.95,25];this.prepare();}
+  get ball(){return this.contact?this.world.ball:this.incoming;}
+  get pose(){return this.motion.pose;}
+  private prepare():void{
+    const arrival=clamp(this.feed.arrival,1.15,1.7),ideal=this.motion.update(HEADER_DIVE_CONTACT),head=headerForehead(ideal),normal=headNormal(ideal);
+    // Cross passes against the front surface, not through the skull or feet.
+    const target={x:head.x+normal.x*.12,y:head.y+normal.y*.12,z:head.z+normal.z*.12};
+    this.from={x:this.feed.side*4.3,y:1.0,z:target.z-.27};
+    this.launch={x:(target.x-this.from.x)/arrival,y:(target.y-this.from.y+.5*GRAVITY*arrival*arrival)/arrival,z:(target.z-this.from.z)/arrival};
+    this.motion.update(null);this.cross(0);
+  }
+  serve(feed:HeaderServe=this.feed):void{
+    this.feed=feed;this.time=0;this.inputAt=null;this.contact=null;this.result=null;this.resultAt=null;this.aim=0;this.active=true;this.world.reset();this.prepare();
+  }
+  interrupt():void{
+    this.serve();this.active=false;
+  }
+  dive(aim:HeaderAim):boolean{if(!this.active||this.result||this.inputAt!==null||this.time>this.feed.arrival+.2||![-1,0,1].includes(aim))return false;this.inputAt=this.time;this.aim=aim;return true;}
+  private cross(t:number):void{
+    const p=this.incoming.pos,vel=this.incoming.vel,f=this.from,u=this.launch;
+    p.x=f.x+u.x*t;p.y=Math.max(BALL_R,f.y+u.y*t-.5*GRAVITY*t*t);p.z=f.z+u.z*t;
+    Object.assign(vel,{x:u.x,y:u.y-GRAVITY*t,z:u.z});
+    const q=new Quaternion().setFromAxisAngle(Y,t*3);q.toArray(this.incoming.quat);
+  }
+  step():void{
+    if(!this.active||(this.result&&!this.tailActive))return;
+    this.time+=DT;const age=this.inputAt===null?null:this.time-this.inputAt;
+    this.motion.update(age,this.aim);
+    if(this.contact){this.world.step();if(this.result===null){if(this.world.outcome)this.result=this.world.outcome==='goal'?'goal':'miss';else if(this.time>4)this.result='miss';if(this.result)this.resultAt=this.time;}return;}
+    this.cross(this.time);
+    if(age!==null&&age>=.21&&age<=.51){
+      const forehead=headerForehead(this.pose),p=this.incoming.pos,n=headNormal(this.pose),dx=p.x-forehead.x,dy=p.y-forehead.y,dz=p.z-forehead.z;
+      if(Math.hypot(dx,dy,dz)<=BALL_R+HEADER_CONTACT_REACH&&dx*n.x+dy*n.y+dz*n.z>=-.015){
+        this.contact={pose:copyPose(this.pose,createPose()),ball:{...p},forehead,time:this.time};
+        // The ball continues from the actual collision point. No repositioning
+        // to a predetermined spot or result based solely on input direction.
+        this.world.placeBall(p,this.incoming.quat);
+        const spin={x:0,y:2,z:0};
+        this.world.kick(solveLaunch(p,{x:2.35*this.aim,y:1.02},14,spin),spin);return;
+      }
+    }
+    if(this.time>=Math.min(2.4,Math.max(1.15,this.feed.arrival)+.6)&&(age===null||age>=.93))this.result='noContact';
+  }
+}

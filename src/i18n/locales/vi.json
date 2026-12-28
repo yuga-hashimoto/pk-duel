@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Bay người đánh đầu",
+"headerD":"Tập tạt bóng · Khung thành trống · Không có thưởng",
+"headerCue":"Quan sát quả tạt và chọn hướng ngay trước khi bóng tới đầu.",
+"headerServe":"Tạt bóng",
+"headerNoContact":"Bóng không chạm trán",
+"headerContact":"Đánh đầu!",
+"headerCenter":"Giữa",
+"headerInterrupted":"Quả tạt bị gián đoạn. Hãy tạt lại.",
 "aiCandidates":"Đội AI chưa xếp hạng ({n})",
 "aiInitialRating":"Điểm xếp hạng ban đầu",
 "dailyResetIn":"Thử thách tiếp theo sau {time} (giờ:phút)",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Cabeceamento de mergulho",
+"headerD":"Treino de cruzamentos · Baliza vazia · Sem recompensas",
+"headerCue":"Observe o cruzamento e escolha uma direção pouco antes de a bola chegar à cabeça.",
+"headerServe":"Fazer cruzamento",
+"headerNoContact":"Sem contacto com a testa",
+"headerContact":"Cabeceamento!",
+"headerCenter":"Centro",
+"headerInterrupted":"Cruzamento interrompido. Faça outro.",
 "aiCandidates":"Equipas de IA sem classificação ({n})",
 "aiInitialRating":"Classificação inicial",
 "dailyResetIn":"Próximo desafio em {time} (h:mm)",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Hlavička ve skoku",
+"headerD":"Trénink centrů · Prázdná brána · Bez odměn",
+"headerCue":"Sledujte centr a vyberte směr těsně předtím, než míč dosáhne hlavy.",
+"headerServe":"Nacentrovat",
+"headerNoContact":"Míč se nedotkl čela",
+"headerContact":"Hlavička!",
+"headerCenter":"Střed",
+"headerInterrupted":"Centr přerušen. Nacentrujte znovu.",
 "aiCandidates":"Nezařazené týmy AI ({n})",
 "aiInitialRating":"Počáteční hodnocení",
 "dailyResetIn":"Další výzva za {time} (h:mm)",

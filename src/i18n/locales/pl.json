@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Szczupak",
+"headerD":"Trening dośrodkowań · Pusta bramka · Bez nagród",
+"headerCue":"Obserwuj dośrodkowanie i wybierz kierunek tuż przed dotarciem piłki do głowy.",
+"headerServe":"Dośrodkuj",
+"headerNoContact":"Brak kontaktu z czołem",
+"headerContact":"Główka!",
+"headerCenter":"Środek",
+"headerInterrupted":"Dośrodkowanie przerwane. Dośrodkuj ponownie.",
 "aiCandidates":"Drużyny AI bez rankingu ({n})",
 "aiInitialRating":"Ocena początkowa",
 "dailyResetIn":"Następne wyzwanie za {time} (godz:min)",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Uçarak kafa vuruşu",
+"headerD":"Orta çalışması · Boş kale · Ödül yok",
+"headerCue":"Ortayı izle ve top başına ulaşmadan hemen önce yön seç.",
+"headerServe":"Orta aç",
+"headerNoContact":"Alınla temas olmadı",
+"headerContact":"Kafa vuruşu!",
+"headerCenter":"Orta",
+"headerInterrupted":"Orta kesildi. Yeniden orta aç.",
 "aiCandidates":"Sıralamasız YZ takımları ({n})",
 "aiInitialRating":"Başlangıç puanı",
 "dailyResetIn":"Sonraki mücadeleye {time} (sa:dk)",

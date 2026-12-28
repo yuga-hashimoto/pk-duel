@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Lovitură de cap din plonjon",
+"headerD":"Antrenament de centrări · Poartă goală · Fără recompense",
+"headerCue":"Urmărește centrarea și alege direcția chiar înainte ca mingea să ajungă la cap.",
+"headerServe":"Centrează",
+"headerNoContact":"Fără contact cu fruntea",
+"headerContact":"Lovitură de cap!",
+"headerCenter":"Centru",
+"headerInterrupted":"Centrare întreruptă. Centrează din nou.",
 "aiCandidates":"Echipe IA neclasate ({n})",
 "aiInitialRating":"Evaluare inițială",
 "dailyResetIn":"Următoarea provocare peste {time} (h:mm)",

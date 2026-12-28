@@ -104,6 +104,14 @@ export class PkWorld {
     for (const p of this.parts) p.body.setTranslation({ x: 0, y: -5, z: -5 }, true);
   }
 
+  /** Place a not-yet-live ball at the exact contact pose of a practice cross.
+   * Normal PKs still use reset() and the penalty spot. */
+  placeBall(pos:Vec3,quat:BallState['quat']):void {
+    if(this.live)return;
+    Object.assign(this.ball.pos,pos);this.ball.quat=[...quat];
+    this.body.setTranslation(pos,true);this.body.setRotation({x:quat[0],y:quat[1],z:quat[2],w:quat[3]},true);
+  }
+
   /** `slippery`: a ball that jumps out of the gloves (no spin, or struck very hard) can be parried but not held. */
   kick(vel: Vec3, spin: Vec3, o: { wobble?: Wobble | null; slippery?: boolean } = {}): void {
     this.live = true; this.wobble = o.wobble ?? null; this.slippery = o.slippery ?? false;

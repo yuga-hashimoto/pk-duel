@@ -18,8 +18,10 @@ import { DEFAULTS, type Settings } from '../storage/db';
 import type { Course } from './scenarios';
 import type { PracticeProgress } from './practiceProgress';
 import type { PracticeSessionSummary } from './practiceSummary';
+import type {HeaderResult} from '../core/headerDrill';
 
-export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'practiceSummary' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
+export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'practiceSummary' | 'headerPractice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
+export interface HeaderHud {phase:'ready'|'interrupted'|'cross'|'dive'|'contact'|'result';attempts:number;goals:number;result:HeaderResult|null}
 export interface ReviewTimeline { start:number; end:number; current:number }
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
@@ -85,6 +87,7 @@ export interface MatchResult { rematchPrevious?:number; suddenOnly?: boolean; su
 export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', form: 'classic', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false,signatureTechnique:null };
 
 interface State {
+  headerHud: HeaderHud|null;
   bootFailure: 'engine' | 'graphics' | null;
   pauseReason:'controller'|'graphics'|null;
   graphicsLost:boolean;
@@ -95,7 +98,7 @@ interface State {
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
+  headerHud:null,bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
 

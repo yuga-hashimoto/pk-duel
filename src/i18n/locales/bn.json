@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"ডাইভিং হেডার",
+"headerD":"ক্রস অনুশীলন · ফাঁকা গোল · পুরস্কার নেই",
+"headerCue":"ক্রস দেখুন এবং বল মাথায় পৌঁছানোর ঠিক আগে দিক বেছে নিন।",
+"headerServe":"ক্রস পাঠান",
+"headerNoContact":"কপালে বল লাগেনি",
+"headerContact":"হেডার!",
+"headerCenter":"মাঝখানে",
+"headerInterrupted":"ক্রস থেমে গেছে। আবার পাঠান।",
 "aiCandidates":"র‍্যাঙ্কহীন এআই দল ({n})",
 "aiInitialRating":"প্রারম্ভিক রেটিং",
 "dailyResetIn":"পরবর্তী চ্যালেঞ্জ {time} পরে (ঘ:মি)",

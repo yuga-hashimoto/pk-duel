@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Sundulan menyelam",
+"headerD":"Latihan umpan silang · Gawang kosong · Tanpa hadiah",
+"headerCue":"Perhatikan umpan silang dan pilih arah tepat sebelum bola mencapai kepala.",
+"headerServe":"Umpan silang",
+"headerNoContact":"Bola tidak mengenai dahi",
+"headerContact":"Sundulan!",
+"headerCenter":"Tengah",
+"headerInterrupted":"Umpan silang terhenti. Ulangi umpan.",
 "aiCandidates":"Tim AI belum berperingkat ({n})",
 "aiInitialRating":"Peringkat awal",
 "dailyResetIn":"Tantangan berikutnya dalam {time} (j:mm)",

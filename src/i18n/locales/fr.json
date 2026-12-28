@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Tête plongeante",
+"headerD":"Entraînement aux centres · But vide · Sans récompense",
+"headerCue":"Observe le centre et choisis une direction juste avant que le ballon atteigne ta tête.",
+"headerServe":"Envoyer un centre",
+"headerNoContact":"Aucun contact avec le front",
+"headerContact":"Tête !",
+"headerCenter":"Centre",
+"headerInterrupted":"Centre interrompu. Envoie un nouveau centre.",
 "aiCandidates":"Équipes IA non classées ({n})",
 "aiInitialRating":"Classement initial",
 "dailyResetIn":"Prochain défi dans {time} (h:mm)",
