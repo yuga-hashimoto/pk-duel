@@ -4,6 +4,8 @@
 "headerChallengeComplete":"Défi terminé !",
 "headerT":"Tête plongeante",
 "headerD":"Entraînement aux centres · But vide · Sans récompense",
+"headerDiveEarlier":"Essaie de plonger plus tôt la prochaine fois.",
+"headerDiveLater":"Essaie de plonger plus tard la prochaine fois.",
 "headerCue":"Observe le centre et choisis une direction juste avant que le ballon atteigne ta tête.",
 "headerServe":"Envoyer un centre",
 "headerNoContact":"Aucun contact avec le front",

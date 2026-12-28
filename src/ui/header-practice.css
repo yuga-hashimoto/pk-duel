@@ -33,3 +33,5 @@
 .header-retry:disabled{opacity:.45;}
 .header-serve-actions>.big{text-align:center;padding-inline-end:16px;}
 .header-serve-actions>.big b{font-size:clamp(14px,3.5vw,18px);}
+
+.header-practice .header-timing-hint{color:var(--lime);font-weight:700;}

@@ -4,6 +4,8 @@
 "headerChallengeComplete":"Haaste suoritettu!",
 "headerT":"Sukelluspuskeminen",
 "headerD":"Keskitysharjoitus · Tyhjä maali · Ei palkintoja",
+"headerDiveEarlier":"Kokeile syöksyä ensi kerralla aiemmin.",
+"headerDiveLater":"Kokeile syöksyä ensi kerralla myöhemmin.",
 "headerCue":"Katso keskitystä ja valitse suunta juuri ennen kuin pallo osuu päähän.",
 "headerServe":"Anna keskitys",
 "headerNoContact":"Ei osumaa otsaan",

@@ -49,6 +49,7 @@ export const CLUB = {
   hLookKeys: ['Z / C: 視線で騙す', 'Z / C: fake a look'], sigUsed: ['得意キック炸裂', 'Signature kick'],
   house_900: ['商店街イレブン', 'Market Street XI'], house_1000: ['風凪ジュニア', 'Kazenagi Juniors'], house_1080: ['どうぶつFC', 'Zoo FC'], house_1160: ['荒野の5人', 'Desert Five'], house_1270: ['百鬼夜行', 'Night Parade'], house_1360: ['ワールドプロ', 'World Pros'], house_1480: ['伝説の騎士団', 'Knights of Legend'], house_1650: ['神々の庭', 'Garden of Gods'],
   headerT:['ダイビングヘッド','Diving header'],headerD:['クロス練習・無人ゴール・報酬なし','Cross practice · Open goal · No rewards'],
+  headerDiveEarlier:['次はもっと早く飛び込もう','Try diving earlier next time.'],headerDiveLater:['次はもっと遅く飛び込もう','Try diving later next time.'],
   headerCue:['クロスを見て、頭が届く少し前に方向を押す','Watch the cross and choose a direction just before it reaches your head.'],headerServe:['クロスを上げる','Serve cross'],headerNoContact:['頭に当たらなかった','No forehead contact'],headerContact:['ヘディング！','Header!'],headerCenter:['中央','Centre'],headerInterrupted:['中断しました。クロスを上げ直してください。','Cross interrupted. Serve again.'],
   headerChallengeT:['5本コースチャレンジ','5-cross challenge'],headerChallengeComplete:['チャレンジ完了！','Challenge complete!'],
   // ranking

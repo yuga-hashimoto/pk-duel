@@ -10,7 +10,7 @@ function setUp(mode:HeaderHud['mode']='free',phase:HeaderHud['phase']='result',g
     headerDrill:{serve,result:phase==='result'?'noContact':null},headerAcc:2,headerDirty:false,rand,
     view:{resetBall:vi.fn(),cheer:vi.fn()},
   }) as GameController;
-  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null};
+  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null};
   useGame.getState().set({screen:'headerPractice',graphicsLost,headerHud:hud});
   return {controller,serve,rand,hud};
 }
@@ -21,7 +21,7 @@ it('retries only a judged free cross with its original feed and no new random dr
   controller.retryHeader();
   expect(serve).toHaveBeenCalledExactlyOnceWith();
   expect(rand).not.toHaveBeenCalled();
-  expect(useGame.getState().headerHud).toEqual({...hud,phase:'cross',result:null});
+  expect(useGame.getState().headerHud).toEqual({...hud,phase:'cross',result:null,timingHint:null});
   // A second press during the live cross is ignored.
   controller.retryHeader();expect(serve).toHaveBeenCalledTimes(1);
 });
@@ -41,5 +41,5 @@ it('normal serve still samples a new side and timing without changing existing s
   const {controller,serve,rand,hud}=setUp();
   controller.serveHeader();
   expect(rand).toHaveBeenCalledTimes(2);expect(serve).toHaveBeenCalledExactlyOnceWith({side:-1,arrival:1.25+.7*.4});
-  expect(useGame.getState().headerHud).toEqual({...hud,phase:'cross',result:null});
+  expect(useGame.getState().headerHud).toEqual({...hud,phase:'cross',result:null,timingHint:null});
 });

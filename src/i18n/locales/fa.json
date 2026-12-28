@@ -4,6 +4,8 @@
 "headerChallengeComplete":"چالش کامل شد!",
 "headerT":"ضربه سر شیرجه‌ای",
 "headerD":"تمرین ارسال · دروازه خالی · بدون پاداش",
+"headerDiveEarlier":"دفعهٔ بعد زودتر شیرجه بزن.",
+"headerDiveLater":"دفعهٔ بعد دیرتر شیرجه بزن.",
 "headerCue":"ارسال را تماشا کنید و درست پیش از رسیدن توپ به سر جهت را انتخاب کنید.",
 "headerServe":"ارسال توپ",
 "headerNoContact":"توپ به پیشانی نخورد",

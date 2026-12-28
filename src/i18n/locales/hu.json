@@ -4,6 +4,8 @@
 "headerChallengeComplete":"Kihívás teljesítve!",
 "headerT":"Vetődő fejes",
 "headerD":"Beadásgyakorlat · Üres kapu · Nincs jutalom",
+"headerDiveEarlier":"Legközelebb próbálj korábban elvetődni.",
+"headerDiveLater":"Legközelebb próbálj később elvetődni.",
 "headerCue":"Figyeld a beadást, és válassz irányt éppen mielőtt a labda a fejedhez ér.",
 "headerServe":"Beadás",
 "headerNoContact":"A labda nem érintette a homlokot",
