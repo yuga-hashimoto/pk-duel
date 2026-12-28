@@ -29,3 +29,20 @@ it('counts exactly five judged crosses, keeps wrong-lane goals separate and can 
   expect(r.hits).toBe(3);expect(recordHeaderTarget(r,'goal',{x:0,y:1})).toBe(r);
   expect(start.attempts).toBe(0);expect(start.hits).toBe(0);expect(beginHeaderTarget(()=>.5)).toEqual(start);
 });
+
+it('keeps an immutable per-cross verdict history for the five-attempt scorecard',()=>{
+  const initial=beginHeaderTarget(()=>.5);
+  expect(initial.history).toEqual([]);
+  const first=recordHeaderTarget(initial,'goal',{x:2.35*initial.lanes[0]!,y:1});
+  const wrong=first.lanes[1]===1?-1:1;
+  const second=recordHeaderTarget(first,'goal',{x:2.35*wrong,y:1});
+  const third=recordHeaderTarget(second,'noContact',null);
+  expect(third.history).toEqual([{grade:'hit',actual:initial.lanes[0]},{grade:'wrongLane',actual:wrong},{grade:'miss',actual:null}]);
+  expect(first.history).toHaveLength(1);
+  expect(initial.history).toHaveLength(0);
+  const fourth=recordHeaderTarget(third,'miss',null),fifth=recordHeaderTarget(fourth,'miss',null);
+  expect(fifth.history).toHaveLength(HEADER_TARGET_CROSSES);
+  expect(fifth.last).toEqual(fifth.history.at(-1));
+  expect(recordHeaderTarget(fifth,'goal',{x:0,y:1})).toBe(fifth);
+  expect(beginHeaderTarget(()=>.5).history).toEqual([]);
+});

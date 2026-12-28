@@ -10,6 +10,7 @@ export interface HeaderTargetRun{
   readonly attempts:number;
   readonly hits:number;
   readonly last:HeaderTargetVerdict|null;
+  readonly history:readonly HeaderTargetVerdict[];
 }
 
 /** A shuffled first bag covers every lane; the second cannot repeat the boundary. */
@@ -21,7 +22,7 @@ export function beginHeaderTarget(random:()=>number):HeaderTargetRun{
   };
   const first=bag(),second=bag();
   if(first.at(-1)===second[0])[second[0],second[1]]=[second[1]!,second[0]!];
-  return {lanes:[...first,...second].slice(0,HEADER_TARGET_CROSSES),attempts:0,hits:0,last:null};
+  return {lanes:[...first,...second].slice(0,HEADER_TARGET_CROSSES),attempts:0,hits:0,last:null,history:[]};
 }
 
 /** Classify the ball centre at the actual goal-line crossing, not its intended aim. */
@@ -37,5 +38,5 @@ export function gradeHeaderTarget(target:HeaderAim,result:HeaderResult,crossing:
 export function recordHeaderTarget(run:HeaderTargetRun,result:HeaderResult,crossing:Vec2|null):HeaderTargetRun{
   if(run.attempts>=HEADER_TARGET_CROSSES)return run;
   const last=gradeHeaderTarget(run.lanes[run.attempts]!,result,crossing);
-  return {...run,attempts:run.attempts+1,hits:run.hits+Number(last.grade==='hit'),last};
+  return {...run,attempts:run.attempts+1,hits:run.hits+Number(last.grade==='hit'),last,history:[...run.history,last]};
 }

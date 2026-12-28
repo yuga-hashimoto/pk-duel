@@ -24,7 +24,11 @@ export function HeaderPractice(){
     :hud.result?t(hud.result==='goal'?'goal':hud.result==='miss'?'miss':'headerNoContact'):hud.phase==='contact'?t('headerContact'):hud.phase==='interrupted'?t('headerInterrupted'):t('headerCue');
   return <main className="header-practice" data-menu ref={ref}>
     <header><button className="back" onClick={()=>ctl.exitHeaderPractice()}>{t('back')}</button><div><h2>{t('headerT')}</h2><small>{t('headerD')} · {t('gameSpeed')} {Math.round(100*HEADER_PRACTICE_PACE)}%</small></div>
-      <strong className="header-score">{run?<>{t('targetDrillHits')} {run.hits}/{run.attempts}<small>{run.attempts}/{HEADER_TARGET_CROSSES}</small></>:<>{t('goals')} {hud.goals}/{hud.attempts}</>}</strong>
+      <strong className="header-score">{run?<>{t('targetDrillHits')} {run.hits}/{run.attempts}<span className="header-target-progress" role="group" aria-label={t('kicks')} dir="ltr">{Array.from({length:HEADER_TARGET_CROSSES},(_,i)=>{
+        const verdict=run.history[i],grade=verdict?.grade??'pending';
+        const description=grade==='hit'?t('targetDrillHit'):grade==='wrongLane'?t('goal')+' · '+t('targetDrillMiss'):grade==='miss'?t('targetDrillMiss'):t('kickPending');
+        return <span key={i} data-grade={grade} role="img" aria-label={t('kickN',{n:i+1})+' · '+description} title={description}>{grade==='hit'?'✓':grade==='wrongLane'?'↔':grade==='miss'?'×':'–'}</span>;
+      })}</span></>:<>{t('goals')} {hud.goals}/{hud.attempts}</>}</strong>
       {lane!==undefined&&<div className="header-target" role="status"><b>{t('targetDrillAim',{z:label(lane)})}</b><div className="header-target-lanes" dir="ltr" aria-hidden="true">{([-1,0,1] as const).map(a=><span key={a} data-target={a===lane}>{a===lane?'◎ ':''}{label(a)}</span>)}</div></div>}
     </header>
     <footer><p role="status">{complete?<>{t('headerChallengeComplete')} · {run!.hits}/{HEADER_TARGET_CROSSES}{hud.phase==='result'&&<><br/>{outcome}</>}</>:outcome}{run&&hud.phase==='result'&&run.last?.actual!==null&&run.last?.actual!==undefined&&<small className="header-crossed-lane"> · {label(run.last.actual)}</small>}</p>

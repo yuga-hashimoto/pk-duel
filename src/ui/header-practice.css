@@ -19,3 +19,9 @@
 .header-mode button{min-height:44px;padding:4px 8px;background:#19263c;border:1px solid var(--line);font-weight:700;font-size:13px;line-height:1.2;overflow-wrap:anywhere;}
 .header-mode [aria-pressed=true]{color:#101a26;background:var(--lime);}
 .header-crossed-lane{display:inline!important;}
+
+.header-target-progress{display:flex;gap:2px;justify-content:flex-end;margin-top:3px;line-height:1;}
+.header-target-progress>span{box-sizing:border-box;width:14px;height:14px;display:grid;place-items:center;font-size:11px;font-weight:800;border:1px solid #66778b;border-radius:3px;background:#19263c;color:#aeb9cc;}
+.header-target-progress>[data-grade=hit]{background:var(--lime);border-color:var(--lime);color:#101a26;}
+.header-target-progress>[data-grade=wrongLane]{border-color:#eabf64;color:#ffdc92;}
+.header-target-progress>[data-grade=miss]{border-color:#c98787;color:#ffc1c1;}
