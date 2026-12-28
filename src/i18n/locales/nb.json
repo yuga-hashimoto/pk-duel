@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Stupeheading",
+"headerD":"Innleggstrening · Åpent mål · Ingen belønninger",
+"headerCue":"Se innlegget og velg retning rett før ballen når hodet.",
+"headerServe":"Slå innlegg",
+"headerNoContact":"Ingen kontakt med pannen",
+"headerContact":"Heading!",
+"headerCenter":"Midten",
+"headerInterrupted":"Innlegget ble avbrutt. Slå et nytt.",
 "aiCandidates":"Urangerte AI-lag ({n})",
 "aiInitialRating":"Startvurdering",
 "dailyResetIn":"Neste utfordring om {time} (t:mm)",

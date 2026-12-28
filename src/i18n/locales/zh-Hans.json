@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"鱼跃头球",
+"headerD":"传中练习 · 空门 · 无奖励",
+"headerCue":"观察传中，在球即将到达头部前选择方向。",
+"headerServe":"传中",
+"headerNoContact":"球未碰到前额",
+"headerContact":"头球！",
+"headerCenter":"中路",
+"headerInterrupted":"传中已中断，请重新传中。",
 "aiCandidates":"未参赛的 AI 球队 ({n})",
 "aiInitialRating":"初始评分",
 "dailyResetIn":"距下一次挑战 {time}（时:分）",

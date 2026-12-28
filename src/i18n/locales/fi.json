@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Sukelluspuskeminen",
+"headerD":"Keskitysharjoitus · Tyhjä maali · Ei palkintoja",
+"headerCue":"Katso keskitystä ja valitse suunta juuri ennen kuin pallo osuu päähän.",
+"headerServe":"Anna keskitys",
+"headerNoContact":"Ei osumaa otsaan",
+"headerContact":"Pusku!",
+"headerCenter":"Keskelle",
+"headerInterrupted":"Keskitys keskeytyi. Anna uusi keskitys.",
 "aiCandidates":"Sijoittamattomat tekoälyjoukkueet ({n})",
 "aiInitialRating":"Lähtöluokitus",
 "dailyResetIn":"Seuraava haaste {time} kuluttua (h:mm)",

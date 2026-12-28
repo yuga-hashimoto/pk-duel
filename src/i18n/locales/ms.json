@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Tandukan terjun",
+"headerD":"Latihan hantaran silang · Gawang kosong · Tiada ganjaran",
+"headerCue":"Perhatikan hantaran silang dan pilih arah sebelum bola sampai ke kepala.",
+"headerServe":"Buat hantaran silang",
+"headerNoContact":"Bola tidak menyentuh dahi",
+"headerContact":"Tandukan!",
+"headerCenter":"Tengah",
+"headerInterrupted":"Hantaran silang terhenti. Buat semula.",
 "aiCandidates":"Pasukan AI belum berpangkat ({n})",
 "aiInitialRating":"Penilaian awal",
 "dailyResetIn":"Cabaran seterusnya dalam {time} (j:mm)",

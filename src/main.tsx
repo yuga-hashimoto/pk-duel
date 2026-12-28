@@ -69,7 +69,7 @@ async function boot(): Promise<void> {
   if (q.has('seed')) c.setSeed(Number(q.get('seed')));
   c.frame(performance.now()); if(!useGame.getState().graphicsLost)view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
-  document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); audio.suspend(); } else audio.resume(); });
+  document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); else if(g.screen==='headerPractice')c.interruptHeaderPractice(); audio.suspend(); } else audio.resume(); });
   g.set({ screen: 'title' }); draw(c); c.run();
   void nativeShell(club); if (!q.has('offline')) void club.connect();
   (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, money: useMoney, view };

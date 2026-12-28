@@ -4,6 +4,7 @@ import type { GameAudio } from '../audio/audio';
 import {cardTrialScenario,trialSkill} from './cardTrial';
 import { createPracticeSummary,beginSetComparison,observeSetComparison,retryPracticeScenario,type PracticeSessionSummary,type SetComparison,type SetReference } from './practiceSummary';
 import { cuesFor, gladFor } from '../audio/cues';
+import {HeaderDrill,HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { DIFFICULTIES, type DifficultyConfig } from '../core/difficulty';
@@ -38,7 +39,7 @@ import { FINAL_FROM, Intent } from '../input/intent';
 import { pickAmbience } from '../render/ambience';
 import { cameraShakeEnabled, reducedMotionQuery } from '../render/motionPreference';
 import type { CharacterSpec } from '../render/character';
-import { followShot, heroShot, keeperShot, showShot, menuShot, nextReplayAngle, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
+import { fit,followShot, heroShot, keeperShot, showShot, menuShot, nextReplayAngle, replayShot, shooterShot, type ReplayAngle, type Shot } from '../render/cameras';
 import type { GameView, Marker } from '../render/gameView';
 import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
@@ -122,6 +123,56 @@ export class GameController {
     hub.onKick = (i, step) => { const h = useGame.getState().hud, n = TECHNIQUE_ORDER.length; this.choose(TECHNIQUE_ORDER[i ?? (TECHNIQUE_ORDER.indexOf(h.technique) + step + n) % n]!); };
     hub.sight = () => ({ ball: view.project(0, BALL_R, SPOT_Z, { x: 0, y: 0 }), goal: (p) => view.onGoal(p) });
     this.demo();
+  }
+
+  private headerDrill:HeaderDrill|null=null;
+  private headerAcc=0;private headerDirty=false;
+  /** Headers are not valid penalties. This isolated empty-goal practice never enters
+   * match/practice/session settlement, competitive records or the online protocol. */
+  startHeaderPractice():void{
+    const g=useGame.getState();if(g.screen!=='solo'||g.duel||g.graphicsLost)return;
+    this.flow=null;this.stage='menu';this.headerAcc=0;this.headerDirty=true;
+    this.headerDrill=new HeaderDrill(this.world,{side:1,arrival:1.4});
+    const squad=useClub.getState().profile.squad;
+    this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
+    this.hub.reset('none');this.hub.enabled=false;this.view.only(null);if(this.view.keeper)this.view.keeper.root.visible=false;this.view.own.show=0;this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
+    this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
+    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null},paused:false,pauseReason:null});
+  }
+  serveHeader():void{
+    const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
+    d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
+    g.set({headerHud:{...h,phase:'cross',result:null}});
+  }
+  diveHeader(aim:HeaderAim):void{
+    const g=useGame.getState(),h=g.headerHud;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||h.phase!=='cross'||!this.headerDrill?.dive(aim))return;
+    g.set({headerHud:{...h,phase:'dive'}});
+  }
+  /** Backgrounding or lost graphics cancels an unjudged cross, never a score. */
+  interruptHeaderPractice():void{
+    const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
+    if(g.screen!=='headerPractice'||!h||!d||!['cross','dive','contact'].includes(h.phase))return;
+    d.interrupt();this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
+    g.set({headerHud:{...h,phase:'interrupted',result:null}});
+  }
+  exitHeaderPractice():void{
+    if(useGame.getState().screen!=='headerPractice')return;
+    this.headerDrill=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null});
+  }
+  private headerFrame(real:number):void{
+    const g=useGame.getState(),d=this.headerDrill,h=g.headerHud;
+    if(!d||!h||g.graphicsLost||(typeof document!=='undefined'&&document.hidden))return;
+    if((h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result')||d.tailActive){
+      this.headerAcc+=real*HEADER_PRACTICE_PACE;
+      while(this.headerAcc>=DT&&(!d.result||d.tailActive)){d.step();this.headerAcc-=DT;}
+      if(d.result&&h.phase!=='result'){g.set({headerHud:{phase:'result',attempts:h.attempts+1,goals:h.goals+Number(d.result==='goal'),result:d.result}});if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}}
+      else if(d.contact&&!d.result&&h.phase!=='contact'){g.set({headerHud:{...h,phase:'contact'}});this.audio.play('kick',.7);}
+    }else if(!this.headerDirty&&!this.view.needsDraw)return;
+    this.headerDirty=false;
+    this.view.pose(d.pose,d.offPitch,d.ball);
+    this.view.frame({pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)},d.ball,real*HEADER_PRACTICE_PACE,{netTouch:!!d.contact,hand:0,real});
   }
 
   // ---- public actions -------------------------------------------------
@@ -402,11 +453,12 @@ export class GameController {
     const g=useGame.getState();
     if(g.graphicsLost===lost)return;
     g.set({graphicsLost:lost});
+    if(lost&&g.screen==='headerPractice')this.interruptHeaderPractice();
     if(lost&&g.screen==='play'&&this.flow?.kind!=='duel'&&!g.paused)this.pause('graphics');
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null }); this.demo(); }
+  quit(): void { this.headerDrill=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.
@@ -566,6 +618,7 @@ export class GameController {
   frame(now: number): void {
     const elapsed=now-this.last,real=Math.min(0.1,Math.max(0,elapsed/1000));this.last=now;
     const {paused,screen,graphicsLost}=useGame.getState();
+    if(screen==='headerPractice'){this.headerFrame(real);return;}
     const sample=this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&!graphicsLost&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden));
     // Use the real, continuous gameplay interval, never the capped simulation
     // step or an interval that spans a menu/pause/background transition.

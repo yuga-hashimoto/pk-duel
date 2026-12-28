@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"ضربه سر شیرجه‌ای",
+"headerD":"تمرین ارسال · دروازه خالی · بدون پاداش",
+"headerCue":"ارسال را تماشا کنید و درست پیش از رسیدن توپ به سر جهت را انتخاب کنید.",
+"headerServe":"ارسال توپ",
+"headerNoContact":"توپ به پیشانی نخورد",
+"headerContact":"ضربه سر!",
+"headerCenter":"وسط",
+"headerInterrupted":"ارسال قطع شد. دوباره ارسال کنید.",
 "aiCandidates":"تیم‌های هوش مصنوعی بدون رتبه ({n})",
 "aiInitialRating":"امتیاز اولیه",
 "dailyResetIn":"تا چالش بعدی {time} (ساعت:دقیقه)",

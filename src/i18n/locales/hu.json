@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Vetődő fejes",
+"headerD":"Beadásgyakorlat · Üres kapu · Nincs jutalom",
+"headerCue":"Figyeld a beadást, és válassz irányt éppen mielőtt a labda a fejedhez ér.",
+"headerServe":"Beadás",
+"headerNoContact":"A labda nem érintette a homlokot",
+"headerContact":"Fejes!",
+"headerCenter":"Középre",
+"headerInterrupted":"A beadás megszakadt. Adj be újra.",
 "aiCandidates":"Rangsorolatlan AI-csapatok ({n})",
 "aiInitialRating":"Kezdő értékelés",
 "dailyResetIn":"Következő kihívás {time} múlva (ó:pp)",

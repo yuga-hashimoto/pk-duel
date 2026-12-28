@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Duikkopbal",
+"headerD":"Voorzettraining · Leeg doel · Geen beloningen",
+"headerCue":"Bekijk de voorzet en kies een richting vlak voordat de bal je hoofd bereikt.",
+"headerServe":"Geef voorzet",
+"headerNoContact":"Geen contact met het voorhoofd",
+"headerContact":"Kopbal!",
+"headerCenter":"Midden",
+"headerInterrupted":"Voorzet onderbroken. Geef opnieuw voor.",
 "aiCandidates":"Ongerangschikte AI-teams ({n})",
 "aiInitialRating":"Beginrating",
 "dailyResetIn":"Volgende uitdaging over {time} (u:mm)",

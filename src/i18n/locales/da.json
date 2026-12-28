@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"Dykkende hovedstød",
+"headerD":"Indlægstræning · Tomt mål · Ingen belønninger",
+"headerCue":"Se indlægget, og vælg retning lige før bolden når hovedet.",
+"headerServe":"Slå indlæg",
+"headerNoContact":"Ingen kontakt med panden",
+"headerContact":"Hovedstød!",
+"headerCenter":"Midten",
+"headerInterrupted":"Indlæg afbrudt. Slå et nyt indlæg.",
 "aiCandidates":"Urangerede AI-hold ({n})",
 "aiInitialRating":"Startrating",
 "dailyResetIn":"Næste udfordring om {time} (t:mm)",

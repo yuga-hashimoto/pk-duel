@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"נגיחת צלילה",
+"headerD":"אימון הרמות · שער ריק · ללא פרסים",
+"headerCue":"צפו בכדור ובחרו כיוון רגע לפני שהוא מגיע לראש.",
+"headerServe":"הרמת כדור",
+"headerNoContact":"אין מגע עם המצח",
+"headerContact":"נגיחה!",
+"headerCenter":"מרכז",
+"headerInterrupted":"ההרמה הופסקה. הרימו שוב.",
 "aiCandidates":"קבוצות AI ללא דירוג ({n})",
 "aiInitialRating":"דירוג התחלתי",
 "dailyResetIn":"האתגר הבא בעוד {time} (שעות:דקות)",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"headerT":"डाइविंग हेडर",
+"headerD":"क्रॉस अभ्यास · खाली गोल · कोई इनाम नहीं",
+"headerCue":"क्रॉस देखें और गेंद सिर तक पहुँचने से ठीक पहले दिशा चुनें।",
+"headerServe":"क्रॉस दें",
+"headerNoContact":"माथे से संपर्क नहीं हुआ",
+"headerContact":"हेडर!",
+"headerCenter":"बीच",
+"headerInterrupted":"क्रॉस बाधित हुआ। फिर से क्रॉस दें।",
 "aiCandidates":"बिना रैंक वाली AI टीमें ({n})",
 "aiInitialRating":"प्रारंभिक रेटिंग",
 "dailyResetIn":"अगली चुनौती {time} में (घं:मि)",
