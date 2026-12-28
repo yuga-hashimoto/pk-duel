@@ -16,17 +16,19 @@ const ballState=():BallState=>({pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:
 export class HeaderReplayBuffer{
   // Allocate at header-practice entry, not during a timing-critical dive.
   private readonly frames:HeaderFrame[]=Array.from({length:CAP},()=>({t:0,pose:createPose(),ball:ballState(),contact:false}));
-  private n=0;private head=0;
+  private n=0;private head=0;private contactAt:number|null=null;
   private get(i:number):HeaderFrame{return this.frames[(this.head-this.n+i+CAP)%CAP]!;}
-  clear():void{this.n=this.head=0;}
+  clear():void{this.n=this.head=0;this.contactAt=null;}
   get ready():boolean{return this.n>=2&&this.end>this.start;}
   get start():number{return this.n?this.get(0).t:0;}
   get end():number{return this.n?this.get(this.n-1).t:0;}
+  get contactTime():number|null{return this.contactAt!==null&&this.contactAt>=this.start&&this.contactAt<=this.end?this.contactAt:null;}
   record(t:number,pose:Pose,ball:BallState,contact:boolean,force=false):void{
     if(!Number.isFinite(t)||t<0)return;
     const last=this.n?this.get(this.n-1):null,same=last?.t===t;
     if(last&&t<last.t)return;
     if(last&&!same&&!force&&t-last.t+1e-8<INTERVAL)return;
+    if(contact&&last&&!last.contact&&this.contactAt===null)this.contactAt=t;
     const f=same?last!:this.frames[this.head]!;
     f.t=t;f.contact=contact;copyPose(pose,f.pose);copyBall(ball,f.ball);
     if(!same){this.head=(this.head+1)%CAP;this.n=Math.min(CAP,this.n+1);}

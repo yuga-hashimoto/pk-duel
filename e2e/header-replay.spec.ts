@@ -5,9 +5,10 @@ import type {useClub} from '../src/app/club';
 import {HEADER_DIVE_CONTACT,HEADER_PRACTICE_PACE,type HeaderAim,type HeaderDrill} from '../src/core/headerDrill';
 import type {HeaderReplayBuffer} from '../src/app/headerReplay';
 import type {BallState,Pose} from '../src/core/types';
+import type {GameView} from '../src/render/gameView';
 
 interface PK {controller:GameController;store:typeof useGame;club:typeof useClub}
-interface HeaderController {headerDrill:HeaderDrill;headerTape:HeaderReplayBuffer;headerPlayback:number|null;headerFrame(real:number):void;view:{pose(a:Pose,b:Pose,ball:BallState):void};}
+interface HeaderController {headerDrill:HeaderDrill;headerTape:HeaderReplayBuffer;headerPlayback:number|null;headerFrame(real:number):void;ball:BallState;view:Pick<GameView,'pose'|'camera'|'project'>;}
 const finish=(page:Page)=>page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(5));
 const label=(aim:HeaderAim)=>aim===-1?'Left':aim===1?'Right':'Centre';
 async function boot(page:Page,isMobile:boolean){
@@ -71,6 +72,35 @@ test('slow motion replays the recorded winning header without advancing the adju
   expect(sample.active).toBe(true);expect(sample.after.t).toBe(sample.old.t);expect(sample.after.ball).toEqual(sample.old.ball);
   expect(sample.after.cursor!).toBeCloseTo(sample.old.cursor+.2);
   expect(sample.seen).not.toBeNull();expect(sample.seen!.ball).not.toEqual(sample.old.ball);
+  const contact=screen.locator('.header-replay-contact'),toggle=screen.locator('.header-replay-toggle');
+  await expect(contact).toBeVisible();await contact.click();await expect(toggle).toHaveText('Play');
+  await page.waitForFunction(()=>{
+    const c=(window.__pk as unknown as PK).controller as unknown as HeaderController,p=c.headerDrill.contact?.ball;
+    return !!p&&Math.abs(c.view.camera.position.x-(p.x+3.45))<.01;
+  });
+  const frozen=await page.evaluate(()=>{
+    const {controller,store}=window.__pk as unknown as PK,c=controller as unknown as HeaderController,d=c.headerDrill,p=d.contact!.ball;
+    const left=c.headerPlayback,world={t:d.time,ball:{...d.ball.pos}};
+    c.headerFrame(.2);c.headerFrame(.2);
+    return {left,right:c.headerPlayback,contact:d.contact!.time,before:world,after:{t:d.time,ball:{...d.ball.pos}},drawn:{...c.ball.pos},point:p,paused:store.getState().headerHud!.replayPaused,projected:c.view.project(p.x,p.y,p.z,{x:0,y:0})};
+  });
+  expect(frozen.paused).toBe(true);expect(frozen.left).toBe(frozen.contact);expect(frozen.right).toBe(frozen.contact);
+  expect(frozen.before).toEqual(frozen.after);expect(frozen.drawn).toEqual(frozen.point);
+  const width=(await page.viewportSize())!.width;
+  expect(frozen.projected.x).toBeGreaterThan(width*.25);expect(frozen.projected.x).toBeLessThan(width*.75);
+  for(const size of [page.viewportSize()!,{width:568,height:320}]){
+    await page.setViewportSize(size);
+    expect(await screen.locator('.header-review-actions').evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
+    })).toBe(true);
+  }
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await toggle.click();await expect(toggle).toHaveText('Pause');
+  await page.waitForFunction(()=>{
+    const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;
+    return c.headerPlayback!==null&&c.headerPlayback>c.headerDrill.contact!.time;
+  });
   await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(20));
   await expect(stop).toHaveCount(0);await expect(review).toBeFocused();
   expect((await judged(page)).hud).toEqual(initial.hud);
@@ -93,6 +123,8 @@ test('a missed cross and a judged challenge cross can be reviewed without reusin
   await serve.click();await finish(page);
   await expect(screen.locator('.header-score')).toContainText('Goals 0/1');
   await review.click();await expect(stop).toBeVisible();
+  await expect(screen.locator('.header-replay-contact')).toHaveCount(0);
+  await screen.locator('.header-replay-toggle').click();await expect(screen.locator('.header-replay-toggle')).toHaveText('Play');
   await stop.click();await expect(review).toBeFocused();
   await screen.getByRole('button',{name:'Retry same setup',exact:true}).click();
   await expect(review).toHaveCount(0);
