@@ -92,7 +92,25 @@ function Stage({ onVenue }: { onVenue: (id: VenueId) => void }) {
 /** The first taker of the team stands on the pitch behind the home screen, where a phone held upright has room for them. */
 function useAce(on: boolean): void {
   const ctl = useCtl(), ace = useClub((s) => s.profile.squad.takers[0]!);
-  useEffect(() => { if (!on || !matchMedia('(orientation: portrait) and (max-width: 600px)').matches) return; ctl.showcase(ace); return () => ctl.showcase(null); }, [ctl, on, ace]);
+  useEffect(()=>{
+    if(!on)return;
+    const media=matchMedia('(orientation: portrait) and (max-width: 600px)');
+    let shown=false;
+    const update=()=>{
+      if(media.matches===shown)return;
+      shown=media.matches;
+      ctl.showcase(shown?ace:null);
+    };
+    update();
+    // The title stays mounted when a phone rotates or a tablet is resized.
+    if(media.addEventListener)media.addEventListener('change',update);
+    else media.addListener?.(update);
+    return()=>{
+      if(media.removeEventListener)media.removeEventListener('change',update);
+      else media.removeListener?.(update);
+      if(shown)ctl.showcase(null);
+    };
+  },[ctl,on,ace]);
 }
 export function Title() {
   const t = useT(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile), [card, setCard] = useState<Drawn | null>(null), [venue, setVenue] = useState<VenueId | null>(null);

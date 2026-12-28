@@ -12,8 +12,8 @@ import { ProfileScreen } from './Profile';
 
 describe('home screen while the network is slow', () => {
   let root: Root, host: HTMLDivElement;
-  const startDaily = vi.fn(), startMatch = vi.fn(), startTutorial = vi.fn(), play = vi.fn(), connect = vi.fn(), saveSettings = vi.fn();
-  const ctl = { startDaily, startMatch, startTutorial, play, saveSettings, club: { connect } } as unknown as GameController;
+  const startDaily = vi.fn(), startMatch = vi.fn(), startTutorial = vi.fn(), play = vi.fn(), connect = vi.fn(), saveSettings = vi.fn(), showcase=vi.fn();
+  const ctl = { startDaily, startMatch, startTutorial, play, saveSettings, showcase, club: { connect } } as unknown as GameController;
   const button = () => host.querySelector<HTMLButtonElement>('nav > .big, .stage > .big')!;
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -117,6 +117,34 @@ describe('home screen while the network is slow', () => {
     await act(async()=>byText('ログアウト').click());expect(signOut).toHaveBeenCalledTimes(1);
     act(()=>byText('アカウントを削除').click());expect(deleteAccount).not.toHaveBeenCalled();
     await act(async()=>byText('削除する').click());expect(deleteAccount).toHaveBeenCalledTimes(1);
+  });
+  it('updates the home ace while rotating and removes the media listener when leaving home',()=>{
+    act(()=>useGame.getState().set({settings:{...DEFAULTS,tutorialDone:false}}));
+    const media=Object.assign(new EventTarget(),{matches:false});
+    vi.stubGlobal('matchMedia',()=>media);
+    const rotate=(portrait:boolean)=>act(()=>{media.matches=portrait;media.dispatchEvent(new Event('change'));});
+    act(()=>useGame.getState().set({settings:{...DEFAULTS,tutorialDone:true}}));
+    expect(showcase).not.toHaveBeenCalled();
+    rotate(true);expect(showcase).toHaveBeenLastCalledWith(NEWCOMER.squad.takers[0]);
+    rotate(false);expect(showcase).toHaveBeenLastCalledWith(null);
+    rotate(true);expect(showcase).toHaveBeenLastCalledWith(NEWCOMER.squad.takers[0]);
+    act(()=>root.render(<Ctl.Provider value={ctl}><div>Settings</div></Ctl.Provider>));
+    expect(showcase).toHaveBeenLastCalledWith(null);
+    const count=showcase.mock.calls.length;
+    rotate(false);rotate(true);expect(showcase).toHaveBeenCalledTimes(count);
+  });
+  it('does not restore the home character during venue selection when rotating',()=>{
+    act(()=>useGame.getState().set({settings:{...DEFAULTS,tutorialDone:false}}));
+    const media=Object.assign(new EventTarget(),{matches:true});
+    vi.stubGlobal('matchMedia',()=>media);
+    act(()=>{useGame.getState().set({settings:{...DEFAULTS,tutorialDone:true}});useClub.getState().set({net:'online',profile:{...NEWCOMER,coins:600,rookie:0}});});
+    expect(showcase).toHaveBeenLastCalledWith(NEWCOMER.squad.takers[0]);
+    act(()=>button().click());expect(showcase).toHaveBeenLastCalledWith(null);
+    const count=showcase.mock.calls.length;
+    act(()=>{media.matches=false;media.dispatchEvent(new Event('change'));media.matches=true;media.dispatchEvent(new Event('change'));});
+    expect(showcase).toHaveBeenCalledTimes(count);
+    act(()=>host.querySelector<HTMLButtonElement>('.venue-picker .back')?.click());
+    expect(showcase).toHaveBeenLastCalledWith(NEWCOMER.squad.takers[0]);
   });
   it('labels the connecting CPU action in English too',()=>{
     act(()=>useGame.getState().set({lang:'en'}));
