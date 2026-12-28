@@ -735,6 +735,8 @@
 "form_ninja":"Skyggeløp",
 "form_iai":"Hurtigtrekk",
 "form_toePoke":"Tåstøt",
+"form_backheel":"Hælspark",
+"form_rabona":"Rabona",
 "form_gunslinger":"Revolvermann"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, de dødes dommer","Ingen løgn går forbi","Boka hans lister hver straffe du noen gang har bommet på.","Han dømmer vaner og hofter. Varier alt og finn hjørnene."],
 "gaia":["Moder Jord Gaila","Omslutter alt","Fanger alt som faller: frø, fotballer og dårlige dager.","Armene hennes favner hele landet. Gi det fjerne hjørnet alt."],
 "leviathan":["Sjødraken Leviath","Sluker bølgen","Opplagt i storm. Krever hjemmekamp ved høyvann.","Han kaster seg tidlig. La bølgen bryte, og velg andre veien."],
-"infinity":["Den uendelige Nova","Stopper alle tidslinjer","Har alt reddet skuddet du skjøt i et annet univers.","Vinkingen er en illusjon, og han venter. Bare et perfekt hjørne scorer."]
+"infinity":["Den uendelige Nova","Stopper alle tidslinjer","Har alt reddet skuddet du skjøt i et annet univers.","Vinkingen er en illusjon, og han venter. Bare et perfekt hjørne scorer."],
+"mina_kisaragi":["Mina Kisaragi","Flatt · Hælspark","Hun løper baklengs frem og sparker med hælen.","Alltid flatt og raskt, under hanskene."],
+"amina_diallo":["Amina Diallo","Kraft · Full spurt","Mer kraft, mindre presisjon.","For hardt å stoppe, men sprer mye."],
+"elena_marquez":["Elena Marquez","Skru · Sidesving","Skrudde skudd svinger mer","Svinger sent rundt hansken inn i krysset."],
+"freya_lind":["Freya Lind","Chip · Bråstopp","Stopper opp for å lokke tidlige kast. Litt mindre fart.","Svever i midten. Dårlig mot keepere som står, eller to ganger på rad."],
+"sofia_vale":["Sofia Vale","Utside · Rabona","Hun krysser sparkebeinet bak standbeinet.","Hoftene røper lite. Mindre presist."],
+"hana_mori":["Hana Mori","Bli i midten","Holder hodet kaldt når det gjelder","Svever i midten. Dårlig mot keepere som står, eller to ganger på rad."],
+"samira_haddad":["Samira Haddad","Stup tidlig","Satser tidligere","Stopper opp for å lokke tidlige kast. Litt mindre fart."],
+"imani_brooks":["Imani Brooks","Les og stup","Hendene følger ballen lenger","Svinger sent rundt hansken inn i krysset."],
+"lin_qiao":["Lin Qiao","Stup sent","Hendene følger ballen lenger","For hardt å stoppe, men sprer mye."],
+"leona_costa":["Leona Costa","Les og stup","Holder hodet kaldt når det gjelder","Hoftene røper lite. Mindre presist."]
 }
 }

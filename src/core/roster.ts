@@ -6,7 +6,7 @@ import type { Art } from './cards/art';
 
 export interface Text { readonly ja: string; readonly en: string }
 export type HairStyle = 'crop' | 'fade' | 'curly' | 'long' | 'shaved' | 'mohawk';
-export interface Look { skin: string; hair: string; style: HairStyle; beard: number; build: number }
+export interface Look { skin: string; hair: string; style: HairStyle; beard: number; build: number; silhouette?: 'woman' }
 export type Pattern = 'plain' | 'stripes' | 'hoops' | 'sash' | 'half' | 'fadeDown';
 export interface Kit { shirt: string; accent: string; pattern: Pattern; shorts: string; socks: string; boots: string; gloves?: string }
 export interface Club { id: string; name: Text; short: string; outfield: Kit; keeper: Kit }

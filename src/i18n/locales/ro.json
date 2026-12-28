@@ -735,6 +735,8 @@
 "form_ninja":"Alergare furtivă",
 "form_iai":"Lovitură fulger",
 "form_toePoke":"Împunsătură cu vârful",
+"form_backheel":"Lovitură cu călcâiul",
+"form_rabona":"Rabona",
 "form_gunslinger":"Trăgător iute"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Judecătorul morților Daio","Minciuna nu trece","Registrul lui are toate penaltiurile pe care le-ai ratat.","Judecă obiceiurile și șoldurile. Variază și caută colțul."],
 "gaia":["Gaila, Mama Pământ","Îmbrățișează totul","Prinde tot ce cade: semințe, mingi, zile rele și ofuri.","Brațele ei cuprind pământul. Dă totul colțului depărtat."],
 "leviathan":["Dragonul Mării Leviath","Înghite valurile","E vesel pe furtună. Acasă, doar la maree înaltă.","Pleacă repede. Lasă valul să se spargă, apoi șutează invers."],
-"infinity":["Infinitul Nova","Salvează toate variantele","A parat deja șutul pe care l-ai tras în alt univers.","Chemarea e iluzie, el așteaptă. Doar colțul perfect intră."]
+"infinity":["Infinitul Nova","Salvează toate variantele","A parat deja șutul pe care l-ai tras în alt univers.","Chemarea e iluzie, el așteaptă. Doar colțul perfect intră."],
+"mina_kisaragi":["Mina Kisaragi","Pe jos · Lovitură cu călcâiul","Se apropie cu spatele și lovește mingea cu călcâiul.","Mereu pe jos, rapid, pe sub mănuși."],
+"amina_diallo":["Amina Diallo","Forță · Sprint maxim","Mai multă forță, mai puțină precizie.","Prea rapidă ca să fie oprită, dar se împrăștie mult."],
+"elena_marquez":["Elena Marquez","Cu efect · Ocolire","Șuturile cu efect se curbează mai mult","Se curbează târziu, ocolește mănușa și intră în colț."],
+"freya_lind":["Freya Lind","Panenka · Oprire bruscă","Se oprește ca să provoace plonjonul devreme. Ceva mai puțină forță.","Plutește pe centru. Slabă contra portarilor care rămân sau de două ori la rând."],
+"sofia_vale":["Sofia Vale","Exterior · Rabona","Încrucișează piciorul de șut în spatele piciorului de sprijin.","Șoldurile trădează puțin. Mai puțin precisă."],
+"hana_mori":["Hana Mori","Rămâne în centru","Rămâne calm când contează","Plutește pe centru. Slabă contra portarilor care rămân sau de două ori la rând."],
+"samira_haddad":["Samira Haddad","Plonjon devreme","Plonjează mai devreme","Se oprește ca să provoace plonjonul devreme. Ceva mai puțină forță."],
+"imani_brooks":["Imani Brooks","Citește și plonjează","Mâinile urmăresc mingea mai mult","Se curbează târziu, ocolește mănușa și intră în colț."],
+"lin_qiao":["Lin Qiao","Plonjon târziu","Mâinile urmăresc mingea mai mult","Prea rapidă ca să fie oprită, dar se împrăștie mult."],
+"leona_costa":["Leona Costa","Citește și plonjează","Rămâne calm când contează","Șoldurile trădează puțin. Mai puțin precisă."]
 }
 }

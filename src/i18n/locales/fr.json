@@ -735,6 +735,8 @@
 "form_ninja":"Course furtive",
 "form_iai":"Sabre éclair",
 "form_toePoke":"Pointe du pied",
+"form_backheel":"Talonnade",
+"form_rabona":"Rabona",
 "form_gunslinger":"Pistolero"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Juge des Morts","Aucun mensonge ne passe","Son registre liste tous les penaltys que vous avez ratés.","Il juge habitudes et hanches. Variez tout, visez le coin profond."],
 "gaia":["Gaila la Mère Terre","Embrasse tout","Reçoit tout ce qui tombe : graines, ballons, mauvais jours.","Ses bras couvrent la terre. Donnez tout pour le coin opposé."],
 "leviathan":["Léviath le Dragon des Mers","Avale la marée","Joyeux dans la tempête. Ne joue à domicile qu’à marée haute.","Il déferle tôt. Laissez passer la vague, puis inversez ou centrez."],
-"infinity":["Nova l’Infini","Tous les futurs bloqués","A déjà arrêté le tir que vous tentez dans un autre univers.","Le geste est faux, il attend. Seul un coin parfait marque."]
+"infinity":["Nova l’Infini","Tous les futurs bloqués","A déjà arrêté le tir que vous tentez dans un autre univers.","Le geste est faux, il attend. Seul un coin parfait marque."],
+"mina_kisaragi":["Mina Kisaragi","Ras de terre · Talonnade","Elle prend son élan en reculant et frappe du talon.","Toujours au ras du sol, vite, sous les gants."],
+"amina_diallo":["Amina Diallo","Puissance · Pleine course","Plus de puissance, moins de précision.","Trop rapide pour être arrêtée, mais très dispersée."],
+"elena_marquez":["Elena Marquez","Enroulé · Contournement","Les tirs brossés tournent davantage","Tourne tard, contourne le gant et file dans le coin."],
+"freya_lind":["Freya Lind","Panenka · Arrêt net","S’arrête pour faire plonger tôt. Un peu moins de puissance.","Flotte au centre. Mauvaise si le gardien reste, ou deux fois de suite."],
+"sofia_vale":["Sofia Vale","Extérieur · Rabona","Elle croise sa jambe de frappe derrière sa jambe d'appui.","Les hanches trahissent peu. Moins précise."],
+"hana_mori":["Hana Mori","Rester au centre","Garde son calme au moment clé","Flotte au centre. Mauvaise si le gardien reste, ou deux fois de suite."],
+"samira_haddad":["Samira Haddad","Plonger tôt","Plonge plus tôt","S’arrête pour faire plonger tôt. Un peu moins de puissance."],
+"imani_brooks":["Imani Brooks","Lire puis plonger","Les mains suivent mieux le ballon","Tourne tard, contourne le gant et file dans le coin."],
+"lin_qiao":["Lin Qiao","Plonger tard","Les mains suivent mieux le ballon","Trop rapide pour être arrêtée, mais très dispersée."],
+"leona_costa":["Leona Costa","Lire puis plonger","Garde son calme au moment clé","Les hanches trahissent peu. Moins précise."]
 }
 }

@@ -735,6 +735,8 @@
 "form_ninja":"Varjojuoksu",
 "form_iai":"Pikaveto",
 "form_toePoke":"Kärkitökkäys",
+"form_backheel":"Kantapääpotku",
+"form_rabona":"Rabona",
 "form_gunslinger":"Revolverisankari"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Kuolleiden tuomari Daio","Mikään valhe ei mene läpi","Hänen kirjansa listaa jokaisen ohi menneen pilkkusi.","Tuomitsee tavat ja lantion. Vaihtele kaikkea, hae kulmat."],
 "gaia":["Maaemo Gaila","Syleilee kaikkea","Nappaa putoavat: siemenet, pallot, huonot päivät.","Kädet kattavat maan. Anna kaukaiselle kulmalle kaikkensa."],
 "leviathan":["Merilohikäärme Leviath","Nielee vuoksen","Nauttii myrskyistä. Kotipelit vain nousuveden aikaan.","Aalto iskee aikaisin. Anna sen murtua, valitse toinen suunta."],
-"infinity":["Ääretön Nova","Torjuu jokaisen aikajanan","On jo torjunut laukauksen, jonka teit toisessa universumissa.","Kutsu on harhaa. Hän odottaa loppuun; vain täydellisyys uppoaa."]
+"infinity":["Ääretön Nova","Torjuu jokaisen aikajanan","On jo torjunut laukauksen, jonka teit toisessa universumissa.","Kutsu on harhaa. Hän odottaa loppuun; vain täydellisyys uppoaa."],
+"mina_kisaragi":["Mina Kisaragi","Matala · Kantapääpotku","Hän lähestyy takaperin ja potkaisee kantapäällä.","Aina maata pitkin, kovaa, hanskojen ali."],
+"amina_diallo":["Amina Diallo","Voima · Täysvauhti","Enemmän voimaa, vähemmän tarkkuutta.","Liian kova torjuttavaksi, mutta hajonta suuri."],
+"elena_marquez":["Elena Marquez","Kierre · Kaartojuoksu","Kierteiset laukaukset kaartuvat enemmän","Kaartaa myöhään hanskan ohi kulmaan."],
+"freya_lind":["Freya Lind","Chippi · Täyspysähdys","Pysähtyy houkutellakseen aikaisen heittäytymisen. Hieman vähemmän vauhtia.","Leijuu keskelle. Huono paikallaan pysyvää vastaan tai kahdesti peräkkäin."],
+"sofia_vale":["Sofia Vale","Ulkosyrjä · Rabona","Hän vie potkaisevan jalan tukijalan taakse ristiin.","Lantio paljastaa vähän. Epätarkempi."],
+"hana_mori":["Hana Mori","Pysy keskellä","Pysyy tyynenä ratkaisussa","Leijuu keskelle. Huono paikallaan pysyvää vastaan tai kahdesti peräkkäin."],
+"samira_haddad":["Samira Haddad","Hyppää aikaisin","Ponnistaa aiemmin","Pysähtyy houkutellakseen aikaisen heittäytymisen. Hieman vähemmän vauhtia."],
+"imani_brooks":["Imani Brooks","Lue ja hyppää","Kädet seuraavat palloa pidemmälle","Kaartaa myöhään hanskan ohi kulmaan."],
+"lin_qiao":["Lin Qiao","Hyppää myöhään","Kädet seuraavat palloa pidemmälle","Liian kova torjuttavaksi, mutta hajonta suuri."],
+"leona_costa":["Leona Costa","Lue ja hyppää","Pysyy tyynenä ratkaisussa","Lantio paljastaa vähän. Epätarkempi."]
 }
 }

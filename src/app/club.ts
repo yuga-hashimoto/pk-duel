@@ -1,3 +1,4 @@
+import { CATALOG_HEADER, CATALOG_REVISION } from '../core/catalog';
 import { create } from 'zustand';
 import type { ApiError, CardReply, DrawReply, Profile, FriendList, Receipt, Ranking, RoadReply } from '../core/account';
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
@@ -8,7 +9,7 @@ import type { AuthConfig, LoginReply } from '../core/social';
 import type { Credential } from './signin';
 
 /** `idle` before the first try; `old`: this app is too old for the server */
-export type Net = 'idle' | 'connecting' | 'online' | 'offline';
+export type Net = 'idle' | 'connecting' | 'online' | 'offline' | 'old';
 interface ClubState { net: Net; profile: Profile; /** when the profile arrived, by the clock of this device */ at: number; /** something to show once */ news: Profile['news'] | null; set: (p: Partial<Omit<ClubState, 'set'>>) => void }
 
 /** The team everybody has, also without a connection. */
@@ -49,9 +50,17 @@ export class Club {
 
   private async call<T>(path: string, body?: object): Promise<T> {
     let res: Response;
-    try { res = await this.fetcher(`${SERVER}/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(TIMEOUT) }); } catch { throw this.lost(); }
+    try { res = await this.fetcher(`${SERVER}/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', [CATALOG_HEADER]: CATALOG_REVISION, ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(TIMEOUT) }); } catch { throw this.lost(); }
     let v: unknown; try { v = await res.json(); } catch { throw this.lost(); } // some other web server answered
-    if (!res.ok) throw new ClubError((v as { error?: ApiError }).error ?? 'busy');
+    if (!res.ok) {
+      const why=(v as {error?:ApiError}).error??'busy';
+      if(why==='old'){
+        // The cached team is still valid for local CPU play, but a stale
+        // online session must not continue issuing catalog-dependent actions.
+        this.verifiedToken=null;useClub.getState().set({net:'old'});
+      }
+      throw new ClubError(why);
+    }
     return v as T;
   }
   private lost(): ClubError { useClub.getState().set({ net: 'offline' }); return new ClubError('offline'); }
@@ -71,7 +80,7 @@ export class Club {
   }
 
   /** Signs in, or silently makes an account on the first visit. False = no connection. */
-  connect(): Promise<boolean> { return (this.joining ??= this.enter().then(async (ok) => { if (ok && this.sells) await this.sync(); return ok; }).finally(() => { this.joining = null; })); }
+  connect(): Promise<boolean> { return (this.joining ??= this.enter().then(async (ok) => { if (ok && this.sells) await this.sync(); return ok&&useClub.getState().net!=='old'; }).finally(() => { this.joining = null; })); }
   private async enter(): Promise<boolean> {
     const g = useClub.getState(); if (g.net !== 'online') g.set({ net: 'connecting' });
     try {
@@ -83,7 +92,7 @@ export class Club {
       await Promise.all([tokenWrite,this.keep(r.profile)]);await this.flushSquad();return true;
     } catch (e) {
       // The account was deleted, on this device or another: its key opens nothing any more.
-      if (e instanceof ClubError && e.why === 'gone') { await this.forget(); return this.enter(); } if (!(e instanceof ClubError) || e.why !== 'offline') { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
+      if (e instanceof ClubError && e.why === 'gone') { await this.forget(); return this.enter(); } if (!(e instanceof ClubError) || (e.why !== 'offline' && e.why !== 'old')) { console.warn('sign-in failed', e); useClub.getState().set({ net: 'offline' }); } return false; }
   }
   async draw(n: 1 | 10, key: string, pay: Pay = 'coins'): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key, pay, odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   /** One level more for a card, for coins or gems. */
@@ -112,7 +121,7 @@ export class Club {
   }
   /** Serialize squad writes; coalesce further changes and never paint an older reply over a newer edit. */
   private flushSquad():Promise<void>{
-    if(!this.token||this.verifiedToken!==this.token||!this.pendingSquad)return Promise.resolve();
+    if(!this.token||this.verifiedToken!==this.token||!this.pendingSquad||useClub.getState().net==='old')return Promise.resolve();
     if(this.sendingSquad)return this.sendingSquad;
     return this.sendingSquad=this.sendSquad().finally(()=>{this.sendingSquad=null;});
   }

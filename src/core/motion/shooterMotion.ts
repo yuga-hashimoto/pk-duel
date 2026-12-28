@@ -72,6 +72,8 @@ const SWINGS: Readonly<Record<Technique, Swing>> = {
 const FACE = Math.PI; // the shooter faces -z
 const UP = new Vector3(0, 1, 0), AX = new Vector3(1, 0, 0), AZ = new Vector3(0, 0, 1);
 const TOE = new Vector3(0, -0.055, 0.14);
+// Rear of the actual generated boot, relative to its ankle (see render/body.ts).
+const HEEL = new Vector3(0,-0.025,-0.077);
 /** Plant ankle relative to the ball for a right-footer. */
 const PLANT = { x: -0.27, z: 0.06 };
 
@@ -84,9 +86,10 @@ const euler = (() => {
 
 const HOP_TIME = 0.2, HOP_H = 0.17;
 /** Foot plan for a right-footer, built backwards from the plant step. */
-function planSteps(p: ShooterPlan, style: Steps = {}): Step[] {
+function planSteps(p: ShooterPlan, style: Steps = {}, plant = PLANT, backwards = false): Step[] {
   const tempo = style.tempo ?? 1, stride = style.len ?? 1, wide = style.stance ?? 0;
-  const dirX = Math.sin(p.angle), dirZ = -Math.cos(p.angle);
+  const dirX = Math.sin(p.angle), dirZ = -Math.cos(p.angle), sign=backwards?-1:1;
+  const heading=backwards?-Math.PI+p.angle*1.8:p.angle;
   const strides = [1.5, 1.28, 1.12, 0.98, 0.82, 0.66, 0.5, 0.42];
   const times = [0.31, 0.27, 0.27, 0.29, 0.32, 0.36, 0.4, 0.42];
   const hold = p.holdBack ?? 0.16;
@@ -98,21 +101,21 @@ function planSteps(p: ShooterPlan, style: Steps = {}): Step[] {
   const own = p.stutters.length || p.hop ? 3 : 0, usualScale = clamp(running / sum(usual), 0.88, 1.25), rest = sum(usual) * usualScale - sum(own) * usualScale;
   const count = tempo === 1 ? usual : clamp(own + Math.round((own ? rest : running) / (0.31 * tempo)), Math.max(3, own + 1), tempo < 1 ? 8 : 7);
   const scale = tempo === 1 ? usualScale : rest / (sum(count) - sum(own));
-  const steps: Step[] = [{ side: 'L', t: PLANT_T, x: PLANT.x, z: SPOT_Z + PLANT.z, yaw: 0 }];
-  let t = PLANT_T, cx = PLANT.x + 0.09, cz = SPOT_Z + PLANT.z;
+  const steps: Step[] = [{ side: 'L', t: PLANT_T, x: plant.x, z: SPOT_Z + plant.z, yaw: backwards?-Math.PI:0 }];
+  let t = PLANT_T, cx = plant.x + 0.09*sign, cz = SPOT_Z + plant.z;
   for (let i = 0; i < count; i++) {
     const st = p.stutters.includes(i);
     const len = strides[i]! * stride * (st ? 0.42 : 1);
     t -= times[i]! * (i < own ? usualScale : scale) + (st ? hold : 0) + (p.hop && i === 1 ? HOP_TIME : 0);
     cx -= dirX * len; cz -= dirZ * len;
     const side: Side = i % 2 === 0 ? 'R' : 'L';
-    const w = side === 'R' ? 0.09 : -0.09; // step width, runner's right is +x
+    const w = (side === 'R' ? 0.09 : -0.09)*sign; // mirrored stance when running backwards
     const stray = i > 0 && i < count - 1 ? (style.weave ?? 0) * (i % 2 ? 1 : -1) : 0; // the plant step and the first one stay on the line
-    steps.unshift({ side, t, x: cx + (w + stray) * Math.cos(p.angle), z: cz + (w + stray) * Math.sin(p.angle), yaw: p.angle });
+    steps.unshift({ side, t, x: cx + (w + stray) * Math.cos(p.angle), z: cz + (w + stray) * Math.sin(p.angle), yaw: backwards&&i===0 ? -Math.PI+p.angle*.65 : heading });
   }
   // Standing pose: the other foot next to the first one.
-  const f = steps[0]!, k = f.side === 'R' ? -1 : 1;
-  steps.unshift({ side: f.side === 'R' ? 'L' : 'R', t: f.t - 0.3, x: f.x + (0.24 + wide) * k * Math.cos(p.angle) - dirX * 0.12, z: f.z + (0.24 + wide) * k * Math.sin(p.angle) - dirZ * 0.12, yaw: p.angle });
+  const f = steps[0]!, k = (f.side === 'R' ? -1 : 1)*sign;
+  steps.unshift({ side: f.side === 'R' ? 'L' : 'R', t: f.t - 0.3, x: f.x + (0.24 + wide) * k * Math.cos(p.angle) - dirX * 0.12, z: f.z + (0.24 + wide) * k * Math.sin(p.angle) - dirZ * 0.12, yaw: heading });
   return steps;
 }
 
@@ -150,7 +153,7 @@ export class ShooterMotion {
     this.sw = { ...SWINGS[technique] };
     this.form = FORMS[plan.form ?? 'classic'];
     this.show = new Show(plan.flair ?? 1);
-    this.steps = planSteps(plan, this.form.steps);
+    this.steps = planSteps(plan, this.form.steps, this.form.backHeel ? {x:0.26,z:0.36} : this.form.crossBehind ? {x:0.29,z:-0.035} : PLANT, this.form.backHeel);
     const at = (back: number) => this.steps[this.steps.length - 1 - back]?.t ?? 9;
     if (plan.hop) { this.hopFrom = at(2) + 0.13; this.hopTo = at(1); }
     const held = plan.stutters[0];
@@ -166,10 +169,18 @@ export class ShooterMotion {
 
   /** Recovery steps after the strike. */
   private after(): void {
+    if(this.form.backHeel){
+      this.steps.push(
+        {side:'R',t:KICK_LAND,x:-0.13,z:SPOT_Z+0.56,yaw:-Math.PI},
+        {side:'L',t:0.72,x:0.18,z:SPOT_Z+0.84,yaw:-Math.PI},
+        {side:'R',t:1.02,x:-0.13,z:SPOT_Z+0.98,yaw:-Math.PI},
+      );return;
+    }
+    const x = this.form.crossBehind ? 0.34 : 0;
     this.steps.push(
-      { side: 'R', t: KICK_LAND, x: 0.02, z: SPOT_Z - 0.78, yaw: 0 },
-      { side: 'L', t: 0.72, x: -0.22, z: SPOT_Z - 1.3, yaw: 0 },
-      { side: 'R', t: 1.02, x: 0.06, z: SPOT_Z - 1.42, yaw: 0 },
+      { side: 'R', t: KICK_LAND, x: x+0.02, z: SPOT_Z - 0.78, yaw: 0 },
+      { side: 'L', t: 0.72, x: x-0.22, z: SPOT_Z - 1.3, yaw: 0 },
+      { side: 'R', t: 1.02, x: x+0.06, z: SPOT_Z - 1.42, yaw: 0 },
     );
   }
 
@@ -180,14 +191,20 @@ export class ShooterMotion {
     const sx = (first.x + zero.x) / 2, sz = (first.z + zero.z) / 2;
     x.push([this.start - 1, sx], [this.start, sx]); z.push([this.start - 1, sz], [this.start, sz]);
     for (let i = 2; i < s.length; i++) {
-      const w = s[i]!.side === 'R' ? 0.09 : -0.09;
+      const w = (s[i]!.side === 'R' ? 0.09 : -0.09)*(this.form.backHeel?-1:1);
       const len = Math.hypot(s[i]!.x - s[i - 1]!.x, s[i]!.z - s[i - 1]!.z);
       const back = i === s.length - 1 ? 0.42 : 0.24 * Math.min(1, len / 1.1);
       if (this.form.steps?.freeze && s[i]!.t === this.holdTo) { x.push([this.holdTo - STEP_AFTER_FREEZE, x[x.length - 1]![1]]); z.push([this.holdTo - STEP_AFTER_FREEZE, z[z.length - 1]![1]]); }
       x.push([s[i]!.t, s[i]!.x - w - dx * back]); z.push([s[i]!.t, s[i]!.z - dz * back]);
     }
     const bz = SPOT_Z;
-    x.push([-0.08, -0.19], [0, -0.15], [0.12, -0.11], [KICK_LAND, -0.09], [0.72, -0.09], [1.05, -0.08], [1.5, -0.08]);
+    if(this.form.backHeel){
+      x.push([-0.08,0.12],[0,0.12],[0.12,0.10],[KICK_LAND,0.025],[0.72,0.025],[1.05,0.025],[1.5,0.025]);
+      z.push([-0.08,bz+0.58],[0,bz+0.43],[0.12,bz+0.41],[KICK_LAND,bz+0.57],[0.72,bz+0.66],[1.05,bz+0.91],[1.5,bz+0.93]);
+      return {x,z};
+    }
+    if (this.form.crossBehind) x.push([-0.08,0.34], [0,0.29], [0.12,0.29], [KICK_LAND,0.25], [0.72,0.25], [1.05,0.26], [1.5,0.26]);
+    else x.push([-0.08, -0.19], [0, -0.15], [0.12, -0.11], [KICK_LAND, -0.09], [0.72, -0.09], [1.05, -0.08], [1.5, -0.08]);
     z.push([-0.08, bz + 0.23], [0, bz + 0.1], [0.12, bz - 0.12], [KICK_LAND, bz - 0.62], [0.72, bz - 1.1], [1.05, bz - 1.34], [1.5, bz - 1.36]);
     return { x, z };
   }
@@ -254,19 +271,20 @@ export class ShooterMotion {
     let h = lerp(0.925, 0.885, moving) + 0.03 * (0.5 + this.plan.bounce) * Math.cos(2 * Math.PI * (phase.f - 0.82)) * fast * (1 - kick) * (1 - still);
     h = lerp(h, track([[-0.2, 0.865], [-0.05, 0.875], [0.1, 0.905], [0.3, 0.9]], t), kick);
     h += Math.sin(this.idle * 2.1) * 0.004 + this.hopY(t);
-    b.hipsPos.set(px, h, pz);
+    const crossed = this.form.crossBehind ? bump(-0.42,0.37,t) : 0;
+    b.hipsPos.set(px, h - 0.085 * crossed - (this.form.backHeel ? .08*bump(-.55,.42,t) : 0), pz);
     const retract = track([[-0.36, 0], [-0.17, 0.42], [-0.05, 0.16], [0, 0.0], [0.12, -0.34], [0.4, -0.1], [0.7, 0]], t) * lerp(1, 0.8, clamp01(this.sw.open));
     // yawR: positive turns the body towards the player's right (+x).
-    const faceR = lerp(run, 0, toKick);
+    const faceR = this.form.backHeel ? lerp(-Math.PI+run*1.8,-Math.PI,smooth(-0.83,-0.27,t)) : lerp(run, 0, toKick);
     const pelvisR = faceR + retract + hip + swing * 0.13 * (1 - kick);
     const post = 1 - smooth(0.3, 0.7, t), tl = cues.trunkLean * post;
     const lean = lerp(0.03, 0.17, fast) * (1 - kick) + kick * 0.06 + tl * 0.4 + this.sw.over * (this.form.swing?.over ?? 1) * smooth(-0.3, -0.04, t) * (1 - smooth(0.12, 0.5, t));
-    const side = -this.sw.side * (this.form.swing?.side ?? 1) * kick * smooth(-0.3, -0.05, t) * (1 - smooth(0.1, 0.45, t)); // lean over the plant (left) leg
+    const side = (this.form.crossBehind ? 1 : -1)*this.sw.side * (this.form.swing?.side ?? 1) * kick * smooth(-0.3, -0.05, t) * (1 - smooth(0.1, 0.45, t)); // lean over the plant (left) leg
     euler(FACE - pelvisR, lean * 0.55, -side * 0.7, b.hipsRot);
     const chestR = faceR + sh - swing * 0.22 * (1 - kick) + retract * -0.35 + hip * 0.25;
     euler(FACE - chestR, lean * 1.15 + tl * 0.7, -side * 1.25, b.chestRot);
     const down = lerp(0.12, 0.34, smooth(-0.5, -0.15, t)) * (1 - smooth(0.05, 0.3, t));
-    euler(FACE - (gaze + faceR * 0.15), down, 0, b.headRot);
+    euler(FACE - (gaze + faceR * (this.form.backHeel ? .6 : .15)), down, 0, b.headRot);
 
     const show = this.perform(swing, held);
     this.feet(pelvisR);
@@ -314,7 +332,7 @@ export class ShooterMotion {
     let i = -1;
     for (let j = 0; j < steps.length; j++) if (steps[j]!.side === side && (steps[j]!.t <= t || i < 0)) i = j;
     const cur = steps[i]!, next = steps[i + 2], other = steps[i + 1];
-    const yawOf = (s: Step) => (s.t === PLANT_T ? this.plantYaw * this.k : s.yaw);
+    const yawOf = (s: Step) => (s.t === PLANT_T ? (this.form.backHeel ? -Math.PI : 0)+this.plantYaw * this.k : s.yaw);
     const interval = other ? other.t - cur.t : 0.3;
     const speed = other ? Math.hypot(other.x - cur.x, other.z - cur.z) / interval : 0;
     const kicking = cur.t === PLANT_T;
@@ -327,7 +345,7 @@ export class ShooterMotion {
     const pole = (yawR: number) => b.kneePole[side].set(Math.sin(yawR), 0, -Math.cos(yawR));
 
     this.ground[side] = 1;
-    if (side === 'R' && t > steps[steps.length - 5]!.t && t < KICK_LAND && this.kickFoot()) { this.ground.R = smooth(KICK_LAND - 0.12, KICK_LAND, t); return; }
+    if (side === 'R' && t > steps[steps.length - 5]!.t && t < KICK_LAND && (this.form.backHeel ? this.heelFoot() : this.kickFoot())) { this.ground.R = smooth(KICK_LAND - 0.12, KICK_LAND, t); return; }
 
     const roll = smooth(0.45, 1, clamp01((t - cur.t) / (off - cur.t))) * (kicking ? 0.55 : 0.85) * smooth(0, 1.6, speed + (kicking ? 2 : 0));
     this.pivot(cur, yawOf(cur), next ? roll : 0, foot, rot);
@@ -359,6 +377,36 @@ export class ShooterMotion {
     foot.sub(tmp);
   }
 
+  /** A backheel: turn on the final steps, then swing the rear of the boot through the ball. */
+  private heelFoot(): boolean {
+    const {b,t,steps}=this, last=steps[steps.length-5]!, land=steps[steps.length-3]!;
+    const off=last.t+(PLANT_T-last.t)*.66;
+    if(t<off)return false;
+    this.pivot(last,last.yaw,.85,b.foot.R,b.footRot.R);
+    const x0=b.foot.R.x,y0=b.foot.R.y,z0=b.foot.R.z-SPOT_Z;
+    // The true hip cue rotates the heel's contact plane, without changing
+    // selected technique or the authoritative ball launch.
+    const dir=this.cues.hipYaw*this.k*.75, scale=this.plan.scale??1;
+    const turn=smooth(off,-.14,t), recover=smooth(.27,KICK_LAND,t);
+    const along=track([[-.17,.52],[-.09,.4],[-.035,.25],[0,BALL_R/scale],[.035,.02],[.10,-.10],[.17,-.08],[.27,.21],[KICK_LAND,.56]],t);
+    const lateral=track([[-.17,-.14],[-.035,-.045],[0,0],[.10,-.04],[.27,-.13],[KICK_LAND,land.x]],t);
+    const y=track([[-.17,.32],[-.09,.27],[-.035,.18],[0,BALL_R/scale],[.035,.13],[.10,.18],[.17,.22],[.27,.18],[KICK_LAND,ANKLE_H-.025]],t);
+    const yaw=lerp(FACE-last.yaw-2*Math.PI,-dir,turn);
+    const pitch=track([[off,.85],[-.16,-.14],[-.06,-.12],[0,0],[.09,.15],[.2,.15],[KICK_LAND,0]],t);
+    euler(lerp(yaw,0,recover),pitch,0,b.footRot.R);
+    // Track the rear surface itself, then subtract its rotated offset to
+    // obtain an ankle goal. The exact contact is on the incoming hemisphere.
+    tmp.copy(HEEL).applyQuaternion(b.footRot.R);
+    const x=-Math.sin(dir)*along+Math.cos(dir)*lateral-tmp.x;
+    const z=Math.cos(dir)*along+Math.sin(dir)*lateral-tmp.z;
+    b.foot.R.set(lerp(lerp(x0,x,turn),land.x,recover),lerp(lerp(y0,y-tmp.y,turn),ANKLE_H,recover),SPOT_Z+lerp(lerp(z0,z,turn),land.z-SPOT_Z,recover));
+    const toeY=b.foot.R.y+tmp.copy(TOE).applyQuaternion(b.footRot.R).y;
+    if(toeY<.012)b.foot.R.y+=.012-toeY;
+    const poleYaw=lerp(last.yaw,-Math.PI-dir,turn);
+    b.kneePole.R.set(Math.sin(poleYaw),0,-Math.cos(poleYaw));
+    return true;
+  }
+
   /** Path of the kicking foot: hip-driven backswing, knee whip through the ball, follow-through. */
   private kickFoot(): boolean {
     const { b, t, steps } = this;
@@ -375,10 +423,10 @@ export class ShooterMotion {
     const tuck = this.plan.hop ? 0 : 1; // the heel comes up behind the thigh; after a hop there is no time for that
     // along = distance in front of the ball along the swing plane; across = to the right of it
     const cut = 0.07 + 0.05 * inn; // ankle offset so the instep / inside meets the ball centre
-    const along = track([[-0.17, lerp(-0.98, -0.8, tuck) * pw], [-0.09, lerp(-0.7, -0.64, tuck) * pw], [-0.035, -0.4], [0, -(BALL_R + cut)], [0.035, 0.3], [0.1, 0.88 * lerp(1, through, 0.7)], [0.17, 1.12 * through], [0.28, 1.02 * lerp(1, through, 0.7)], [KICK_LAND, 0.78]], t);
-    const across = track([[-0.17, 0.16], [0, 0.035], [0.1, wrap * 0.7], [0.17, wrap], [KICK_LAND, 0.02]], t);
+    const along = this.form.crossBehind ? track([[-0.17,-0.78*pw],[-0.09,-0.62*pw],[-0.035,-0.4],[0,-(BALL_R+cut)],[0.035,0.09],[0.1,0.18],[0.17,0.08],[0.24,-0.16],[0.3,0.08],[KICK_LAND,0.78]],t) : track([[-0.17, lerp(-0.98, -0.8, tuck) * pw], [-0.09, lerp(-0.7, -0.64, tuck) * pw], [-0.035, -0.4], [0, -(BALL_R + cut)], [0.035, 0.3], [0.1, 0.88 * lerp(1, through, 0.7)], [0.17, 1.12 * through], [0.28, 1.02 * lerp(1, through, 0.7)], [KICK_LAND, 0.78]], t);
+    const across = this.form.crossBehind ? track([[-0.17,0.56],[-0.09,0.47],[-0.035,0.16],[0,0.035],[0.035,-0.12],[0.1,-0.19],[0.17,-0.15],[0.24,0.1],[0.3,0.48],[KICK_LAND,land.x]], t) : track([[-0.17, 0.16], [0, 0.035], [0.1, wrap * 0.7], [0.17, wrap], [KICK_LAND, 0.02]], t);
     const top = sw.follow * (shape.follow ?? 1) * lerp(0.85, 1.1, this.power);
-    const up = track([[-0.17, lerp(0.6, 0.64, tuck) * pw], [-0.09, lerp(0.44, 0.5, tuck)], [-0.035, 0.2], [0, lerp(0.125, 0.11, this.lift)], [0.035, 0.17], [0.1, top * 0.66], [0.17, top], [0.28, top * 0.62], [KICK_LAND, ANKLE_H]], t);
+    const up = this.form.crossBehind ? track([[-0.17,0.60*pw],[-0.09,0.44],[-0.035,0.2],[0,lerp(0.125,0.11,this.lift)],[0.035,0.16],[0.1,0.28],[0.17,0.32],[0.25,0.34],[0.3,0.28],[KICK_LAND,ANKLE_H]],t) : track([[-0.17, lerp(0.6, 0.64, tuck) * pw], [-0.09, lerp(0.44, 0.5, tuck)], [-0.035, 0.2], [0, lerp(0.125, 0.11, this.lift)], [0.035, 0.17], [0.1, top * 0.66], [0.17, top], [0.28, top * 0.62], [KICK_LAND, ANKLE_H]], t);
     const e = smooth(off, -0.17, t), out = smooth(0.25, KICK_LAND, t);
     const kx = fx * along + Math.cos(dir) * across, kz = fz * along + Math.sin(dir) * across;
     b.foot.R.set(lerp(lerp(x0, kx, e), land.x, out), lerp(y0, up, e) + 0.1 * bump(off, -0.17, t), SPOT_Z + lerp(lerp(z0, kz, e), land.z - SPOT_Z, out));
@@ -387,7 +435,7 @@ export class ShooterMotion {
     euler(FACE - (dir + turnOut), pitch, 0, b.footRot.R);
     const toeY = b.foot.R.y + tmp.copy(TOE).applyQuaternion(b.footRot.R).y;
     if (toeY < 0.012) b.foot.R.y += 0.012 - toeY; // the studs brush the grass, never dig in
-    const kn = dir + 0.35 * bump(-0.35, 0.02, t) + turnOut * 0.45;
+    const kn = this.form.crossBehind ? dir + track([[-0.35,0],[-0.12,1.1],[0,1.5],[0.025,2.8],[0.17,2.4],[0.25,1.8],[0.35,0]],t) : dir + 0.35 * bump(-0.35, 0.02, t) + turnOut * 0.45;
     b.kneePole.R.set(Math.sin(kn), 0.25 * smooth(0, 0.15, t), -Math.cos(kn));
     return true;
   }

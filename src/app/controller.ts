@@ -846,7 +846,7 @@ export class GameController {
   /** The one button of the game: a match for coins at the chosen place, or against the CPU when there is no connection. */
   play(maxStake?: number): void {
     const { settings } = useGame.getState(), { net, profile } = useClub.getState();
-    if (net === 'offline') { this.startMatch({ mode: 'shootout', difficulty: settings.difficulty, opponent: null }); return; }
+    if (net === 'offline'||net==='old') { this.startMatch({ mode: 'shootout', difficulty: settings.difficulty, opponent: null }); return; }
     const venue = affordable(profile.coins, settings.venue, profile.rookie); if (venue) void this.seek({ mode: 'ranked', venue: venue.id, maxStake: maxStake ?? (profile.rookie ? 0 : venue.stake) }); else this.quit();
   }
   /** Another match against the same person, if they want it too. */
@@ -864,12 +864,12 @@ export class GameController {
     try{connected=await this.club.connect();}catch{ /* treated as offline below */ }
     const current=useGame.getState();if(this.seekRequest!==request||current.screen!=='lobby'||current.duel?.phase!=='seeking')return;
     this.seekRequest=null;
-    if(!connected||!this.club.token){this.failed('offline');return;}
+    if(!connected||!this.club.token){this.failed(useClub.getState().net==='old'?'old':'offline');return;}
     const link = new DuelLink(this.world, this.club.token, (s) => {if(this.flow?.kind==='duel'&&this.flow.link===link)this.linked(s);}); link.client.onChange = (m) => this.heard(link, m);
     this.flow = { kind: 'duel', link, judged: -1, corrections: 0, n: -1 }; link.seek(what);
   }
   /** Said where the match was asked for: at home, or on the page for friends. */
-  private failed(why: ApiError): void { this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
+  private failed(why: ApiError): void { if(why==='old')useClub.getState().set({net:'old'});this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
   toLobby(): void { this.cancelSeek(); useGame.getState().set({ screen: 'lobby' }); if (useClub.getState().net !== 'online') void this.club.connect(); }
   sound(name: Parameters<GameAudio['play']>[0]): void { this.audio.play(name); }
   cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }

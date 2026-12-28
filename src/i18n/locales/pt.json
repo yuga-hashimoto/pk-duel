@@ -735,6 +735,8 @@
 "form_ninja":"Corrida Furtiva",
 "form_iai":"Saque Rápido",
 "form_toePoke":"Toque de Bico",
+"form_backheel":"Calcanhar",
+"form_rabona":"Rabona",
 "form_gunslinger":"Pistoleiro"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, o Juiz dos Mortos","Mentira não passa","O livro dele registra todo pênalti que você já perdeu.","Ele julga hábitos e quadris. Varie tudo e ache os cantos."],
 "gaia":["Gaia, a Mãe Terra","Abraça todas as coisas","Apanha tudo o que cai: sementes, bolas, dias ruins.","Os braços dela cobrem a terra. Dê tudo no canto mais longe."],
 "leviathan":["Leviatã, o Dragão Marinho","Engole a maré","Fica alegre nas tempestades. Só joga em casa na maré alta.","Ele avança como uma onda. Deixe quebrar e escolha o outro lado."],
-"infinity":["Nova, o Infinito","Salva cada linha do tempo","Já defendeu, em outro universo, o chute que você deu.","O aceno é ilusão e ele espera. Só um canto perfeito marca."]
+"infinity":["Nova, o Infinito","Salva cada linha do tempo","Já defendeu, em outro universo, o chute que você deu.","O aceno é ilusão e ele espera. Só um canto perfeito marca."],
+"mina_kisaragi":["Mina Kisaragi","Rasteiro · Calcanhar","Aproxima-se de costas e chuta com o calcanhar.","Sempre rasteiro e rápido, por baixo das luvas."],
+"amina_diallo":["Amina Diallo","Bomba · Disparada","Mais força, menos precisão.","Rápido demais para pegar, mas espalha muito."],
+"elena_marquez":["Elena Marquez","Colocado · Serpente","Chutes com efeito curvam mais","Curva no fim, contorna a luva e vai no canto."],
+"freya_lind":["Freya Lind","Cavadinha · Parada Brusca","Para para atrair o salto cedo. Um pouco menos de força.","Flutua no meio. Ruim contra goleiro que fica ou duas vezes seguidas."],
+"sofia_vale":["Sofia Vale","Trivela · Rabona","Cruza a perna do chute por trás da perna de apoio.","O quadril quase não entrega. Menos precisão."],
+"hana_mori":["Hana Mori","Ficar no centro","Mantém a calma na hora decisiva","Flutua no meio. Ruim contra goleiro que fica ou duas vezes seguidas."],
+"samira_haddad":["Samira Haddad","Saltar cedo","Sai mais cedo","Para para atrair o salto cedo. Um pouco menos de força."],
+"imani_brooks":["Imani Brooks","Ler e saltar","As mãos acompanham mais a bola","Curva no fim, contorna a luva e vai no canto."],
+"lin_qiao":["Lin Qiao","Saltar tarde","As mãos acompanham mais a bola","Rápido demais para pegar, mas espalha muito."],
+"leona_costa":["Leona Costa","Ler e saltar","Mantém a calma na hora decisiva","O quadril quase não entrega. Menos precisão."]
 }
 }

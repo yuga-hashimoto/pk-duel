@@ -301,6 +301,10 @@ export class Accounts {
     this.sql.exec('INSERT INTO cpu_ladder VALUES (?,?,?,?,?) ON CONFLICT(season,bot) DO UPDATE SET rating=excluded.rating,wins=excluded.wins,losses=excluded.losses',seasonOf(this.now()),entry.id,rating,entry.wins+Number(won),entry.losses+Number(!won));
   }
 
+  /** A legacy room is allowed to settle only a match the ledger knows. */
+  hasMatchBooking(match:string):boolean {
+    return this.sql.exec<{found:number}>("SELECT 1 AS found FROM receipts WHERE game=? AND state='pending' UNION ALL SELECT 1 AS found FROM matches WHERE id=? LIMIT 1",match,match).toArray().length>0;
+  }
   /** Books a finished match once, however often it is reported. The stakes are already aside: the winner takes both. */
   settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number }): [Reward | null, Reward | null] {
     const known = this.sql.exec<{ result: string }>('SELECT result FROM matches WHERE id = ?', match).toArray()[0]; if (known) return JSON.parse(known.result) as [Reward | null, Reward | null];

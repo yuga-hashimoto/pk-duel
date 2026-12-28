@@ -1,3 +1,4 @@
+import { catalogRejection,renewCatalogRoom,settleCatalogRoom } from './catalog';
 import { DurableObject } from 'cloudflare:workers';
 import type { ApiError, QueueHello, QueueMsg } from '../src/core/account';
 import { PROTOCOL, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
@@ -46,6 +47,7 @@ export class Hub extends DurableObject<Env> {
     const path = new URL(req.url).pathname.slice(5);
     try {
       if (path === 'queue') return this.queue(req);
+      const outdated=catalogRejection(req,path);if(outdated)return outdated;
       if (path === 'admob' && req.method === 'GET') return (await adCallback(this.accounts, new URL(req.url).search.slice(1), await this.googleKeys(), this.env.ADMOB_UNITS ?? '')) ? json({ ok: true }) : fail('bad', 400);
       if (path === 'revenuecat' && req.method === 'POST') return this.refunds(req);
       if (req.method === 'GET' && path === 'config') return json(authConfig(this.env));
@@ -222,19 +224,21 @@ export class Hub extends DurableObject<Env> {
     if (poor.length) { for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: poor.includes(p.me.id) ? 'coins' : 'busy' }); return; }
     this.opening.add(first);
     try {
-      await this.env.ROOM.get(room).open({ players: [two[0].me, two[1].me], tickets, cpu, friendly: !venue, stake, ...(weekly !== undefined ? {weekly} : {}) });
+      await this.env.ROOM.get(room).open({ protocol: PROTOCOL, players: [two[0].me, two[1].me], tickets, cpu, friendly: !venue, stake, ...(weekly !== undefined ? {weekly} : {}) });
       two.forEach((p, i) => p.ws && this.tell(p.ws, { k: 'room', id: room.toString(), ticket: tickets[i]! }));
     } catch (e) { console.error('room', e); this.accounts.refund(first); for (const p of two) if (p.ws) this.tell(p.ws, { k: 'fail', why: 'busy' }); }
     finally { this.opening.delete(first); }
   }
 
   /** Called by a room when a match is over. */
-  settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number }): [Reward | null, Reward | null] { return this.accounts.settle(match, players, report, o); }
+  settle(match: string, players: readonly [PlayerInfo, PlayerInfo], report: MatchReport, o: { cpu: Seat | null; friendly: boolean; stake: number; weekly?: number; protocol?:number }): [Reward | null, Reward | null] { return settleCatalogRoom(this.accounts,o.protocol,match,players,report,o); }
   /** Called by a room when both want another match: their stakes, and their teams as they are now. */
-  renew(match: string, players: readonly [PlayerInfo, PlayerInfo], o: { cpu: Seat | null; stake: number; maxStake: readonly [number, number] }): [PlayerInfo, PlayerInfo] | 'coins' {
-    if (players.some((p, i) => i !== o.cpu && (this.accounts.active(p.id) || entryCost(o.stake,Number(this.accounts.rookie(p.id))) > o.maxStake[i]!))) return 'coins';
-    if (this.accounts.stake(match, players.filter((_, i) => i !== o.cpu).map((p) => p.id), o.stake, o.cpu !== null).length) return 'coins';
-    return players.map((p,i)=>i===o.cpu?{...p,rating:this.accounts.rankedBots().find(b=>b.id===p.id)?.rating??p.rating}:this.accounts.info(p.id)??p) as [PlayerInfo,PlayerInfo];
+  renew(match: string, players: readonly [PlayerInfo, PlayerInfo], o: { cpu: Seat | null; stake: number; maxStake: readonly [number, number];protocol?:number }): [PlayerInfo, PlayerInfo] | 'coins' {
+    return renewCatalogRoom(o.protocol,()=>{
+      if (players.some((p, i) => i !== o.cpu && (this.accounts.active(p.id) || entryCost(o.stake,Number(this.accounts.rookie(p.id))) > o.maxStake[i]!))) return 'coins';
+      if (this.accounts.stake(match, players.filter((_, i) => i !== o.cpu).map((p) => p.id), o.stake, o.cpu !== null).length) return 'coins';
+      return players.map((p,i)=>i===o.cpu?{...p,rating:this.accounts.rankedBots().find(b=>b.id===p.id)?.rating??p.rating}:this.accounts.info(p.id)??p) as [PlayerInfo,PlayerInfo];
+    });
   }
 }
 

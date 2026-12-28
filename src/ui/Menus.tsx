@@ -42,7 +42,7 @@ export function Purse() {
 export function NetGate({ children }: { children: ReactNode }) {
   const t = useT(), ctl = useCtl(), net = useClub((s) => s.net);
   if (net === 'online') return <>{children}</>;
-  return <section className="gate"><h3>{t(net === 'offline' ? 'e_offline' : 'connecting')}</h3>{net === 'offline' && <><p>{t('needNet')}</p><button className="line" data-primary onClick={() => void ctl.club.connect()}><b>{t('retry')}</b></button></>}</section>;
+  return <section className="gate"><h3>{t(net === 'old' ? 'e_old' : net === 'offline' ? 'e_offline' : 'connecting')}</h3>{(net === 'offline'||net==='old') && <>{net==='offline'&&<p>{t('needNet')}</p>}<button className="line" data-primary onClick={() => void ctl.club.connect()}><b>{t('retry')}</b></button></>}</section>;
 }
 
 /** Coins for the visit and the end of a season, once. */
@@ -73,7 +73,7 @@ function Stage({ onVenue }: { onVenue: (id: VenueId) => void }) {
   const ads = useMoney((s) => s.money.ads), video = useVideo(), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string | null, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
-  if (net === 'offline') return <>{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
+  if (net === 'offline'||net==='old') return <>{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
   // The cached team is already playable: a slow sign-in must not block a local match.
   if (net !== 'online') return big(t('playCpu'), null, solo);
   return (
@@ -131,7 +131,7 @@ export function Title() {
     <main className={done ? 'title home' : 'title'} data-menu>
       <header><h1>{t('appName')}</h1><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
       <News />
-      {net === 'online' ? <button className="me" onClick={() => go('profile')} title={t('profileT')}><Avatar avatar={p.avatar} fallback={p.squad.takers[0]!} /><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></button> : <div className="me"><span>{t(net === 'offline' ? 'offlineShort' : 'connecting')}</span></div>}
+      {net === 'online' ? <button className="me" onClick={() => go('profile')} title={t('profileT')}><Avatar avatar={p.avatar} fallback={p.squad.takers[0]!} /><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></button> : net==='old'&&ctl.club.token ? <button className="me" onClick={()=>go('profile')} aria-label={t('profileT')+' · '+t('e_old')}><span>{t('e_old')} · {t('profileT')}</span></button> : <div className="me"><span>{t(net === 'old' ? 'e_old' : net === 'offline' ? 'offlineShort' : 'connecting')}</span></div>}
       <nav>
         <Stage onVenue={setVenue} />
         <div className="home-activities">

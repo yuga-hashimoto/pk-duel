@@ -75,9 +75,13 @@ const frame = (f: Forge, a: string, light: string, long: number) => {
 const sweep = (f: Forge, a: string) => { if (!f.hatted) lock(f, [[0.035, 0.11, 0.075], [-0.012, 0.094, 0.103], [-0.056, 0.064, 0.096], [-0.08, 0.02, 0.072]], [0.006, 0.016, 0.012, 0.001], a); };
 
 function longHair(f: Forge, a: string, b: string, make: string): void {
+  // Keep the original costume variants unchanged. Athletic styles use simple
+  // ties without decorative bows or pins, suitable for the pitch.
+  const sport = make.startsWith('sport');
+  if (sport) make = make.slice(5).toLowerCase();
   const light = `#${new Color(a).lerp(new Color('#ffffff'), 0.22).getHexString()}`, low = f.hatted;
   cap(f, a, light, make, make === 'mane' ? 0.03 : make === 'bob' ? 0.024 : 0.019);
-  if (make === 'bob') { fall(f, a, light, 1.6, 0.98, 1.08, true); if (!low) bow(f, [-0.084, 0.082, 0.052], b); return; }
+  if (make === 'bob') { fall(f, a, light, 1.6, 0.98, 1.08, true); if (!low && !sport) bow(f, [-0.084, 0.082, 0.052], b); return; }
   if (make === 'mane') {
     // From far away the locks alone carry the shape.
     if (f.fine) { fall(f, a, light, 1.47, 1.2, 1.18, false); frame(f, a, light, 0.04); }
@@ -94,7 +98,7 @@ function longHair(f: Forge, a: string, b: string, make: string): void {
   if (make === 'pony') {
     const tie: V3 = low ? [-0.03, 0.014, -0.115] : [-0.028, 0.098, -0.1];
     lock(f, [tie, low ? [-0.085, 0.022, -0.165] : [-0.075, 0.15, -0.15], [-0.14, 0.05, -0.145], [-0.158, -0.065, -0.11], [-0.138, -0.17, -0.09]], [0.026, 0.046, 0.044, 0.03, 0.001], a, { loose: (p) => ramp(-0.12, -0.16, p.z) * 0.4 + ramp(1.72, 1.55, p.y) * 1.3 }, 12, 20);
-    bow(f, [tie[0] - 0.012, tie[1] + 0.012, tie[2] - 0.016], b); frame(f, a, light, 0); sweep(f, a); return;
+    if (sport) f.add(HB, f.ball(0.026, 12), b, { at: H(...tie), scale: [0.7,0.75,0.75] }); else bow(f, [tie[0] - 0.012, tie[1] + 0.012, tie[2] - 0.016], b); frame(f, a, light, 0); sweep(f, a); return;
   }
   if (make === 'twin') {
     for (const s of SIDES) {
@@ -108,7 +112,7 @@ function longHair(f: Forge, a: string, b: string, make: string): void {
     const at: V3 = low ? [0, -0.012, -0.128] : [0, 0.118, -0.078];
     f.add(HB, f.ball(0.056, 24), a, { at: H(...at), scale: [1.05, 0.92, 1], to: [light, (p) => (Math.sin((p.y * 2 + Math.atan2(p.x, p.z + 0.07) * 0.05) * 260) > 0.6 ? 0.6 : 0)] });
     f.add(HB, f.ring(0.042, 0.009, 24), b, { at: H(at[0], at[1] - 0.026, at[2] + 0.014), turn: [Math.PI / 2 - 0.55, 0, 0] });
-    if (!low) { f.add(HB, f.tube(0.0032, 0.0032, 0.17, 7), '#f0c14b', { at: H(0.004, at[1] + 0.012, at[2]), turn: [0.25, 0, 1.15], mat: 'metal' }); f.add(HB, f.ball(0.012, 10), b, { at: H(-0.074, at[1] + 0.046, at[2] - 0.008) }); }
+    if (!low && !sport) { f.add(HB, f.tube(0.0032, 0.0032, 0.17, 7), '#f0c14b', { at: H(0.004, at[1] + 0.012, at[2]), turn: [0.25, 0, 1.15], mat: 'metal' }); f.add(HB, f.ball(0.012, 10), b, { at: H(-0.074, at[1] + 0.046, at[2] - 0.008) }); }
     frame(f, a, light, 0); return;
   }
   if (make === 'braid') {

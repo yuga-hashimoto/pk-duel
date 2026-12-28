@@ -37,6 +37,13 @@ describe.each(Object.entries(locales))('%s', (code, locale) => {
       expect(/[ぁ-んァ-ヶ]/.test(s), `${code} ${k} still has Japanese`).toBe(false);
     }
   });
+  it('names the actual special forms on their new athlete cards',()=>{
+    const mina=locale.cards.mina_kisaragi!,sofia=locale.cards.sofia_vale!;
+    expect(mina[1]).toContain(locale.ui.form_backheel);
+    expect(sofia[1]).toContain(locale.ui.form_rabona);
+    expect(mina[2]).not.toBe(locale.ui.runShortD);
+    expect(sofia[2]).not.toBe(locale.ui.fx_tricks);
+  });
   it('translates the four texts of every player', () => {
     expect(sorted(locale.cards)).toEqual([...people.keys()].sort());
     for (const [id, texts] of Object.entries(locale.cards)) {

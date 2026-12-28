@@ -735,6 +735,8 @@
 "form_ninja":"Lari Bayangan",
 "form_iai":"Tebas Kilat",
 "form_toePoke":"Tusuk Ujung Kaki",
+"form_backheel":"Tendangan tumit",
+"form_rabona":"Rabona",
 "form_gunslinger":"Penembak Cepat"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio si Hakim Kematian","Tak ada dusta yang lolos","Semua penaltimu yang gagal tercatat di bukunya.","Ia menilai kebiasaan dan pinggul. Ubah semua, cari pojok."],
 "gaia":["Gaila si Ibu Bumi","Memeluk segalanya","Menangkap apa pun yang jatuh: biji, bola, hari buruk.","Tangannya seluas bumi. Pojok jauh, tenaga penuh."],
 "leviathan":["Leviath si Naga Laut","Menelan ombak besar","Ceria saat badai. Mau main kandang hanya saat pasang tinggi.","Menerjang awal. Biarkan ombak pecah, lalu pilih arah lain."],
-"infinity":["Nova si Tanpa Batas","Menjaga semua garis waktu","Sudah menahan tendanganmu di alam semesta lain.","Lambaiannya ilusi, ia menunggu. Hanya yang sempurna lolos."]
+"infinity":["Nova si Tanpa Batas","Menjaga semua garis waktu","Sudah menahan tendanganmu di alam semesta lain.","Lambaiannya ilusi, ia menunggu. Hanya yang sempurna lolos."],
+"mina_kisaragi":["Mina Kisaragi","Mendatar · Tendangan tumit","Mendekat dengan membelakangi gawang dan menendang dengan tumit.","Selalu menyusur rumput, cepat, di bawah sarung tangan."],
+"amina_diallo":["Amina Diallo","Keras · Lari Kilat","Tenaga lebih besar, akurasi lebih rendah.","Terlalu cepat untuk ditahan, tapi sangat menyebar."],
+"elena_marquez":["Elena Marquez","Pisang · Melingkar","Tendangan melengkung lebih tajam","Membelok di akhir, mengitari sarung tangan ke sudut."],
+"freya_lind":["Freya Lind","Panenka · Berhenti Mendadak","Berhenti untuk memancing kiper melompat dulu. Tenaga sedikit berkurang.","Melayang ke tengah. Buruk melawan kiper yang diam, atau dua kali beruntun."],
+"sofia_vale":["Sofia Vale","Kaki luar · Rabona","Menyilangkan kaki penendang di belakang kaki tumpu.","Pinggul nyaris tak membocorkan. Kurang akurat."],
+"hana_mori":["Hana Mori","Tetap di tengah","Tetap tenang di saat penting","Melayang ke tengah. Buruk melawan kiper yang diam, atau dua kali beruntun."],
+"samira_haddad":["Samira Haddad","Melompat lebih awal","Melompat lebih cepat","Berhenti untuk memancing kiper melompat dulu. Tenaga sedikit berkurang."],
+"imani_brooks":["Imani Brooks","Baca lalu lompat","Tangan mengikuti bola lebih lama","Membelok di akhir, mengitari sarung tangan ke sudut."],
+"lin_qiao":["Lin Qiao","Melompat terlambat","Tangan mengikuti bola lebih lama","Terlalu cepat untuk ditahan, tapi sangat menyebar."],
+"leona_costa":["Leona Costa","Baca lalu lompat","Tetap tenang di saat penting","Pinggul nyaris tak membocorkan. Kurang akurat."]
 }
 }

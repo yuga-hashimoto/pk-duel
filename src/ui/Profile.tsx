@@ -104,7 +104,17 @@ function Care() {
   );
 }
 
+/** When only the card catalog is outdated, keep account removal and
+ * sign-out available without asking for an unsupported profile or squad. */
+function OldAccountControls(){
+  const t=useT(),ctl=useCtl(),linked=useClub(s=>s.profile.linked),[busy,setBusy]=useState(false),[said,setSaid]=useState<Key|null>(null);
+  return <>{linked.length>0&&<section className="profile">
+    <p className="note">{t('logoutD')}</p><button className="line" disabled={busy} onClick={()=>{setBusy(true);setSaid(null);ctl.club.signOut().catch(e=>setSaid(why(e,'e_offline'))).finally(()=>setBusy(false));}}><b>{t('logout')}</b></button>
+    {said&&<p className="warn" role="alert">{t(said)}</p>}
+  </section>}<Care/></>;
+}
 export function ProfileScreen() {
-  const t = useT(), who = useClub((s) => s.profile.id);
+  const t=useT(),ctl=useCtl(),who=useClub(s=>s.profile.id),net=useClub(s=>s.net);
+  if(net==='old'&&ctl.club.token)return <Panel title={t('profileT')}><NetGate>{null}</NetGate><OldAccountControls key={who}/></Panel>;
   return <Panel title={t('profileT')}><NetGate><Name key={`n${who}`} /><Picture key={`p${who}`} /><SignIn /><Move key={`m${who}`} /><Care key={`c${who}`} /></NetGate></Panel>;
 }

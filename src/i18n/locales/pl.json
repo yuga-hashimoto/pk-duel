@@ -735,6 +735,8 @@
 "form_ninja":"Bieg cienia",
 "form_iai":"Szybkie dobycie",
 "form_toePoke":"Strzał noskiem",
+"form_backheel":"Strzał piętą",
+"form_rabona":"Rabona",
 "form_gunslinger":"Rewolwerowiec"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, sędzia umarłych","Żadne kłamstwo nie przejdzie","W jego księdze są wszystkie twoje niewykorzystane karne.","Bada nawyki i biodra. Zmieniaj wszystko, szukaj rogów."],
 "gaia":["Gaila, Matka Ziemia","Przytula wszystko","Łapie, co spada: nasiona, piłki, złe dni.","Sięga przez całą ziemię. Włóż wszystko w daleki róg."],
 "leviathan":["Leviath, smok morski","Połyka falę","Wesoły w czasie burzy. Mecze domowe tylko przy przypływie.","Fala rusza wcześnie. Poczekaj, aż pęknie, i zmień stronę."],
-"infinity":["Nova, Nieskończoność","Ratuje każdą linię czasu","Obronił już strzał, który oddałeś w innym wszechświecie.","Machanie to iluzja, a on czeka. Liczy się tylko perfekcja."]
+"infinity":["Nova, Nieskończoność","Ratuje każdą linię czasu","Obronił już strzał, który oddałeś w innym wszechświecie.","Machanie to iluzja, a on czeka. Liczy się tylko perfekcja."],
+"mina_kisaragi":["Mina Kisaragi","Po ziemi · Strzał piętą","Podbiega tyłem i uderza piłkę piętą.","Zawsze po ziemi, szybko, pod rękawicami."],
+"amina_diallo":["Amina Diallo","Mocny · Pełny sprint","Więcej mocy, mniej precyzji.","Zbyt szybki do obrony, ale mocno rozrzuca."],
+"elena_marquez":["Elena Marquez","Rogal · Boczny łuk","Podkręcone strzały skręcają mocniej","Skręca późno, omija rękawicę i wpada w róg."],
+"freya_lind":["Freya Lind","Panenka · Nagły stop","Staje, by wywabić wczesną paradę. Trochę mniej mocy.","Szybuje w środek. Słaby na bramkarza, który zostaje, lub dwa razy z rzędu."],
+"sofia_vale":["Sofia Vale","Zewnętrzną · Rabona","Krzyżuje nogę kopiącą za nogą podporową.","Biodra mało zdradzają. Mniej celny."],
+"hana_mori":["Hana Mori","Zostaje na środku","Zachowuje spokój, gdy trzeba","Szybuje w środek. Słaby na bramkarza, który zostaje, lub dwa razy z rzędu."],
+"samira_haddad":["Samira Haddad","Wczesny wyskok","Wcześniej się rzuca","Staje, by wywabić wczesną paradę. Trochę mniej mocy."],
+"imani_brooks":["Imani Brooks","Odczyt i wyskok","Ręce dłużej podążają za piłką","Skręca późno, omija rękawicę i wpada w róg."],
+"lin_qiao":["Lin Qiao","Późny wyskok","Ręce dłużej podążają za piłką","Zbyt szybki do obrony, ale mocno rozrzuca."],
+"leona_costa":["Leona Costa","Odczyt i wyskok","Zachowuje spokój, gdy trzeba","Biodra mało zdradzają. Mniej celny."]
 }
 }
