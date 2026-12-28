@@ -4,6 +4,8 @@ import type { FormId } from '../core/motion/forms';
 import type { Technique } from '../core/types';
 
 export interface AlbumOptions { filter: 'all' | 'owned' | 'missing' | 'max'; order: 'rarity' | 'strength'; query: string; rarity: Rarity | 'all'; signature: Technique | 'any'; form: FormId | 'any' }
+// A transient return point for a card detail or free trial. Never persisted.
+export interface AlbumBrowsing {options:Readonly<AlbumOptions>;limit:number;expanded:boolean;scrollTop:number}
 export const ALBUM_DEFAULT: AlbumOptions = {filter:'all',order:'rarity',query:'',rarity:'all',signature:'any',form:'any'};
 const normalized = (s: string) => s.normalize('NFKC').trim().toLowerCase();
 

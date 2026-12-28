@@ -94,3 +94,23 @@ it('previews shop cards without charging and returns to the originating shop det
   expect(useClub.getState().profile).toBe(before);expect(useGame.getState().settings).toBe(settings);
   useGame.getState().set({screen:'title',shopReturn:null});
 });
+
+it('carries a local album return point through both live and summary trials, not shop previews',()=>{
+  useClub.getState().set({profile:{...useClub.getState().profile,...profile}});
+  const c=Object.create(GameController.prototype) as GameController,startPractice=vi.fn(),quit=vi.fn();
+  Object.assign(c,{startPractice,quit});
+  const album={options:{filter:'owned',order:'strength',query:'Aoi',rarity:2,signature:'any',form:'any'},limit:72,expanded:true,scrollTop:485} as const;
+  useGame.getState().set({screen:'team',settings:{...DEFAULTS,difficulty:'pro'},teamReturn:null,shopReturn:null});
+  c.startCardTrial('aoi',2,undefined,album);
+  const s=startPractice.mock.lastCall?.[0];
+  expect(s.trialCard.album).toEqual(album);expect(s.trialCard.album).not.toBe(album);expect(s.trialCard.album.options).not.toBe(album.options);
+  Object.assign(c,{flow:{kind:'practice',s}});
+  useGame.getState().set({screen:'play'});
+  c.returnToTeam();expect(useGame.getState().teamReturn).toEqual({id:'aoi',slot:2,album});
+  const summary=createPracticeSummary(s,{attempts:5,successes:2,best:2,streak:0},null,[])!;
+  useGame.getState().set({screen:'practiceSummary',practiceSummary:summary});
+  c.returnToTeam();expect(useGame.getState().teamReturn).toEqual({id:'aoi',slot:2,album});
+  c.startCardTrial('aoi',undefined,'shop',album);
+  expect(startPractice.mock.lastCall?.[0].trialCard.album).toBeUndefined();
+  useGame.getState().set({screen:'title',teamReturn:null,practiceSummary:null});
+});

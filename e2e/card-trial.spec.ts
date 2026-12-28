@@ -25,6 +25,10 @@ test('acquired nonstarters can be tested at their actual level and return to the
     await page.locator('.detail .card-trial').click();
   };
   await page.locator('.squad button').nth(2).click();
+  const filters=page.locator('.album-filters'),search=filters.locator('input');
+  await filters.getByRole('button',{name:'Signed',exact:true}).click();
+  await filters.getByRole('button',{name:'Strength',exact:true}).click();
+  await filters.locator('.album-advanced-toggle').click();
   await pick('aoi');
   await expect(page.locator('.score .trial-card-label')).toContainText('Lv.3');
   await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
@@ -51,6 +55,11 @@ test('acquired nonstarters can be tested at their actual level and return to the
   await page.locator('.detail .back').click();
   await expect(page.locator('.album')).toBeVisible();
   await expect(page.locator('.squad button[aria-pressed=true] small')).toHaveText('2');
+  await expect(search).toHaveValue(taker.profile.name.en);
+  await expect(filters.getByRole('button',{name:'Signed',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(filters.getByRole('button',{name:'Strength',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(filters.locator('.album-advanced-toggle')).toHaveAttribute('aria-expanded','true');
+  await expect(page.locator('.album button')).toHaveCount(1);
   await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
   await page.locator('.squad button').first().click();
   await pick('silva');
@@ -65,6 +74,12 @@ test('acquired nonstarters can be tested at their actual level and return to the
   await page.locator('.detail .back').click();
   await expect(page.locator('.panel .tabs button[aria-pressed=true]')).toHaveText('Keepers');
   await expect(page.locator('.album')).toBeVisible();
+  await expect(search).toHaveValue(keeper.profile.name.en);
+  await expect(filters.locator('.album-advanced-toggle')).toHaveAttribute('aria-expanded','true');
+  await page.locator('.dock button').filter({hasText:'Home'}).click();
+  await page.locator('.dock button').filter({hasText:'Cards'}).click();
+  await expect(search).toHaveValue('');
+  await expect(filters.locator('.album-advanced-toggle')).toHaveAttribute('aria-expanded','false');
   expect(await page.evaluate(()=>{
     const {club,store}=window.__pk as unknown as Pk,p=club.getState().profile;
     return {squad:p.squad,coins:p.coins,owned:p.owned,records:store.getState().records.length};
@@ -89,6 +104,8 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
     const hidden=page.locator(`.album button:has(img[src*="/${id}.webp"])`);
     for(let n=0;n<10&&await hidden.count()===0;n++)await page.locator('.album-more').click();
     await expect(hidden.locator('.card.dark')).toBeVisible();
+    await hidden.scrollIntoViewIfNeeded();
+    const albumState={count:await page.locator('.album button').count(),scroll:await page.locator('.panel .body').evaluate(el=>el.scrollTop)};
     await hidden.click();
     const button=page.locator('.detail .card-trial');
     await expect(button).toContainText('Lv.1');
@@ -100,8 +117,9 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
       const s=(window.__pk as unknown as Pk).controller.sim.o;
       return kind==='taker'?{id:s.shooter.id,human:s.human,skill:s.skill?.shooter}:{id:s.keeper.id,human:s.human,skill:s.skill?.keeper};
     },card.kind)).toMatchObject({id,human:card.kind==='taker'?'shooter':'keeper',skill:card.kind==='taker'?takerSkill(card,1):goalieSkill(card,1)});
+    return albumState;
   };
-  await preview('sofia_vale');
+  const initial=await preview('sofia_vale');
   for(let i=0;i<5;i++){
     if(i)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
     await page.evaluate(()=>{
@@ -125,6 +143,9 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
   await page.locator('.practice-summary-back').click();
   await expect(page.locator('.detail h2')).toHaveText(cardOf('sofia_vale')!.profile.name.en);
   await page.locator('.detail .back').click();
+  await expect(page.locator('.album-filters').getByRole('button',{name:'Not signed',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.album button')).toHaveCount(initial.count);
+  await expect.poll(async()=>Math.abs(await page.locator('.panel .body').evaluate(el=>el.scrollTop)-initial.scroll)).toBeLessThan(4);
   await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
   await preview('silva');
   await page.locator('.pause').click();
@@ -134,6 +155,18 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
   await page.locator('.detail .back').click();
   await expect(page.locator('.panel .tabs button[aria-pressed=true]')).toHaveText('Keepers');
   await expect(page.locator('.album')).toBeVisible();
+  // A much later unowned card must return to the loaded page and scroll position,
+  // not force the player to page through the long catalog again.
+  await page.locator('.panel .tabs button').filter({hasText:'Takers'}).click();
+  const deep=await preview('nyberg');
+  expect(deep.count).toBeGreaterThan(36);
+  expect(deep.scroll).toBeGreaterThan(0);
+  await page.locator('.pause').click();
+  await page.locator('.team-return').click();
+  await expect(page.locator('.detail h2')).toHaveText(cardOf('nyberg')!.profile.name.en);
+  await page.locator('.detail .back').click();
+  await expect(page.locator('.album button')).toHaveCount(deep.count);
+  await expect.poll(async()=>Math.abs(await page.locator('.panel .body').evaluate(el=>el.scrollTop)-deep.scroll)).toBeLessThan(4);
   expect(await page.evaluate(()=>{
     const {club,store}=window.__pk as unknown as Pk;
     return {profile:club.getState().profile,records:store.getState().records,practiceRecords:store.getState().settings.practiceRecords};

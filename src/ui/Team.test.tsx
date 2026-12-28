@@ -143,19 +143,44 @@ describe('lineup comparison before confirming a card replacement', () => {
   });
   it('tests a newly acquired player without replacing a starter or spending anything',()=>{
     pickCard('aoi');click(host.querySelector('.card-trial')!);
-    expect(startCardTrial).toHaveBeenCalledWith('aoi');expect(squad).not.toHaveBeenCalled();
+    expect(startCardTrial).toHaveBeenCalledWith('aoi',undefined,undefined,expect.objectContaining({limit:36}));expect(squad).not.toHaveBeenCalled();
     click(host.querySelector('.detail .back')!);pickCard('nyberg');
     const preview=host.querySelector('.card-trial')!;
     expect(preview.textContent).toContain('Lv.1');
     expect(preview.textContent).toContain('まだ獲得していません');
     click(preview);
-    expect(startCardTrial).toHaveBeenCalledWith('nyberg');
+    expect(startCardTrial).toHaveBeenCalledWith('nyberg',undefined,undefined,expect.objectContaining({limit:72}));
     expect(squad).not.toHaveBeenCalled();
   });
   it('passes only the explicitly selected compatible position when launching a trial',()=>{
     pickSlot(2);pickCard('aoi');click(host.querySelector('.card-trial')!);
-    expect(startCardTrial).toHaveBeenCalledExactlyOnceWith('aoi',1);
+    expect(startCardTrial).toHaveBeenCalledExactlyOnceWith('aoi',1,undefined,expect.objectContaining({limit:36}));
     expect(squad).not.toHaveBeenCalled();
+  });
+  it('restores the exact album filters and expanded state through card detail and trial return',()=>{
+    const filter=(name:string)=>[...host.querySelectorAll<HTMLButtonElement>('.album-filters button')].find(b=>b.textContent===name)!;
+    click(filter(translate('ja','albumOwned')));
+    click(host.querySelector('.album-advanced-toggle')!);
+    const rarity=cardOf('aoi')!.rarity;
+    click(filter('★'+rarity));
+    const ids=()=>[...host.querySelectorAll('.album img')].map(i=>i.getAttribute('src'));
+    const before=ids();expect(before.some(id=>id?.includes('/aoi.webp'))).toBe(true);
+    pickCard('aoi');click(host.querySelector('.detail .back')!);
+    expect(host.querySelector('.album-advanced-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(ids()).toEqual(before);
+    pickCard('aoi');click(host.querySelector('.card-trial')!);
+    const album=startCardTrial.mock.lastCall?.[3];
+    expect(album).toMatchObject({options:{filter:'owned',rarity},expanded:true,limit:36});
+    act(()=>root.unmount());root=createRoot(host);
+    useGame.getState().set({teamReturn:{id:'aoi',slot:null,album}});
+    act(()=>root.render(<Ctl.Provider value={ctl}><Team /></Ctl.Provider>));
+    click(host.querySelector('.detail .back')!);
+    expect(host.querySelector('.album-advanced-toggle')?.getAttribute('aria-expanded')).toBe('true');
+    expect(ids()).toEqual(before);
+    expect(useGame.getState().teamReturn).toBeNull();
+    act(()=>root.unmount());root=createRoot(host);act(()=>root.render(<Ctl.Provider value={ctl}><Team /></Ctl.Provider>));
+    expect(host.querySelector('.album-advanced-toggle')?.getAttribute('aria-expanded')).toBe('false');
+    expect(ids().length).toBeGreaterThan(before.length);
   });
   it('reopens the tested card and its slot once, then keeps the matching role tab on back',()=>{
     act(()=>root.unmount());root=createRoot(host);

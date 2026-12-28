@@ -1,4 +1,4 @@
-import { useEffect,useMemo,useState } from 'react';
+import { useEffect,useLayoutEffect,useMemo,useRef,useState } from 'react';
 import {DIFFICULTY_ORDER} from '../core/difficulty';
 import type {Difficulty} from '../core/types';
 import {cardAllForms} from '../core/cardRecentForm';
@@ -80,11 +80,11 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         {level && !offer ? <Training card={card} level={level} main={(!trialFirst||!onTrial)&&(!onUse||!!using)} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         {!trialFirst&&trial}
-        {level&&!offer&&<CardRecentForm key={card.id} card={card} level={level}/>}
+        {level&&!offer&&<CardRecentForm key={'form-'+card.id} card={card} level={level}/>}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
         {card.kind === 'taker' && <p className="note">{t('formHow')}</p>}
-        {level&&<CardShare key={card.id} card={card} level={level}/>}
+        {level&&<CardShare key={'share-'+card.id} card={card} level={level}/>}
       </section>
     </main>
   );
@@ -96,7 +96,20 @@ export function Team() {
   const [slot, setSlot] = useState<Slot | null>(returned?returning!.slot:null), [kind, setKind] = useState<'taker' | 'keeper'>(returned?.kind??'taker'), [open, setOpen] = useState<Card | null>(returned??null);
   // Consume once after the card is reopened, so unrelated visits start normally.
   useEffect(()=>{if(returning&&useGame.getState().teamReturn===returning)useGame.getState().set({teamReturn:null});},[returning]);
-  const album = useAlbum(kind, owned, lang), list = album.visible, mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
+  const album = useAlbum(kind, owned, lang,returned?returning?.album:undefined), list = album.visible, mine = [squad.keeper, ...squad.takers], chosen = slot === null ? null : cardOf(slotCard(squad, slot))!;
+  const section=useRef<HTMLElement>(null),scrollRestore=useRef<number|null>(returned?returning?.album?.scrollTop??null:null);
+  const openCard=(c:Card)=>{
+    scrollRestore.current=section.current?.closest<HTMLElement>('.body')?.scrollTop??0;
+    setOpen(c);
+  };
+  // The panel was unmounted while viewing the card or trial. Restore just its
+  // previous scroll position after the filtered result has been laid out.
+  useLayoutEffect(()=>{
+    if(open||scrollRestore.current===null)return;
+    const body=section.current?.closest<HTMLElement>('.body');
+    if(body)body.scrollTop=scrollRestore.current;
+    scrollRestore.current=null;
+  },[open]);
   const assign = (c: Card, at: Slot) => { void ctl.club.squad(place(squad, at, c.id)); setSlot(null); };
   if (open) {
     const at = slot !== null && (open.kind === 'keeper') === (slot < 0) ? slot : null;
@@ -110,18 +123,18 @@ export function Team() {
           teamBefore:squadStrength(squad,owned),teamAfter:squadStrength(place(squad,target,open.id),owned) } : undefined;
     return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
       using={using}
-      onTrial={()=>at===null?ctl.startCardTrial(open.id):ctl.startCardTrial(open.id,at)}
+      onTrial={()=>ctl.startCardTrial(open.id,at??undefined,undefined,album.capture(scrollRestore.current??0))}
       onUse={owned[open.id] ? () => { assign(open,target); setOpen(null); } : undefined} />;
   }
   return (
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
-      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : null}</section>
-      <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div><AlbumFilters album={album} />
+      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => openCard(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : null}</section>
+      <section ref={section}><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div><AlbumFilters album={album} />
         <div className="album">{list.map(c=>{
           const level=owned[c.id],using=mine.includes(c.id),name=level?cardText(lang,c.profile,'name'):null;
           const signature=level&&c.kind==='taker'?t(kickKey(c.signature)):null,form=level&&c.kind==='taker'?t(formKey(c.profile.form)):null;
           const label=level?[name,`${t('strength')} ${strengthOf(c,level)}`,level===MAX_LEVEL?'MAX':null,signature?`${t('signatureT')}: ${signature}`:null,form?`${t('form')}: ${form}`:null,using?t('inTeam'):null].filter(Boolean).join(' · '):t('unknown');
-          return <button key={c.id} className={using?'used':''} aria-label={label} onClick={()=>setOpen(c)}>
+          return <button key={c.id} className={using?'used':''} aria-label={label} onClick={()=>openCard(c)}>
             <CardFace card={c} level={level??1} hidden={!level}/>
             {name&&<span className="album-caption" aria-hidden="true">
               <strong className="album-player-name">{name}</strong>
