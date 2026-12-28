@@ -94,7 +94,12 @@ describe('lineup comparison before confirming a card replacement', () => {
     pickCard('aoi');click(host.querySelector('.card-trial')!);
     expect(startCardTrial).toHaveBeenCalledWith('aoi');expect(squad).not.toHaveBeenCalled();
     click(host.querySelector('.detail .back')!);pickCard('nyberg');
-    expect(host.querySelector('.card-trial')).toBeNull();
+    const preview=host.querySelector('.card-trial')!;
+    expect(preview.textContent).toContain('Lv.1');
+    expect(preview.textContent).toContain('まだ獲得していません');
+    click(preview);
+    expect(startCardTrial).toHaveBeenCalledWith('nyberg');
+    expect(squad).not.toHaveBeenCalled();
   });
   it('renders a bounded first album page, grows on demand, and searches the full owned catalog',()=>{
     const cards=()=>host.querySelectorAll('.album > button');

@@ -60,3 +60,20 @@ it('restores the historical target from a six-zone tour instead of the final act
   expect(retry.scenario.targetZone).toBe(2);expect(retry.scenario.targetTour).toBeUndefined();
   expect(retry.scenario.manualRecord).toBeUndefined();
 });
+
+it('retains a cloned Lv1 preview label, five-kick limit and return to the source summary on retry',()=>{
+  const base=summary();
+  const original={...base,scenario:{...base.scenario,manualRecord:undefined,trialCard:{id:'silva',level:1,preview:true as const}}};
+  const r=retryPracticeScenario(original,1)!;
+  expect(r.scenario).toMatchObject({trialCard:{id:'silva',level:1,preview:true},limit:5,returnToPracticeSummary:true});
+  expect(r.scenario.trialCard).not.toBe(original.scenario.trialCard);
+  expect(r.scenario.manualRecord).toBeUndefined();
+  const c=Object.create(GameController.prototype) as GameController;
+  Object.assign(c,{flow:{kind:'practice',s:r.scenario},reviewedPracticeSummary:original});
+  useGame.getState().set({screen:'play'});
+  expect(c.canReturnToPracticeSummary).toBe(true);
+  expect(c.canReturnToTeam).toBe(false);
+  const owned=retryPracticeScenario({...original,scenario:{...original.scenario,trialCard:{id:'silva',level:3}}},1)!;
+  expect(owned.scenario.trialCard).toBeUndefined();
+  expect(owned.scenario.limit).toBeUndefined();
+});

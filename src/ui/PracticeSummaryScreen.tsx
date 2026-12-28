@@ -32,7 +32,7 @@ export function PracticeSummaryScreen(){
     <section className="practice-summary">
       {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
-      {s.trialCard&&<p className="note trial-card-label">{t('cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}</p>}
+      {s.trialCard&&<p className="note trial-card-label">{t('cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}{s.trialCard.preview&&<> · {t('notOwned')}</>}</p>}
       <p className="note">{s.mixedOpponent?<>{t('opponent')}: {t('random')} · </>:opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
       {s.mixedRunUp&&<p className="note">{t('runUpT')} · {t('runUpMixed')}</p>}
       {s.keeperZone!==undefined&&<p className="note">{t('zonesKeep')} · {t(`z${zoneForView(s.keeperZone,'keeper')}`)}</p>}
