@@ -41,6 +41,8 @@
 "signatureT":"특기 킥",
 "cardTrial":"이 선수로 시험하기",
 "cardTrialD":"현재 레벨로 5회 연습합니다. 편성, 전적, 보상은 바뀌지 않습니다.",
+"cardTrialMax":"MAX 레벨 체험",
+"cardTrialMaxD":"MAX 능력으로 5회 연습. 보유 레벨, 스쿼드, 전적, 보상은 변경되지 않습니다.",
 "dailyArchive":"이전 PK (연습)",
 "dailyArchiveD":"지난 날짜의 동일한 5개 킥을 연습합니다. 최고 점수, 연속 기록, 전적은 바뀌지 않습니다.",
 "practiceUnlimited":"무제한",

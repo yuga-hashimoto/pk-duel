@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {cardOf,goalieSkill,membersOf,STARTERS,takerSkill} from '../core/cards';
+import {cardOf,goalieSkill,MAX_LEVEL,membersOf,STARTERS,takerSkill} from '../core/cards';
 import {cardTrialScenario,trialSkill} from './cardTrial';
 import {GameController} from './controller';
 import {useClub} from './club';
@@ -30,6 +30,32 @@ it('allows an owned off-squad card with its current level and an eligible fixed 
   }
   expect(cardTrialScenario('not-a-card',profile,'pro')).toBeNull();
   expect(cardTrialScenario('aoi',{...profile,owned:{aoi:99}},'pro')).toBeNull();
+});
+it('uses actual MAX skill only in an explicit owned-card preview, never changing ownership or records',()=>{
+  for(const id of ['aoi','silva'] as const){
+    const c=cardOf(id)!,ordinary=cardTrialScenario(id,profile,'pro')!;
+    const max=cardTrialScenario(id,profile,'pro',undefined,undefined,true)!;
+    expect(max.trialCard).toEqual({id,level:MAX_LEVEL,maxPreview:true});
+    expect(max.limit).toBe(5);
+    expect(max.shooter).toBe(ordinary.shooter);expect(max.keeper).toBe(ordinary.keeper);
+    expect(trialSkill(max)).toEqual(c.kind==='taker'?{shooter:takerSkill(c,MAX_LEVEL)}:{keeper:goalieSkill(c,MAX_LEVEL)});
+    expect(trialSkill(max)).not.toEqual(trialSkill(ordinary));
+    expect(keyForPractice(max,max.shooter,max.keeper,'right','auto')).toBeNull();
+    expect(profile.owned[id]).toBe(ordinary.trialCard!.level);
+  }
+  expect(cardTrialScenario('nyberg',profile,'pro',undefined,undefined,true)).toBeNull();
+  expect(cardTrialScenario('aoi',{...profile,owned:{...profile.owned,aoi:MAX_LEVEL}},'pro',undefined,undefined,true)).toBeNull();
+  expect(cardTrialScenario('aoi',profile,'pro',undefined,'shop',true)).toBeNull();
+});
+it('opens a MAX preview from the team without mutating the visible account, preferences or ownership',()=>{
+  useClub.getState().set({profile:{...useClub.getState().profile,...profile}});
+  useGame.getState().set({screen:'team',settings:{...DEFAULTS,difficulty:'pro'}});
+  const c=Object.create(GameController.prototype) as GameController,startPractice=vi.fn();
+  Object.assign(c,{startPractice});
+  const p=useClub.getState().profile,settings=useGame.getState().settings;
+  c.startCardTrial('aoi',2,undefined,undefined,true);
+  expect(startPractice).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({trialCard:{id:'aoi',level:MAX_LEVEL,maxPreview:true,slot:2},limit:5}));
+  expect(useClub.getState().profile).toBe(p);expect(useGame.getState().settings).toBe(settings);
 });
 it('launches the trial without changing squad, settings, or ownership',()=>{
   useClub.getState().set({profile:{...useClub.getState().profile,...profile}});

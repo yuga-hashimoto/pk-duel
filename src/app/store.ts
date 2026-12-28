@@ -33,7 +33,7 @@ export interface Hud {
   survival?:boolean;
   practice?: PracticeProgress | null;
   practiceLimit?: 5|10|null;
-  trialCard?:{id:string;level:number;preview?:true}|null;
+  trialCard?:{id:string;level:number;preview?:true;maxPreview?:true}|null;
   /** Same-condition personal streak from fresh manual attempts only. */
   practiceRecord?: number | null;
   practiceRecordNew?: boolean;

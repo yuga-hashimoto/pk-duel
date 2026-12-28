@@ -41,6 +41,8 @@
 "signatureT":"İmza vuruşu",
 "cardTrial":"Bu oyuncuyu dene",
 "cardTrialD":"Bu seviyede beş antrenman vuruşu. Kadro, kayıtlar ve ödüller değişmez.",
+"cardTrialMax":"MAX seviye denemesi",
+"cardTrialMaxD":"MAX seviyede beş vuruş. Sahip olunan seviye, kadro, kayıtlar ve ödüller değişmez.",
 "dailyArchive":"Geçmiş penaltılar (antrenman)",
 "dailyArchiveD":"Önceki günlerin aynı beş vuruşunu tekrarla. En iyi skorlar, seriler ve kayıtlar değişmez.",
 "practiceUnlimited":"Sınırsız",

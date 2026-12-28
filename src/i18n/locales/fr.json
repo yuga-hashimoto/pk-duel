@@ -41,6 +41,8 @@
 "signatureT":"Tir signature",
 "cardTrial":"Tester ce joueur",
 "cardTrialD":"Cinq tirs d’entraînement à ce niveau. Aucun changement dans l’équipe, les statistiques ou les récompenses.",
+"cardTrialMax":"Essai au niveau MAX",
+"cardTrialMaxD":"Cinq tirs au MAX. Le niveau possédé, l’équipe, les statistiques et les récompenses restent inchangés.",
 "dailyArchive":"Penalties passés (entraînement)",
 "dailyArchiveD":"Rejouez les cinq mêmes tirs des jours précédents. Les meilleurs scores, séries et statistiques restent inchangés.",
 "practiceUnlimited":"Illimité",

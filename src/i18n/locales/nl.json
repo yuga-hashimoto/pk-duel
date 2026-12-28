@@ -41,6 +41,8 @@
 "signatureT":"Speciale trap",
 "cardTrial":"Test deze speler",
 "cardTrialD":"Vijf oefenschoten op dit niveau. Selectie, statistieken en beloningen blijven ongewijzigd.",
+"cardTrialMax":"MAX-niveau proberen",
+"cardTrialMaxD":"Vijf schoten op MAX. Je eigen level, selectie, records en beloningen blijven gelijk.",
 "dailyArchive":"Eerdere strafschoppen (oefenen)",
 "dailyArchiveD":"Oefen dezelfde vijf schoten van eerdere dagen. Beste scores, reeksen en statistieken blijven ongewijzigd.",
 "practiceUnlimited":"Onbeperkt",
