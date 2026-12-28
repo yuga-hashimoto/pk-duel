@@ -6,7 +6,7 @@ import type {useGame} from '../src/app/store';
 import type {useClub} from '../src/app/club';
 
 interface Pk {controller:Pick<GameController,'saveSettings'|'practiceNext'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};store:typeof useGame;club:typeof useClub}
-test('acquired nonstarters can be tested at their actual level without changing the team or records',async({page,isMobile})=>{
+test('acquired nonstarters can be tested at their actual level and return to the same card and slot',async({page,isMobile})=>{
   if(isMobile)await page.setViewportSize({width:320,height:640});
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
   const taker=cardOf('aoi')!,keeper=cardOf('silva')!;
@@ -24,6 +24,7 @@ test('acquired nonstarters can be tested at their actual level without changing 
     await page.locator(`.album button:has(img[src*="/${id}.webp"])`).click();
     await page.locator('.detail .card-trial').click();
   };
+  await page.locator('.squad button').nth(2).click();
   await pick('aoi');
   await expect(page.locator('.score .trial-card-label')).toContainText('Lv.3');
   await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
@@ -45,8 +46,13 @@ test('acquired nonstarters can be tested at their actual level without changing 
   await page.locator('.drill-controls .practice-finish').click();
   await expect(page.locator('.practice-summary .trial-card-label')).toContainText('Lv.3');
   await page.locator('.practice-summary-back').click();
+  await expect(page.locator('.detail h2')).toHaveText(taker.profile.name.en);
+  await expect(page.locator('.lineup-compare')).toContainText('#2');
+  await page.locator('.detail .back').click();
   await expect(page.locator('.album')).toBeVisible();
+  await expect(page.locator('.squad button[aria-pressed=true] small')).toHaveText('2');
   await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
+  await page.locator('.squad button').first().click();
   await pick('silva');
   await expect(page.locator('.score .trial-card-label')).toContainText('Lv.2');
   expect(await page.evaluate(()=>{
@@ -54,6 +60,10 @@ test('acquired nonstarters can be tested at their actual level without changing 
   })).toMatchObject({id:'silva',human:'keeper',skill:goalieSkill(keeper,2)});
   await page.locator('.pause').click();
   await page.locator('.team-return').click();
+  await expect(page.locator('.detail h2')).toHaveText(keeper.profile.name.en);
+  await expect(page.locator('.lineup-compare')).toContainText('GK');
+  await page.locator('.detail .back').click();
+  await expect(page.locator('.panel .tabs button[aria-pressed=true]')).toHaveText('Keepers');
   await expect(page.locator('.album')).toBeVisible();
   expect(await page.evaluate(()=>{
     const {club,store}=window.__pk as unknown as Pk,p=club.getState().profile;
@@ -113,10 +123,16 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
   await expect(page.locator('.practice-summary .trial-card-label')).toContainText('Not signed yet');
   await expect(page.locator('.practice-summary .practice-summary-score b')).toContainText('/5');
   await page.locator('.practice-summary-back').click();
+  await expect(page.locator('.detail h2')).toHaveText(cardOf('sofia_vale')!.profile.name.en);
+  await page.locator('.detail .back').click();
   await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
   await preview('silva');
   await page.locator('.pause').click();
   await page.locator('.team-return').click();
+  await expect(page.locator('.detail h2')).toHaveText(cardOf('silva')!.profile.name.en);
+  await expect(page.locator('.detail .card-trial')).toContainText('Not signed yet');
+  await page.locator('.detail .back').click();
+  await expect(page.locator('.panel .tabs button[aria-pressed=true]')).toHaveText('Keepers');
   await expect(page.locator('.album')).toBeVisible();
   expect(await page.evaluate(()=>{
     const {club,store}=window.__pk as unknown as Pk;

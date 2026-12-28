@@ -27,7 +27,7 @@ describe('lineup comparison before confirming a card replacement', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.clearAllMocks();
-    useGame.getState().set({ screen: 'team', lang: 'ja', settings: DEFAULTS });
+    useGame.getState().set({ screen: 'team', lang: 'ja', settings: DEFAULTS,teamReturn:null });
     useClub.getState().set({ net: 'offline', profile: { ...NEWCOMER, owned: { ...NEWCOMER.owned, aoi: 3, silva: 2 }, squad: STARTERS } });
     host = document.createElement('div'); document.body.append(host); root = createRoot(host);
     act(() => root.render(<Ctl.Provider value={ctl}><Team /></Ctl.Provider>));
@@ -124,6 +124,27 @@ describe('lineup comparison before confirming a card replacement', () => {
     expect(preview.textContent).toContain('まだ獲得していません');
     click(preview);
     expect(startCardTrial).toHaveBeenCalledWith('nyberg');
+    expect(squad).not.toHaveBeenCalled();
+  });
+  it('passes only the explicitly selected compatible position when launching a trial',()=>{
+    pickSlot(2);pickCard('aoi');click(host.querySelector('.card-trial')!);
+    expect(startCardTrial).toHaveBeenCalledExactlyOnceWith('aoi',1);
+    expect(squad).not.toHaveBeenCalled();
+  });
+  it('reopens the tested card and its slot once, then keeps the matching role tab on back',()=>{
+    act(()=>root.unmount());root=createRoot(host);
+    useGame.getState().set({teamReturn:{id:'silva',slot:-1}});
+    act(()=>root.render(<Ctl.Provider value={ctl}><Team /></Ctl.Provider>));
+    expect(host.querySelector('.detail h2')?.textContent).toContain(cardOf('silva')!.profile.name.ja);
+    expect(host.querySelector('.lineup-compare')?.textContent).toContain('GK');
+    expect(useGame.getState().teamReturn).toBeNull();
+    expect(squad).not.toHaveBeenCalled();
+    click(host.querySelector('.detail .back')!);
+    expect(host.querySelector('.tabs button[aria-pressed=true]')?.textContent).toBe('キーパー');
+    expect(host.querySelector('.squad button[aria-pressed=true] small')?.textContent).toBe('GK');
+    act(()=>root.unmount());root=createRoot(host);
+    act(()=>root.render(<Ctl.Provider value={ctl}><Team /></Ctl.Provider>));
+    expect(host.querySelector('.detail')).toBeNull();
     expect(squad).not.toHaveBeenCalled();
   });
   it('renders a bounded first album page, grows on demand, and searches the full owned catalog',()=>{

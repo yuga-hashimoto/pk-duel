@@ -6,6 +6,7 @@ import {useClub} from './club';
 import {useGame} from './store';
 import {keyForPractice} from './practiceRecord';
 import {DEFAULTS} from '../storage/db';
+import {createPracticeSummary} from './practiceSummary';
 
 const profile={squad:STARTERS,owned:{...Object.fromEntries(membersOf(STARTERS).map(id=>[id,1])),aoi:3,silva:2}};
 it('allows an owned off-squad card with its current level and an eligible fixed CPU rival',()=>{
@@ -39,5 +40,31 @@ it('launches the trial without changing squad, settings, or ownership',()=>{
   c.startCardTrial('not-a-card');expect(startPractice).not.toHaveBeenCalled();
   c.startCardTrial('nyberg');expect(startPractice).toHaveBeenCalledWith(cardTrialScenario('nyberg',profile,'pro'));
   c.startCardTrial('aoi');expect(startPractice).toHaveBeenCalledWith(cardTrialScenario('aoi',profile,'pro'));
+  c.startCardTrial('aoi',2);expect(startPractice).toHaveBeenLastCalledWith(cardTrialScenario('aoi',profile,'pro',2));
   expect(useClub.getState().profile).toBe(before);expect(useGame.getState().settings).toBe(settings);
+});
+
+it('keeps the chosen slot with the trial, accepting only a compatible lineup position',()=>{
+  expect(cardTrialScenario('aoi',profile,'pro',2)?.trialCard).toEqual({id:'aoi',level:3,slot:2});
+  expect(cardTrialScenario('silva',profile,'pro',-1)?.trialCard).toEqual({id:'silva',level:2,slot:-1});
+  for(const slot of [-1,5,1.5,NaN])expect(cardTrialScenario('aoi',profile,'pro',slot)?.trialCard).toEqual({id:'aoi',level:3});
+  expect(cardTrialScenario('silva',profile,'pro',0)?.trialCard).toEqual({id:'silva',level:2});
+});
+it('returns to the tested card from a live trial, without selecting or changing the lineup',()=>{
+  const s=cardTrialScenario('aoi',profile,'pro',2)!;
+  const c=Object.create(GameController.prototype) as GameController,quit=vi.fn();Object.assign(c,{flow:{kind:'practice',s},quit});
+  const before=useClub.getState().profile;useGame.getState().set({screen:'play',teamReturn:null});
+  c.returnToTeam();expect(quit).toHaveBeenCalledOnce();
+  expect(useGame.getState()).toMatchObject({screen:'team',teamReturn:{id:'aoi',slot:2}});
+  expect(useClub.getState().profile).toBe(before);
+  useGame.getState().set({screen:'title',teamReturn:null});
+});
+it('returns to the tested card from a summary, but not from a nested attempt review',()=>{
+  const s=cardTrialScenario('silva',profile,'pro',-1)!,summary=createPracticeSummary(s,{attempts:5,successes:2,best:2,streak:0},null,[])!;
+  const c=Object.create(GameController.prototype) as GameController,quit=vi.fn();Object.assign(c,{flow:null,quit});
+  useGame.getState().set({screen:'practiceSummary',practiceSummary:{...summary,scenario:{...s,returnToPracticeSummary:true}},teamReturn:null});
+  expect(c.canReturnToTeam).toBe(false);c.returnToTeam();expect(useGame.getState().screen).toBe('practiceSummary');
+  useGame.getState().set({practiceSummary:summary});expect(c.canReturnToTeam).toBe(true);c.returnToTeam();
+  expect(useGame.getState()).toMatchObject({screen:'team',practiceSummary:null,teamReturn:{id:'silva',slot:-1}});
+  expect(quit).not.toHaveBeenCalled();useGame.getState().set({screen:'title',teamReturn:null});
 });
