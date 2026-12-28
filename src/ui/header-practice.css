@@ -37,3 +37,8 @@
 .header-practice .header-timing-hint{color:var(--lime);font-weight:700;}
 
 .header-practice .header-contact-timing{font-variant-numeric:tabular-nums;line-height:1.25;}
+
+.header-serve-actions[data-three=true]{grid-template-columns:repeat(3,minmax(0,1fr));}
+.header-replay-button{min-height:50px;min-width:0;padding:6px 8px;line-height:1.2;overflow-wrap:anywhere;background:#19263c;border:1px solid var(--line);font-weight:700;font-size:14px;}
+.header-replay-button:disabled{opacity:.45;}
+.header-replay-stop{min-height:44px;}

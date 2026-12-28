@@ -1,0 +1,37 @@
+import {expect,it} from 'vitest';
+import {HeaderReplayBuffer,HEADER_REPLAY_RATE} from './headerReplay';
+import {createPose} from '../core/pose';
+import type {BallState} from '../core/types';
+
+const ball=():BallState=>({pos:{x:0,y:1,z:8},vel:{x:0,y:0,z:-10},spin:{x:0,y:1,z:0},quat:[0,0,0,1]});
+it('copies recorded physical samples and interpolates only between them',()=>{
+  const tape=new HeaderReplayBuffer(),p=createPose(),b=ball(),out=createPose(),bo=ball();
+  expect(tape.ready).toBe(false);
+  p.root=[0,1,8];tape.record(0,p,b,false,true);
+  p.root=[2,1,6];b.pos.x=2;b.pos.z=6;tape.record(.04,p,b,true,true);
+  p.root[0]=99;b.pos.x=99;
+  expect(tape.ready).toBe(true);expect(tape.start).toBe(0);expect(tape.end).toBe(.04);
+  expect(tape.sample(.02,out,bo)).toEqual({contact:false});
+  expect(out.root[0]).toBeCloseTo(1);expect(bo.pos.x).toBeCloseTo(1);expect(bo.pos.z).toBeCloseTo(7);
+  expect(tape.sample(.1,out,bo)).toEqual({contact:true});expect(out.root[0]).toBe(2);expect(bo.pos.x).toBe(2);
+  expect(tape.sample(-1,out,bo)).toEqual({contact:false});expect(bo.pos.x).toBe(0);
+  expect(HEADER_REPLAY_RATE).toBe(.5);
+});
+it('keeps exact contact and finish frames while sampling ordinary frames at 60Hz and clears between crosses',()=>{
+  const tape=new HeaderReplayBuffer(),p=createPose(),b=ball(),out=createPose(),bo=ball();
+  tape.record(0,p,b,false,true);
+  b.pos.x=1;tape.record(1/120,p,b,false);expect(tape.ready).toBe(false);
+  b.pos.x=2;tape.record(2/120,p,b,false);expect(tape.ready).toBe(true);
+  b.pos.x=3;tape.record(3/120,p,b,true,true);
+  expect(tape.sample(3/120,out,bo)).toEqual({contact:true});expect(bo.pos.x).toBe(3);
+  b.pos.x=4;tape.record(4/120,p,b,true,true);expect(tape.end).toBe(4/120);
+  tape.clear();expect(tape.ready).toBe(false);expect(tape.sample(0,out,bo)).toBeNull();
+});
+
+it('bounds unusually long recordings and starts at the oldest retained physical frame',()=>{
+  const tape=new HeaderReplayBuffer(),p=createPose(),b=ball(),out=createPose(),bo=ball();
+  for(let i=0;i<400;i++){b.pos.x=i;tape.record(i/60,p,b,true,true);}
+  expect(tape.start).toBeCloseTo(144/60);
+  expect(tape.end).toBeCloseTo(399/60);
+  tape.sample(0,out,bo);expect(bo.pos.x).toBe(144);
+});
