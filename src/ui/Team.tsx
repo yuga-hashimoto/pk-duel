@@ -63,14 +63,15 @@ export interface Offer { price: number; busy: boolean; why: ApiError | null; onB
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
 export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison;onTrial?:()=>void }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1), [told, setTold] = useState<Key | null>(null); useMenuNav(true, onClose);
-  useEffect(() => { ctl.showcase(card.id); return () => ctl.showcase(null); }, [ctl, card.id]);
+  const max=level===MAX_LEVEL;
+  useEffect(() => { ctl.showcase(card.id,max); return () => ctl.showcase(null); }, [ctl, card.id,max]);
   const previous = compare && figuresOf(compare.card, compare.level);
   return (
-    <main className={`detail r${card.rarity}`} data-menu>
+    <main className={`detail r${card.rarity}${max?" max-level":""}`} data-menu>
       <button className="back" onClick={onClose}>{t('back')}</button><span className="purse"><Purse /></span>
       <section>
         <h2>{cardText(lang, p, 'name')}</h2><p className="tag"><Stars n={card.rarity} /> {cardText(lang, p, 'tag')}</p>
-        {level ? <p className="lvl" key={level}><b>{t('levelN', { n: level })}</b>{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}<strong>{strengthOf(card, level)}</strong></p> : <p className="lvl">{t('notOwned')}</p>}
+        {level ? <p className="lvl" key={level}><b>{t('levelN', { n: level })}</b>{max&&<span className="max-badge">MAX</span>}{Array.from({ length: MAX_LEVEL }, (_, i) => <i key={i} data-on={i < level} />)}<strong>{strengthOf(card, level)}</strong></p> : <p className="lvl">{t('notOwned')}</p>}
         {offer && <div className="training"><button className="big" data-primary disabled={offer.busy || coins < offer.price} onClick={() => offer.onBuy('coins')}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{gemsToo && <button className="line" disabled={offer.busy || gems < offer.price} onClick={() => offer.onBuy('gems')}><b>{t('buyGems')}</b><em className="gem">{offer.price.toLocaleString()}</em></button>}{offer.why && <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p>}</div>}
         {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b><small className="lineup-team-strength">{t('inTeam')} · {t('strength')} {compare.teamBefore} → {compare.teamAfter}</small></div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}

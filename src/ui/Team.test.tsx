@@ -33,6 +33,24 @@ describe('lineup comparison before confirming a card replacement', () => {
     act(() => root.render(<Ctl.Provider value={ctl}><Team /></Ctl.Provider>));
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+  it('distinguishes max-level owned cards and updates an open detail immediately',()=>{
+    const setLevel=(level:number)=>act(()=>useClub.getState().set({profile:{...useClub.getState().profile,owned:{...useClub.getState().profile.owned,astra:level}}}));
+    setLevel(9);
+    const face=()=>host.querySelector('.album article:has(img[src*="/astra.webp"])');
+    expect(face()?.querySelector('.max-badge')).toBeNull();
+    setLevel(10);
+    expect(face()?.querySelector('.max-badge')?.textContent).toBe('MAX');
+    setLevel(9);pickCard('astra');
+    expect(host.querySelector('.detail.max-level')).toBeNull();
+    expect(ctl.showcase).toHaveBeenLastCalledWith('astra',false);
+    setLevel(10);
+    expect(host.querySelector('.detail.max-level .max-badge')?.textContent).toBe('MAX');
+    expect(ctl.showcase).toHaveBeenLastCalledWith('astra',true);
+    click(host.querySelector('.detail .back')!);
+    pickCard('nyberg');
+    expect(host.querySelector('.detail.max-level')).toBeNull();
+    expect(ctl.showcase).toHaveBeenLastCalledWith('nyberg',false);
+  });
   it('previews current and candidate card strengths/figures, and commits the selected slot only on confirmation', () => {
     pickSlot(1); pickCard('aoi');
     expect(squad).not.toHaveBeenCalled();
