@@ -8,7 +8,7 @@ import { OpponentScout } from './OpponentScout';
 import { CourseMap } from './CourseMap';
 import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
-import { formKey,kickKey } from './Kicks';
+import { formKey,recordedKickKey } from './Kicks';
 import { DailyScoreImage, SurvivalScoreImage, SoloScoreImage, ScoreImage } from './ScoreImage';
 
 const SHOOT_MISTAKES: readonly ReasonCode[] = ['releasedEarly', 'releasedLate', 'noRelease', 'overpowered', 'tooWeak', 'keeperRead', 'tooCentral', 'frame'];
@@ -52,11 +52,11 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
     <ol className="res-review">
     {kicks.map((kick,i)=>{
       if(failuresOnly&&!failed(kick))return null;
-      const rival=rivalForKick(kick);
+      const rival=rivalForKick(kick),technique=recordedKickKey(kick);
       return <li key={i} data-review-index={i}>
         <div><span>{t('kickN',{n:i+1})} · {t(kick.role==='shooter'?'roleShoot':'roleKeep')}</span>
           <strong data-success={kick.success}>{t(kick.outcome)}</strong></div>
-        <small>{kick.technique&&t(kickKey(kick.technique))} · {t('speed',{n:Math.round(kick.speed*3.6)})}</small>
+        <small>{technique&&<>{t(technique)} · </>}{t('speed',{n:Math.round(kick.speed*3.6)})}</small>
         {rival&&<small className="review-opponent" data-review-opponent={rival.id}>{t('opponent')}: {cardText(lang,rival.profile,'name')}{rival.kind==='taker'&&<> · {t('form')}: {t(formKey(rival.profile.form))}</>}</small>}
         {kick.reason&&<p>{reasonText(lang,kick.reason)}</p>}
         <div className="res-review-actions">

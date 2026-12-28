@@ -74,6 +74,17 @@ describe('post-match practice recommendation', () => {
     expect(practiceFromResult).toHaveBeenCalledWith(0);
   });
 
+  it('labels automatic fallback kicks as no release, but preserves actual and legacy recorded techniques',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    render([kick({technique:'inside',releaseGrade:'none',outcome:'miss'}),kick({technique:'inside',releaseGrade:'within',timingErrorMs:0}),kick({role:'keeper',technique:'inside'})]);
+    act(()=>host.querySelector<HTMLButtonElement>('.res-actions > div > button')!.click());
+    const rows=[...host.querySelectorAll('.res-review > li')];
+    expect(rows[0]?.querySelector('small')?.textContent).toContain('No release recorded');
+    expect(rows[0]?.querySelector('small')?.textContent).not.toContain('Side-foot');
+    expect(rows[1]?.querySelector('small')?.textContent).toContain('Side-foot');
+    expect(rows[2]?.querySelector('small')?.textContent).toContain('Side-foot');
+  });
+
   it('shows the actual shot course for one reviewed kick at a time and preserves the retry target',()=>{
     render([kick({opponentId:'brandt',target:{x:1,y:1},crossing:{x:2,y:1},timingErrorMs:10}),
       kick({role:'keeper',opponentId:'vega',target:{x:2,y:1},crossing:null,keeperTarget:{x:-1,y:.5}})]);

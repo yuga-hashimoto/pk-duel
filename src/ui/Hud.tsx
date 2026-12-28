@@ -64,7 +64,7 @@ function Banner() {
       {drill&&h.baitDrill?.grade&&<p className="release-drill-result bait-drill-result" data-correct={h.baitDrill.grade==='baited'}>{t(h.baitDrill.grade==='baited'?'rvFeintBaited':h.baitDrill.grade==='noFeint'?'rvNoInput':h.baitDrill.grade==='plan'?'rvFeintPlan':h.baitDrill.grade==='punish'?'rvFeintPunish':'unknown')}</p>}
       {drill&&h.releaseDrill?.grade&&<p className="release-drill-result" data-correct={h.releaseDrill.grade==='within'}>{t(h.releaseDrill.grade==='within'?'releaseWithin':h.releaseDrill.grade==='early'?'early':h.releaseDrill.grade==='late'?'releasePenalty':'releaseNoInput')}</p>}
       <div className="chips">
-        {h.signature && <span className="sig">{t('sigUsed')}</span>}{drill && <span>{t(kickKey(h.technique))}</span>}
+        {h.signature && <span className="sig">{t('sigUsed')}</span>}{drill && !(h.role==='shooter'&&release===null&&h.releaseDrill?.grade==='none')&&<span>{t(h.role==='shooter'&&release===null?'releaseNoInput':kickKey(h.technique))}</span>}
         {h.speed !== null && <span>{t('speed', { n: h.speed })}</span>}
         {drill && h.reaction !== null && <span>{t('reaction', { n: h.reaction })}</span>}
         {release&&!h.releaseDrill && <span>{t(releaseFeedbackKey(release))}</span>}

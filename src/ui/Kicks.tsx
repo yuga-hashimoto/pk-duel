@@ -1,12 +1,18 @@
 import { useState,useCallback,useLayoutEffect,useId } from 'react';
 import { useGame } from '../app/store';
 import { TECHNIQUE_ORDER } from '../core/kick';
-import type { RunUp, Technique } from '../core/types';
+import type { KickRecord, RunUp, Technique } from '../core/types';
 import type { FormId } from '../core/motion/forms';
 import type { Key } from '../i18n';
 import { useCtl, useMenuNav, useT } from './hooks';
 
 export const kickKey = (t: Technique): Key => `k_${t}`;
+/** A recorded timeout may carry a fallback Inside label; it is not an input.
+ * Do not guess missing release metadata on old records or CPU shots. */
+export function recordedKickKey(k:Pick<KickRecord,'role'|'technique'|'releaseGrade'>):Key|null {
+  if(k.role==='shooter'&&k.releaseGrade==='none')return 'releaseNoInput';
+  return k.technique&&TECHNIQUE_ORDER.includes(k.technique)?kickKey(k.technique):null;
+}
 export const runKey = (r: RunUp): Key => `run${(r[0]!.toUpperCase() + r.slice(1)) as Capitalize<RunUp>}`;
 export const formKey = (f: FormId): Key => `form_${f}`;
 
