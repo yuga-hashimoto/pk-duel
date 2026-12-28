@@ -404,8 +404,8 @@ export class GameController {
     delete next.manualRecord;delete next.returnToResult;delete next.returnToStats;delete next.returnToSetup;
     this.startPractice(next);
   }
-  startCardTrial(id:string,slot?:number):void{
-    const scenario=cardTrialScenario(id,useClub.getState().profile,useGame.getState().settings.difficulty,slot);
+  startCardTrial(id:string,slot?:number,origin?:'shop'):void{
+    const scenario=cardTrialScenario(id,useClub.getState().profile,useGame.getState().settings.difficulty,slot,origin);
     if(scenario)this.startPractice(scenario);
   }
   startPractice(s: Scenario, setup: KickOptions | null = null,priorSet?:SetReference): void {
@@ -442,15 +442,21 @@ export class GameController {
   returnToMatchSetup():void {if(!this.canReturnToMatchSetup)return;this.quit();useGame.getState().set({screen:'setup'});}
   get canReturnToStats():boolean{const f=this.flow;return f?.kind==='practice'&&f.s.returnToStats===true;}
   returnToStats():void{const f=this.flow;if(f?.kind!=='practice'||!this.canReturnToStats)return;const role=f.s.view;this.quit();useGame.getState().set({screen:'stats',statsRole:role});}
-  private get trialOrigin():{id:string;slot:number|null}|null{
+  private get trialOrigin():{id:string;slot:number|null;origin?:'shop'}|null{
     const g=useGame.getState(),f=this.flow,s=g.screen==='practiceSummary'?g.practiceSummary?.scenario:g.screen==='play'&&f?.kind==='practice'?f.s:undefined;
-    return s?.trialCard&&!s.returnToPracticeSummary?{id:s.trialCard.id,slot:s.trialCard.slot??null}:null;
+    return s?.trialCard&&!s.returnToPracticeSummary?{id:s.trialCard.id,slot:s.trialCard.slot??null,...(s.trialCard.origin?{origin:s.trialCard.origin}:{})}:null;
   }
-  get canReturnToTeam():boolean{return this.trialOrigin!==null;}
+  get canReturnToTeam():boolean{const origin=this.trialOrigin;return !!origin&&origin.origin!=='shop';}
+  get canReturnToShop():boolean{return this.trialOrigin?.origin==='shop';}
   returnToTeam():void{
-    const origin=this.trialOrigin;if(!origin)return;
+    const origin=this.trialOrigin;if(!origin||origin.origin==='shop')return;
     if(useGame.getState().screen==='play')this.quit();
-    useGame.getState().set({screen:'team',teamReturn:origin,practiceSummary:null,paused:false,pauseReason:null});
+    useGame.getState().set({screen:'team',teamReturn:{id:origin.id,slot:origin.slot},shopReturn:null,practiceSummary:null,paused:false,pauseReason:null});
+  }
+  returnToShop():void{
+    const origin=this.trialOrigin;if(origin?.origin!=='shop')return;
+    if(useGame.getState().screen==='play')this.quit();
+    useGame.getState().set({screen:'shop',shopReturn:origin.id,teamReturn:null,practiceSummary:null,paused:false,pauseReason:null});
   }
   get canReturnToResult():boolean{
     const g=useGame.getState(),f=this.flow;
@@ -496,7 +502,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.headerDrill=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,teamReturn:null }); this.demo(); }
+  quit(): void { this.headerDrill=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,teamReturn:null,shopReturn:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.

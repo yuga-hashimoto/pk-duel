@@ -68,3 +68,29 @@ it('returns to the tested card from a summary, but not from a nested attempt rev
   expect(useGame.getState()).toMatchObject({screen:'team',practiceSummary:null,teamReturn:{id:'silva',slot:-1}});
   expect(quit).not.toHaveBeenCalled();useGame.getState().set({screen:'title',teamReturn:null});
 });
+
+it('previews shop cards without charging and returns to the originating shop detail',()=>{
+  useClub.getState().set({profile:{...useClub.getState().profile,...profile}});
+  useGame.getState().set({screen:'shop',settings:{...DEFAULTS,difficulty:'pro'},teamReturn:null,shopReturn:null});
+  const c=Object.create(GameController.prototype) as GameController,startPractice=vi.fn(),quit=vi.fn();
+  Object.assign(c,{startPractice,quit});
+  const before=useClub.getState().profile,settings=useGame.getState().settings;
+  c.startCardTrial('sofia_vale',undefined,'shop');
+  const s=startPractice.mock.calls[0]![0];
+  expect(s.trialCard).toEqual({id:'sofia_vale',level:1,preview:true,origin:'shop'});
+  const card=cardOf('sofia_vale')!;if(card.kind!=='taker')throw Error('Expected taker');
+  expect(trialSkill(s)).toEqual({shooter:takerSkill(card,1)});
+  Object.assign(c,{flow:{kind:'practice',s}});
+  useGame.getState().set({screen:'play'});
+  expect(c.canReturnToTeam).toBe(false);expect(c.canReturnToShop).toBe(true);
+  c.returnToShop();expect(quit).toHaveBeenCalledOnce();
+  expect(useGame.getState()).toMatchObject({screen:'shop',shopReturn:'sofia_vale',teamReturn:null});
+  const summary=createPracticeSummary(s,{attempts:5,successes:2,best:2,streak:0},null,[])!;
+  useGame.getState().set({screen:'practiceSummary',practiceSummary:{...summary,scenario:{...s,returnToPracticeSummary:true}},shopReturn:null});
+  expect(c.canReturnToShop).toBe(false);c.returnToShop();expect(useGame.getState().screen).toBe('practiceSummary');
+  useGame.getState().set({practiceSummary:summary});expect(c.canReturnToShop).toBe(true);
+  c.returnToShop();expect(useGame.getState()).toMatchObject({screen:'shop',shopReturn:'sofia_vale',practiceSummary:null});
+  expect(quit).toHaveBeenCalledOnce();
+  expect(useClub.getState().profile).toBe(before);expect(useGame.getState().settings).toBe(settings);
+  useGame.getState().set({screen:'title',shopReturn:null});
+});

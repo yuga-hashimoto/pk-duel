@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ClubError, useClub } from '../app/club';
 import { useGame } from '../app/store';
 import type { ApiError } from '../core/account';
@@ -31,15 +31,20 @@ export function Fillers({ onCard }: { onCard: (d: Drawn) => void }) {
 
 /** What coins and gems buy, the videos of the day, and the gem packs where the app can sell them. */
 export function Shop() {
-  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), p = useClub((s) => s.profile), now = useServerNow(), [cards, setCards] = useState<readonly Drawn[] | null>(null), [busy, setBusy] = useState(false), [why, setWhy] = useState<ApiError | null>(null), [odds, setOdds] = useState(false), [look, setLook] = useState<Card | null>(null), [pay, setPay] = useState<Pay>('coins'), gemsToo = useGemsToo();
-  const star = featuredOf(weekOf(p.now || 0)), key = useRef<string | null>(null), shelf = shelfOf(dayOf(now));
+  const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), p = useClub((s) => s.profile), now = useServerNow(), [cards, setCards] = useState<readonly Drawn[] | null>(null), [busy, setBusy] = useState(false), [why, setWhy] = useState<ApiError | null>(null), [odds, setOdds] = useState(false), [pay, setPay] = useState<Pay>('coins'), gemsToo = useGemsToo();
+  const star = featuredOf(weekOf(now)), key = useRef<string | null>(null), shelf = shelfOf(dayOf(now));
+  const online=useClub(s=>s.net==='online'),[returning]=useState(()=>useGame.getState().shopReturn);
+  const [look,setLook]=useState<Card|null>(()=>online?(returning===star.id?star:shelf.find(item=>item.card.id===returning)?.card??null):null);
+  // Reopen only a still-listed card. Prices and purchase eligibility are read
+  // anew after practice; a shop rotation must not resurrect an expired offer.
+  useEffect(()=>{if(returning&&useGame.getState().shopReturn===returning)useGame.getState().set({shopReturn:null});},[returning]);
   const attempt = async (f: () => Promise<readonly Drawn[]>): Promise<ApiError | null> => { setBusy(true); setWhy(null); try { setCards(await f()); setLook(null); return null; } catch (e) { const w = e instanceof ClubError ? e.why : 'busy'; setWhy(w); return w; } finally { setBusy(false); } };
   const draw = async (n: 1 | 10) => { if (busy) return; key.current ??= wish(); /* a repeated try after a lost answer is the same wish */ if ((await attempt(async () => (await ctl.club.draw(n, key.current!, pay)).cards)) !== 'offline') key.current = null; };
   const purse = p[pay];
   if (cards) return <Opening cards={cards} onDone={() => setCards(null)} />;
   if (look) {
-    const item = shelf.find((x) => x.card === look), offer = item && !p.bought.includes(look.id) ? { price: item.price, busy, why, onBuy: (with_: Pay) => void attempt(async () => [(await ctl.club.buy(look.id, with_)).card]) } : undefined;
-    return <CardDetail card={look} offer={offer} onClose={() => { setLook(null); setWhy(null); }} />;
+    const item = shelf.find((x) => x.card === look), offer = item && !p.bought.includes(look.id) ? { price: item.price, busy:busy||!online, why, onBuy: (with_: Pay) => void attempt(async () => [(await ctl.club.buy(look.id, with_)).card]) } : undefined;
+    return <CardDetail card={look} offer={offer} trialFirst onTrial={!busy?()=>ctl.startCardTrial(look.id,undefined,'shop'):undefined} onClose={() => { setLook(null); setWhy(null); }} />;
   }
   const scout = (
     <section className={`draws star r${star.rarity}`} key="scout">
