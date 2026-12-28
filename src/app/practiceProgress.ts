@@ -1,4 +1,5 @@
-import type {Outcome,Role,RunUp} from '../core/types';
+import type {Outcome,Role,RunUp,Technique} from '../core/types';
+import {TECHNIQUE_ORDER} from '../core/kick';
 import type {TargetZone} from '../core/targetDrill';
 import type {KickOptions,ReasonCode} from '../core/session';
 import type {ReleaseGrade} from '../core/releaseReport';
@@ -90,7 +91,28 @@ export function capturePracticeSetup(options:KickOptions):PracticeRetrySetup{
   const {world,...setup}=options;void world;
   return clonePracticeSetup(setup);
 }
-export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string;runUp?:RunUp;retrySetup?:PracticeRetrySetup;retryTargetZone?:TargetZone}
+export interface PracticeResult {attempt:number;achieved:boolean;outcome:Outcome;scale:number;failure?:PracticeFailure;reactionMs?:number|null;releaseBeforeMs?:number|null;speedKmh?:number;opponentId?:string;runUp?:RunUp;retrySetup?:PracticeRetrySetup;retryTargetZone?:TargetZone;playedTechnique?:Technique|null;signatureUsed?:boolean}
+/** The fallback strike after an absent release is not an attempted Inside kick.
+ * Capture only the actual accepted technique and the frozen player's signature. */
+export function practiceKickTechnique(technique:Technique|undefined,accepted:boolean,signature:Technique|null):Pick<PracticeResult,'playedTechnique'|'signatureUsed'>{
+  if(!accepted)return {playedTechnique:null,signatureUsed:false};
+  return technique?{playedTechnique:technique,signatureUsed:technique===signature}:{};
+}
+export interface TrialTechniqueResult {technique:Technique|null;signature:boolean;goals:number;attempts:number}
+/** The card trial is short enough to show the complete set. Never extrapolate
+ * from a capped recent window or records without accepted-release data. */
+export function trialTechniqueBreakdown(rows:readonly PracticeResult[],attempts:number):TrialTechniqueResult[]{
+  if(!attempts||rows.length!==attempts||rows.some((r,i)=>r.attempt!==i+1||r.playedTechnique===undefined||r.signatureUsed===undefined))return [];
+  const result:TrialTechniqueResult[]=[];
+  for(const r of rows){
+    const technique=r.playedTechnique??null,signature=technique!==null&&r.signatureUsed===true;
+    let row=result.find(x=>x.technique===technique&&x.signature===signature);
+    if(!row){row={technique,signature,goals:0,attempts:0};result.push(row);}
+    row.attempts++;row.goals+=Number(r.outcome==='goal');
+  }
+  const order=(k:Technique|null)=>k===null?TECHNIQUE_ORDER.length:TECHNIQUE_ORDER.indexOf(k);
+  return result.sort((a,b)=>Number(b.signature)-Number(a.signature)||order(a.technique)-order(b.technique));
+}
 export const RECENT_PRACTICE_LIMIT=20;
 export function appendPracticeResult(rows:readonly PracticeResult[],row:PracticeResult):PracticeResult[]{
   return [...rows.slice(-(RECENT_PRACTICE_LIMIT-1)),{...row,...(row.failure?{failure:{...row.failure}}:{})}];

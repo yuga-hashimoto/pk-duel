@@ -46,3 +46,11 @@
 .practice-remedial-drill{min-height:44px;overflow-wrap:anywhere;}
 .practice-share .practice-share-toggle{min-height:44px;width:100%;}
 .practice-share .res-preview>button,.practice-share .score-image button{min-height:44px;padding:8px 12px;width:100%;border-radius:8px;background:#25314b;overflow-wrap:anywhere;}
+
+.trial-technique-breakdown { min-width:0; }
+.trial-technique-breakdown h4 { color:var(--dim); margin:0 0 6px; font-size:13px; overflow-wrap:anywhere; }
+.trial-technique-breakdown ul { display:grid; gap:4px; margin:0; padding:0; list-style:none; }
+.trial-technique-breakdown li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; background:#0c1524; padding:9px; border-radius:6px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.trial-technique-breakdown li small { display:block; color:#ffdc72; }
+.trial-technique-breakdown li b { text-align:end; }
+.practice-summary .practice-recent-technique { color:var(--text); margin-top:4px; }

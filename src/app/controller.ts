@@ -52,7 +52,7 @@ import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPr
 import { mixedPracticeOpponent,shooterForKeeperZone,mixedPracticeRunUp,practiceFoot,practiceTechnique } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
-import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure,runUpAttempt,opponentAttempt,capturePracticeSetup, type OpponentProgress, type RunUpProgress, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
+import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure, practiceKickTechnique,runUpAttempt,opponentAttempt,capturePracticeSetup, type OpponentProgress, type RunUpProgress, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
 import { targetHit } from '../core/targetDrill';
 import { beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,targetTourZone,type TargetTour } from '../core/targetTour';
 import {baitDrillVerdict} from '../core/baitDrill';
@@ -865,7 +865,7 @@ export class GameController {
       if(f.s.mixedRunUp&&human==='keeper')f.byRunUp=runUpAttempt(f.byRunUp??[],s.runUp,f.s.scale,achieved);
       if(f.s.mixedOpponent)f.byOpponent=opponentAttempt(f.byOpponent??[],human==='keeper'?s.o.shooter.id:s.o.keeper.id,f.s.scale,achieved);
       const failure=practiceFailure({achieved,role:human,outcome:r.outcome,reason,release:releaseDrill?.grade,read:readDrill?.result.verdict,bait:baitDrill?.grade,target:!!targetDrill});
-      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,retrySetup:capturePracticeSetup(s.o),...(targetDrill?{retryTargetZone:targetDrill.zone}:{}),...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(f.s.mixedRunUp?{runUp:s.runUp}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null}:{}),...(failure?{failure}:{})});
+      f.recentResults=appendPracticeResult(f.recentResults??[],{attempt:f.progress.attempts,achieved,outcome:r.outcome,scale:f.s.scale,reactionMs:reaction,speedKmh,retrySetup:capturePracticeSetup(s.o),...(targetDrill?{retryTargetZone:targetDrill.zone}:{}),...(f.s.mixedOpponent?{opponentId:human==='keeper'?s.o.shooter.id:s.o.keeper.id}:{}),...(f.s.mixedRunUp?{runUp:s.runUp}:{}),...(human==='shooter'?{releaseBeforeMs:release?.beforeContactMs??null,...practiceKickTechnique(r.technique,release!==null,s.o.skill?.shooter?.signature??null)}:{}),...(failure?{failure}:{})});
       f.paceStreak=practicePaceStreak(f.paceStreak,achieved?'success':human==='keeper'&&!readDrill&&!baitDrill&&r.outcome!=='goal'?'neutral':'failure');
       const record=practiceRecordAttempt(g.settings.practiceRecords,f.previousRecordKey,f.recordStreak,f.recordKey,achieved);
       f.previousRecordKey=f.recordKey;f.recordStreak=record.streak;
