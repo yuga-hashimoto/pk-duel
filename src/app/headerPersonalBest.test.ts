@@ -10,11 +10,11 @@ function setUp(best:number|null,hits:number,attempts:number,mode:'free'|'target'
   for(let i=0;i<attempts;i++)run=recordHeaderTarget(run,i<hits?'goal':'noContact',{x:2.35*run.lanes[i]!,y:1});
   const storage={saveSettings:vi.fn(async()=>{})};
   const controller=Object.assign(Object.create(GameController.prototype),{
-    headerDrill:{result,tailActive:false,contact:result==='goal'},headerAcc:0,
+    headerDrill:{result,tailActive:false,contact:result==='goal',timingHint:result==='noContact'?'later':null},headerAcc:0,
     world:{crossing:{x:2.35*(run.lanes[run.attempts]??0),y:1}},
     view:{aspect:1.6,pose:vi.fn(),frame:vi.fn(),cheer:vi.fn()},audio:{play:vi.fn(),volumes:vi.fn()},hub:{},storage,
   }) as {headerFrame(real:number):void};
-  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null}});
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null,timingHint:null}});
   return {finish:()=>controller.headerFrame(0),storage};
 }
 afterEach(()=>useGame.getState().set({screen:'title',headerHud:null,settings:DEFAULTS}));
@@ -35,4 +35,14 @@ it('leaves the best untouched in free practice even with a suspended target run'
   const free=setUp(1,4,4,'free','goal');free.finish();
   expect(useGame.getState().settings.headerTargetBest).toBe(1);
   expect(useGame.getState().headerHud?.goals).toBe(1);expect(free.storage.saveSettings).not.toHaveBeenCalled();
+});
+
+it('shows post-miss timing guidance only in free practice and never updates scores for the hint',()=>{
+  const free=setUp(null,0,0,'free','noContact');free.finish();
+  expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:1,goals:0,timingHint:'later'});
+  expect(free.storage.saveSettings).not.toHaveBeenCalled();
+  const target=setUp(null,0,0,'target','noContact');target.finish();
+  expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:0,goals:0,timingHint:null});
+  expect(useGame.getState().headerHud?.challenge?.attempts).toBe(1);
+  expect(target.storage.saveSettings).not.toHaveBeenCalled();
 });

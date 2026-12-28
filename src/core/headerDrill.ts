@@ -9,6 +9,7 @@ import type {PkWorld} from './world';
 export type HeaderAim=-1|0|1;
 export interface HeaderServe{side:-1|1;arrival:number}
 export type HeaderResult='goal'|'miss'|'noContact';
+export type HeaderTimingHint='earlier'|'later'|'noInput';
 export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number}
 export const HEADER_DIVE_CONTACT=.42;
 /** A fixed teaching pace allows a readable 130ms real-time contact window. */
@@ -58,6 +59,15 @@ export class HeaderMotion{
 export class HeaderDrill{
   time=0;inputAt:number|null=null;contact:HeaderContact|null=null;result:HeaderResult|null=null;
   active=false;aim:HeaderAim=0;private resultAt:number|null=null;
+  /** Post-verdict guidance towards a tested contact timing, never a hit
+   * guarantee or a live cue. Contact and scoring remain spatial/physical. */
+  get timingHint():HeaderTimingHint|null{
+    if(this.result!=='noContact')return null;
+    if(this.inputAt===null)return 'noInput';
+    const reference=clamp(this.feed.arrival,1.15,1.7)-HEADER_DIVE_CONTACT-.05;
+    const difference=this.inputAt-reference;
+    return difference>DT?'earlier':difference<-DT?'later':null;
+  }
   get tailActive():boolean{return !!this.contact&&this.resultAt!==null&&this.time-this.resultAt<.65;}
   readonly motion=new HeaderMotion();
   readonly incoming={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:3,z:0},quat:[0,0,0,1] as [number,number,number,number]};

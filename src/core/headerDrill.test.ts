@@ -32,8 +32,8 @@ it('aiming changes the actual ball crossing and source side changes the lofted b
   expect(x).toBeLessThan(-1);expect(world.crossing!.x).toBeGreaterThan(1);expect(Math.abs(world.crossing!.x)).toBeLessThan(GOAL_HALF_W);
 });
 it('the central timing cue stays playable across the entire randomized feed range',()=>{
-  for(const side of [-1,1] as const)for(const aim of [-1,0,1] as const)for(let n=0;n<=8;n++){
-    const arrival=1.25+n*.05;const d=run(-.05,aim,side,arrival);
+  for(const side of [-1,1] as const)for(const aim of [-1,0,1] as const)for(let n=0;n<=24;n++){
+    const arrival=1.25+n*.4/24;const d=run(-.05,aim,side,arrival);
     expect(d.result,`${side} ${aim} ${arrival}`).toBe('goal');expect(d.contact).not.toBeNull();
   }
 });
@@ -102,4 +102,18 @@ it('real goal-line crossings, rather than the selected aim, judge all three head
     expect(gradeHeaderTarget(target,e.result!,world.crossing)).toEqual({grade:'wrongLane',actual:wrong});
   }
   const d=run(null,0);expect(gradeHeaderTarget(0,d.result!,world.crossing)).toEqual({grade:'miss',actual:null});
+});
+
+it('only suggests a timing adjustment after a genuinely missed contact',()=>{
+  for(const side of [-1,1] as const)for(const aim of [-1,0,1] as const)for(const arrival of [1.251,1.349,1.401,1.547,1.649]){
+    expect(run(-.5,aim,side,arrival).timingHint).toBe('later');
+    expect(run(.35,aim,side,arrival).timingHint).toBe('earlier');
+    expect(run(-.05,aim,side,arrival).timingHint).toBeNull();
+    expect(run(null,aim,side,arrival).timingHint).toBe('noInput');
+  }
+});
+it('does not reveal a timing hint before adjudication or across repeated and interrupted crosses',()=>{
+  const d=run(-.5,0);expect(d.timingHint).toBe('later');
+  d.serve();expect(d.timingHint).toBeNull();d.dive(0);expect(d.timingHint).toBeNull();
+  d.interrupt();expect(d.timingHint).toBeNull();
 });

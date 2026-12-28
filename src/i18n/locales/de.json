@@ -4,6 +4,8 @@
 "headerChallengeComplete":"Herausforderung abgeschlossen!",
 "headerT":"Flugkopfball",
 "headerD":"Flankentraining · Leeres Tor · Keine Belohnung",
+"headerDiveEarlier":"Versuche, beim nächsten Mal früher abzuspringen.",
+"headerDiveLater":"Versuche, beim nächsten Mal später abzuspringen.",
 "headerCue":"Beobachte die Flanke und wähle kurz vor dem Kopfkontakt eine Richtung.",
 "headerServe":"Flanke schlagen",
 "headerNoContact":"Kein Stirnkontakt",
