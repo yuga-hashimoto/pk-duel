@@ -64,7 +64,10 @@ export function retryPracticeScenario(summary:PracticeSessionSummary,attempt:num
   delete scenario.manualRecord;delete scenario.mixedOpponent;delete scenario.mixedRunUp;
   delete scenario.targetTour;delete scenario.limit;delete scenario.seeds;
   delete scenario.returnToResult;delete scenario.returnToSetup;delete scenario.returnToStats;
-  delete scenario.trialCard;
+  if(summary.scenario.trialCard?.preview){
+    // A historical preview is still a temporary Lv1 loan, not an acquired card.
+    scenario.trialCard={...summary.scenario.trialCard};scenario.limit=5;
+  }else delete scenario.trialCard;
   if(row.retryTargetZone!==undefined)scenario.targetZone=row.retryTargetZone;
   else delete scenario.targetZone;
   return {scenario,setup};

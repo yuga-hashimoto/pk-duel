@@ -412,7 +412,7 @@ export class GameController {
   returnToMatchSetup():void {if(!this.canReturnToMatchSetup)return;this.quit();useGame.getState().set({screen:'setup'});}
   get canReturnToStats():boolean{const f=this.flow;return f?.kind==='practice'&&f.s.returnToStats===true;}
   returnToStats():void{const f=this.flow;if(f?.kind!=='practice'||!this.canReturnToStats)return;const role=f.s.view;this.quit();useGame.getState().set({screen:'stats',statsRole:role});}
-  get canReturnToTeam():boolean{const f=this.flow;return f?.kind==='practice'&&!!f.s.trialCard;}
+  get canReturnToTeam():boolean{const f=this.flow;return f?.kind==='practice'&&!!f.s.trialCard&&!f.s.returnToPracticeSummary;}
   returnToTeam():void{if(!this.canReturnToTeam)return;this.quit();useGame.getState().set({screen:'team'});}
   get canReturnToResult():boolean{
     const g=useGame.getState(),f=this.flow;

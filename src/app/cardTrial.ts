@@ -3,15 +3,15 @@ import {cpuPool} from '../core/cpu';
 import type {Difficulty} from '../core/types';
 import type {Scenario} from './scenarios';
 
-/** Test an owned card at its actual current level, without replacing a starter. */
+/** Test owned cards at their actual level or preview unowned cards at level one. */
 export function cardTrialScenario(id:string,profile:{owned:Owned;squad:Squad},difficulty:Difficulty):Scenario|null {
-  const card=cardOf(id),level=Object.hasOwn(profile.owned,id)?profile.owned[id]:undefined;
+  const card=cardOf(id),owned=Object.hasOwn(profile.owned,id),level=owned?profile.owned[id]:1;
   if(!card||level===undefined||!Number.isInteger(level)||level<1||level>MAX_LEVEL)return null;
   const rival=cpuPool(card.kind==='taker'?'keeper':'taker',difficulty,profile.squad)[0];
   if(!rival)return null;
   const role=card.kind==='taker'?'shooter':'keeper';
   return {human:role,view:role,shooter:role==='shooter'?id:rival,keeper:role==='keeper'?id:rival,
-    difficulty,patch:{},scale:1,marks:null,gaze:false,choose:true,limit:5,trialCard:{id,level}};
+    difficulty,patch:{},scale:1,marks:null,gaze:false,choose:true,limit:5,trialCard:{id,level,...(!owned?{preview:true as const}:{})}};
 }
 
 /** Same ability mapping as a real CPU match, but on an unrecorded practice kick. */

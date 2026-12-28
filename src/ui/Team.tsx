@@ -75,7 +75,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b><small className="lineup-team-strength">{t('inTeam')} · {t('strength')} {compare.teamBefore} → {compare.teamAfter}</small></div>}
         {level && !offer ? <Training card={card} level={level} main={!onUse || !!using} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
-        {onTrial&&level&&<button className="line card-trial" onClick={onTrial}><b>{t('cardTrial')}</b><small>{t('cardTrialD')}</small></button>}
+        {onTrial&&<button className="line card-trial" onClick={onTrial}><b>{t('cardTrial')}{!level&&<> · {t('levelN',{n:1})} · {t('notOwned')}</>}</b><small>{t('cardTrialD')}</small></button>}
         {level&&!offer&&<CardRecentForm key={card.id} card={card} level={level}/>}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
@@ -101,7 +101,7 @@ export function Team() {
           teamBefore:squadStrength(squad,owned),teamAfter:squadStrength(place(squad,target,open.id),owned) } : undefined;
     return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
       using={using}
-      onTrial={owned[open.id]?()=>ctl.startCardTrial(open.id):undefined}
+      onTrial={()=>ctl.startCardTrial(open.id)}
       onUse={owned[open.id] ? () => { assign(open,target); setOpen(null); } : undefined} />;
   }
   return (

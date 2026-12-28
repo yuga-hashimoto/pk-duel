@@ -60,3 +60,66 @@ test('acquired nonstarters can be tested at their actual level without changing 
     return {squad:p.squad,coins:p.coins,owned:p.owned,records:store.getState().records.length};
   })).toEqual(before);
 });
+
+
+test('unowned players are previewed at Lv.1 without acquisition, records, or squad changes',async({page,isMobile})=>{
+  if(isMobile)await page.setViewportSize({width:320,height:640});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const before=await page.evaluate(()=>{
+    const {controller,club,store}=window.__pk as unknown as Pk;
+    controller.saveSettings({language:'en',tutorialDone:true});
+    return {profile:club.getState().profile,records:store.getState().records,practiceRecords:store.getState().settings.practiceRecords};
+  });
+  await page.locator('.dock button').filter({hasText:'Cards'}).click();
+  const preview=async(id:string)=>{
+    const card=cardOf(id)!;
+    expect(before.profile.owned[id]).toBeUndefined();
+    // The album intentionally does not expose an unowned player's name to search.
+    await page.locator('.album-filters').getByRole('button',{name:'Not signed',exact:true}).click();
+    const hidden=page.locator(`.album button:has(img[src*="/${id}.webp"])`);
+    for(let n=0;n<10&&await hidden.count()===0;n++)await page.locator('.album-more').click();
+    await expect(hidden.locator('.card.dark')).toBeVisible();
+    await hidden.click();
+    const button=page.locator('.detail .card-trial');
+    await expect(button).toContainText('Lv.1');
+    await expect(button).toContainText('Not signed yet');
+    await button.click();
+    await expect(page.locator('.score .trial-card-label')).toContainText('Lv.1');
+    await expect(page.locator('.score .trial-card-label')).toContainText('Not signed yet');
+    expect(await page.evaluate(kind=>{
+      const s=(window.__pk as unknown as Pk).controller.sim.o;
+      return kind==='taker'?{id:s.shooter.id,human:s.human,skill:s.skill?.shooter}:{id:s.keeper.id,human:s.human,skill:s.skill?.keeper};
+    },card.kind)).toMatchObject({id,human:card.kind==='taker'?'shooter':'keeper',skill:card.kind==='taker'?takerSkill(card,1):goalieSkill(card,1)});
+  };
+  await preview('sofia_vale');
+  for(let i=0;i<5;i++){
+    if(i)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
+    await page.evaluate(()=>{
+      const c=(window.__pk as unknown as Pk).controller,s=c.sim;
+      for(let i=0;i<1600&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
+      if(!s.result)throw Error('Kick did not finish');
+      c.onResult();c.afterResult(false);
+    });
+  }
+  await page.locator('.drill-controls .practice-finish').click();
+  await expect(page.locator('.practice-summary .trial-card-label')).toContainText('Not signed yet');
+  await page.locator('.practice-retry-attempt').click();
+  await expect(page.locator('.score .trial-card-label')).toContainText('Lv.1');
+  await expect(page.locator('.score .trial-card-label')).toContainText('Not signed yet');
+  await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+  await page.locator('.pause').click();
+  await expect(page.locator('.veil .team-return')).toHaveCount(0);
+  await page.locator('.veil .practice-review-return').click();
+  await expect(page.locator('.practice-summary .trial-card-label')).toContainText('Not signed yet');
+  await expect(page.locator('.practice-summary .practice-summary-score b')).toContainText('/5');
+  await page.locator('.practice-summary-back').click();
+  await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
+  await preview('silva');
+  await page.locator('.pause').click();
+  await page.locator('.team-return').click();
+  await expect(page.locator('.album')).toBeVisible();
+  expect(await page.evaluate(()=>{
+    const {club,store}=window.__pk as unknown as Pk;
+    return {profile:club.getState().profile,records:store.getState().records,practiceRecords:store.getState().settings.practiceRecords};
+  })).toEqual(before);
+});
