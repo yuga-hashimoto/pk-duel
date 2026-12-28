@@ -9,6 +9,8 @@ import { cardOf, figuresOf, strengthOf, squadStrength, STARTERS, TAKERS, type Sq
 import { DEFAULTS } from '../storage/db';
 import { Ctl } from './hooks';
 import { Team } from './Team';
+import {cardText,translate} from '../i18n';
+import {formKey,kickKey} from './Kicks';
 
 describe('lineup comparison before confirming a card replacement', () => {
   let host: HTMLDivElement, root: Root;
@@ -50,6 +52,30 @@ describe('lineup comparison before confirming a card replacement', () => {
     pickCard('nyberg');
     expect(host.querySelector('.detail.max-level')).toBeNull();
     expect(ctl.showcase).toHaveBeenLastCalledWith('nyberg',false);
+  });
+  it('shows the acquired player name, signature and actual form in the album without revealing locked players',()=>{
+    const before=useClub.getState().profile;
+    act(()=>useClub.getState().set({profile:{...before,owned:{...before.owned,sofia_vale:10,mina_kisaragi:1}}}));
+    const button=(id:string)=>host.querySelector<HTMLButtonElement>(`.album button:has(img[src*="/${id}.webp"])`)!;
+    const check=(id:string,lang:'ja'|'en')=>{
+      const c=cardOf(id)!;if(c.kind!=='taker')throw Error('Expected taker');
+      const b=button(id);
+      expect(b.querySelector('.album-player-name')?.textContent).toBe(cardText(lang,c.profile,'name'));
+      expect(b.querySelector('.album-signature')?.textContent).toContain(translate(lang,kickKey(c.signature)));
+      expect(b.querySelector('.album-form')?.textContent).toBe(translate(lang,formKey(c.profile.form)));
+      expect(b.getAttribute('aria-label')).toContain(cardText(lang,c.profile,'name'));
+      expect(b.getAttribute('aria-label')).toContain(translate(lang,formKey(c.profile.form)));
+    };
+    check('sofia_vale','ja');check('mina_kisaragi','ja');
+    expect(button('sofia_vale').getAttribute('aria-label')).toContain('MAX');
+    expect(button('sofia_vale').querySelector('.max-badge')).not.toBeNull();
+    const locked=[...host.querySelectorAll<HTMLButtonElement>('.album button:has(.card.dark)')];expect(locked.length).toBeGreaterThan(0);
+    for(const b of locked){expect(b.querySelector('.album-caption')).toBeNull();expect(b.getAttribute('aria-label')).toBe(translate('ja','unknown'));}
+    act(()=>useGame.getState().set({lang:'en'}));check('sofia_vale','en');check('mina_kisaragi','en');
+    click(host.querySelectorAll('.tabs button')[1]!);
+    const gk=button('silva');expect(gk.querySelector('.album-player-name')?.textContent).toBe(cardText('en',cardOf('silva')!.profile,'name'));
+    expect(gk.querySelector('.album-signature, .album-form')).toBeNull();
+    expect(squad).not.toHaveBeenCalled();expect(startCardTrial).not.toHaveBeenCalled();
   });
   it('offers card image sharing only for owned cards',()=>{
     pickCard('aoi');
