@@ -10,7 +10,9 @@ test('practice history displays distinct records and repeats only a compatible f
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
   const squad=await page.evaluate(()=>(window.__pk as unknown as Pk).club.getState().profile.squad);
   const s:Scenario={manualRecord:true,human:'shooter',view:'shooter',shooter:squad.takers[0]!,keeper:'silva',difficulty:'amateur',patch:{feintRate:0},scale:.75,marks:null,gaze:false,targetZone:4};
-  const fresh=keyForPractice(s,s.shooter,s.keeper,'right','auto')!,incompatible=keyForTour({...s,targetTour:true},s.shooter,s.keeper,'left','auto')!;
+  // Historical shooter feet can now be restored; a mismatched slow-motion setting
+  // still makes the same drill incomparable without changing global settings.
+  const fresh=keyForPractice(s,s.shooter,s.keeper,'right','auto')!,incompatible=keyForTour({...s,targetTour:true},s.shooter,s.keeper,'right','on')!;
   const keep:Scenario={...s,human:'keeper',view:'keeper',shooter:'aoi',keeper:squad.keeper,targetZone:undefined,readDrill:true};
   const other=keyForPractice(keep,keep.shooter,keep.keeper,'right','auto')!;
   await page.evaluate(records=>{

@@ -3,14 +3,14 @@ import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
 import { opponentPage, OPPONENT_PAGE_SIZE, recentRivals } from '../app/rivals';
 import { keyForPractice, keyForTour, practiceBest } from '../app/practiceRecord';
-import { lastPracticeScenario,scenarioForPractice,rivalPracticeScenario,practiceSetupObjectiveKey } from '../app/practiceScenario';
+import { lastPracticeScenario,scenarioForPractice,rivalPracticeScenario,practiceSetupObjectiveKey,practiceFoot } from '../app/practiceScenario';
 import { useGame, type Screen } from '../app/store';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
 import { TARGET_ZONES, type TargetZone } from '../core/targetDrill';
 import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn, type VenueId } from '../core/economy';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
-import { cardOf, GOALIES, kitOf, membersOf, TAKERS, type Card } from '../core/cards';
+import { cardOf, GOALIES, kitOf, membersOf, takerProfile, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, Technique } from '../core/types';
 import { RANDOM_PRACTICE_OPPONENT,type PracticeLength,type PracticeSpeed,type PracticeSetup,type PracticePresets } from '../storage/practiceSetup';
 import { PracticePresetPanel,PracticePresetQuickEntry } from './PracticePresetPanel';
@@ -259,8 +259,9 @@ export function Practice() {
   };
   const s=scenarioForPractice(snapshot());
   const settings=useGame(s=>s.settings), squad=useClub(s=>s.profile.squad);
-  const recordKey=keyForPractice(s,role==='shooter'?squad.takers[0]!:s.shooter,role==='keeper'?squad.keeper:s.keeper,settings.foot,settings.aid);
-  const best=practiceBest(settings.practiceRecords,recordKey),tourBest=practiceBest(settings.practiceRecords,keyForTour(s,squad.takers[0]!,s.keeper,settings.foot,settings.aid));
+  const foot=practiceFoot(role,takerProfile(squad.takers[0]!).foot,settings.foot);
+  const recordKey=keyForPractice(s,role==='shooter'?squad.takers[0]!:s.shooter,role==='keeper'?squad.keeper:s.keeper,foot,settings.aid);
+  const best=practiceBest(settings.practiceRecords,recordKey),tourBest=practiceBest(settings.practiceRecords,keyForTour(s,squad.takers[0]!,s.keeper,foot,settings.aid));
   const start = () => {
     // Only a drill explicitly started here becomes the next manual practice. Coach and replay drills do not overwrite it.
     ctl.saveSettings({practice:snapshot(),practiceStarted:true});

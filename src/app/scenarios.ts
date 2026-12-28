@@ -1,6 +1,6 @@
 import type { DifficultyConfig } from '../core/difficulty';
 import type { KickSim,KickOptions } from '../core/session';
-import type { Difficulty, Role, RunUp, Technique } from '../core/types';
+import type { Difficulty, Foot, Role, RunUp, Technique } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
 import type { Key } from '../i18n';
 import { readSide } from '../core/readDrill';
@@ -38,6 +38,8 @@ export interface Scenario {
   mixedOpponent?:true;
   /** Only the explicit manual setup screen opts into persistent fresh-attempt records. */
   manualRecord?: true;
+  /** Exact foot of an explicitly reopened historical shooter drill. Never a global setting. */
+  historicalFoot?:Foot;
   /** A scout-launched drill may return to the unchanged match setup. */
   returnToSetup?: true;
   /** A training drill launched from reports may return to its role tab. */
