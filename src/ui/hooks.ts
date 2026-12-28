@@ -17,7 +17,7 @@ export function useServerNow(): number { useClub((s) => s.at); const [, tick] = 
 let nativeDialogPadFrame=-1;
 
 /** Arrow keys and the gamepad walk through buttons, so every menu works without a pointer. */
-export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefObject<HTMLElement|null>): void {
+export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefObject<HTMLElement|null>, onPadConfirm?:(aim:-1|0|1)=>boolean): void {
   useEffect(() => {
     if (!active) return;
     const modal = () => [...document.querySelectorAll<HTMLElement>('[data-menu-modal]')].filter(e=>e.offsetParent!==null||e.matches('dialog[open]')).at(-1);
@@ -66,13 +66,16 @@ export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefOb
       if (d && !edits && !e.defaultPrevented) { e.preventDefault(); move(d[0]!, d[1]!); }
       if (e.code === 'Escape' && onBack) { e.preventDefault();if(keyScope?.current)e.stopPropagation();onBack(); }
     };
-    const padAction=():{identity:string;action:string}|null=>{
+    const padAction=():{identity:string;action:string;horizontal:-1|0|1}|null=>{
       let p:Gamepad|null=null;
       try{p=navigator.getGamepads?.().find(g=>g?.connected)??null;}catch{return null;}
       if(!p)return null;
       const b=(i:number)=>!!p!.buttons[i]?.pressed,x=p.axes[0]??0,y=p.axes[1]??0;
       const action=b(0)?'a':b(1)?'b':b(12)||y<-.6?'u':b(13)||y>.6?'d':b(14)||x<-.6?'l':b(15)||x>.6?'r':'';
-      return {identity:`${p.index}:${p.id}`,action};
+      // A has priority over directional menu movement, but a timed drill
+      // can still consume the direction from that very same sample.
+      const horizontal=x<-.6?-1:x>.6?1:b(14)===b(15)?0:b(14)?-1:1;
+      return {identity:`${p.index}:${p.id}`,action,horizontal};
     };
     const adjustRange=(direction:number):boolean=>{
       const el=document.activeElement;
@@ -106,6 +109,9 @@ export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefOb
           repeatAt=Infinity;was=now;return;
         }
         if(native&&action)nativeDialogPadFrame=at;
+        if(action==='a'&&(!scope||scope===keyTarget)&&onPadConfirm?.(now.horizontal)){
+          repeatAt=Infinity;was=now;return;
+        }
         if(action==='a'){
           const list=items(),focused=document.activeElement as HTMLElement|null;
           if(focused&&list.includes(focused))focused.click();else primary(list);
@@ -119,5 +125,5 @@ export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefOb
     const keyTarget=keyScope?.current??window,keyListener=key as EventListener;
     keyTarget.addEventListener('keydown',keyListener);raf=requestAnimationFrame(pad);
     return()=>{keyTarget.removeEventListener('keydown',keyListener);cancelAnimationFrame(raf);};
-  },[active,onBack,keyScope]);
+  },[active,onBack,keyScope,onPadConfirm]);
 }

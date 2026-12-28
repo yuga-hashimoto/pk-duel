@@ -4,8 +4,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
 import { useMenuNav } from './hooks';
 
-function Menu({behind,resume,quit,modal=true,disclosure=false,editor=false}:{behind:()=>void;resume:()=>void;quit:()=>void;modal?:boolean;disclosure?:boolean;editor?:boolean}) {
-  useMenuNav(true);const [volume,setVolume]=useState(.5);
+function Menu({behind,resume,quit,modal=true,disclosure=false,editor=false,padConfirm}:{behind:()=>void;resume:()=>void;quit:()=>void;modal?:boolean;disclosure?:boolean;editor?:boolean;padConfirm?:(aim:-1|0|1)=>boolean}) {
+  useMenuNav(true,undefined,undefined,padConfirm);const [volume,setVolume]=useState(.5);
   return <><div data-menu><button id="behind" onClick={behind}>Behind</button></div>
     <div data-menu data-menu-modal={modal?'':undefined}><button id="resume" data-primary onClick={resume}>Resume</button>{disclosure&&<details id="disclosure"><summary id="summary">Scout</summary><button id="hidden">Rival</button></details>}{editor&&<><input id="range" type="range" min={0} max={1} step={.05} value={volume} onChange={e=>setVolume(Number(e.target.value))}/><output id="volume">{volume}</output><input id="search" type="search"/><textarea id="copy" readOnly value="score"/></>}<button id="quit" onClick={quit}>Quit</button></div></>;
 }
@@ -24,17 +24,17 @@ function NestedMenu({close,save,back}:{close:()=>void;save:()=>void;back:()=>voi
 }
 
 describe('menu navigation',()=>{
-  let root:Root,host:HTMLDivElement,rafs:Map<number,FrameRequestCallback>,rafId:number,clockBase=0,frameTime=0,pressed:boolean,padBack:boolean,connected:boolean,padIndex:number,padX:number,padY:number;
+  let root:Root,host:HTMLDivElement,rafs:Map<number,FrameRequestCallback>,rafId:number,clockBase=0,frameTime=0,pressed:boolean,padBack:boolean,connected:boolean,padIndex:number,padX:number,padY:number,padLeft:boolean,padRight:boolean;
   const behind=vi.fn(),resume=vi.fn(),quit=vi.fn();
   const button=(id:string)=>host.querySelector<HTMLButtonElement>('#'+id)!;
   const key=(code:string,shiftKey=false)=>{const e=new KeyboardEvent('keydown',{code,key:code,shiftKey,bubbles:true,cancelable:true});document.activeElement!.dispatchEvent(e);return e;};
   const frame=(at=frameTime+16)=>{frameTime=at;const next=[...rafs.values()];rafs.clear();act(()=>next.forEach(f=>f(clockBase+at)));};
   const render=(modal=true,disclosure=false,editor=false)=>act(()=>root.render(<Menu {...{behind,resume,quit,modal,disclosure,editor}}/>));
   beforeEach(()=>{
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;padX=0;padY=0;padBack=false;rafs=new Map();rafId=0;clockBase+=10000;frameTime=0;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.clearAllMocks();pressed=false;connected=true;padIndex=0;padX=0;padY=0;padBack=false;padLeft=false;padRight=false;rafs=new Map();rafId=0;clockBase+=10000;frameTime=0;
     vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{rafs.set(++rafId,f);return rafId;});
     vi.stubGlobal('cancelAnimationFrame',(id:number)=>{rafs.delete(id);});
-    vi.stubGlobal('navigator',{getGamepads:()=>connected?[{connected:true,index:padIndex,id:'controller-'+padIndex,buttons:[{pressed},{pressed:padBack}],axes:[padX,padY]}]:[]});
+    vi.stubGlobal('navigator',{getGamepads:()=>connected?[{connected:true,index:padIndex,id:'controller-'+padIndex,buttons:Array.from({length:16},(_,i)=>({pressed:i===0?pressed:i===1?padBack:i===14?padLeft:i===15?padRight:false})),axes:[padX,padY]}]:[]});
     vi.spyOn(HTMLElement.prototype,'offsetParent','get').mockReturnValue(document.body);
     vi.spyOn(HTMLElement.prototype,'getBoundingClientRect').mockImplementation(function(this:HTMLElement){
       const y=this.id==='behind'?0:this.id==='resume'?100:this.id==='summary'?150:this.id==='hidden'?175:this.id==='range'?170:this.id==='search'?180:this.id==='copy'?190:200;return new DOMRect(0,y,60,30);
@@ -70,6 +70,25 @@ describe('menu navigation',()=>{
   it('cycles tab focus within modal controls',()=>{
     render();button('quit').focus();expect(key('Tab').defaultPrevented).toBe(true);expect(document.activeElement).toBe(button('resume'));
     expect(key('Tab',true).defaultPrevented).toBe(true);expect(document.activeElement).toBe(button('quit'));
+  });
+  it('uses the same gamepad sample for directional confirm only when a screen consumes it',()=>{
+    const padConfirm=vi.fn((aim:-1|0|1)=>aim!==0);
+    act(()=>root.render(<Menu {...{behind,resume,quit,modal:false,padConfirm}}/>));button('resume').focus();
+    // A and the stick change in one frame: focus cannot move first.
+    padX=-.9;pressed=true;frame();expect(padConfirm).toHaveBeenCalledExactlyOnceWith(-1);expect(resume).not.toHaveBeenCalled();
+    frame();expect(padConfirm).toHaveBeenCalledTimes(1);
+    pressed=false;padX=0;frame();padRight=true;pressed=true;frame();
+    expect(padConfirm).toHaveBeenLastCalledWith(1);expect(resume).not.toHaveBeenCalled();
+    pressed=false;padRight=false;frame();button('resume').focus();
+    pressed=true;frame();expect(padConfirm).toHaveBeenLastCalledWith(0);expect(resume).toHaveBeenCalledOnce();
+    // A newly connected held controller cannot deliver a custom confirmation.
+    padIndex=1;padX=1;frame();expect(padConfirm).toHaveBeenCalledTimes(3);
+  });
+  it('does not send a custom directional confirm through a modal',()=>{
+    const padConfirm=vi.fn(()=>true);
+    act(()=>root.render(<Menu {...{behind,resume,quit,modal:true,padConfirm}}/>));
+    button('resume').focus();padX=-1;pressed=true;frame();
+    expect(padConfirm).not.toHaveBeenCalled();expect(resume).toHaveBeenCalledOnce();
   });
   it('does not activate a button already held when the menu mounts',()=>{
     pressed=true;render();button('resume').focus();frame();expect(resume).not.toHaveBeenCalled();
