@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {useGame} from '../app/store';
 import {HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
 import {HEADER_REPLAY_RATE} from '../app/headerReplay';
@@ -7,8 +7,19 @@ import {useCtl,useMenuNav,useT} from './hooks';
 import './header-practice.css';
 export function HeaderPractice(){
   const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),lost=useGame(s=>s.graphicsLost),best=useGame(s=>s.settings.headerTargetBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
+  const [padConnected,setPadConnected]=useState(false);
+  useEffect(()=>{
+    const refresh=()=>{try{setPadConnected(!!navigator.getGamepads?.().some(p=>p?.connected));}catch{setPadConnected(false);}};
+    refresh();window.addEventListener('gamepadconnected',refresh);window.addEventListener('gamepaddisconnected',refresh);
+    return()=>{window.removeEventListener('gamepadconnected',refresh);window.removeEventListener('gamepaddisconnected',refresh);};
+  },[]);
   const back=useCallback(()=>{if(useGame.getState().headerHud?.replaying)ctl.stopHeaderReplay();else ctl.exitHeaderPractice();},[ctl]);
-  useMenuNav(true,back,ref);
+  const padConfirm=useCallback((aim:HeaderAim)=>{
+    const g=useGame.getState();
+    if(!aim||g.screen!=='headerPractice'||g.headerHud?.phase!=='cross'||g.headerHud.replaying||g.graphicsLost)return false;
+    ctl.diveHeader(aim);return true;
+  },[ctl]);
+  useMenuNav(true,back,ref,padConfirm);
   const phase=hud?.phase,mode=hud?.mode,replaying=!!hud?.replaying,wasReplay=useRef(false);
   useEffect(()=>{
     if(phase==='cross'||phase==='ready'||phase==='result'||phase==='interrupted'){
@@ -48,7 +59,7 @@ export function HeaderPractice(){
       <button className="line header-replay-stop" data-primary onClick={()=>ctl.stopHeaderReplay()}><b>{t('back')} · {t('finished')}</b></button>
     </div></>:<><p role="status">{complete?<>{t('headerChallengeComplete')} · {run!.hits}/{HEADER_TARGET_CROSSES}{hud.phase==='result'&&<><br/>{outcome}</>}</>:outcome}{hint&&<small className="header-timing-hint">{hint}</small>}{actualLane!==null&&<small className="header-crossed-lane"> · {label(actualLane)}</small>}{contactLead!==null&&<small className="header-contact-timing">{t('rvInput',{n:`-${contactLead} ms`})} · {t('rvClock')}</small>}{ready&&run&&best!==null&&<small className="header-personal-best">{t('dailyBest',{n:best})}</small>}{ready&&run&&best!==null&&!persistent&&<small className="warn" role="alert">{t('notSaved')}</small>}</p>
       {ready&&<div className="header-mode" role="group" aria-label={t('readDrillObjective')}><button aria-pressed={hud.mode==='free'} onClick={()=>ctl.selectHeaderMode('free')}>{t('targetDrillFree')}</button><button aria-pressed={hud.mode==='target'} onClick={()=>ctl.selectHeaderMode('target')}>{t('headerChallengeT')}</button></div>}
-      {ready?(retry||review?<div className="header-serve-actions" data-three={retry&&review||undefined}>{retry&&<button type="button" className="header-retry" disabled={lost} onClick={()=>ctl.retryHeader()}>{t('rvRetry')}</button>}{review&&<button type="button" className="header-replay-button" disabled={lost} onClick={()=>ctl.startHeaderReplay()}>{t('rvReview')} · {Math.round(100*HEADER_REPLAY_RATE)}%</button>}{serve}</div>:serve):<div className="header-directions" role="group" aria-label={t('headerCue')} dir="ltr">{([-1,0,1] as const).map((a,i)=><button key={a} data-primary={a===0?true:undefined} disabled={lost||hud.phase!=='cross'} onPointerDown={e=>{if(e.isPrimary&&e.button===0)ctl.diveHeader(a);}} onClick={()=>ctl.diveHeader(a)}>{label(a)}<kbd aria-hidden="true">{i+1}</kbd></button>)}</div>}</>}
+      {ready?(retry||review?<div className="header-serve-actions" data-three={retry&&review||undefined}>{retry&&<button type="button" className="header-retry" disabled={lost} onClick={()=>ctl.retryHeader()}>{t('rvRetry')}</button>}{review&&<button type="button" className="header-replay-button" disabled={lost} onClick={()=>ctl.startHeaderReplay()}>{t('rvReview')} · {Math.round(100*HEADER_REPLAY_RATE)}%</button>}{serve}</div>:serve):<div className="header-directions" role="group" aria-label={t('headerCue')} dir="ltr">{([-1,0,1] as const).map((a,i)=><button key={a} data-primary={a===0?true:undefined} disabled={lost||hud.phase!=='cross'} onPointerDown={e=>{if(e.isPrimary&&e.button===0)ctl.diveHeader(a);}} onClick={()=>ctl.diveHeader(a)}>{label(a)}<kbd aria-hidden="true">{i+1}{padConnected&&(a===-1?' · ←+A':a===1?' · →+A':' · A')}</kbd></button>)}</div>}</>}
     </footer>
   </main>;
 }
