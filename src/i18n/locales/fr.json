@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Envoyer un lien d’invitation",
+"inviteText":"Une séance de tirs au but, toi et moi ? Ouvre ce lien dans les 15 minutes et on commence tout de suite.",
+"inviteHow":"Le match commence quand ton ami ouvre le lien. Tu peux changer d’application et revenir.",
 "headerChallengeT":"Défi 5 centres",
 "headerChallengeComplete":"Défi terminé !",
 "headerT":"Tête plongeante",

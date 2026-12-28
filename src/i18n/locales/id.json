@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Kirim tautan undangan",
+"inviteText":"Adu penalti, kamu lawan aku? Buka tautan ini dalam 15 menit dan kita langsung mulai.",
+"inviteHow":"Pertandingan dimulai saat temanmu membuka tautan. Kamu bisa beralih aplikasi lalu kembali.",
 "headerChallengeT":"Tantangan 5 umpan silang",
 "headerChallengeComplete":"Tantangan selesai!",
 "headerT":"Sundulan menyelam",

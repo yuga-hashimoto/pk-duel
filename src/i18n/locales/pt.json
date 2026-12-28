@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Enviar link de convite",
+"inviteText":"Uma disputa de pênaltis, eu e você? Abra este link em até 15 minutos e começamos na hora.",
+"inviteHow":"A partida começa quando seu amigo abre o link. Você pode trocar de aplicativo e voltar.",
 "headerChallengeT":"Desafio de 5 cruzamentos",
 "headerChallengeComplete":"Desafio concluído!",
 "headerT":"Cabeceamento de mergulho",

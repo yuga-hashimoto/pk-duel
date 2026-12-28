@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Poslat odkaz s pozvánkou",
+"inviteText":"Penaltový rozstřel, ty a já? Otevři tento odkaz do 15 minut a hned začneme.",
+"inviteHow":"Zápas začne, jakmile kamarád otevře odkaz. Můžeš přepnout do jiné aplikace a vrátit se.",
 "headerChallengeT":"Výzva 5 centrů",
 "headerChallengeComplete":"Výzva dokončena!",
 "headerT":"Hlavička ve skoku",

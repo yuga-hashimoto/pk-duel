@@ -1,6 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {Capacitor} from '@capacitor/core';
 import { dailyScoreText, survivalScoreText, soloScoreText, scoreText, shareScore, shareNativeScore, type DailyScoreModel, type SurvivalScoreModel, type SoloScoreModel, type ShareStatus } from '../app/shareScore';
+import { linkTo } from '../app/playLink';
+import { withLink } from '../core/arrival';
 import { useGame, type ReviewedKick } from '../app/store';
 import { cardText,reasonText } from '../i18n';
 import { cardOf } from '../core/cards';
@@ -80,7 +82,7 @@ export function ScorePreview({ text, children }: { text: string; children: React
     finally{pending.current=false;setBusy(false);}
   };
   return <div className="res-preview">
-    <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />
+    <textarea aria-label={t('finished')} readOnly rows={4} value={text} onFocus={(e) => e.currentTarget.select()} />
     <div role="status">{status==='copied'?t('copied'):native&&status==='manual'?t('e_bad'):null}</div>
     {(native||status!=='manual')&&<button disabled={busy} onClick={()=>void share()}>
       {t(native||typeof navigator.share==='function'?'shareScore':'copy')}
@@ -107,9 +109,9 @@ export function ResultActions({ kicks, score, daily, survival, solo }: {
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
-    {open==='share'&&score&&<ScorePreview text={scoreText(score.you,score.them,t('you'),otherLabel,t('appName'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={otherLabel}/></ScorePreview>}
-    {open==='share'&&!score&&daily&&<ScorePreview text={dailyScoreText(daily,t('appName'))}><DailyScoreImage model={daily}/></ScorePreview>}
-    {open==='share'&&!score&&!daily&&survival&&<ScorePreview text={survivalScoreText(survival,t('appName'))}><SurvivalScoreImage model={survival}/></ScorePreview>}
-    {open==='share'&&!score&&!daily&&!survival&&solo&&<ScorePreview text={soloScoreText(solo,t('appName'))}><SoloScoreImage model={solo}/></ScorePreview>}
+    {open==='share'&&score&&<ScorePreview text={withLink(scoreText(score.you,score.them,t('you'),otherLabel,t('appName')),linkTo('share'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={otherLabel}/></ScorePreview>}
+    {open==='share'&&!score&&daily&&<ScorePreview text={withLink(dailyScoreText(daily,t('appName')),linkTo('daily'))}><DailyScoreImage model={daily}/></ScorePreview>}
+    {open==='share'&&!score&&!daily&&survival&&<ScorePreview text={withLink(survivalScoreText(survival,t('appName')),linkTo('share'))}><SurvivalScoreImage model={survival}/></ScorePreview>}
+    {open==='share'&&!score&&!daily&&!survival&&solo&&<ScorePreview text={withLink(soloScoreText(solo,t('appName')),linkTo('share'))}><SoloScoreImage model={solo}/></ScorePreview>}
   </section>;
 }

@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Uitnodigingslink sturen",
+"inviteText":"Strafschoppen, jij tegen mij? Open deze link binnen 15 minuten en we beginnen meteen.",
+"inviteHow":"De wedstrijd begint zodra je vriend de link opent. Je kunt van app wisselen en terugkomen.",
 "headerChallengeT":"Uitdaging van 5 voorzetten",
 "headerChallengeComplete":"Uitdaging voltooid!",
 "headerT":"Duikkopbal",

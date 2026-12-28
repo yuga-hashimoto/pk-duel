@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"发送邀请链接",
+"inviteText":"来一场点球对决吧！15分钟内打开此链接即可立刻开战。",
+"inviteHow":"朋友打开链接后比赛就会开始。你可以切换到其他应用，再回来继续。",
 "headerChallengeT":"五次传中挑战",
 "headerChallengeComplete":"挑战完成！",
 "headerT":"鱼跃头球",

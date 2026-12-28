@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Meghívó link küldése",
+"inviteText":"Tizenegyespárbaj, te meg én? Nyisd meg ezt a linket 15 percen belül, és rögtön kezdünk.",
+"inviteHow":"A meccs akkor indul, amikor a barátod megnyitja a linket. Közben válthatsz másik alkalmazásra, majd visszatérhetsz.",
 "headerChallengeT":"5 beadásos kihívás",
 "headerChallengeComplete":"Kihívás teljesítve!",
 "headerT":"Vetődő fejes",

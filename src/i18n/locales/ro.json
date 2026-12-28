@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Trimite link de invitație",
+"inviteText":"Lovituri de departajare, tu și eu? Deschide acest link în 15 minute și începem imediat.",
+"inviteHow":"Meciul începe când prietenul tău deschide linkul. Poți schimba aplicația și reveni.",
 "headerChallengeT":"Provocare cu 5 centrări",
 "headerChallengeComplete":"Provocare finalizată!",
 "headerT":"Lovitură de cap din plonjon",

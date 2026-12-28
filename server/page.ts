@@ -1,0 +1,30 @@
+/** What search engines and chat previews read; the English texts are in index.html. The address is only known when somebody asks, so it is filled in here and not in the build. */
+const JA = { title: 'ピケスタ - 体を読んで勝つ、3D PK対戦ゲーム', description: '相手の体を読んで、スワイプで蹴る・飛ぶ。世界の誰かや友だちと1対1で戦う、無料の3D PKゲーム。ダウンロードなしで、ブラウザですぐ遊べます。' };
+/** The pages with a preview of their own. */
+export const PAGES = ['/', '/about', '/ja'] as const;
+export const isPage = (path: string): boolean => (PAGES as readonly string[]).includes(path);
+
+export const speaksJapanese = (url: URL, accept: string | null): boolean => url.searchParams.get('hl') === 'ja' || (!url.searchParams.has('hl') && /^ja\b/i.test(accept ?? ''));
+export const canonical = (url: URL): string => url.origin + url.pathname + (url.pathname === '/' && url.searchParams.get('hl') === 'ja' ? '?hl=ja' : '');
+
+export function robots(origin: string): Response { return new Response(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
+export function sitemap(origin: string): Response {
+  const urls = ['/', '/?hl=ja', '/about', '/ja'].map((p) => `<url><loc>${origin}${p}</loc></url>`).join('');
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+}
+
+/** Full addresses for the preview, and the start page's preview in Japanese for whoever reads it. */
+export function dress(res: Response, url: URL, accept: string | null): Response {
+  if (!res.ok || !res.headers.get('content-type')?.includes('text/html')) return res;
+  const full = (attr: string) => ({ element(e: Element) { const v = e.getAttribute(attr); if (v) e.setAttribute(attr, new URL(v, `${url.origin}/`).href); } });
+  const put = (attr: string, value: string) => ({ element(e: Element) { e.setAttribute(attr, value); } });
+  let r = new HTMLRewriter().on('meta[property="og:image"]', full('content')).on('meta[name="twitter:image"]', full('content')).on('link[rel="alternate"]', full('href'))
+    .on('link[rel="canonical"]', put('href', canonical(url))).on('meta[property="og:url"]', put('content', canonical(url)));
+  // The build takes a link in index.html for a file of its own, so the start page gets these here.
+  if (url.pathname === '/') r = r.on('head', { element(e) { e.append([`<link rel="canonical" href="${canonical(url)}">`, ...Object.entries({ en: '/', ja: '/?hl=ja', 'x-default': '/' }).map(([lang, to]) => `<link rel="alternate" hreflang="${lang}" href="${url.origin}${to}">`)].join(''), { html: true }); } });
+  if (url.pathname === '/' && speaksJapanese(url, accept)) {
+    const { title, description } = JA;
+    r = r.on('head > title', { element(e) { e.setInnerContent(title); } }).on('meta[property="og:title"]', put('content', title)).on('meta[name="description"]', put('content', description)).on('meta[property="og:description"]', put('content', description)).on('meta[property="og:locale"]', put('content', 'ja_JP'));
+  }
+  const out = r.transform(res); if (url.pathname === '/') out.headers.append('vary', 'accept-language'); return out;
+}

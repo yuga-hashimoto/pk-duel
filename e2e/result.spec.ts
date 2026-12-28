@@ -57,7 +57,7 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   }
 
   await page.getByRole('button', { name: '結果を共有' }).click();
-  await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nAI  ○○○');
+  await expect(page.locator('.res-preview textarea')).toHaveValue(`ピケスタ  3–0\nあなた  ●●●\nAI  ○○○\n${new URL(page.url()).origin}/?via=share&hl=ja`);
   await page.getByRole('button', { name: '1本ずつ振り返る' }).click();
   await expect(page.locator('.res-review > li')).toHaveCount(6);
   await expect(page.locator('.res-review p').first()).toBeVisible();

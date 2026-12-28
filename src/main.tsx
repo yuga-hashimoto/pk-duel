@@ -6,6 +6,7 @@ import { HudCanvas } from './app/hudCanvas';
 import { keysOf, useMoney } from './app/money';
 import { useGame } from './app/store';
 import { GameAudio } from './audio/audio';
+import { readArrival } from './core/arrival';
 import { initPhysics, PkWorld } from './core/world';
 import { detectLang, loadLang, RTL, type Lang } from './i18n';
 import { InputHub } from './input/hub';
@@ -43,12 +44,14 @@ function pickTier(want: string): Tier {
 
 async function boot(): Promise<void> {
   const q = new URLSearchParams(location.search), g = useGame.getState();
+  const arrival = readArrival(location.search);
+  if (arrival.rest !== location.search) history.replaceState(null, '', `${location.pathname}${arrival.rest}${location.hash}`);
   watchInstall(); g.set({ lang: chosenLang() === 'ja' ? 'ja' : 'en' }); draw(null); // the loading screen needs no download
   const storage = await Storage.open(q.get('db') ?? undefined), settings = await storage.loadSettings();
   g.set({ settings, records: storage.all(), persistent: storage.durable });
   storage.onDurabilityLost=()=>useGame.getState().set({persistent:false});
   // Initialization doesn't need to serialize independent locale, physics and local profile reads.
-  const club=new Club(storage);
+  const club=new Club(storage);club.via=arrival.via;
   await Promise.all([applyLang(),initPhysics(),club.open()]);
   useGame.subscribe((s, p) => { if (s.settings !== p.settings && (failed || s.settings.language !== p.settings.language)) void applyLang(); });
   window.addEventListener('online', () => {
@@ -69,8 +72,10 @@ async function boot(): Promise<void> {
   if (q.has('seed')) c.setSeed(Number(q.get('seed')));
   c.frame(performance.now()); if(!useGame.getState().graphicsLost)view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
-  document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); else if(g.screen==='headerPractice')c.interruptHeaderPractice(); audio.suspend(); } else audio.resume(); });
+  document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); c.setAway(document.hidden); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); else if(g.screen==='headerPractice')c.interruptHeaderPractice(); audio.suspend(); } else audio.resume(); });
   g.set({ screen: 'title' }); draw(c); c.run();
+  // A link from a friend leads straight to them; one to the daily challenge waits for whoever still has to learn the controls.
+  if (arrival.code) void c.seek({ mode: 'friend', code: arrival.code }); else if (arrival.daily && settings.tutorialDone) c.startDaily();
   void nativeShell(club); if (!q.has('offline')) void club.connect();
   (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, money: useMoney, view };
 }

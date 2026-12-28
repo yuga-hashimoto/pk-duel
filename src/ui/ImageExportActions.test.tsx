@@ -6,6 +6,7 @@ import {Capacitor} from '@capacitor/core';
 import {shareNativeImage} from '../app/nativeImageShare';
 import {useGame} from '../app/store';
 import {ImageExportActions} from './ImageExportActions';
+const PLAY='http://localhost:3000/?via=image';
 vi.mock('@capacitor/core',async(importOriginal)=>({...await importOriginal<typeof import('@capacitor/core')>(),Capacitor:{isNativePlatform:vi.fn()}}));
 vi.mock('../app/nativeImageShare',()=>({shareNativeImage:vi.fn()}));
 let host:HTMLDivElement,root:ReturnType<typeof createRoot>;
@@ -22,13 +23,13 @@ it('uses one explicit platform share action on a native app, not a browser-only 
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
   vi.mocked(shareNativeImage).mockResolvedValue('shared');
   render();expect(btn('Save image')).toBeUndefined();expect(btn('Share image')).toBeDefined();expect(shareNativeImage).not.toHaveBeenCalled();
-  await act(async()=>btn('Share image')!.click());expect(shareNativeImage).toHaveBeenCalledExactlyOnceWith(file);
+  await act(async()=>btn('Share image')!.click());expect(shareNativeImage).toHaveBeenCalledExactlyOnceWith(file,'');
 });
 it('keeps browser download and Web Share as before',async()=>{
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);
   const share=vi.fn(async()=>{});vi.stubGlobal('navigator',{canShare:()=>true,share});
   render();expect(btn('Save image')).toBeDefined();expect(btn('Share image')).toBeDefined();
-  await act(async()=>btn('Share image')!.click());expect(share).toHaveBeenCalledExactlyOnceWith({files:[file]});expect(shareNativeImage).not.toHaveBeenCalled();
+  await act(async()=>btn('Share image')!.click());expect(share).toHaveBeenCalledExactlyOnceWith({files:[file],text:PLAY});expect(shareNativeImage).not.toHaveBeenCalled();
 });
 it('prevents duplicate native sheets while sharing and handles failure without claiming success',async()=>{
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);

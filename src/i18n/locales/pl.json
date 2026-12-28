@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Wyślij link z zaproszeniem",
+"inviteText":"Rzuty karne, ty kontra ja? Otwórz ten link w ciągu 15 minut i od razu zaczynamy.",
+"inviteHow":"Mecz zacznie się, gdy znajomy otworzy link. Możesz przejść do innej aplikacji i wrócić.",
 "headerChallengeT":"Wyzwanie 5 dośrodkowań",
 "headerChallengeComplete":"Wyzwanie ukończone!",
 "headerT":"Szczupak",

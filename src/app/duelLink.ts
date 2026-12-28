@@ -1,4 +1,5 @@
 import type { ApiError, QueueHello, QueueMsg } from '../core/account';
+import { CALL_OFF, INVITE } from '../core/arrival';
 import { DuelClient } from '../core/duel/client';
 import { PROTOCOL, validEmote, type EmotePreset, type ServerMsg } from '../core/duel/protocol';
 import type { PkWorld } from '../core/world';
@@ -6,12 +7,12 @@ import { socketUrl } from './club';
 
 export type LinkState = { at: 'seeking'; code: string | null } | { at: 'playing' } | { at: 'failed'; why: ApiError } | /** the match is over and so is the line: no rematch */ { at: 'gone' };
 export type Seek = Pick<QueueHello, 'mode' | 'code' | 'venue' | 'maxStake' | 'target'>;
-const RETRY = 1200, GIVE_UP = 14_000, QUEUE_DEADLINE = 30_000, TRIES = 3;
+const RETRY = 1200, GIVE_UP = 14_000, QUEUE_DEADLINE = 30_000, TRIES = 3, HOST_RETRY = 2500;
 
 /** The sockets of one match: queue, then room, with a new try whenever the line breaks. */
 export class DuelLink {
   readonly client: DuelClient;
-  private queue: WebSocket | null = null; private awaitingQueue=false; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private queue: WebSocket | null = null; private awaitingQueue=false; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; /** the invitation this device has sent out; it outlives a broken line */ private hosting: { code: string; until: number } | null = null; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(world: PkWorld, private readonly token: string, private readonly tell: (s: LinkState) => void) {
     this.client = new DuelClient(world, (m) => { if (this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN) this.room.send(JSON.stringify(m)); }, () => performance.now());
@@ -24,7 +25,7 @@ export class DuelLink {
     // A silent initial connection is not a legitimate matchmaking wait. Bound
     // the entire handshake (including retries), but leave acknowledged friend
     // codes and server-managed waiting times alone. Do not resubmit on timeout.
-    this.later(QUEUE_DEADLINE,()=>{if(this.awaitingQueue)this.fail('offline');});
+    this.later(QUEUE_DEADLINE,()=>{if(this.awaitingQueue&&!this.hosting)this.fail('offline');});
     this.tell({ at: 'seeking', code: null }); this.ask(what, TRIES);
   }
   /** The line may break before the server has said anything, for example when a slow phone was busy for longer than the server waits for a hello: then ask again. */
@@ -38,14 +39,30 @@ export class DuelLink {
       let m:QueueMsg;try{m=JSON.parse(String(e.data)) as QueueMsg;}catch{return;}
       if(!m||typeof m!=='object')return;
       if(m.k==='waiting'&&(m.code===undefined||typeof m.code==='string')){
-        this.awaitingQueue=false;this.tell({at:'seeking',code:m.code??null});
+        this.awaitingQueue=false;
+        if(m.code&&!what.target)this.hosting={code:m.code,until:this.hosting?.code===m.code?this.hosting.until:performance.now()+INVITE};
+        this.tell({at:'seeking',code:m.code??null});
       }else if(m.k==='fail'&&typeof m.why==='string'){
         this.awaitingQueue=false;this.fail(m.why);
       }else if(m.k==='room'&&typeof m.id==='string'&&m.id&&typeof m.ticket==='string'&&m.ticket){
         this.awaitingQueue=false;this.where=m;this.enter();
       }
     };
-    q.onclose = () => { if(this.queue!==q)return;this.queue=null;if (this.where || this.closed) return; if (!this.awaitingQueue || left <= 0) this.fail('offline'); else this.later(RETRY, () => this.ask(what, left - 1)); };
+    q.onclose = () => { if(this.queue!==q)return;this.queue=null;if (this.where || this.closed) return; if (this.hosting) { this.awaitingQueue=true; if (!this.away) this.later(HOST_RETRY, () => this.host()); } else if (!this.awaitingQueue || left <= 0) this.fail('offline'); else this.later(RETRY, () => this.ask(what, left - 1)); };
+  }
+  private away = false;
+  /** Asks for the invitation that is already with a friend, never for a new one. */
+  private host(): void {
+    const h=this.hosting;if(!h||this.away||this.closed||this.queue||this.where)return;
+    if(performance.now()>=h.until){this.fail('code');return;}
+    this.awaitingQueue=true;this.ask({mode:'friend',code:h.code},0);
+  }
+  /** A phone that shows another app may keep a dead line open: a friend would be sent to a match whose host never comes.
+   * So the line is given up on leaving, the server keeps the invitation, and coming back finds the friend. */
+  setAway(away: boolean): void {
+    if(this.away===away)return;this.away=away;
+    if(!this.hosting||this.where||this.closed)return;
+    if(away)this.queue?.close();else this.host();
   }
   private fail(why: ApiError): void { if (this.closed) return; this.close(); this.tell({ at: 'failed', why }); }
 
@@ -87,6 +104,6 @@ export class DuelLink {
   get canSendRoom():boolean{return !this.closed&&!!this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN;}
   leave(): void { if (this.room?.readyState === WebSocket.OPEN && !this.client.end) this.room.send('{"k":"leave"}'); this.close(); }
   emote(i: number, preset?: EmotePreset): boolean { if (!validEmote(i,preset) || !this.room || this.confirmedRoom!==this.room || this.room.readyState!==WebSocket.OPEN) return false; try { this.room.send(JSON.stringify({ k: 'emote', i, preset })); return true; } catch { return false; } }
-  close(): void { this.closed = true;this.confirmedRoom=null; this.timers.forEach(clearTimeout); this.timers.clear(); this.queue?.close(); this.room?.close(); }
+  close(): void { if (this.hosting && !this.where && this.queue?.readyState === WebSocket.OPEN) try { this.queue.send(CALL_OFF); } catch { /* it runs out by itself */ } this.closed = true;this.confirmedRoom=null; this.timers.forEach(clearTimeout); this.timers.clear(); this.queue?.close(); this.room?.close(); }
 }
 

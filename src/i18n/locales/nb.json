@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Send invitasjonslenke",
+"inviteText":"Straffekonkurranse, du og jeg? Åpne lenken innen 15 minutter, så starter vi med en gang.",
+"inviteHow":"Kampen starter når vennen din åpner lenken. Du kan bytte app og komme tilbake.",
 "headerChallengeT":"Utfordring med 5 innlegg",
 "headerChallengeComplete":"Utfordring fullført!",
 "headerT":"Stupeheading",

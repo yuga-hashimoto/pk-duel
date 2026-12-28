@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Lähetä kutsulinkki",
+"inviteText":"Rangaistuspotkukisa, sinä ja minä? Avaa tämä linkki 15 minuutin kuluessa, niin aloitamme heti.",
+"inviteHow":"Ottelu alkaa, kun ystäväsi avaa linkin. Voit vaihtaa sovellusta ja palata takaisin.",
 "headerChallengeT":"5 keskityksen haaste",
 "headerChallengeComplete":"Haaste suoritettu!",
 "headerT":"Sukelluspuskeminen",

@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Invia link d’invito",
+"inviteText":"Una sfida ai rigori, io e te? Apri questo link entro 15 minuti e iniziamo subito.",
+"inviteHow":"La partita inizia quando il tuo amico apre il link. Puoi cambiare app e poi tornare.",
 "headerChallengeT":"Sfida dei 5 cross",
 "headerChallengeComplete":"Sfida completata!",
 "headerT":"Colpo di testa in tuffo",

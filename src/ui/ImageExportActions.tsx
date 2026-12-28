@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react';
 import {Capacitor} from '@capacitor/core';
 import {imageShareSupported,shareScoreImage} from '../app/scoreImage';
+import {linkTo} from '../app/playLink';
 import {shareNativeImage} from '../app/nativeImageShare';
 import {useT} from './hooks';
 
@@ -17,7 +18,7 @@ export function ImageExportActions({image,actionsClass}:{image:{file:File;url:st
     if(pending.current)return;
     pending.current=true;setBusy(true);setBlocked(false);
     try{
-      const result=await (native?shareNativeImage(image.file):shareScoreImage(navigator,image.file));
+      const result=await (native?shareNativeImage(image.file,linkTo('image')):shareScoreImage(navigator,image.file,linkTo('image')));
       setBlocked(result==='unavailable');
     }catch{setBlocked(true);}
     finally{pending.current=false;setBusy(false);}

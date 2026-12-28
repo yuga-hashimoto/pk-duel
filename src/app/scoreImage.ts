@@ -15,9 +15,11 @@ interface Target {
 export const imageShareSupported=(target:Target,file:File):boolean=>{
   try{return !!target.share&&!!target.canShare?.({files:[file]});}catch{return false;}
 };
-export async function shareScoreImage(target:Target,file:File):Promise<'shared'|'cancelled'|'unavailable'> {
+/** `text`: where to play. A target that takes only pictures gets the picture. */
+export async function shareScoreImage(target:Target,file:File,text=''):Promise<'shared'|'cancelled'|'unavailable'> {
   if(!imageShareSupported(target,file))return 'unavailable';
-  try{await target.share!({files:[file]});return 'shared';}
+  const both={files:[file],text};
+  try{await target.share!(text&&target.canShare!(both)?both:{files:[file]});return 'shared';}
   catch(e){return e instanceof DOMException&&e.name==='AbortError'?'cancelled':'unavailable';}
 }
 

@@ -1064,6 +1064,8 @@ export class GameController {
   }
   /** Said where the match was asked for: at home, or on the page for friends. */
   private failed(why: ApiError): void { if(why==='old')useClub.getState().set({net:'old'});this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
+  /** The page is hidden or back: an open invitation has to know. */
+  setAway(away: boolean): void { if (this.flow?.kind === 'duel') this.flow.link.setAway(away); }
   toLobby(): void { this.cancelSeek(); useGame.getState().set({ screen: 'lobby' }); if (useClub.getState().net !== 'online') void this.club.connect(); }
   sound(name: Parameters<GameAudio['play']>[0]): void { this.audio.play(name); }
   cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }

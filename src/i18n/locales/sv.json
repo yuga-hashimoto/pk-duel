@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Skicka inbjudningslänk",
+"inviteText":"Straffläggning, du och jag? Öppna länken inom 15 minuter så börjar vi direkt.",
+"inviteHow":"Matchen börjar när din vän öppnar länken. Du kan byta app och komma tillbaka.",
 "headerChallengeT":"Utmaning med 5 inlägg",
 "headerChallengeComplete":"Utmaning slutförd!",
 "headerT":"Språngnick",

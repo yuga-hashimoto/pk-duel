@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"초대 링크 보내기",
+"inviteText":"승부차기 한판 어때? 15분 안에 이 링크를 열면 바로 대결할 수 있어요.",
+"inviteHow":"친구가 링크를 열면 시작됩니다. 다른 앱으로 전환했다가 돌아와도 계속됩니다.",
 "headerChallengeT":"5회 크로스 챌린지",
 "headerChallengeComplete":"챌린지 완료!",
 "headerT":"다이빙 헤더",

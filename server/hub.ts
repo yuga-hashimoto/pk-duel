@@ -7,7 +7,8 @@ import { Accounts, hex, random } from './accounts';
 import { STARTERS, STARTER_CARDS } from '../src/core/cards';
 import { withoutMine } from '../src/core/cpu';
 import { Rng } from '../src/core/rng';
-import { entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
+import { dayOf, entryCost, weekOf, ODDS_SHOWN, VENUES, venueOf, type Venue } from '../src/core/economy';
+import { CALL_OFF } from '../src/core/arrival';
 import { closest, distance } from '../src/core/duel/matchmaking';
 import { rankedBotPool,botTeam } from './bots';
 import { adCallback, KEYS_URL } from './admob';
@@ -20,7 +21,7 @@ import { judgePhoto } from './moderation';
 import { matchId } from './room';
 import type { Env } from './index';
 
-interface Waiting { target?: string; since: number; rookie: boolean; maxStake: number; id: string; ws: WebSocket; me: PlayerInfo; code: string | null; venue: Venue | null; stop: ReturnType<typeof setTimeout> }
+interface Waiting { target?: string; /** came with this code while the host was away */ invite?: string; since: number; rookie: boolean; maxStake: number; id: string; ws: WebSocket; me: PlayerInfo; code: string | null; venue: Venue | null; stop: ReturnType<typeof setTimeout> }
 /** ms to look for a person, to wait for a friend, and for the first word on a new line; slow phones freeze for some seconds while they draw the first picture */
 const LOOK = 6000, FRIEND = 300_000, HELLO = 12_000;
 /** Phones of one network often share an address, so this only stops floods. */
@@ -55,7 +56,7 @@ export class Hub extends DurableObject<Env> {
       if (req.method === 'GET' && path.startsWith('photo/')) return this.photo(path.slice(6));
       const body = req.method === 'POST' ? await this.body(req, LIMITS[path] ?? 2000) : {}; if (!body) return fail('bad', 400);
       if (path.startsWith('admin/')) return this.admin(req, `${req.method} ${path.slice(6)}`, body);
-      if (path === 'join' && req.method === 'POST') return this.mayJoin(req.headers.get('cf-connecting-ip') ?? '') ? json(await this.accounts.join(body.name)) : fail('busy', 429);
+      if (path === 'join' && req.method === 'POST') return this.mayJoin(req.headers.get('cf-connecting-ip') ?? '') ? json(await this.accounts.join(body.name, body.via)) : fail('busy', 429);
       const token = req.headers.get('authorization')?.replace(/^Bearer /, '') ?? '', id = await this.accounts.auth(token);
       if (path === 'login' && req.method === 'POST') { if (!id && !this.mayJoin(req.headers.get('cf-connecting-ip') ?? '')) return fail('busy', 429); return login(this.deps, id, body, `${new URL(req.url).origin}/`); }
       // `gone`: the account was deleted or the key signed out, so the device may start anew; anything else must not throw a key away.
@@ -75,6 +76,7 @@ export class Hub extends DurableObject<Env> {
   private admin(req: Request, what: string, b: Record<string, unknown>): Response {
     const key = this.env.ADMIN_KEY; if (!key || key.length < 16 || req.headers.get('x-admin-key') !== key) return fail('auth', 401);
     if (what === 'GET reports') return json(this.accounts.reports());
+    if (what === 'GET metrics') return json(this.accounts.metrics.rows(dayOf(Date.now()), new URL(req.url).searchParams.get('days')));
     if (what !== 'POST takedown' && what !== 'POST restore') return fail('bad', 404);
     if (typeof b.id !== 'string' || !this.accounts.exists(b.id)) return fail('bad', 400);
     if (what === 'POST takedown') this.accounts.takedown(b.id, b.remove === true); else this.accounts.restore(b.id);
@@ -155,7 +157,7 @@ export class Hub extends DurableObject<Env> {
     if (req.headers.get('upgrade') !== 'websocket') return fail('bad', 426);
     const [client, ws] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket]; ws.accept();
     const late = setTimeout(() => ws.close(1008, 'hello'), HELLO); let greeted = false;
-    ws.addEventListener('message', (e) => { if (greeted) return; greeted = true; clearTimeout(late); void this.greet(ws, e.data).catch((x) => { console.error('queue', x); this.tell(ws, { k: 'fail', why: 'busy' }); }); });
+    ws.addEventListener('message', (e) => { if (greeted) { if (e.data === CALL_OFF) this.callOff(ws); return; } greeted = true; clearTimeout(late); void this.greet(ws, e.data).catch((x) => { console.error('queue', x); this.tell(ws, { k: 'fail', why: 'busy' }); }); });
     ws.addEventListener('close', () => { clearTimeout(late); this.forget(ws); }); ws.addEventListener('error', () => this.forget(ws));
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -201,19 +203,40 @@ export class Hub extends DurableObject<Env> {
     return team?{...team,...withoutMine(team,a.me.squad,random)}:null;
   }
   private async friend(ws: WebSocket, id: string, me: PlayerInfo, code: string, target?:string): Promise<void> {
-    if (code) { const host = this.waiting.find((w) => w.code === code); if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' }); this.forget(host.ws); return this.pair([host, { ws, me, maxStake: 0 }], null, null); }
-    if (target) {
-      const reciprocal=this.waiting.find(w=>w.id===target && w.target===id && w.ws.readyState===WebSocket.READY_STATE_OPEN);
-      if(reciprocal && this.accounts.approved(id,target)) {this.forget(reciprocal.ws); return this.pair([reciprocal,{ws,me,maxStake:0}],null,null);}
-      const key=id+':'+target, now=Date.now();
-      if (!this.accounts.friends(id).rows.some(r=>r.id===target && r.state==='friend' && r.available) || (this.invited.get(key)??0)>now-30000) return this.tell(ws,{k:'fail',why:'busy'});
-      this.invited.set(key,now);
-      if(this.invited.size>5000) for(const [k,t] of this.invited) if(t<now-300000) this.invited.delete(k);
+    if (code) {
+      const owner = this.accounts.invites.host(code), host = this.waiting.find((w) => w.code === code && w.ws.readyState === WebSocket.READY_STATE_OPEN);
+      if (owner === id) return this.host(ws, id, me);
+      // The host is in another app, sending this very link: wait for them.
+      if (owner && !host && !this.accounts.blocked(id, owner)) {
+        this.waiting.push({ id, ws, me, code: null, invite: code, venue: null, since: Date.now(), rookie: false, maxStake: 0, stop: setTimeout(() => { this.forget(ws); this.tell(ws, { k: 'fail', why: 'code' }); }, FRIEND) });
+        return this.tell(ws, { k: 'waiting' });
+      }
+      if (!host || this.accounts.blocked(id,host.id) || (host.target && (host.target!==id || !this.accounts.approved(id,host.id)))) return this.tell(ws, { k: 'fail', why: 'code' });
+      this.forget(host.ws); this.taken(code); return this.pair([host, { ws, me, maxStake: 0 }], null, null);
     }
-    let fresh = ''; do fresh = String(Math.floor(random() * 10000)).padStart(4, '0'); while (this.waiting.some((w) => w.code === fresh));
-    this.waiting.push({ id, ws, me, code: fresh, venue: null, ...(target ? {target} : {}), since: Date.now(), rookie: false, maxStake: 0, stop: setTimeout(() => { this.forget(ws); this.tell(ws, { k: 'fail', why: 'code' }); }, FRIEND) });
+    if (!target) return this.host(ws, id, me);
+    const reciprocal=this.waiting.find(w=>w.id===target && w.target===id && w.ws.readyState===WebSocket.READY_STATE_OPEN);
+    if(reciprocal && this.accounts.approved(id,target)) {this.forget(reciprocal.ws); return this.pair([reciprocal,{ws,me,maxStake:0}],null,null);}
+    const key=id+':'+target, now=Date.now();
+    if (!this.accounts.friends(id).rows.some(r=>r.id===target && r.state==='friend' && r.available) || (this.invited.get(key)??0)>now-30000) return this.tell(ws,{k:'fail',why:'busy'});
+    this.invited.set(key,now);
+    if(this.invited.size>5000) for(const [k,t] of this.invited) if(t<now-300000) this.invited.delete(k);
+    const fresh = this.freshCode();
+    this.waiting.push({ id, ws, me, code: fresh, venue: null, target, since: Date.now(), rookie: false, maxStake: 0, stop: setTimeout(() => { this.forget(ws); this.tell(ws, { k: 'fail', why: 'code' }); }, FRIEND) });
     this.tell(ws, { k: 'waiting', code: fresh });
   }
+  private freshCode(): string { let c = ''; do c = String(Math.floor(random() * 10000)).padStart(4, '0'); while (this.waiting.some((w) => w.code === c) || this.accounts.invites.host(c)); return c; }
+  /** Waits under a code for whoever has the link. Coming back finds the same code, and perhaps the friend. */
+  private async host(ws: WebSocket, id: string, me: PlayerInfo): Promise<void> {
+    const { code, left } = this.accounts.invites.open(id, () => this.freshCode());
+    const guest = this.waiting.find((w) => w.invite === code && w.ws.readyState === WebSocket.READY_STATE_OPEN && !this.accounts.blocked(id, w.id));
+    if (guest) { this.forget(guest.ws); this.taken(code); return this.pair([{ ws, me, maxStake: 0 }, guest], null, null); }
+    this.waiting.push({ id, ws, me, code, venue: null, since: Date.now(), rookie: false, maxStake: 0, stop: setTimeout(() => { this.forget(ws); this.taken(code); this.tell(ws, { k: 'fail', why: 'code' }); }, left) });
+    this.tell(ws, { k: 'waiting', code });
+  }
+  /** Nobody else can come with this code any more. */
+  private taken(code: string): void { this.accounts.invites.close(code); for (const w of this.waiting.filter((x) => x.invite === code)) { this.forget(w.ws); this.tell(w.ws, { k: 'fail', why: 'code' }); } }
+  private callOff(ws: WebSocket): void { const mine = this.waiting.find((w) => w.ws === ws && w.code && !w.target); if (mine) { this.forget(ws); this.taken(mine.code!); } }
   /** `venue` null = between friends, for nothing. */
   private async pair(two: readonly [{ ws: WebSocket | null; me: PlayerInfo; maxStake: number }, { ws: WebSocket | null; me: PlayerInfo; maxStake: number }], cpu: Seat | null, venue: Venue | null, weekly?: number): Promise<void> {
     if (two.some(p=>p.ws && this.accounts.active(p.me.id))) { for(const p of two) if(p.ws) this.tell(p.ws,{k:'fail',why:'busy'}); return; }

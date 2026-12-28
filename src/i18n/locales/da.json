@@ -1,5 +1,8 @@
 {
 "ui":{
+"inviteSend":"Send invitationslink",
+"inviteText":"Straffesparkskonkurrence, dig og mig? Åbn linket inden for 15 minutter, så går vi i gang med det samme.",
+"inviteHow":"Kampen starter, når din ven åbner linket. Du kan skifte app og komme tilbage.",
 "headerChallengeT":"Udfordring med 5 indlæg",
 "headerChallengeComplete":"Udfordring fuldført!",
 "headerT":"Dykkende hovedstød",
