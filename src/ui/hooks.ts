@@ -11,6 +11,11 @@ export function useT() { const lang = useGame((s) => s.lang); return useCallback
 /** The server's time, looked at again now and then. */
 export function useServerNow(): number { useClub((s) => s.at); const [, tick] = useState(0); useEffect(() => { const x = setInterval(() => tick((n) => n + 1), 10_000); return () => clearInterval(x); }, []); return serverNow(); }
 
+// Nested native dialogs have their own navigation loop. All callbacks for
+// one animation frame share a timestamp, including when a dialog closes
+// synchronously before its parent receives that same gamepad sample.
+let nativeDialogPadFrame=-1;
+
 /** Arrow keys and the gamepad walk through buttons, so every menu works without a pointer. */
 export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefObject<HTMLElement|null>): void {
   useEffect(() => {
@@ -40,6 +45,7 @@ export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefOb
     };
     const key = (e: KeyboardEvent) => {
       const scope = modal();
+      if(scope?.matches('dialog[open]')&&scope!==keyTarget)return;
       if(scope) {
         const focused = document.activeElement as HTMLElement | null;
         if(e.code==='Tab') {
@@ -93,6 +99,13 @@ export function useMenuNav(active: boolean, onBack?: () => void, keyScope?:RefOb
         const repeat=direction&&!edge&&at>=repeatAt;
         if(repeat)repeatAt=at+120; // a stalled frame advances once, never bursts through several controls
         if(!edge&&!repeat){was=now;return;}
+        const scope=modal(),native=scope?.matches('dialog[open]')?scope:null;
+        if((native&&native!==keyTarget)||(!native&&nativeDialogPadFrame===at)){
+          // Keep the held-button baseline current while the child owns the
+          // input; returning to the parent requires a fresh press.
+          repeatAt=Infinity;was=now;return;
+        }
+        if(native&&action)nativeDialogPadFrame=at;
         if(action==='a'){
           const list=items(),focused=document.activeElement as HTMLElement|null;
           if(focused&&list.includes(focused))focused.click();else primary(list);
