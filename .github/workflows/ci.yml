@@ -53,21 +53,24 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # With more than 120 cases per screen, the single 30-minute desktop job
-  # can time out before reaching the last tests. Run disjoint file shards.
+  # Desktop software WebGL is CPU-heavy. With two browser workers per
+  # runner, unrelated tests intermittently hit their time limits after
+  # passing gameplay assertions (PR #232). Isolate one worker per runner and keep all
+  # desktop tests distributed across four disjoint shards. The aggregate
+  # below still requires every shard to succeed; no deadlines are relaxed.
   e2e_desktop_shards:
-    name: Browser shard (desktop, ${{ matrix.shard }}/2)
+    name: Browser shard (desktop, ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2] }
+      matrix: { shard: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run e2e -- --project=desktop --shard=${{ matrix.shard }}/2
+      - run: npm run e2e -- --project=desktop --workers=1 --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v7
         if: failure()
         continue-on-error: true
