@@ -4,7 +4,7 @@ import type {Difficulty} from '../core/types';
 import type {Scenario} from './scenarios';
 
 /** Test owned cards at their actual level or preview unowned cards at level one. */
-export function cardTrialScenario(id:string,profile:{owned:Owned;squad:Squad},difficulty:Difficulty,slot?:number):Scenario|null {
+export function cardTrialScenario(id:string,profile:{owned:Owned;squad:Squad},difficulty:Difficulty,slot?:number,origin?:'shop'):Scenario|null {
   const card=cardOf(id),owned=Object.hasOwn(profile.owned,id),level=owned?profile.owned[id]:1;
   if(!card||level===undefined||!Number.isInteger(level)||level<1||level>MAX_LEVEL)return null;
   const rival=cpuPool(card.kind==='taker'?'keeper':'taker',difficulty,profile.squad)[0];
@@ -13,7 +13,7 @@ export function cardTrialScenario(id:string,profile:{owned:Owned;squad:Squad},di
   // The original slot is navigation context only, never a squad edit or skill input.
   const compatibleSlot=slot!==undefined&&Number.isInteger(slot)&&(card.kind==='keeper'?slot===-1:slot>=0&&slot<profile.squad.takers.length);
   return {human:role,view:role,shooter:role==='shooter'?id:rival,keeper:role==='keeper'?id:rival,
-    difficulty,patch:{},scale:1,marks:null,gaze:false,choose:true,limit:5,trialCard:{id,level,...(!owned?{preview:true as const}:{}),...(compatibleSlot?{slot}:{})}};
+    difficulty,patch:{},scale:1,marks:null,gaze:false,choose:true,limit:5,trialCard:{id,level,...(!owned?{preview:true as const}:{}),...(origin==='shop'?{origin}:compatibleSlot?{slot}:{})}};
 }
 
 /** Same ability mapping as a real CPU match, but on an unrecorded practice kick. */

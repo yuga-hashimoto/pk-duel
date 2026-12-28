@@ -27,7 +27,7 @@ export interface Scenario {
   /** Optional completed-kick budget for short manual sessions; never applies to a tour. */
   limit?:5|10;
   /** A five-kick offline card test using a frozen owned level, not a lineup swap. */
-  trialCard?:{id:string;level:number;preview?:true;slot?:number};
+  trialCard?:{id:string;level:number;preview?:true;slot?:number;origin?:'shop'};
   /** Result-launched practice keeps the original simulation conditions, but fresh kicks use a new seed. Never persisted. */
   replaySetup?:Omit<KickOptions,'world'|'seed'>;
   /** Return to the in-memory result and its other kicks after review practice. */
