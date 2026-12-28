@@ -6,6 +6,7 @@ import {cardTrialScenario,trialSkill} from './cardTrial';
 import { createPracticeSummary,beginSetComparison,observeSetComparison,retryPracticeScenario,type PracticeSessionSummary,type SetComparison,type SetReference } from './practiceSummary';
 import { cuesFor, gladFor } from '../audio/cues';
 import {HeaderDrill,HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
+import {HeaderReplayBuffer,HEADER_REPLAY_RATE} from './headerReplay';
 import {beginHeaderTarget,gradeHeaderTarget,recordHeaderTarget,HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
 import { TECHNIQUE_ORDER } from '../core/kick';
@@ -132,32 +133,34 @@ export class GameController {
 
   private headerDrill:HeaderDrill|null=null;
   private headerAcc=0;private headerDirty=false;
+  private headerTape:HeaderReplayBuffer|null=null;private headerPlayback:number|null=null;
   /** Headers are not valid penalties. This isolated empty-goal practice never enters
    * match/practice/session settlement, competitive records or the online protocol. */
   startHeaderPractice():void{
     const g=useGame.getState();if(g.screen!=='solo'||g.duel||g.graphicsLost)return;
     this.flow=null;this.stage='menu';this.headerAcc=0;this.headerDirty=true;
     this.headerDrill=new HeaderDrill(this.world,{side:1,arrival:1.4});
+    this.headerTape=new HeaderReplayBuffer();this.headerPlayback=null;
     const squad=useClub.getState().profile.squad;
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
     this.hub.reset('none');this.hub.enabled=false;this.view.only(null);if(this.view.keeper)this.view.keeper.root.visible=false;this.view.own.show=0;this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
-    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,mode:'free',challenge:null},paused:false,pauseReason:null});
+    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,mode:'free',challenge:null},paused:false,pauseReason:null});
   }
   private resetHeaderPicture():void{
-    this.headerDrill?.interrupt();this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
+    this.headerDrill?.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
   }
   /** Switching only between judged/idle crosses preserves the independent free
    * practice and five-cross scores, with no change to saved PK state. */
   selectHeaderMode(mode:'free'|'target'):void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.mode===mode||!['ready','interrupted','result'].includes(h.phase))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,mode,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge}});
+    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase))return;
+    this.resetHeaderPicture();g.set({headerHud:{...h,mode,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge}});
   }
   restartHeaderChallenge():void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.mode!=='target'||!h.challenge||h.challenge.attempts<HEADER_TARGET_CROSSES||!['ready','result'].includes(h.phase))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,challenge:beginHeaderTarget(()=>this.rand())}});
+    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.replaying||h.mode!=='target'||!h.challenge||h.challenge.attempts<HEADER_TARGET_CROSSES||!['ready','result'].includes(h.phase))return;
+    this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,challenge:beginHeaderTarget(()=>this.rand())}});
   }
   serveHeader():void{this.beginHeaderCross(false);}
   /** The completed free attempt can be repeated with the identical side
@@ -165,35 +168,71 @@ export class GameController {
   retryHeader():void{this.beginHeaderCross(true);}
   private beginHeaderCross(retry:boolean):void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
-    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||h.replaying||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
     if(h.mode==='target'&&(!h.challenge||h.challenge.attempts>=HEADER_TARGET_CROSSES))return;
     if(retry&&(h.mode!=='free'||h.phase!=='result'||!d.result))return;
     if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});
+    this.headerTape?.clear();this.headerTape?.record(d.time,d.pose,d.ball,false,true);this.headerPlayback=null;
     this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null}});
+    g.set({headerHud:{...h,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false}});
   }
   diveHeader(aim:HeaderAim):void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||g.graphicsLost||!h||h.phase!=='cross'||!this.headerDrill?.dive(aim))return;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||h.replaying||h.phase!=='cross'||!this.headerDrill?.dive(aim))return;
     g.set({headerHud:{...h,phase:'dive'}});
   }
   /** Backgrounding or lost graphics cancels an unjudged cross, never a score. */
   interruptHeaderPractice():void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
-    if(g.screen!=='headerPractice'||!h||!d||!['cross','dive','contact'].includes(h.phase))return;
-    d.interrupt();this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
-    g.set({headerHud:{...h,phase:'interrupted',result:null,timingHint:null,contactLeadMs:null,goalLane:null}});
+    if(g.screen!=='headerPractice'||!h||!d)return;
+    if(h.replaying){this.stopHeaderReplay();return;}
+    if(!['cross','dive','contact'].includes(h.phase))return;
+    d.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
+    g.set({headerHud:{...h,phase:'interrupted',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false}});
   }
   exitHeaderPractice():void{
     if(useGame.getState().screen!=='headerPractice')return;
-    this.headerDrill=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null});
+    this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null});
+  }
+  get canReviewHeader():boolean{
+    const g=useGame.getState();
+    return g.screen==='headerPractice'&&g.headerHud?.phase==='result'&&!g.headerHud.replaying&&!!this.headerTape?.ready;
+  }
+  startHeaderReplay():void{
+    const g=useGame.getState(),h=g.headerHud,tape=this.headerTape;
+    if(!this.canReviewHeader||g.graphicsLost||!h||!tape)return;
+    this.headerPlayback=tape.start;this.view.resetBall();this.view.cheer(null);
+    g.set({headerHud:{...h,replaying:true}});
+  }
+  stopHeaderReplay():void{
+    const g=useGame.getState(),h=g.headerHud;
+    if(g.screen!=='headerPractice'||!h?.replaying)return;
+    this.headerPlayback=null;this.headerDirty=true;this.view.resetBall();
+    g.set({headerHud:{...h,replaying:false}});
+  }
+  /** Draw only immutable recorded poses and ball states; the judged physical
+   * world, tail animation, attempts and challenge best are not stepped here. */
+  private headerReplayFrame(real:number,d:HeaderDrill):void{
+    const tape=this.headerTape,at=this.headerPlayback;
+    if(!tape||at===null){this.stopHeaderReplay();return;}
+    const next=Math.min(tape.end,at+Math.max(0,real)*HEADER_REPLAY_RATE);
+    const frame=tape.sample(next,this.outS,this.ball);
+    if(!frame){this.stopHeaderReplay();return;}
+    this.headerPlayback=next;
+    this.view.pose(this.outS,d.offPitch,this.ball);
+    this.view.frame({pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)},this.ball,next-at,{netTouch:frame.contact,hand:0,real});
+    if(next>=tape.end)this.stopHeaderReplay();
   }
   private headerFrame(real:number):void{
     const g=useGame.getState(),d=this.headerDrill,h=g.headerHud;
     if(!d||!h||g.graphicsLost||(typeof document!=='undefined'&&document.hidden))return;
+    if(h.replaying){this.headerReplayFrame(real,d);return;}
     if((h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result')||d.tailActive){
       this.headerAcc+=real*HEADER_PRACTICE_PACE;
-      while(this.headerAcc>=DT&&(!d.result||d.tailActive)){d.step();this.headerAcc-=DT;}
+      while(this.headerAcc>=DT&&(!d.result||d.tailActive)){
+        const judged=!!d.result,contact=!!d.contact;d.step();this.headerAcc-=DT;
+        if(!judged)this.headerTape?.record(d.time,d.pose,d.ball,!!d.contact,(!contact&&!!d.contact)||!!d.result);
+      }
       if(d.result&&h.phase!=='result'){
         const free=h.mode==='free',challenge=!free&&h.challenge?recordHeaderTarget(h.challenge,d.result,this.world.crossing):h.challenge;
         g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(free),goals:h.goals+Number(free&&d.result==='goal'),result:d.result,timingHint:free?d.timingHint:null,contactLeadMs:d.contactLeadMs??null,goalLane:gradeHeaderTarget(0,d.result,this.world.crossing).actual,challenge}});
@@ -510,7 +549,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.headerDrill=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,teamReturn:null,shopReturn:null }); this.demo(); }
+  quit(): void { this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,teamReturn:null,shopReturn:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.

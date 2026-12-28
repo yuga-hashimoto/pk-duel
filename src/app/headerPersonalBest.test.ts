@@ -14,7 +14,7 @@ function setUp(best:number|null,hits:number,attempts:number,mode:'free'|'target'
     world:{crossing:{x:2.35*(run.lanes[run.attempts]??0),y:1}},
     view:{aspect:1.6,pose:vi.fn(),frame:vi.fn(),cheer:vi.fn()},audio:{play:vi.fn(),volumes:vi.fn()},hub:{},storage,
   }) as {headerFrame(real:number):void};
-  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null}});
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false}});
   return {finish:()=>controller.headerFrame(0),storage};
 }
 afterEach(()=>useGame.getState().set({screen:'title',headerHud:null,settings:DEFAULTS}));

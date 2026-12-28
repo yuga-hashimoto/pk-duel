@@ -1,0 +1,112 @@
+import {expect,test,type Page} from '@playwright/test';
+import type {GameController} from '../src/app/controller';
+import type {useGame} from '../src/app/store';
+import type {useClub} from '../src/app/club';
+import {HEADER_DIVE_CONTACT,HEADER_PRACTICE_PACE,type HeaderAim,type HeaderDrill} from '../src/core/headerDrill';
+import type {HeaderReplayBuffer} from '../src/app/headerReplay';
+import type {BallState,Pose} from '../src/core/types';
+
+interface PK {controller:GameController;store:typeof useGame;club:typeof useClub}
+interface HeaderController {headerDrill:HeaderDrill;headerTape:HeaderReplayBuffer;headerPlayback:number|null;headerFrame(real:number):void;view:{pose(a:Pose,b:Pose,ball:BallState):void};}
+const finish=(page:Page)=>page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(5));
+const label=(aim:HeaderAim)=>aim===-1?'Left':aim===1?'Right':'Centre';
+async function boot(page:Page,isMobile:boolean){
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
+  const before=await page.evaluate(()=>{
+    const {controller:c,store,club}=window.__pk as unknown as PK;
+    c.saveSettings({language:'en',tutorialDone:true});
+    const state={profile:club.getState().profile,settings:store.getState().settings,records:store.getState().records};
+    store.getState().set({screen:'solo'});return state;
+  });
+  await page.getByRole('button',{name:/Diving header/}).click();return before;
+}
+async function diveAtCue(page:Page,aim:HeaderAim,isMobile:boolean){
+  await page.evaluate(({lead,pace})=>{
+    const c=(window.__pk as unknown as PK).controller as unknown as HeaderController,d=c.headerDrill;
+    const stop=(d as unknown as {feed:{arrival:number}}).feed.arrival-lead,frame=c.headerFrame.bind(c);
+    frame(Math.max(0,(stop-d.time)/pace));
+    c.headerFrame=(elapsed:number)=>{
+      if(d!==c.headerDrill||d.inputAt!==null||d.result){c.headerFrame=frame;frame(elapsed);return;}
+      if(d.time<stop)frame(Math.min(elapsed,.012));
+    };
+  },{lead:HEADER_DIVE_CONTACT+.05,pace:HEADER_PRACTICE_PACE});
+  await page.waitForFunction(lead=>{
+    const d=((window.__pk as unknown as PK).controller as unknown as HeaderController).headerDrill;
+    return d.time>=(d as unknown as {feed:{arrival:number}}).feed.arrival-lead;
+  },HEADER_DIVE_CONTACT+.05);
+  const button=page.locator('.header-directions').getByRole('button',{name:label(aim),exact:true});
+  if(isMobile)await button.tap();else await button.click();
+  await finish(page);
+}
+const persistent=(page:Page)=>page.evaluate(()=>{
+  const {store,club}=window.__pk as unknown as PK;return {profile:club.getState().profile,settings:store.getState().settings,records:store.getState().records};
+});
+const judged=(page:Page)=>page.evaluate(()=>{
+  const {controller,store}=window.__pk as unknown as PK,c=controller as unknown as HeaderController,d=c.headerDrill,hud={...store.getState().headerHud!,replaying:false};
+  return {hud,time:d.time,result:d.result,contact:d.contact?.time,ball:{...d.ball.pos},input:d.inputAt};
+});
+
+test('slow motion replays the recorded winning header without advancing the adjudicated world or counting again',async({page,isMobile})=>{
+  const before=await boot(page,isMobile);
+  const screen=page.locator('.header-practice'),review=screen.locator('.header-replay-button'),stop=screen.locator('.header-replay-stop'),serve=screen.getByRole('button',{name:'Serve cross',exact:true});
+  await expect(review).toHaveCount(0);await serve.click();await expect(review).toHaveCount(0);
+  await diveAtCue(page,-1,isMobile);
+  await expect(screen.locator('.header-score')).toContainText('Goals 1/1');
+  const initial=await judged(page);expect(initial.result).toBe('goal');
+  await expect(review).toBeVisible();
+  await review.click();await expect(stop).toBeFocused();
+  await expect(screen.locator('footer [role=status]')).toContainText('50%');
+  await expect(serve).toHaveCount(0);await expect(screen.locator('.header-mode')).toHaveCount(0);
+  const sample=await page.evaluate(()=>{
+    const {controller,store}=window.__pk as unknown as PK,c=controller as unknown as HeaderController,d=c.headerDrill;
+    const old={t:d.time,ball:{...d.ball.pos},cursor:c.headerPlayback!},original=c.view.pose.bind(c.view);
+    const seen:{ball:BallState['pos'];root:Pose['root']}[]=[];
+    c.view.pose=(p,k,b)=>{seen.push({ball:{...b.pos},root:[...p.root] as Pose['root']});original(p,k,b);};
+    try{c.headerFrame(.4);}
+    finally{c.view.pose=original;}
+    // The same visible view receives the old ball/pose, not the adjudicated world.
+    return {old,after:{t:d.time,ball:{...d.ball.pos},cursor:c.headerPlayback},seen:seen.at(-1)??null,active:store.getState().headerHud!.replaying};
+  });
+  expect(sample.active).toBe(true);expect(sample.after.t).toBe(sample.old.t);expect(sample.after.ball).toEqual(sample.old.ball);
+  expect(sample.after.cursor!).toBeCloseTo(sample.old.cursor+.2);
+  expect(sample.seen).not.toBeNull();expect(sample.seen!.ball).not.toEqual(sample.old.ball);
+  await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(20));
+  await expect(stop).toHaveCount(0);await expect(review).toBeFocused();
+  expect((await judged(page)).hud).toEqual(initial.hud);
+  for(const size of [page.viewportSize()!,{width:568,height:320}]){
+    await page.setViewportSize(size);
+    expect(await screen.evaluate(el=>{
+      const header=el.querySelector('header')!.getBoundingClientRect(),footer=el.querySelector('footer')!.getBoundingClientRect();
+      return header.bottom<footer.top&&[...el.querySelectorAll('footer button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.height>=44;});
+    })).toBe(true);
+  }
+  await review.click();await expect(stop).toBeVisible();
+  await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptHeaderPractice());
+  await expect(review).toBeFocused();expect((await judged(page)).hud).toEqual(initial.hud);
+  expect(await persistent(page)).toEqual(before);
+});
+
+test('a missed cross and a judged challenge cross can be reviewed without reusing stale footage or changing progress',async({page,isMobile})=>{
+  const before=await boot(page,isMobile);
+  const screen=page.locator('.header-practice'),review=screen.locator('.header-replay-button'),stop=screen.locator('.header-replay-stop'),serve=screen.getByRole('button',{name:'Serve cross',exact:true});
+  await serve.click();await finish(page);
+  await expect(screen.locator('.header-score')).toContainText('Goals 0/1');
+  await review.click();await expect(stop).toBeVisible();
+  await stop.click();await expect(review).toBeFocused();
+  await screen.getByRole('button',{name:'Retry same setup',exact:true}).click();
+  await expect(review).toHaveCount(0);
+  await page.evaluate(()=>{const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;c.headerFrame(.1);});
+  expect(await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerTape.end)).toBeLessThan(.5);
+  await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptHeaderPractice());
+  await expect(review).toHaveCount(0);await expect(screen.locator('.header-score')).toContainText('Goals 0/1');
+  await screen.getByRole('button',{name:'5-cross challenge',exact:true}).click();
+  await serve.click();
+  const aim=await page.evaluate(()=>{const h=(window.__pk as unknown as PK).store.getState().headerHud!;return h.challenge!.lanes[0]!;});
+  await diveAtCue(page,aim,isMobile);
+  const initial=await judged(page);await expect(screen.locator('.header-score')).toContainText('Target hits 1/1');
+  await review.click();await expect(stop).toBeVisible();
+  await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(20));
+  await expect(review).toBeFocused();
+  expect((await judged(page)).hud).toEqual(initial.hud);expect(await persistent(page)).toEqual(before);
+});
