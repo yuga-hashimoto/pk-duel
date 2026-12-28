@@ -1,3 +1,4 @@
+import type {AlbumBrowsing} from './album';
 import type {PracticeReplayRate} from './replay';
 import type { ReplayAngle } from '../render/cameras';
 import { create } from 'zustand';
@@ -90,7 +91,7 @@ export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', d
 interface State {
   headerHud: HeaderHud|null;
   /** One-shot navigation back to the tested card and original lineup position. Never persisted. */
-  teamReturn:{id:string;slot:number|null}|null;
+  teamReturn:{id:string;slot:number|null;album?:AlbumBrowsing}|null;
   shopReturn:string|null;
   bootFailure: 'engine' | 'graphics' | null;
   pauseReason:'controller'|'graphics'|null;

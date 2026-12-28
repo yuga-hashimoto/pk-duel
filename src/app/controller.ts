@@ -1,3 +1,4 @@
+import type {AlbumBrowsing} from './album';
 import {tutorialProgressAfter} from './tutorialProgress';
 import { GameplayFrameMeter } from '../render/frameMeter';
 import type { GameAudio } from '../audio/audio';
@@ -404,9 +405,12 @@ export class GameController {
     delete next.manualRecord;delete next.returnToResult;delete next.returnToStats;delete next.returnToSetup;
     this.startPractice(next);
   }
-  startCardTrial(id:string,slot?:number,origin?:'shop'):void{
+  startCardTrial(id:string,slot?:number,origin?:'shop',album?:AlbumBrowsing):void{
     const scenario=cardTrialScenario(id,useClub.getState().profile,useGame.getState().settings.difficulty,slot,origin);
-    if(scenario)this.startPractice(scenario);
+    if(scenario){
+      if(origin!=='shop'&&album&&scenario.trialCard)scenario.trialCard={...scenario.trialCard,album:{...album,options:{...album.options}}};
+      this.startPractice(scenario);
+    }
   }
   startPractice(s: Scenario, setup: KickOptions | null = null,priorSet?:SetReference): void {
     if(!s.returnToResult&&!s.returnToPracticeSummary)this.reviewedMatch=null;
@@ -442,16 +446,16 @@ export class GameController {
   returnToMatchSetup():void {if(!this.canReturnToMatchSetup)return;this.quit();useGame.getState().set({screen:'setup'});}
   get canReturnToStats():boolean{const f=this.flow;return f?.kind==='practice'&&f.s.returnToStats===true;}
   returnToStats():void{const f=this.flow;if(f?.kind!=='practice'||!this.canReturnToStats)return;const role=f.s.view;this.quit();useGame.getState().set({screen:'stats',statsRole:role});}
-  private get trialOrigin():{id:string;slot:number|null;origin?:'shop'}|null{
+  private get trialOrigin():{id:string;slot:number|null;origin?:'shop';album?:AlbumBrowsing}|null{
     const g=useGame.getState(),f=this.flow,s=g.screen==='practiceSummary'?g.practiceSummary?.scenario:g.screen==='play'&&f?.kind==='practice'?f.s:undefined;
-    return s?.trialCard&&!s.returnToPracticeSummary?{id:s.trialCard.id,slot:s.trialCard.slot??null,...(s.trialCard.origin?{origin:s.trialCard.origin}:{})}:null;
+    return s?.trialCard&&!s.returnToPracticeSummary?{id:s.trialCard.id,slot:s.trialCard.slot??null,...(s.trialCard.origin?{origin:s.trialCard.origin}:s.trialCard.album?{album:s.trialCard.album}:{})}:null;
   }
   get canReturnToTeam():boolean{const origin=this.trialOrigin;return !!origin&&origin.origin!=='shop';}
   get canReturnToShop():boolean{return this.trialOrigin?.origin==='shop';}
   returnToTeam():void{
     const origin=this.trialOrigin;if(!origin||origin.origin==='shop')return;
     if(useGame.getState().screen==='play')this.quit();
-    useGame.getState().set({screen:'team',teamReturn:{id:origin.id,slot:origin.slot},shopReturn:null,practiceSummary:null,paused:false,pauseReason:null});
+    useGame.getState().set({screen:'team',teamReturn:{id:origin.id,slot:origin.slot,...(origin.album?{album:origin.album}:{})},shopReturn:null,practiceSummary:null,paused:false,pauseReason:null});
   }
   returnToShop():void{
     const origin=this.trialOrigin;if(origin?.origin!=='shop')return;

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { albumCards, ALBUM_DEFAULT, type AlbumOptions } from '../app/album';
+import { albumCards, ALBUM_DEFAULT, type AlbumOptions,type AlbumBrowsing } from '../app/album';
 import { CARDS, MAX_LEVEL, TAKERS, type Card, type Owned } from '../core/cards';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { FORM_ORDER } from '../core/motion/forms';
@@ -10,13 +10,14 @@ import { Choice } from './Menus';
 
 export const ALBUM_PAGE_SIZE=36;
 
-export function useAlbum(kind: Card['kind'], owned: Owned, lang: Lang) {
-  const [saved,setOptions] = useState(ALBUM_DEFAULT);
+export function useAlbum(kind: Card['kind'], owned: Owned, lang: Lang,initial?:AlbumBrowsing) {
+  const [saved,setOptions] = useState(()=>initial?{...initial.options}:ALBUM_DEFAULT);
+  const [expanded,setExpanded]=useState(initial?.expanded??false);
   // Preserve the taker shortlist when browsing keepers, but never apply hidden style filters to them.
   const options=useMemo(()=>kind==='keeper'?{...saved,signature:'any' as const,form:'any' as const}:saved,[kind,saved]);
   const list = useMemo(()=>albumCards(kind,owned,lang,options),[kind,owned,lang,options]);
   // A page belongs to one filtered/sorted result, so changes start at the first page.
-  const [page,setPage]=useState<{list:Card[];limit:number}|null>(null);
+  const [page,setPage]=useState<{list:Card[];limit:number}|null>(()=>initial?{list,limit:Math.max(ALBUM_PAGE_SIZE,initial.limit)}:null);
   const limit=page?.list===list?page.limit:ALBUM_PAGE_SIZE;
   const visible=useMemo(()=>list.slice(0,limit),[list,limit]);
   const remaining=list.length-visible.length;
@@ -34,13 +35,14 @@ export function useAlbum(kind: Card['kind'], owned: Owned, lang: Lang) {
   const signature=(signature:AlbumOptions['signature'])=>setOptions(prev=>({...prev,signature}));
   const form=(form:AlbumOptions['form'])=>setOptions(prev=>({...prev,form}));
   const reset=()=>setOptions(ALBUM_DEFAULT);
-  return {kind,options,list,visible,remaining,maxCount,showMore,filter,order,query,rarity,signature,form,styles,reset};
+  const capture=(scrollTop:number):AlbumBrowsing=>({options:{...saved},limit,expanded,scrollTop});
+  return {kind,options,list,visible,remaining,maxCount,showMore,filter,order,query,rarity,signature,form,styles,reset,expanded,setExpanded,capture};
 }
 
 export function AlbumFilters({album}:{album:ReturnType<typeof useAlbum>}) {
-  const t=useT(),{kind,options,list,visible,maxCount,filter,order,query,rarity,signature,form,styles,reset}=album;
+  const t=useT(),{kind,options,list,visible,maxCount,filter,order,query,rarity,signature,form,styles,reset,expanded,setExpanded}=album;
   const active=Number(options.rarity!=='all')+Number(options.signature!=='any')+Number(options.form!=='any');
-  const [expanded,setExpanded]=useState(active>0),id=useId();
+  const id=useId();
   const styleFilters=kind==='taker'&&(options.filter==='owned'||options.filter==='max');
   return <div className="album-filters">
     <Choice label={t('cards')} value={options.filter} options={[['all',t('albumAll')],['owned',t('albumOwned')],['missing',t('albumMissing')],['max',`MAX (${maxCount})`]] as const} onPick={filter}/>
