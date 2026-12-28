@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Tim AI belum berperingkat ({n})",
+"aiInitialRating":"Peringkat awal",
 "dailyResetIn":"Tantangan berikutnya dalam {time} (j:mm)",
 "reviewAllKicks":"Semua tendangan",
 "reviewFailed":"Tendangan gagal dan kebobolan",

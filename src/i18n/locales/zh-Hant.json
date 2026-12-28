@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"未參賽的 AI 球隊 ({n})",
+"aiInitialRating":"初始評分",
 "dailyResetIn":"距下一次挑戰 {time}（時:分）",
 "reviewAllKicks":"全部射門",
 "reviewFailed":"僅失敗與失球",

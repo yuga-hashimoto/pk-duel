@@ -105,7 +105,7 @@ export const useTeamName = () => { const t = useT(); return (p: PlayerInfo): str
 
 function Side({ p, side, cpu }: { p: PlayerInfo; side: 'mine' | 'theirs'; cpu?: boolean }) {
   const t = useT(), named = useTeamName();
-  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}{cpu && <small className="versus-cpu">{t('cpu')}</small>}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
+  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}{cpu && <small className="versus-cpu">AI</small>}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
 }
 const QUICK_LABELS = {hello:'quickHello', challenge:'quickChallenge', rematch:'quickRematch'} as const;
 function QuickButtons({ result=false, disabled=false, onSent }: { result?: boolean; disabled?: boolean; onSent?:()=>void }) {
@@ -118,7 +118,7 @@ function QuickButtons({ result=false, disabled=false, onSent }: { result?: boole
 }
 function QuickMessages({cpu}: {cpu:boolean}) {
   const t=useT(), emotes=useGame(s=>s.emotes);
-  return <div className="quick-messages">{emotes.map((e,i)=>e && <span key={i} role="status" data-message-side={i===0?'me':'them'}><small>{t(i===0?'you':cpu?'cpu':'opponent')}</small><b>{EMOTES[e.i]} {e.preset ? t(QUICK_LABELS[e.preset]) : ''}</b></span>)}</div>;
+  return <div className="quick-messages">{emotes.map((e,i)=>e && <span key={i} role="status" data-message-side={i===0?'me':'them'}><small>{i===0?t('you'):cpu?'AI':t('opponent')}</small><b>{EMOTES[e.i]} {e.preset ? t(QUICK_LABELS[e.preset]) : ''}</b></span>)}</div>;
 }
 /** Both teams, before the first kick. */
 export function Versus() {
@@ -171,7 +171,7 @@ export function DuelResult() {
   // The big button is always one that can be pressed: the rematch, or else another match, or else the way home, where the free coins are.
   const rematch = open && p.coins >= cost, onward = !rematch && nextCost !== undefined, home = !rematch && !onward, price = (n: number | undefined) => n ? <span className="coin">{n.toLocaleString()}</span> : null;
   const why = open && !rematch ? 'againCoins' : !open && again?.why && reason === 'score' ? (again.why === 'left' ? 'againLeft' : 'againCoins') : null;
-  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: x===them && cpu!==null ? named(x)+' · '+t('cpu') : named(x), face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
+  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: named(x), ai:x===them&&cpu!==null, face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
   return (
     <main className={`final duel duel-result ${absent ? 'none' : won ? 'good' : 'bad'}`} data-menu>
       <div className="res-scroll">

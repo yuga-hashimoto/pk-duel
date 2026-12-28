@@ -1,25 +1,33 @@
 import {expect,test} from '@playwright/test';
-import type {GameController} from '../src/app/controller';
+import type {Ranking} from '../src/core/account';
 
-test('the season rankings show real dedicated CPU ladder entries, not weekly challenges',async({page,isMobile})=>{
+test('season rankings separate actual AI match results from unplayed opponents',async({page,isMobile})=>{
   if(isMobile)await page.setViewportSize({width:320,height:568});
   await page.goto('/?quality=low');
   await expect(page.locator('.me .tier')).toBeVisible();
   await page.evaluate(()=>window.__pk.controller.saveSettings({language:'en',tutorialDone:true}));
-  await page.locator('.dock button').filter({hasText:/Ranking/}).click();
-  await expect(page.locator('.table li[data-cpu="true"]').first()).toBeVisible();
+  const [response]=await Promise.all([page.waitForResponse(r=>new URL(r.url()).pathname==='/api/ranking'&&r.ok()),page.locator('.dock button').filter({hasText:/Ranking/}).click()]);
+  const candidates=page.locator('.ranking-ai-candidates');
+  await expect(candidates).toBeVisible();
   await expect(page.getByText('Weekly PK challenge',{exact:true})).toHaveCount(0);
-  const actual=await page.evaluate(async()=>{
-    const c=(window.__pk as unknown as {controller:GameController}).controller;
-    return c.club.ranking();
-  });
-  expect(actual.cpuTeams).toBeGreaterThan(100);
-  const first=page.locator('.table li[data-cpu="true"]').first();
-  const name=await first.locator('.who > span').innerText();
-  expect(name).toContain('CPU');
-  expect(actual.rows.some(r=>r.cpu&&name.includes(r.name))).toBe(true);
-  await expect(page.locator('.standing')).toContainText('CPU '+actual.cpuTeams);
-  const count=await page.locator('.table li').count();
-  await page.locator('.ranking-more').click();
-  await expect(page.locator('.table li')).toHaveCount(count+30);
+  const actual=await response.json() as Ranking;
+  expect(actual.unrankedAi!.length).toBeGreaterThan(100);
+  const ranked=actual.rows.filter(r=>r.cpu);
+  expect(ranked.length).toBeLessThanOrEqual(actual.cpuTeams??0);
+  expect(ranked.every(r=>r.wins+(r.losses??0)>0)).toBe(true);
+  const ids=new Set(actual.rows.map(r=>r.id));
+  expect(actual.unrankedAi!.every(r=>!ids.has(r.id))).toBe(true);
+  await expect(candidates).not.toHaveAttribute('open','');
+  await expect(candidates.locator('[data-ai-candidate]').first()).toBeHidden();
+  await candidates.locator('summary').click();
+  const first=candidates.locator('[data-ai-candidate]').first();
+  await expect(first).toBeVisible();
+  await expect(first).toContainText(actual.unrankedAi![0]!.name);
+  await expect(first).toContainText('Starting rating');
+  await expect(first).toContainText(String(actual.unrankedAi![0]!.rating));
+  await expect(candidates).not.toContainText('0 wins');
+  await expect(candidates).not.toContainText('CPU');
+  const count=await candidates.locator('[data-ai-candidate]').count();
+  await candidates.locator('.ai-candidate-more').click();
+  await expect(candidates.locator('[data-ai-candidate]')).toHaveCount(count+30);
 });

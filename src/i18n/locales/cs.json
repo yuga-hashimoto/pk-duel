@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Nezařazené týmy AI ({n})",
+"aiInitialRating":"Počáteční hodnocení",
 "dailyResetIn":"Další výzva za {time} (h:mm)",
 "reviewAllKicks":"Všechny kopy",
 "reviewFailed":"Minuté a inkasované góly",

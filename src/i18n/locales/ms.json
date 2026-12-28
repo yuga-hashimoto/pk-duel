@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Pasukan AI belum berpangkat ({n})",
+"aiInitialRating":"Penilaian awal",
 "dailyResetIn":"Cabaran seterusnya dalam {time} (j:mm)",
 "reviewAllKicks":"Semua sepakan",
 "reviewFailed":"Sepakan gagal dan bolos",

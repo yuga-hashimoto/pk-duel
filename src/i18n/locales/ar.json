@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"فرق الذكاء الاصطناعي غير المصنفة ({n})",
+"aiInitialRating":"التقييم الأولي",
 "dailyResetIn":"التحدي التالي خلال {time} (س:د)",
 "reviewAllKicks":"كل الركلات",
 "reviewFailed":"الإهدار والأهداف المستقبلة",

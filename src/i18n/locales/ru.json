@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Команды ИИ без места в рейтинге ({n})",
+"aiInitialRating":"Начальный рейтинг",
 "dailyResetIn":"Следующее испытание через {time} (чч:мм)",
 "reviewAllKicks":"Все удары",
 "reviewFailed":"Промахи и пропущенные голы",

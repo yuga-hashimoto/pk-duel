@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Equipas de IA sem classificação ({n})",
+"aiInitialRating":"Classificação inicial",
 "dailyResetIn":"Próximo desafio em {time} (h:mm)",
 "reviewAllKicks":"Todos os chutes",
 "reviewFailed":"Chutes perdidos e gols sofridos",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Squadre IA non classificate ({n})",
+"aiInitialRating":"Valutazione iniziale",
 "dailyResetIn":"Prossima sfida tra {time} (h:mm)",
 "reviewAllKicks":"Tutti i tiri",
 "reviewFailed":"Errori e gol subiti",

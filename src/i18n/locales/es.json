@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Equipos de IA sin clasificar ({n})",
+"aiInitialRating":"Valoración inicial",
 "dailyResetIn":"Próximo desafío en {time} (h:mm)",
 "reviewAllKicks":"Todos los tiros",
 "reviewFailed":"Fallos y goles encajados",

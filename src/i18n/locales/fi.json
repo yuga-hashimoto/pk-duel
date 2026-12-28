@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Sijoittamattomat tekoälyjoukkueet ({n})",
+"aiInitialRating":"Lähtöluokitus",
 "dailyResetIn":"Seuraava haaste {time} kuluttua (h:mm)",
 "reviewAllKicks":"Kaikki potkut",
 "reviewFailed":"Epäonnistuneet laukaukset ja päästetyt maalit",

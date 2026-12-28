@@ -23,8 +23,10 @@ export interface Profile {
 export interface RoadReply { coins: number; tickets: number; gems: number; cards: readonly Drawn[]; profile: Profile }
 export interface CardReply { card: Drawn; coins: number; profile: Profile }
 export interface DrawReply { cards: readonly Drawn[]; profile: Profile }
-export interface RankRow { rank: number; id: string; name: string; avatar: string; rating: number; keeper: string; ace: string; wins: number; me: boolean; /** dedicated CPU entry; never a user account */ cpu?: boolean }
-export interface Ranking { season: string; ends: number; rows: readonly RankRow[]; /** null = has not played this season */ mine: number | null; /** total entries, including CPU teams if present */ players: number; cpuTeams?: number }
+export interface RankRow { rank: number; id: string; name: string; avatar: string; rating: number; keeper: string; ace: string; wins: number; /** actual settled losses for dedicated AI teams */ losses?: number; me: boolean; /** dedicated CPU entry; never a user account */ cpu?: boolean }
+/** An opponent with a configured starting rating but no settled ranked game. Not a leaderboard row. */
+export type AiCandidate = Pick<RankRow,'id'|'name'|'avatar'|'rating'|'keeper'|'ace'>;
+export interface Ranking { season: string; ends: number; rows: readonly RankRow[]; /** null = has not played this season */ mine: number | null; /** ranked entries with actual settled games */ players: number; cpuTeams?: number; unrankedAi?: readonly AiCandidate[] }
 export type QueueMsg = { k: 'waiting'; code?: string } | { k: 'room'; id: string; ticket: string } | { k: 'fail'; why: ApiError };
 export interface QueueHello { token: string; mode: 'ranked' | 'friend' | 'weekly'; /** empty = make a new one */ code?: string; /** ranked: where, and so for how much */ venue?: VenueId; protocol: number; maxStake?: number; target?: string }
 export type ApiError = 'gone' | 'linked' | 'switch' | 'photo' | 'limit' | 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline';

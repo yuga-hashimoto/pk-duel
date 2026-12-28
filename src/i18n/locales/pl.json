@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Drużyny AI bez rankingu ({n})",
+"aiInitialRating":"Ocena początkowa",
 "dailyResetIn":"Następne wyzwanie za {time} (godz:min)",
 "reviewAllKicks":"Wszystkie strzały",
 "reviewFailed":"Niecelne i stracone gole",
