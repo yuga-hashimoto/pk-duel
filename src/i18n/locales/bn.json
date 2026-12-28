@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"র‍্যাঙ্কহীন এআই দল ({n})",
+"aiInitialRating":"প্রারম্ভিক রেটিং",
 "dailyResetIn":"পরবর্তী চ্যালেঞ্জ {time} পরে (ঘ:মি)",
 "reviewAllKicks":"সব কিক",
 "reviewFailed":"মিস ও গোল খাওয়া",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Rangsorolatlan AI-csapatok ({n})",
+"aiInitialRating":"Kezdő értékelés",
 "dailyResetIn":"Következő kihívás {time} múlva (ó:pp)",
 "reviewAllKicks":"Minden rúgás",
 "reviewFailed":"Kihagyott lövések és kapott gólok",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"बिना रैंक वाली AI टीमें ({n})",
+"aiInitialRating":"प्रारंभिक रेटिंग",
 "dailyResetIn":"अगली चुनौती {time} में (घं:मि)",
 "reviewAllKicks":"सभी किक",
 "reviewFailed":"चूके हुए शॉट और खाए गए गोल",

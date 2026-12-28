@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Urangerte AI-lag ({n})",
+"aiInitialRating":"Startvurdering",
 "dailyResetIn":"Neste utfordring om {time} (t:mm)",
 "reviewAllKicks":"Alle spark",
 "reviewFailed":"Bom og baklengsmål",

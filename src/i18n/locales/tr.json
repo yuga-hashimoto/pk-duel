@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Sıralamasız YZ takımları ({n})",
+"aiInitialRating":"Başlangıç puanı",
 "dailyResetIn":"Sonraki mücadeleye {time} (sa:dk)",
 "reviewAllKicks":"Tüm vuruşlar",
 "reviewFailed":"Kaçan vuruşlar ve yenilen goller",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"未参赛的 AI 球队 ({n})",
+"aiInitialRating":"初始评分",
 "dailyResetIn":"距下一次挑战 {time}（时:分）",
 "reviewAllKicks":"全部射门",
 "reviewFailed":"仅失败和失球",

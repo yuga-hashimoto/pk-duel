@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Đội AI chưa xếp hạng ({n})",
+"aiInitialRating":"Điểm xếp hạng ban đầu",
 "dailyResetIn":"Thử thách tiếp theo sau {time} (giờ:phút)",
 "reviewAllKicks":"Tất cả cú sút",
 "reviewFailed":"Cú sút hỏng và bàn thua",

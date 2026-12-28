@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"ทีม AI ที่ยังไม่มีอันดับ ({n})",
+"aiInitialRating":"คะแนนเริ่มต้น",
 "dailyResetIn":"ความท้าทายถัดไปในอีก {time} (ชม.:นาที)",
 "reviewAllKicks":"ทุกลูกเตะ",
 "reviewFailed":"เฉพาะยิงพลาดและเสียประตู",

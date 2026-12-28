@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"KI-Teams ohne Rang ({n})",
+"aiInitialRating":"Startwertung",
 "dailyResetIn":"Nächste Herausforderung in {time} (Std:Min)",
 "reviewAllKicks":"Alle Schüsse",
 "reviewFailed":"Fehlschüsse und Gegentore",

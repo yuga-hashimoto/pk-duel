@@ -1,4 +1,4 @@
-import { cleanName, type CardReply, type DrawReply, type Profile, type Receipt, type FriendList, type FriendRow, type RankRow, type Ranking, type RoadReply } from '../src/core/account';
+import { cleanName, type CardReply, type DrawReply, type Profile, type Receipt, type FriendList, type FriendRow, type RankRow, type AiCandidate, type Ranking, type RoadReply } from '../src/core/account';
 import { cardOf, membersOf, STARTER_CARDS, STARTERS, validSquad, type Owned, type Rarity, type Squad } from '../src/core/cards';
 import type { MatchReport } from '../src/core/duel/room';
 import { other, type PlayerInfo, type Reward, type Seat } from '../src/core/duel/protocol';
@@ -376,14 +376,19 @@ export class Accounts {
       const s=JSON.parse(r.squad) as Squad,v=shown(r),gone=hidden.has(r.id);
       return {rank:0,id:r.id,name:gone?'—':v.name,avatar:gone?'':v.avatar,rating:r.rating,keeper:s.keeper,ace:s.takers[0]!,wins:r.wins,me:r.id===id,cpu:false};
     };
-    const bots:RankRow[]=this.rankedBots().map(b=>({rank:0,id:b.id,name:hidden.has(b.id)?'—':b.name,avatar:hidden.has(b.id)?'':b.avatar??'',rating:b.rating,keeper:b.squad.keeper,ace:b.squad.takers[0]!,wins:b.wins,me:false,cpu:true}));
+    const ladder=this.rankedBots();
+    const aiFace=(b:PlayerInfo):AiCandidate=>({id:b.id,name:hidden.has(b.id)?'—':b.name,avatar:hidden.has(b.id)?'':b.avatar??'',rating:b.rating,keeper:b.squad.keeper,ace:b.squad.takers[0]!});
+    // A configured difficulty rating is not a match result. Only a settled
+    // ranked game enters the same table as people; unplayed teams are previews.
+    const bots:RankRow[]=ladder.filter(b=>b.wins+b.losses>0).map(b=>({...aiFace(b),rank:0,wins:b.wins,losses:b.losses,me:false,cpu:true}));
+    const unrankedAi=ladder.filter(b=>b.wins+b.losses===0&&!hidden.has(b.id)).map(aiFace).sort((a,b)=>b.rating-a.rating||(a.id<b.id?-1:a.id>b.id?1:0));
     // Match SQLite's tie break: rating DESC, wins DESC, binary id ASC.
     const compare=(a:Pick<RankRow,'rating'|'wins'|'id'>,b:Pick<RankRow,'rating'|'wins'|'id'>)=>b.rating-a.rating||b.wins-a.wins||(a.id<b.id?-1:a.id>b.id?1:0);
     const mine=me.season_duels>0?humanAbove+bots.filter(b=>compare(b,me)<0).length+1:null;
     const rows=[...humans.map(humanRow),...bots].sort(compare).slice(0,limit).map((r,i)=>({...r,rank:i+1}));
     // A player below the public leading rows still sees their real place.
     if(mine!==null&&mine>limit)rows.push({...humanRow(me),rank:mine});
-    return {season,ends:seasonEnd(t),players:humanCount+bots.length,cpuTeams:bots.length,mine,rows};
+    return {season,ends:seasonEnd(t),players:humanCount+bots.length,cpuTeams:bots.length,mine,rows,unrankedAi};
 
   }
 }

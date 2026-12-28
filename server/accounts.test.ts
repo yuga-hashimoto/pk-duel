@@ -149,16 +149,17 @@ describe('ranking', () => {
     for (let i = 0; i < 5; i++) for (let j = 0; j < i; j++) a.settle(`${i}${j}`, [a.info(ids[i]!)!, a.info(ids[j]!)!], report(), { cpu: null, friendly: false, stake: 50 });
     const r = a.ranking(ids[2]!);
     expect(r.rows.filter(x=>!x.cpu).map(x=>x.name)).toEqual(['p4','p3','p2','p1','p0']);
-    expect(r.rows.filter(x=>x.cpu).map(x=>x.id).sort()).toEqual(BOTS.map(x=>x.id).sort());
+    expect(r.rows.filter(x=>x.cpu)).toEqual([]);
+    expect(r.unrankedAi?.map(x=>x.id).sort()).toEqual(BOTS.map(x=>x.id).sort());
     expect(r.mine).toBe(r.rows.find(x=>x.me)?.rank);
-    expect(r.rows.map(x=>x.rank)).toEqual(Array.from({length:BOTS.length+5},(_,i)=>i+1));
+    expect(r.rows.map(x=>x.rank)).toEqual([1,2,3,4,5]);
     expect(r.rows.every((x,i)=>i===0||r.rows[i-1]!.rating>=x.rating)).toBe(true);
-    expect(r.players).toBe(BOTS.length+5);expect(r.cpuTeams).toBe(BOTS.length);
+    expect(r.players).toBe(5);expect(r.cpuTeams).toBe(0);
     expect(a.ranking(ids[5]!).mine).toBeNull();
     const top = a.profile(ids[4]!)!; t = Date.parse('2027-01-02T00:00:00Z'); const next = a.profile(ids[4]!)!;
     expect(next.news.season).toMatchObject({ id: '2026-12' }); expect(next.rating).toBe(Math.round(1000 + (top.rating - 1000) / 2)); expect(next.coins).toBe(top.coins + next.news.season!.prize + next.news.season!.left.coins + REWARD.visit); expect(a.profile(ids[4]!)!.news.season).toBeUndefined();
-    expect(a.ranking(ids[4]!).rows.every(x=>x.cpu)).toBe(true);
-    expect(a.ranking(ids[4]!).rows).toHaveLength(BOTS.length);
+    expect(a.ranking(ids[4]!).rows).toEqual([]);
+    expect(a.ranking(ids[4]!).unrankedAi).toHaveLength(BOTS.length);
   });
 });
 
@@ -167,15 +168,25 @@ describe('dedicated CPU ladder',()=>{
   it('uses configured opponents, not fabricated wins, and records actual ranked results once',async()=>{
     const human=(await a.join('human')).profile.id;
     const initial=BOTS.find(x=>x.rating>1200)!;
-    const before=a.ranking(human).rows.find(x=>x.id===initial.id)!;
-    expect(before).toMatchObject({cpu:true,rating:initial.rating,wins:0,name:initial.name,keeper:initial.squad.keeper,ace:initial.squad.takers[0]});
+    const start=a.ranking(human),before=start.unrankedAi?.find(x=>x.id===initial.id);
+    expect(start.rows).toEqual([]);expect(start.players).toBe(0);
+    expect(before).toMatchObject({rating:initial.rating,name:initial.name,keeper:initial.squad.keeper,ace:initial.squad.takers[0]});
+    expect(before).not.toHaveProperty('wins');expect(before).not.toHaveProperty('rank');
     expect(a.exists(initial.id)).toBe(false);
     const me=a.info(human)!;
     const players=[me,initial] as const;
     a.settle('real-bot-win',players,report({winner:1}),{cpu:1,friendly:false,stake:0});
     const nextRating=initial.rating+change(initial.rating,me.rating,true,0,true);
     const after=a.ranking(human).rows.find(x=>x.id===initial.id)!;
-    expect(after).toMatchObject({cpu:true,wins:1,rating:nextRating});
+    expect(after).toMatchObject({cpu:true,wins:1,losses:0,rating:nextRating});
+    expect(a.ranking(human).unrankedAi?.some(x=>x.id===initial.id)).toBe(false);
+    expect(a.ranking(human).cpuTeams).toBe(1);
+    // Zero wins is legitimate after a real loss, not when a team has never played.
+    const defeated=BOTS.find(b=>b.id!==initial.id&&b.rating>1200)!;
+    a.settle('real-bot-loss',[a.info(human)!,defeated],report({winner:0}),{cpu:1,friendly:false,stake:0});
+    expect(a.ranking(human).rows.find(x=>x.id===defeated.id)).toMatchObject({cpu:true,wins:0,losses:1});
+    expect(a.ranking(human).cpuTeams).toBe(2);
+    expect(a.ranking(human).mine).toBe(a.ranking(human).rows.find(x=>x.me)?.rank);
     expect(a.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:nextRating,wins:1,losses:0});
     a.settle('real-bot-win',players,report({winner:1}),{cpu:1,friendly:false,stake:0});
     a.settle('friendly-bot',[a.info(human)!,initial],report({winner:1}),{cpu:1,friendly:true,stake:0});
@@ -185,6 +196,8 @@ describe('dedicated CPU ladder',()=>{
     expect(reopened.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:nextRating,wins:1,losses:0});
     t=Date.parse('2027-01-02T00:00:00Z');
     expect(reopened.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:initial.rating,wins:0,losses:0});
+    expect(reopened.ranking(human).rows.filter(x=>x.cpu)).toEqual([]);
+    expect(reopened.ranking(human).unrankedAi?.some(x=>x.id===initial.id)).toBe(true);
   });
   it('picks only actual current ladder entries, honors venue minimum and blocks even on fallback',()=>{
     const low={...BOTS[0]!,rating:900},best={...BOTS[1]!,rating:1510},other={...BOTS[2]!,rating:1620};
@@ -201,8 +214,11 @@ describe('dedicated CPU ladder',()=>{
       const rival=(await a.join('rival'+i)).profile.id;
       db.exec('UPDATE players SET rating=2000,season_duels=1 WHERE id=?',rival);
     }
+    // Fixture: all but one dedicated team has a real settled result in the current season.
+    for(const b of BOTS.slice(1))db.exec('INSERT INTO cpu_ladder VALUES (?,?,?,?,?)','2026-12',b.id,b.rating,1,0);
     const r=a.ranking(human);
-    expect(r.players).toBe(71+BOTS.length);
+    expect(r.unrankedAi?.map(x=>x.id)).toEqual([BOTS[0]!.id]);
+    expect(r.players).toBe(71+BOTS.length-1);
     expect(r.mine).toBe(r.players);
     expect(r.rows).toHaveLength(201);
     expect(r.rows.at(-1)).toMatchObject({id:human,me:true,rank:r.players,cpu:false});

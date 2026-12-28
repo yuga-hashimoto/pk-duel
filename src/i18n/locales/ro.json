@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Echipe IA neclasate ({n})",
+"aiInitialRating":"Evaluare inițială",
 "dailyResetIn":"Următoarea provocare peste {time} (h:mm)",
 "reviewAllKicks":"Toate șuturile",
 "reviewFailed":"Ratări și goluri primite",

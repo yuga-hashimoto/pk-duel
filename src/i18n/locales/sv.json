@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Orankade AI-lag ({n})",
+"aiInitialRating":"Startbetyg",
 "dailyResetIn":"Nästa utmaning om {time} (t:mm)",
 "reviewAllKicks":"Alla sparkar",
 "reviewFailed":"Missar och insläppta mål",

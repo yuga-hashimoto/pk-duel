@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"Ομάδες AI χωρίς κατάταξη ({n})",
+"aiInitialRating":"Αρχική βαθμολογία",
 "dailyResetIn":"Επόμενη πρόκληση σε {time} (ώ:λ)",
 "reviewAllKicks":"Όλα τα σουτ",
 "reviewFailed":"Αστοχίες και γκολ που δέχτηκες",

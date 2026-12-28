@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"미순위 AI 팀 ({n})",
+"aiInitialRating":"초기 레이팅",
 "dailyResetIn":"다음 챌린지까지 {time} (시:분)",
 "reviewAllKicks":"모든 킥",
 "reviewFailed":"실패와 실점만",

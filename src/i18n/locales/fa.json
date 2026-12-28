@@ -1,5 +1,7 @@
 {
 "ui":{
+"aiCandidates":"تیم‌های هوش مصنوعی بدون رتبه ({n})",
+"aiInitialRating":"امتیاز اولیه",
 "dailyResetIn":"تا چالش بعدی {time} (ساعت:دقیقه)",
 "reviewAllKicks":"همه ضربه‌ها",
 "reviewFailed":"ضربه‌های ناموفق و گل‌های خورده",
