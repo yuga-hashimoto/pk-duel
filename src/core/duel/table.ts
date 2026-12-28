@@ -50,7 +50,7 @@ export class DuelTable {
       });
     }
   }
-  private close(why?: 'left' | 'coins'): void { if (!this.asking || this.closed) return; this.closed = true; this.closeWhy = why; this.open = false; this.tell(why); this.stop?.(); this.stop = null; this.cpuStop?.(); this.cpuStop = null; this.io.closed(); }
+  private close(why?: 'left' | 'coins'): void { if (!this.asking || this.closed) return; this.closed = true; this.closeWhy = why; this.open = false; if(why==='left')this.chatting=false; this.tell(why); this.stop?.(); this.stop = null; this.cpuStop?.(); this.cpuStop = null; this.io.closed(); }
 
   join(seat: Seat): void { this.here[seat] = true; this.room.join(seat); if (this.asking) this.tell(this.closeWhy); }
   private leftTable():void {

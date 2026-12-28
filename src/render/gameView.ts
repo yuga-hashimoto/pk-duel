@@ -10,6 +10,7 @@ import type { Shot } from './cameras';
 import { Character, type CharacterSpec } from './character';
 import { Extras } from './extras';
 import { Sparks } from './fx';
+import { MaxAura } from './maxAura';
 import type { Fx } from '../core/cards/art';
 import type { Kit } from '../core/roster';
 import { GoalNet } from './goalNet';
@@ -36,6 +37,7 @@ export class GameView {
   private readonly backdrop: Backdrop; private readonly post: Post | null; private readonly extras: Extras;
   private readonly ball: Mesh; private readonly trail = new Trail();
   readonly sparks = new Sparks();
+  private readonly mastery=new MaxAura();
   private readonly grass = new Sparks();
   readonly own: Own = { show: 0, lean: 0, drop: 0, to: null };
   /** trail of the kick in the air */
@@ -60,7 +62,7 @@ export class GameView {
     this.post = this.q.glow ? new Post(this.q.glow, 4) : null;
     this.extras = new Extras(this.scene, this.stadium.far, this.q.backdrop, this.q.taps, this.q.glow > 0); this.extras.setAmbience('night');
     this.net = new GoalNet(this.q.netCell); this.scene.add(this.net.group);
-    this.ball = ballMesh(this.tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points);
+    this.ball = ballMesh(this.tier !== 'low'); this.scene.add(this.ball, this.trail.mesh, this.sparks.points, this.grass.points,this.mastery.root);
     this.scene.traverse((o) => { if ((o as Light).isLight) o.layers.enable(HANDS); });
     this.blobs = [blobShadow(0.16, 0.55), blobShadow(0.42, this.q.shadow ? 0.25 : 0.6), blobShadow(0.5, this.q.shadow ? 0.25 : 0.6)]; this.scene.add(...this.blobs);
     this.soles = [0, 1, 2, 3].map(() => blobShadow(0.17, 0.5)); this.scene.add(...this.soles);
@@ -110,8 +112,9 @@ export class GameView {
   /** Draws one person only (card viewer and entrances). */
   only(who: 'shooter' | 'keeper' | null): void {
     if (this.shooter) this.shooter.root.visible = who !== 'keeper'; if (this.keeper) this.keeper.root.visible = who !== 'shooter';
-    this.ball.visible = who === null; this.blobs[0]!.visible = who === null; this.solo = who;
+    this.ball.visible = who === null; this.blobs[0]!.visible = who === null; this.solo = who; if(!who)this.mastery.show(false);
   }
+  maxShowcase(on:boolean):void{this.mastery.show(on);this.invalidate();}
   private solo: 'shooter' | 'keeper' | null = null;
 
   /** Compiles every shader before play so the first kick does not stutter. */
@@ -122,6 +125,7 @@ export class GameView {
   }
 
   pose(shooter: Pose, keeper: Pose, ball: BallState): void {
+    if(this.mastery.root.visible&&this.solo){const p=this.solo==='shooter'?shooter:keeper;this.mastery.place(p.root[0],p.root[2]);}
     this.shooter?.apply(shooter); this.keeper?.apply(keeper);
     this.ball.position.set(ball.pos.x, ball.pos.y, ball.pos.z); this.ball.quaternion.set(...ball.quat);
     const put = (m: Mesh, x: number, z: number, h: number) => { m.position.set(x, SHADOW_Y, z); const s = 1 + h * 0.5; m.scale.set(s, 1, s); m.visible = h < 3; };
@@ -155,7 +159,7 @@ export class GameView {
     // A new size wipes the canvas, so it may only change right before something is drawn: afterwards the screen would be black for a frame.
     if (this.resized) { this.resized = false; this.applyScale(); }
     this.shooter?.swing(dt); this.keeper?.swing(dt);
-    this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
+    if(this.tier!=='low')this.mastery.update(dt);this.time += dt; this.shakeAmt *= Math.exp(-7 * dt);
     const c = this.camera, w = this.time, j = o.hand * 0.012 + this.shakeAmt;
     c.position.set(s.pos.x + Math.sin(w * 1.1) * o.hand * 0.012, s.pos.y + Math.sin(w * 1.7 + 1) * o.hand * 0.01, s.pos.z);
     look.set(s.look.x + Math.sin(w * 0.9) * j + Math.sin(w * 53) * this.shakeAmt, s.look.y + Math.cos(w * 1.3) * j + Math.sin(w * 47) * this.shakeAmt, s.look.z);
@@ -185,7 +189,7 @@ export class GameView {
       m.rotation.set(0, yaw, 0); m.scale.setScalar(k.mode === 'ground' ? 0.95 : 1.1);
     });
   }
-  dispose(): void { this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.marks.forEach(m => m.material.dispose()); this.markStyle.dispose(); this.renderer.domElement.removeEventListener('webglcontextlost',this.contextLoss);this.renderer.domElement.removeEventListener('webglcontextrestored',this.contextRestore);this.onContextChange=null; document.removeEventListener('visibilitychange', this.visibleAgain); this.renderer.dispose(); }
+  dispose(): void { this.mastery.dispose();this.shooter?.dispose(); this.keeper?.dispose(); this.backdrop.dispose(); this.extras.dispose(); this.post?.dispose(); this.marks.forEach(m => m.material.dispose()); this.markStyle.dispose(); this.renderer.domElement.removeEventListener('webglcontextlost',this.contextLoss);this.renderer.domElement.removeEventListener('webglcontextrestored',this.contextRestore);this.onContextChange=null; document.removeEventListener('visibilitychange', this.visibleAgain); this.renderer.dispose(); }
   clearMarks(): void { for (const m of this.marks) m.visible = false; }
 
   /** Screen position of a world point in CSS pixels. */

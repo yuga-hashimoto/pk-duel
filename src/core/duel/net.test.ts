@@ -173,6 +173,7 @@ describe('another match', () => {
   const on = async (n: Net, ms: number, each?: () => void) => { for (let i = 0; i < 10; i++) { n.run(ms / 10, each, true); await tick(); } };
   it('delivers fixed greetings even before the second player joins and limits repeated messages',()=>{
     const n=new Net(), a=n.connect(0);n.run(100);
+    n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'goodGame'})); // reject before result without consuming greeting cooldown
     n.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));
     n.room.message(0,JSON.stringify({k:'emote',i:2,preset:'challenge'}));
     n.connect(1);n.run(100);
@@ -194,6 +195,9 @@ describe('another match', () => {
     n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'rematch'})); await on(n,100);
     expect(messages(n,0,'emote')).toEqual([{k:'emote',seat:0,i:4,preset:'rematch'}]);
     expect(messages(n,1,'emote')).toEqual([{k:'emote',seat:0,i:4,preset:'rematch'}]);
+    n.room.message(1,JSON.stringify({k:'emote',i:4,preset:'goodGame'}));await on(n,100);
+    expect(messages(n,0,'emote')).toHaveLength(2);expect(messages(n,1,'emote')).toHaveLength(2);
+    expect(messages(n,0,'emote').at(-1)).toEqual({k:'emote',seat:1,i:4,preset:'goodGame'});
     expect(a.again).toMatchObject({wants:[false,false]});
     a.want(); await on(n, 300); expect(b.again).toMatchObject({ wants: [true, false], open: true }); expect(a.match!.stake).toBe(50); b.want(); await on(n, 300);
     expect(n.table.room.first).toBe(other(first)); for (const c of [a, b]) { expect(c.end).toBeNull(); expect(c.scored).toEqual([]); expect(c.match!.players[0].rating).toBe(1007); }
@@ -205,21 +209,25 @@ describe('another match', () => {
     const kicks = () => messages(n, 0, 'kick').map((m) => (m.k === 'kick' ? m.spec.seen?.length ?? 0 : -1)), first = kicks(); expect(first).toEqual(first.map((_, i) => i)); // it remembers every kick of yours
     a.want(); await on(n, 100); expect(a.end).toBeNull(); expect(a.match).not.toBeNull(); await on(n, PACE.known + 200); expect(kicks()).toEqual([...first, first.length]); // and still does in the next match
   }, 30_000);
-  it('permits a farewell after the CPU declines, without allowing another stake',async()=>{
+  it('does not echo any reaction after the CPU leaves or reserve another stake',async()=>{
     const n=new Net({cpu:1,seed:5,again:false}),a=n.connect(0);n.run(400000,people(n,0));await on(n,200);await on(n,AGAIN.cpu+200);
     expect(a.end?.reason).toBe('score');expect(a.again).toMatchObject({open:false,why:'left'});
     n.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));await on(n,100);
-    expect(messages(n,0,'emote')).toEqual([{k:'emote',seat:0,i:0,preset:'hello'}]);
+    expect(messages(n,0,'emote')).toEqual([]);
+    await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4}));await on(n,100);
+    expect(messages(n,0,'emote')).toEqual([]);
     await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'rematch'}));await on(n,100);
-    expect(messages(n,0,'emote')).toHaveLength(1);
+    expect(messages(n,0,'emote')).toEqual([]);
+    await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'goodGame'}));await on(n,100);
+    expect(messages(n,0,'emote')).toEqual([]);
     a.want();await on(n,300);expect(n.booked).toEqual([0]);expect(a.end).not.toBeNull();
   },30000);
   it('closes the farewell chat for the remaining person when their opponent leaves after rematch expiry',async()=>{
     const n=new Net({seed:6,stake:50}),a=n.connect(0);n.connect(1);n.run(400000,people(n));await on(n,400);
     expect(a.end?.reason).toBe('score');await on(n,AGAIN.wait+300);
     expect(a.again).toMatchObject({open:false});expect(a.again?.why).toBeUndefined();
-    n.room.message(0,JSON.stringify({k:'emote',i:0,preset:'hello'}));await on(n,100);
-    expect(messages(n,0,'emote')).toHaveLength(1);
+    n.room.message(0,JSON.stringify({k:'emote',i:4,preset:'goodGame'}));await on(n,100);
+    expect(messages(n,0,'emote')).toHaveLength(1);expect(messages(n,1,'emote')).toEqual([{k:'emote',seat:0,i:4,preset:'goodGame'}]);
     n.drop(1);await on(n,100);
     expect(a.again).toMatchObject({open:false,why:'left'});
     await on(n,1500);n.room.message(0,JSON.stringify({k:'emote',i:4}));await on(n,100);
@@ -230,6 +238,8 @@ describe('another match', () => {
     const end = () => { const n = new Net({ cpu: 1, seed: 5, again: true }); n.connect(0); n.run(400_000, people(n, 0)); return n; };
     const late = end(); await on(late,200); await on(late, AGAIN.wait + 300); expect(late.clients[0]!.again!.open).toBe(false); expect(late.closed).toBe(true); late.clients[0]!.want(); await on(late, 300); expect(late.clients[0]!.end).not.toBeNull();
     const poor = end(); poor.poor = true; await on(poor,200); await on(poor, AGAIN.cpu + 200); poor.clients[0]!.want(); await on(poor, 200); expect(poor.clients[0]!.again).toMatchObject({ open: false, why: 'coins' });
+    poor.room.message(0,JSON.stringify({k:'emote',i:4,preset:'goodGame'}));await on(poor,100);
+    expect(messages(poor,0,'emote')).toEqual([{k:'emote',seat:0,i:4,preset:'goodGame'}]);
     const no = new Net({ cpu: 1, seed: 5, again: false }); const observer = no.connect(0); no.run(400_000, people(no, 0)); await on(no,200); await on(no, AGAIN.cpu + 200); expect(observer.again).toMatchObject({ open: false, why: 'left' }); expect(no.closed).toBe(true);
   }, 60_000);
 });

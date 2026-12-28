@@ -121,7 +121,7 @@
   .detail { align-items: flex-end; } .detail section { width: 100%; max-height: 56%; padding: 34px 22px calc(18px + var(--sb)); background: linear-gradient(180deg, rgba(7, 11, 20, 0), rgba(7, 11, 20, .95) 34px); }
   .star { grid-template-columns: 38% 1fr; gap: 10px 14px; } .detail .purse { left: auto; right: calc(18px + var(--sr)); }
   .fillers button { padding: 9px 10px; gap: 5px 4px; } .fillers b { letter-spacing: -.02em; }
-  .title.home { background: linear-gradient(0deg, rgba(7, 11, 20, .97) 40%, rgba(7, 11, 20, 0) 62%, rgba(7, 11, 20, 0) 80%, rgba(7, 11, 20, .75)); padding-top: calc(16px + var(--st)); gap: 10px; justify-content: flex-start; } .home h1 { font-size: 40px; line-height: 1.1; } .home h1 br { display: none; } .home > nav { margin-top: auto; } .home .me { text-shadow: 0 1px 4px #000; } .friends > div { grid-template-columns: minmax(0, 1fr); } .prizes { grid-template-columns: repeat(3, 1fr); } .table li { grid-template-columns: 30px auto 1fr auto; gap: 8px; } .table .tier { font-size: 0; gap: 5px; }
+  .title.home { background: linear-gradient(0deg, rgba(7, 11, 20, .97) 40%, rgba(7, 11, 20, 0) 62%, rgba(7, 11, 20, 0) 80%, rgba(7, 11, 20, .75)); padding-top: calc(16px + var(--st)); gap: 10px; justify-content: flex-start; } .home h1 { font-size: 40px; font-size: min(40px, 22cqw); line-height: 1.1; } .home h1 br { display: none; } .home > nav { margin-top: auto; } .home .me { text-shadow: 0 1px 4px #000; } .friends > div { grid-template-columns: minmax(0, 1fr); } .prizes { grid-template-columns: repeat(3, 1fr); } .table li { grid-template-columns: 30px auto 1fr auto; gap: 8px; } .table .tier { font-size: 0; gap: 5px; }
   .versus section > div { gap: 4px; } .matchup { gap: 18px; bottom: calc(14% + var(--sb)); } .matchup > span { width: 38vw; } .sum .album { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; } .standing { grid-template-columns: 1fr; } .news { position: static; margin-top: 12px; padding: 6px 14px; }
 }
 @media (max-height: 460px) {
@@ -200,3 +200,15 @@
 .quick-popover .quick-presets button { flex:1 1 28%; }
 @media(max-height:620px) { .versus { padding-block:calc(3px + var(--st)) calc(3px + var(--sb)); } .versus section { gap:4px; } .versus section > div { max-width:min(100%,calc((100dvh - 220px)*1.45)); } .versus h2 { font-size:18px; } .versus-center { gap:3px; } .versus-center > strong { font-size:28px; } .versus section > header { gap:3px 8px; } }
 @media(orientation:landscape) and (max-height:520px) { .versus { grid-template-rows:minmax(0,1fr) auto minmax(0,1fr); } .versus-center { width:min(100%,620px); } .versus-center .quick-buttons { grid-template-columns:1fr 1fr; } .versus section > div { max-width:calc((100dvh - 170px)*1.45); } .versus-center > strong { font-size:24px; } }
+
+/* Mastered cards retain their rarity palette but receive a luminous platinum-gold frame. */
+.card.max-level { --foil: #fffbe2, #fff 15%, #c7e6ff 27%, #e8bc57 38%, #fff4c8 48%, #c78c38 66%, #e6ccff 78%, #fff8d2 90%, #e7b65b; filter: drop-shadow(0 0 5px #ffde8a9c) drop-shadow(0 5px 9px #0009); }
+.card.max-level .paper { inset: 4.5cqw; }
+.card.max-level .paper::before { content:""; position:absolute; inset:0; background: radial-gradient(ellipse at 50% 30%, #fff3b570, transparent 54%); pointer-events:none; }
+.card.max-level .shine { opacity:1; animation:none; background:linear-gradient(133deg,#fff6 0%, transparent 23%,transparent 77%,#ffe4a855 100%); }
+.max-badge { display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(115deg,#fff7bc,#ffc85c 50%,#fff5d9); color:#2b1804; font-weight:900; font-style:italic; letter-spacing:.06em; box-shadow:0 0 8px #ffcf6c8a; }
+.card .max-badge { position:absolute; left:9cqw; top:7cqw; font-size:15cqw; line-height:1.1; padding:2cqw 4cqw; border:1px solid #fff9dd; clip-path:polygon(6% 0,100% 0,94% 100%,0 100%); }
+.detail.max-level .max-badge { font-size:13px; padding:4px 11px; border:1px solid #fff4c6; border-radius:3px; }
+.detail.max-level .lvl { border-bottom:1px solid #f8d58a80; padding-bottom:7px; }
+.detail .card-trial { flex:0 0 auto; height:auto; min-height:50px; white-space:normal; }
+.detail .card-trial small { line-height:1.4; }

@@ -29,7 +29,7 @@ describe('online quick-chat',()=>{
   it('sends two localized fixed messages and the original emojis before play',()=>{
     render();
     const hello=button('よろしく！'),challenge=button('負けないぞ！'),wave=button('手を振る');
-    expect(hello).toBeDefined();expect(challenge).toBeDefined();expect(wave).toBeDefined();
+    expect(hello).toBeDefined();expect(challenge).toBeDefined();expect(wave).toBeDefined();expect(button('対戦ありがとう！')).toBeUndefined();expect(button('再戦しよう！')).toBeUndefined();
     act(()=>hello!.click());act(()=>challenge!.click());act(()=>wave!.click());
     expect(emote.mock.calls).toEqual([[0,'hello'],[2,'challenge'],[0,undefined]]);
     expect(host.querySelectorAll('.versus .card')).toHaveLength(12);
@@ -42,11 +42,21 @@ describe('online quick-chat',()=>{
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('負けないぞ！');
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('AI');
   });
-  it('keeps farewell emojis available when the CPU declines, but removes the unavailable invitation',()=>{
-    act(()=>useGame.getState().set({screen:'result',duel:{...versus(1),phase:'over',again:{open:false,wants:[false,false],why:'left'},result:{won:true,reason:'score',reward:null}}}));
+  it.each([null,1] as const)('closes and disables chat immediately when the opponent leaves (CPU seat: %s)',(cpu)=>{
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(cpu),phase:'over',again:{open:true,wants:[false,false]},result:{won:true,reason:'score',reward:null}},emotes:[{i:0,at:1,preset:'hello'},null]}));
+    render(true);const chat=host.querySelector<HTMLButtonElement>('.duel-result-messages button')!;
+    expect(chat.disabled).toBe(false);act(()=>chat.click());expect(button('手を振る')).toBeDefined();expect(button('対戦ありがとう！')).toBeDefined();
+    act(()=>useGame.getState().set({duel:{...useGame.getState().duel!,again:{open:false,wants:[false,false],why:'left'}}}));
+    expect(chat.disabled).toBe(true);expect(chat.getAttribute('aria-expanded')).toBe('false');
+    expect(host.querySelector('.quick-popover')).toBeNull();expect(button('手を振る')).toBeUndefined();expect(button('対戦ありがとう！')).toBeUndefined();
+    expect(host.querySelector('[data-message-side="me"]')?.textContent).toContain('よろしく！');
+    act(()=>chat.click());expect(emote).not.toHaveBeenCalled();
+  });
+  it.each([undefined,'coins'] as const)('keeps farewell emojis when only the rematch closes (%s)',(why)=>{
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(1),phase:'over',again:{open:false,wants:[false,false],why},result:{won:true,reason:'score',reward:null}}}));
     render(true);const chat=host.querySelector<HTMLButtonElement>('.duel-result-messages button')!;
     expect(chat.disabled).toBe(false);act(()=>chat.click());
-    expect(button('再戦しよう！')).toBeUndefined();const wave=button('手を振る')!;expect(wave).toBeDefined();act(()=>wave.click());expect(emote).toHaveBeenCalledWith(0,undefined);
+    expect(button('再戦しよう！')).toBeUndefined();expect(button('よろしく！')).toBeUndefined();expect(button('負けないぞ！')).toBeUndefined();const gg=button('対戦ありがとう！')!;expect(gg).toBeDefined();act(()=>gg.click());expect(emote).toHaveBeenCalledWith(4,'goodGame');const wave=button('手を振る')!;expect(wave).toBeDefined();act(()=>wave.click());expect(emote).toHaveBeenCalledWith(0,undefined);
   });
   it('offers an explicit rematch invitation without automatically requesting or paying for a rematch',()=>{
     act(()=>useGame.getState().set({screen:'result',duel:{...versus(),phase:'over',result:{won:true,reason:'score',reward:null}}}));
@@ -54,7 +64,10 @@ describe('online quick-chat',()=>{
     expect(host.querySelector('.duel-result')).not.toBeNull();
     const chat=host.querySelector('.duel-result-messages button') as HTMLButtonElement;
     expect(chat).not.toBeNull();act(()=>chat.click());
-    const invite=button('再戦しよう！');expect(invite).toBeDefined();
+    const invite=button('再戦しよう！');expect(invite).toBeDefined();expect(button('対戦ありがとう！')).toBeDefined();expect(button('よろしく！')).toBeUndefined();expect(button('負けないぞ！')).toBeUndefined();
     act(()=>invite!.click());expect(emote).toHaveBeenCalledWith(4,'rematch');expect(ctl.rematch).not.toHaveBeenCalled();
+    act(()=>useGame.getState().set({emotes:[{i:4,at:1,preset:'goodGame'},{i:4,at:2,preset:'rematch'}]}));
+    expect(host.querySelector('[data-message-side=me]')?.textContent).toContain('対戦ありがとう！');
+    expect(host.querySelector('[data-message-side=them]')?.textContent).toContain('再戦しよう！');
   });
 });

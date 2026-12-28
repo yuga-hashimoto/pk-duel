@@ -109,7 +109,7 @@ export class GameController {
   private lead: { off: Vec3; at: Vec3 | null; w: number } | null = null;
   /** when the ball came off the keeper or the frame (time of the kick), how far the camera has turned after it, and when the close-up takes over (time of the aftermath) */
   private looseAt: number | null = null; private follow = 0; private cut = Infinity;
-  private showing: string | null = null;
+  private showing: string | null = null; private showingMax=false;
   private readonly intent = new Intent(); private impact = 0; private asked: number | null = null;
   private specKey = ''; private frozenAt: number | null = null; private heart = 0;
   private seekRequest:object|null=null;
@@ -949,30 +949,32 @@ export class GameController {
   cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }
 
   // ---- reactions ------------------------------------------------------------
+  private cancelReactionReply():void { this.reply=null; if(this.quickReply!==null)clearTimeout(this.quickReply);this.quickReply=null; }
   private clearReactions(): void {
-    this.gestures.fill(null); this.reply = null; if (this.quickReply !== null) clearTimeout(this.quickReply); this.quickReply = null; this.stamped = -Infinity; useGame.getState().set({ emotes:[null,null] });
+    this.gestures.fill(null); this.cancelReactionReply(); this.stamped = -Infinity; useGame.getState().set({ emotes:[null,null] });
   }
   /** Who is across the pitch in the match being played. */
   private get opposite(): 'cpu' | 'person' | null {
     const f = this.flow, d = useGame.getState().duel;
     if (f?.kind === 'duel') {
       const m = f.link.client.match;
-      if (!m || d?.broken || d?.away || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && (m.cpu!==null||d.again?.why!=='left') && d.mode !== 'weekly'))) return null;
+      if (!m || d?.broken || d?.away || d?.again?.why==='left' || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && d.mode !== 'weekly'))) return null;
       return m.cpu === null ? 'person' : 'cpu';
     }
     return f?.kind === 'match' && this.stage !== 'menu' && this.stage !== 'show' ? 'cpu' : null;
   }
   /** Online it shows when the server sends it back, as it does for the other one. */
   emote(i: number, preset?: EmotePreset): boolean {
-    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='rematch'&&d?.phase==='over'&&d.again?.open===false) || now-this.stamped < STAMP_GAP * 1000) return false;
+    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='goodGame'&&(this.flow?.kind!=='duel'||d?.phase!=='over')) || (preset==='rematch'&&d?.phase==='over'&&d.again?.open===false) || now-this.stamped < STAMP_GAP * 1000) return false;
     const f = this.flow; if (f?.kind === 'duel') { if (!f.link.emote(i,preset)) return false; } else this.stamp(0,i,preset);
     this.stamped = now;
     if (to === 'cpu') {
-      const answer = preset === 'rematch' ? null : cpuAnswer(i,Math.random);
+      // Sportsmanship acknowledges the match, not a rematch decision.
+      const answer = preset === 'rematch' ? null : preset==='goodGame' ? (Math.random()<.7?4:null) : cpuAnswer(i,Math.random);
       if (this.stage === 'menu') {
         const d = useGame.getState().duel;
-        if (this.quickReply !== null) clearTimeout(this.quickReply);
-        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away) this.stamp(1,answer); }, ANSWER*1000);
+        this.cancelReactionReply();
+        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away && current?.again?.why!=='left') this.stamp(1,answer,preset==='goodGame'?'goodGame':undefined); }, ANSWER*1000);
       } else this.answerLater(answer);
     }
     return true;
@@ -1002,15 +1004,15 @@ export class GameController {
   }
   private linked(s: LinkState): void {
     if (s.at === 'seeking') this.patchDuel({ code: s.code }); else if (s.at === 'playing') this.patchDuel({ broken: false });
-    else if (s.at === 'gone') { const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,again: { wants: [false, false], ...a, open: false } }); }
+    else if (s.at === 'gone') { this.cancelReactionReply(); const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,again: { wants: [false, false], ...a, open: false } }); }
     else { this.flow = null; useGame.getState().set({ screen: 'lobby' }); this.failed(s.why); if (this.stage !== 'menu') this.demo(); }
   }
   private heard(link: DuelLink, m: ServerMsg): void {
     const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link) return; const c = link.client;
     if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
     else if (m.k === 'kick' || (m.k === 'state' && m.spec)) this.duelKick(f);
-    else if (m.k === 'emote') this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset);
-    else if (m.k === 'again') this.patchDuel({ again: m });
+    else if (m.k === 'emote') { if(g.duel?.again?.why!=='left')this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset); }
+    else if (m.k === 'again') { if(m.why==='left')this.cancelReactionReply();this.patchDuel({ again: m }); }
     else if (m.k === 'away') this.patchDuel({ away: c.awayUntil !== null });
     else if (m.k === 'end') {
       // End may arrive before the next rendered frame, or after a reconnect.
@@ -1071,18 +1073,18 @@ export class GameController {
 
   // ---- a card in person ---------------------------------------------------------
   /** Shows one character on the pitch behind the menus; null returns to the usual scene. */
-  showcase(id: string | null): void {
-    if (this.flow || this.showing === id) return; if (id === null) { if (this.stage === 'show') this.demo(); return; }
-    const c = cardOf(id); if (!c) return; this.showing = id; this.stage = 'show'; this.stageT = 0; this.restedMenu=null; this.restedShake=null; this.world.reset(); this.view.resetBall(); this.merge = 1; this.lead = null; this.scenario = null;
+  showcase(id: string | null,max=false): void {
+    if (this.flow || this.showing === id&&this.showingMax===max) return; if (id === null) { if (this.stage === 'show') this.demo(); return; }
+    const c = cardOf(id); if (!c) return; this.showing = id; this.showingMax=max; this.stage = 'show'; this.stageT = 0; this.restedMenu=null; this.restedShake=null; this.world.reset(); this.view.resetBall(); this.merge = 1; this.lead = null; this.scenario = null;
     this.sim = new KickSim({ world: this.world, cfg: DIFFICULTIES.world, seed: 5, habits: habits([]), pressure: 0, shooter: c.kind === 'taker' ? c.profile : SHOOTERS[0]!, keeper: c.kind === 'keeper' ? c.profile : KEEPERS[0]!, human: null, playerFoot: 'right', hold: true });
-    this.dressed(this.sim.o.shooter, this.sim.o.keeper, null); this.view.only(c.kind === 'taker' ? 'shooter' : 'keeper'); this.snap(); this.snap(); if (!this.reducedMotion?.matches && c.fx !== 'none' && c.rarity >= 4) this.view.sparks.burst(c.fx, { x: 0, y: 1.1, z: c.kind === 'taker' ? 13 : 0.4 }, 90, 4);
+    this.dressed(this.sim.o.shooter, this.sim.o.keeper, null); this.view.only(c.kind === 'taker' ? 'shooter' : 'keeper'); this.view.maxShowcase(max); this.snap(); this.snap(); if (!this.reducedMotion?.matches && (max||c.fx !== 'none' && c.rarity >= 4)) this.view.sparks.burst(max?'gold':c.fx, { x: 0, y: 1.1, z: c.kind === 'taker' ? 13 : 0.4 }, max&&this.view.tier==='low'?28:90, 4);
   }
   private showFrame(real: number): void {
     const s = this.sim!, c = cardOf(this.showing ?? '') as TakerCard | KeeperCard | undefined; this.acc += real;
     while (this.acc >= DT) { this.acc -= DT; this.snap(); s.step(idleInput()); }
     if (this.stageT > 1.1) (c?.kind === 'keeper' ? s.keeper : s.shooter).setMood('celebrate');
-    if (this.stageT > 6.5) { const id = this.showing; this.showing = null; this.showcase(id); return; }
-    if (c && c.rarity >= 4) this.view.sparks.aura(c.fx, c.kind === 'keeper' ? this.K : this.S, real);
+    if (this.stageT > 6.5) { const id = this.showing; this.showing = null; this.showcase(id,this.showingMax); return; }
+    if (c && (c.rarity >= 4||this.showingMax)) this.view.sparks.aura(this.showingMax?'gold':c.fx, c.kind === 'keeper' ? this.K : this.S, this.showingMax&&this.view.tier==='low'?real*.35:real);
     this.render(real, real);
   }
 

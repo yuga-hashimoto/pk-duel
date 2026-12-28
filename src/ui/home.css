@@ -27,7 +27,7 @@
 .panel.venue-picker footer .big { width: 100%; }
 @media (max-width: 600px) {
   .title.home { padding-right: 16px; padding-left: 16px; gap: 8px; }
-  .title.home h1 { font-size: clamp(30px, 9vw, 40px); }
+  .title.home h1 { font-size: clamp(30px, 9vw, 40px); font-size: min(clamp(30px, 9vw, 40px), 22cqw); }
   .title.home > nav { margin-top: auto; }
 }
 @media (max-width: 360px) {

@@ -61,6 +61,16 @@ test('online result fits the score, rewards, communication and next match withou
   await expect(page.locator('.duel-result [data-message-side=them]')).toContainText('再戦しよう');
   await expect(page.locator('.duel-result .res-foot .big')).toContainText('相手が再戦を待っています');
   await fits(page, true);
+  const chat=page.locator('.duel-result-messages .quick-trigger');
+  await chat.click();
+  const presets=page.locator('.duel-result-messages .quick-presets button');
+  await expect(presets).toHaveText(['対戦ありがとう！','再戦しよう！']);
+  await expect(page.locator('.duel-result-messages .quick-emojis button')).toHaveCount(6);
+  const pop=(await page.locator('.quick-popover').boundingBox())!;
+  expect(pop.y).toBeGreaterThanOrEqual(0);expect(pop.x).toBeGreaterThanOrEqual(0);
+  expect(pop.x+pop.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(pop.y+pop.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await chat.click();
 
   // Optional share/report actions can be reached without making core
   // rewards or the primary actions move outside the viewport.
@@ -87,4 +97,35 @@ test('online result fits the score, rewards, communication and next match withou
   });
   await expect(page.locator('.duel-result .res-title')).toHaveText('LOSE');
   await fits(page, false);
+
+  // With the menu already open, an explicit departure closes it immediately
+  // for both a human and an AI. Previously the AI still offered reactions.
+  for(const cpu of [null,1] as const){
+    await page.evaluate(cpu=>{
+      const {store}=window.__pk as unknown as Pk,d=store.getState().duel!;
+      store.getState().set({duel:{...d,match:{...d.match!,cpu},again:{open:true,wants:[false,false]}}});
+    },cpu);
+    // Close any reopened menu first, then explicitly open it.
+    if(await chat.getAttribute('aria-expanded')==='true')await chat.click();
+    await expect(chat).toBeEnabled();await chat.click();
+    await expect(page.locator('.quick-popover')).toBeVisible();
+    await page.evaluate(()=>{
+      const {store}=window.__pk as unknown as Pk,d=store.getState().duel!;
+      store.getState().set({duel:{...d,again:{open:false,wants:[false,false],why:'left'}}});
+    });
+    await expect(chat).toBeDisabled();await expect(chat).toHaveAttribute('aria-expanded','false');
+    await expect(page.locator('.quick-popover')).toHaveCount(0);
+    await expect(page.locator('.duel-result [data-message-side=me]')).toContainText('I won’t lose!');
+  }
+  // A timed-out human table can still exchange farewells while both
+  // connections remain. Rematch invitations must disappear immediately.
+  await page.evaluate(()=>{
+    const {store}=window.__pk as unknown as Pk,d=store.getState().duel!;
+    store.getState().set({duel:{...d,match:{...d.match!,cpu:null},again:{open:false,wants:[false,false]}},emotes:[{i:4,preset:'goodGame',at:3},null]});
+  });
+  await expect(page.locator('.duel-result [data-message-side=me]')).toContainText('Good game!');
+  if(await chat.getAttribute('aria-expanded')!=='true')await chat.click();
+  await expect(presets).toHaveText(['Good game!']);
+  await expect(page.locator('.duel-result-messages .quick-emojis button')).toHaveCount(6);
+  await chat.click();
 });
