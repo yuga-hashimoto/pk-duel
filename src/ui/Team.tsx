@@ -94,6 +94,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
   const account=useClub(s=>s.profile.id),max=level===MAX_LEVEL;
   useEffect(() => { ctl.showcase(card.id,max); return () => ctl.showcase(null); }, [ctl, card.id,max]);
   const previous = compare && figuresOf(compare.card, compare.level);
+  const projected=level&&level<MAX_LEVEL&&!offer?figuresOf(card,MAX_LEVEL):null;
   const trial=onTrial&&<button className="line card-trial" data-primary={trialFirst?'':undefined} onClick={onTrial}><b>{t('cardTrial')}{!level&&<> · {t('levelN',{n:1})}{!trialFirst&&<> · {t('notOwned')}</>}</>}</b><small>{t('cardTrialD')}</small></button>;
   return (
     <main className={`detail r${card.rarity}${max?" max-level":""}`} data-menu>
@@ -105,9 +106,13 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         {offer && <div className="training"><button className="big" data-primary={trialFirst&&onTrial?undefined:''} disabled={offer.busy || coins < offer.price} onClick={() => offer.onBuy('coins')}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{gemsToo && <button className="line" disabled={offer.busy || gems < offer.price} onClick={() => offer.onBuy('gems')}><b>{t('buyGems')}</b><em className="gem">{offer.price.toLocaleString()}</em></button>}{offer.why && <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p>}</div>}
         {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b><small className="lineup-team-strength">{t('inTeam')} · {t('strength')} {compare.teamBefore} → {compare.teamAfter}</small></div>}
         {level && !offer ? <Training key={account+":"+card.id} card={card} level={level} main={(!trialFirst||!onTrial)&&(!onUse||!!using)} /> : null}
-        {level && level<MAX_LEVEL && !offer && <div className="training-plan">
+        {level && projected && <div className="training-plan">
           <div><span>{t('trainMaxCost')}</span><strong className="coin">{trainPriceToMax(card,level).toLocaleString()}</strong></div>
           <div><span>{t('strength')}</span><strong dir="ltr">{strengthOf(card,level)} → {strengthOf(card,MAX_LEVEL)}</strong></div>
+          <details className="training-projection" key={account+':'+card.id}>
+            <summary>MAX · {t('details')}</summary>
+            <ul>{figureKeys(card).map((k,i)=><li key={k}><span>{t(k)}</span><strong dir="ltr">{f[i]} → {projected[i]}</strong></li>)}</ul>
+          </details>
         </div>}
 
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}

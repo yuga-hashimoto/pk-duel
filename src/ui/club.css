@@ -243,3 +243,9 @@
 .training-plan span { min-width:0; overflow-wrap:anywhere; }
 .training-plan strong { color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .training-plan .coin { color:#ffcf3d; }
+.training-projection { border-top:1px solid #ffffff1c; padding-top:3px; }
+.training-projection summary { cursor:pointer; padding:5px 0; color:var(--text); font-weight:700; min-height:30px; line-height:20px; }
+.training-projection summary:focus-visible { outline:2px solid var(--lime); outline-offset:2px; }
+.training-projection ul { list-style:none; padding:0; margin:0; display:grid; gap:4px; }
+.training-projection li { display:flex; justify-content:space-between; align-items:baseline; gap:5px 8px; flex-wrap:wrap; }
+.training-projection li strong { color:#ffdf77; }
