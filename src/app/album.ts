@@ -1,9 +1,9 @@
-import { CARDS, strengthOf, type Card, type Owned, type Rarity } from '../core/cards';
+import { CARDS, MAX_LEVEL, strengthOf, type Card, type Owned, type Rarity } from '../core/cards';
 import { cardText, type Lang } from '../i18n';
 import type { FormId } from '../core/motion/forms';
 import type { Technique } from '../core/types';
 
-export interface AlbumOptions { filter: 'all' | 'owned' | 'missing'; order: 'rarity' | 'strength'; query: string; rarity: Rarity | 'all'; signature: Technique | 'any'; form: FormId | 'any' }
+export interface AlbumOptions { filter: 'all' | 'owned' | 'missing' | 'max'; order: 'rarity' | 'strength'; query: string; rarity: Rarity | 'all'; signature: Technique | 'any'; form: FormId | 'any' }
 export const ALBUM_DEFAULT: AlbumOptions = {filter:'all',order:'rarity',query:'',rarity:'all',signature:'any',form:'any'};
 const normalized = (s: string) => s.normalize('NFKC').trim().toLowerCase();
 
@@ -12,7 +12,7 @@ export function albumCards(kind: Card['kind'], owned: Owned, lang: Lang, options
   const query = normalized(options.query), has = (c: Card) => !!owned[c.id];
   const strength = (c: Card) => strengthOf(c,owned[c.id] ?? 1);
   return CARDS.filter(c => {
-    if (c.kind !== kind || (options.filter === 'owned' && !has(c)) || (options.filter === 'missing' && has(c))) return false;
+    if (c.kind !== kind || (options.filter === 'owned' && !has(c)) || (options.filter === 'missing' && has(c)) || (options.filter === 'max' && owned[c.id] !== MAX_LEVEL)) return false;
     // Rarity is already visible on the silhouette. The kick/form are not.
     if (options.rarity !== 'all' && c.rarity !== options.rarity) return false;
     if (c.kind === 'taker' && (options.signature !== 'any' || options.form !== 'any')) {

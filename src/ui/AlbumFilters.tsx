@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { albumCards, ALBUM_DEFAULT, type AlbumOptions } from '../app/album';
-import { TAKERS, type Card, type Owned } from '../core/cards';
+import { CARDS, MAX_LEVEL, TAKERS, type Card, type Owned } from '../core/cards';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { FORM_ORDER } from '../core/motion/forms';
 import type { Lang } from '../i18n';
@@ -20,29 +20,30 @@ export function useAlbum(kind: Card['kind'], owned: Owned, lang: Lang) {
   const limit=page?.list===list?page.limit:ALBUM_PAGE_SIZE;
   const visible=useMemo(()=>list.slice(0,limit),[list,limit]);
   const remaining=list.length-visible.length;
+  const maxCount=useMemo(()=>CARDS.filter(c=>c.kind===kind&&owned[c.id]===MAX_LEVEL).length,[kind,owned]);
   const showMore=()=>setPage(prev=>({list,limit:(prev?.list===list?prev.limit:ALBUM_PAGE_SIZE)+ALBUM_PAGE_SIZE}));
   const styles=useMemo(()=>{
     const signed=TAKERS.filter(c=>!!owned[c.id]);
     const signatures=new Set(signed.map(c=>c.signature)),forms=new Set(signed.map(c=>c.profile.form));
     return {signatures:TECHNIQUE_ORDER.filter(k=>signatures.has(k)),forms:FORM_ORDER.filter(f=>forms.has(f))};
   },[owned]);
-  const filter=(filter:AlbumOptions['filter'])=>setOptions(prev=>({...prev,filter,query:filter==='missing'?'':prev.query,...(filter==='owned'?{}:{signature:'any' as const,form:'any' as const})}));
+  const filter=(filter:AlbumOptions['filter'])=>setOptions(prev=>({...prev,filter,query:filter==='missing'?'':prev.query,...((filter==='owned'||filter==='max')?{}:{signature:'any' as const,form:'any' as const})}));
   const order=(order:AlbumOptions['order'])=>setOptions(prev=>({...prev,order}));
   const query=(query:string)=>setOptions(prev=>({...prev,query}));
   const rarity=(rarity:AlbumOptions['rarity'])=>setOptions(prev=>({...prev,rarity}));
   const signature=(signature:AlbumOptions['signature'])=>setOptions(prev=>({...prev,signature}));
   const form=(form:AlbumOptions['form'])=>setOptions(prev=>({...prev,form}));
   const reset=()=>setOptions(ALBUM_DEFAULT);
-  return {kind,options,list,visible,remaining,showMore,filter,order,query,rarity,signature,form,styles,reset};
+  return {kind,options,list,visible,remaining,maxCount,showMore,filter,order,query,rarity,signature,form,styles,reset};
 }
 
 export function AlbumFilters({album}:{album:ReturnType<typeof useAlbum>}) {
-  const t=useT(),{kind,options,list,visible,filter,order,query,rarity,signature,form,styles,reset}=album;
+  const t=useT(),{kind,options,list,visible,maxCount,filter,order,query,rarity,signature,form,styles,reset}=album;
   const active=Number(options.rarity!=='all')+Number(options.signature!=='any')+Number(options.form!=='any');
   const [expanded,setExpanded]=useState(active>0),id=useId();
-  const styleFilters=kind==='taker'&&options.filter==='owned';
+  const styleFilters=kind==='taker'&&(options.filter==='owned'||options.filter==='max');
   return <div className="album-filters">
-    <Choice label={t('cards')} value={options.filter} options={[['all',t('albumAll')],['owned',t('albumOwned')],['missing',t('albumMissing')]] as const} onPick={filter}/>
+    <Choice label={t('cards')} value={options.filter} options={[['all',t('albumAll')],['owned',t('albumOwned')],['missing',t('albumMissing')],['max',`MAX (${maxCount})`]] as const} onPick={filter}/>
     <Choice label={t('albumOrder')} value={options.order} options={[['rarity',t('albumRarity')],['strength',t('strength')]] as const} onPick={order}/>
     {options.filter!=='missing' && <input type="search" value={options.query} onChange={e=>query(e.target.value)} aria-label={t('albumSearch')} placeholder={t('albumSearch')}/>}
     <button className="line album-advanced-toggle" aria-expanded={expanded} aria-controls={id} onClick={()=>setExpanded(v=>!v)}><b>{t('albumRefine')}{active>0?' ('+active+')':''}</b><span aria-hidden="true">{expanded?'▴':'▾'}</span></button>

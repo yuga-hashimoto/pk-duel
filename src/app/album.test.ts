@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, STARTER_CARDS, strengthOf, type Owned } from '../core/cards';
+import { CARDS, MAX_LEVEL, STARTER_CARDS, strengthOf, type Owned } from '../core/cards';
 import { cardText } from '../i18n';
 import { albumCards, ALBUM_DEFAULT } from './album';
 
@@ -67,5 +67,19 @@ describe('album filters for the expanded player catalog',()=>{
   it('never applies taker-only form and signature restrictions to the goalkeeper collection',()=>{
     const baseline=albumCards('keeper',STARTER_CARDS,'ja',{...ALBUM_DEFAULT,filter:'owned'});
     expect(albumCards('keeper',STARTER_CARDS,'ja',{...ALBUM_DEFAULT,filter:'owned',signature:'curl',form:'robot'})).toEqual(baseline);
+  });
+});
+
+describe('mastered cards',()=>{
+  it('returns only actually owned max-level players of the selected role',()=>{
+    const levels:Owned={...STARTER_CARDS,astra:MAX_LEVEL,mizuno:MAX_LEVEL,sato:MAX_LEVEL-1};
+    const before={...levels};
+    const options={...ALBUM_DEFAULT,filter:'max' as const};
+    expect(albumCards('taker',levels,'ja',options).map(c=>c.id)).toEqual(['astra']);
+    expect(albumCards('keeper',levels,'ja',options).map(c=>c.id)).toEqual(['mizuno']);
+    expect(albumCards('taker',levels,'ja',{...options,query:'sato'})).toEqual([]);
+    expect(albumCards('taker',levels,'ja',{...options,query:'astra'}).map(c=>c.id)).toEqual(['astra']);
+    expect(levels).toEqual(before);
+    expect(albumCards('taker',STARTER_CARDS,'ja',options)).toEqual([]);
   });
 });
