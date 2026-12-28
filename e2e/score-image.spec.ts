@@ -45,6 +45,13 @@ test('a completed shootout creates a real anonymous 1080px PNG with correct goal
 
 test('a normal three-kick keeper result shares the actual saves and played difficulty as an anonymous PNG',async({page,isMobile})=>{
   await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  // Mock only the OS-facing Web Share boundary; exercise the rendered button
+  // and actual score text in Chromium without opening an external app.
+  await page.addInitScript(()=>{
+    const target=[] as ShareData[];
+    Object.defineProperty(window,'__sharedScore',{value:target});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async(data:ShareData)=>{target.push(data);}});
+  });
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
   await page.evaluate(()=>{
     const {controller:c,store}=window.__pk as unknown as Pk&{controller:{startMatch:(cfg:{mode:'keeper';difficulty:'legend';soloLength:3;opponent:null})=>void}};
@@ -61,6 +68,9 @@ test('a normal three-kick keeper result shares the actual saves and played diffi
   await page.getByRole('button',{name:'Share score'}).first().click();
   const text=page.locator('.res-preview textarea');
   await expect(text).toHaveValue(/Goalkeeper · Legend\nSaves 1\/3\n●○○$/);
+  const expectedText=await text.inputValue();
+  await page.locator('.res-preview > button').click();
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {__sharedScore:ShareData[]}).__sharedScore)).toEqual([{text:expectedText}]);
   const preview=page.locator('.score-image img');await expect(preview).toBeVisible();
   const info=await preview.evaluate(async(el:HTMLImageElement)=>{
     const blob=await fetch(el.src).then(r=>r.blob()),bitmap=await createImageBitmap(blob),canvas=document.createElement('canvas');

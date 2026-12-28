@@ -79,3 +79,16 @@ export async function shareScore(target: ShareTarget, text: string): Promise<Sha
     return e instanceof DOMException && e.name === 'AbortError' ? 'idle' : 'manual';
   }
 }
+
+/** Native WebViews use the OS share sheet rather than relying on Web Share or
+ * clipboard availability. The exact anonymous preview is the only payload. */
+export async function shareNativeScore(text:string):Promise<ShareStatus>{
+  try{
+    const {Share}=await import('@capacitor/share');
+    if(!(await Share.canShare()).value)return 'manual';
+    await Share.share({text});
+    return 'idle';
+  }catch(e){
+    return /cancel/i.test(`${(e as {code?:unknown})?.code} ${(e as Error)?.message}`)?'idle':'manual';
+  }
+}
