@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Défi 5 centres",
+"headerChallengeComplete":"Défi terminé !",
 "headerT":"Tête plongeante",
 "headerD":"Entraînement aux centres · But vide · Sans récompense",
 "headerCue":"Observe le centre et choisis une direction juste avant que le ballon atteigne ta tête.",

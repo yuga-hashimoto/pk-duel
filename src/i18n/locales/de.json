@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"5-Flanken-Challenge",
+"headerChallengeComplete":"Herausforderung abgeschlossen!",
 "headerT":"Flugkopfball",
 "headerD":"Flankentraining · Leeres Tor · Keine Belohnung",
 "headerCue":"Beobachte die Flanke und wähle kurz vor dem Kopfkontakt eine Richtung.",

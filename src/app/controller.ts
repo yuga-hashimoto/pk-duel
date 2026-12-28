@@ -5,6 +5,7 @@ import {cardTrialScenario,trialSkill} from './cardTrial';
 import { createPracticeSummary,beginSetComparison,observeSetComparison,retryPracticeScenario,type PracticeSessionSummary,type SetComparison,type SetReference } from './practiceSummary';
 import { cuesFor, gladFor } from '../audio/cues';
 import {HeaderDrill,HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
+import {beginHeaderTarget,recordHeaderTarget,HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
 import { TECHNIQUE_ORDER } from '../core/kick';
 import { DIFFICULTIES, type DifficultyConfig } from '../core/difficulty';
@@ -137,12 +138,28 @@ export class GameController {
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
     this.hub.reset('none');this.hub.enabled=false;this.view.only(null);if(this.view.keeper)this.view.keeper.root.visible=false;this.view.own.show=0;this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
-    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null},paused:false,pauseReason:null});
+    g.set({screen:'headerPractice',headerHud:{phase:'ready',attempts:0,goals:0,result:null,mode:'free',challenge:null},paused:false,pauseReason:null});
+  }
+  private resetHeaderPicture():void{
+    this.headerDrill?.interrupt();this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
+  }
+  /** Switching only between judged/idle crosses preserves the independent free
+   * practice and five-cross scores, with no change to saved PK state. */
+  selectHeaderMode(mode:'free'|'target'):void{
+    const g=useGame.getState(),h=g.headerHud;
+    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.mode===mode||!['ready','interrupted','result'].includes(h.phase))return;
+    this.resetHeaderPicture();g.set({headerHud:{...h,mode,phase:'ready',result:null,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge}});
+  }
+  restartHeaderChallenge():void{
+    const g=useGame.getState(),h=g.headerHud;
+    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.mode!=='target'||!h.challenge||h.challenge.attempts<HEADER_TARGET_CROSSES||!['ready','result'].includes(h.phase))return;
+    this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,challenge:beginHeaderTarget(()=>this.rand())}});
   }
   serveHeader():void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
     if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
-    d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
+    if(h.mode==='target'&&(!h.challenge||h.challenge.attempts>=HEADER_TARGET_CROSSES))return;
+    d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({headerHud:{...h,phase:'cross',result:null}});
   }
   diveHeader(aim:HeaderAim):void{
@@ -167,7 +184,11 @@ export class GameController {
     if((h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result')||d.tailActive){
       this.headerAcc+=real*HEADER_PRACTICE_PACE;
       while(this.headerAcc>=DT&&(!d.result||d.tailActive)){d.step();this.headerAcc-=DT;}
-      if(d.result&&h.phase!=='result'){g.set({headerHud:{phase:'result',attempts:h.attempts+1,goals:h.goals+Number(d.result==='goal'),result:d.result}});if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}}
+      if(d.result&&h.phase!=='result'){
+        const free=h.mode==='free',challenge=!free&&h.challenge?recordHeaderTarget(h.challenge,d.result,this.world.crossing):h.challenge;
+        g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(free),goals:h.goals+Number(free&&d.result==='goal'),result:d.result,challenge}});
+        if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}
+      }
       else if(d.contact&&!d.result&&h.phase!=='contact'){g.set({headerHud:{...h,phase:'contact'}});this.audio.play('kick',.7);}
     }else if(!this.headerDirty&&!this.view.needsDraw)return;
     this.headerDirty=false;

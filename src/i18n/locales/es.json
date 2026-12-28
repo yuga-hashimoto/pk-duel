@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Reto de 5 centros",
+"headerChallengeComplete":"¡Reto completado!",
 "headerT":"Remate de cabeza en plancha",
 "headerD":"Práctica de centros · Portería vacía · Sin recompensas",
 "headerCue":"Observa el centro y elige una dirección justo antes de que el balón llegue a tu cabeza.",

@@ -1,24 +1,35 @@
 import {useCallback,useEffect,useRef} from 'react';
 import {useGame} from '../app/store';
 import {HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
+import {HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import {useCtl,useMenuNav,useT} from './hooks';
 import './header-practice.css';
 export function HeaderPractice(){
   const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),lost=useGame(s=>s.graphicsLost),ref=useRef<HTMLElement>(null);
   const back=useCallback(()=>ctl.exitHeaderPractice(),[ctl]);
   useMenuNav(true,back,ref);
-  const phase=hud?.phase;
-  useEffect(()=>{if(phase==='cross'||phase==='ready'||phase==='result'||phase==='interrupted')ref.current?.querySelector<HTMLButtonElement>('[data-primary]')?.focus();},[phase]);
+  const phase=hud?.phase,mode=hud?.mode;
+  useEffect(()=>{if(phase==='cross'||phase==='ready'||phase==='result'||phase==='interrupted')ref.current?.querySelector<HTMLButtonElement>('[data-primary]')?.focus();},[phase,mode]);
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{if(e.repeat)return;const aim:HeaderAim|undefined=e.code==='Digit1'?-1:e.code==='Digit2'?0:e.code==='Digit3'?1:undefined;if(aim!==undefined){e.preventDefault();ctl.diveHeader(aim);}};
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
   },[ctl]);
   if(!hud)return null;
   const ready=hud.phase==='ready'||hud.phase==='result'||hud.phase==='interrupted';
+  const run=hud.mode==='target'?hud.challenge:null,complete=!!run&&run.attempts>=HEADER_TARGET_CROSSES;
+  const lane=complete&&hud.phase!=='result'?undefined:run?.lanes[Math.max(0,Math.min(HEADER_TARGET_CROSSES-1,run.attempts-(hud.phase==='result'?1:0)))];
+  const label=(a:HeaderAim)=>t(a===-1?'left':a===1?'right':'headerCenter');
+  const outcome=run&&hud.phase==='result'&&run.last
+    ?run.last.grade==='hit'?t('targetDrillHit'):run.last.grade==='wrongLane'?`${t('goal')} · ${t('targetDrillMiss')}`:hud.result==='noContact'?t('headerNoContact'):t('targetDrillMiss')
+    :hud.result?t(hud.result==='goal'?'goal':hud.result==='miss'?'miss':'headerNoContact'):hud.phase==='contact'?t('headerContact'):hud.phase==='interrupted'?t('headerInterrupted'):t('headerCue');
   return <main className="header-practice" data-menu ref={ref}>
-    <header><button className="back" onClick={()=>ctl.exitHeaderPractice()}>{t('back')}</button><div><h2>{t('headerT')}</h2><small>{t('headerD')} · {t('gameSpeed')} {Math.round(100*HEADER_PRACTICE_PACE)}%</small></div><strong className="header-score">{t('goals')} {hud.goals}/{hud.attempts}</strong></header>
-    <footer><p role="status">{hud.result?t(hud.result==='goal'?'goal':hud.result==='miss'?'miss':'headerNoContact'):hud.phase==='contact'?t('headerContact'):hud.phase==='interrupted'?t('headerInterrupted'):t('headerCue')}</p>
-      {ready?<button className="big" data-primary disabled={lost} onClick={()=>ctl.serveHeader()}><b>{t('headerServe')}</b></button>:<div className="header-directions" role="group" aria-label={t('headerCue')} dir="ltr">{([-1,0,1] as const).map((a,i)=><button key={a} data-primary={a===0?true:undefined} disabled={lost||hud.phase!=='cross'} onPointerDown={e=>{if(e.isPrimary&&e.button===0)ctl.diveHeader(a);}} onClick={()=>ctl.diveHeader(a)}>{t(a===-1?'left':a===1?'right':'headerCenter')}<kbd aria-hidden="true">{i+1}</kbd></button>)}</div>}
+    <header><button className="back" onClick={()=>ctl.exitHeaderPractice()}>{t('back')}</button><div><h2>{t('headerT')}</h2><small>{t('headerD')} · {t('gameSpeed')} {Math.round(100*HEADER_PRACTICE_PACE)}%</small></div>
+      <strong className="header-score">{run?<>{t('targetDrillHits')} {run.hits}/{run.attempts}<small>{run.attempts}/{HEADER_TARGET_CROSSES}</small></>:<>{t('goals')} {hud.goals}/{hud.attempts}</>}</strong>
+      {lane!==undefined&&<div className="header-target" role="status"><b>{t('targetDrillAim',{z:label(lane)})}</b><div className="header-target-lanes" dir="ltr" aria-hidden="true">{([-1,0,1] as const).map(a=><span key={a} data-target={a===lane}>{a===lane?'◎ ':''}{label(a)}</span>)}</div></div>}
+    </header>
+    <footer><p role="status">{complete?<>{t('headerChallengeComplete')} · {run!.hits}/{HEADER_TARGET_CROSSES}{hud.phase==='result'&&<><br/>{outcome}</>}</>:outcome}{run&&hud.phase==='result'&&run.last?.actual!==null&&run.last?.actual!==undefined&&<small className="header-crossed-lane"> · {label(run.last.actual)}</small>}</p>
+      {ready&&<div className="header-mode" role="group" aria-label={t('readDrillObjective')}><button aria-pressed={hud.mode==='free'} onClick={()=>ctl.selectHeaderMode('free')}>{t('targetDrillFree')}</button><button aria-pressed={hud.mode==='target'} onClick={()=>ctl.selectHeaderMode('target')}>{t('headerChallengeT')}</button></div>}
+      {ready?<button className="big" data-primary disabled={lost} onClick={()=>complete?ctl.restartHeaderChallenge():ctl.serveHeader()}><b>{t(complete?'again':'headerServe')}</b></button>:<div className="header-directions" role="group" aria-label={t('headerCue')} dir="ltr">{([-1,0,1] as const).map((a,i)=><button key={a} data-primary={a===0?true:undefined} disabled={lost||hud.phase!=='cross'} onPointerDown={e=>{if(e.isPrimary&&e.button===0)ctl.diveHeader(a);}} onClick={()=>ctl.diveHeader(a)}>{label(a)}<kbd aria-hidden="true">{i+1}</kbd></button>)}</div>}
     </footer>
   </main>;
 }

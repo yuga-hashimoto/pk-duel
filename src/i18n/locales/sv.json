@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Utmaning med 5 inlägg",
+"headerChallengeComplete":"Utmaning slutförd!",
 "headerT":"Språngnick",
 "headerD":"Inläggsträning · Öppet mål · Inga belöningar",
 "headerCue":"Se inlägget och välj riktning precis innan bollen når huvudet.",

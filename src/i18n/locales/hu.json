@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"5 beadásos kihívás",
+"headerChallengeComplete":"Kihívás teljesítve!",
 "headerT":"Vetődő fejes",
 "headerD":"Beadásgyakorlat · Üres kapu · Nincs jutalom",
 "headerCue":"Figyeld a beadást, és válassz irányt éppen mielőtt a labda a fejedhez ér.",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Sfida dei 5 cross",
+"headerChallengeComplete":"Sfida completata!",
 "headerT":"Colpo di testa in tuffo",
 "headerD":"Allenamento sui cross · Porta vuota · Nessuna ricompensa",
 "headerCue":"Osserva il cross e scegli una direzione appena prima che la palla raggiunga la testa.",
