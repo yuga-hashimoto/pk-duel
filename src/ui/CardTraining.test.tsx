@@ -6,11 +6,13 @@ import {ClubError,NEWCOMER,useClub} from '../app/club';
 import type {GameController} from '../app/controller';
 import {useGame} from '../app/store';
 import type {Profile} from '../core/account';
-import {cardOf,strengthOf} from '../core/cards';
+import {cardOf,figuresOf,MAX_LEVEL,strengthOf} from '../core/cards';
 import {trainPrice} from '../core/economy';
 import {DEFAULTS} from '../storage/db';
 import {Ctl} from './hooks';
 import {CardDetail} from './Team';
+import {figureKeys} from './Card';
+import {translate} from '../i18n';
 
 const card=cardOf('astra')!;
 describe('confirmed card training feedback',()=>{
@@ -42,6 +44,27 @@ describe('confirmed card training feedback',()=>{
     act(()=>set(profile(9)));expect(plan()?.textContent).toContain(total(9).toLocaleString());
     act(()=>set(profile(10)));expect(plan()).toBeNull();
     expect(train).not.toHaveBeenCalled();expect(sound).not.toHaveBeenCalled();
+  });
+  it('shows an optional exact six-attribute MAX projection, without altering current figures or buying anything',()=>{
+    const projection=()=>host.querySelector<HTMLDetailsElement>('.training-projection');
+    const assertProjection=(c:typeof card,level:number)=>{
+      const rows=[...projection()!.querySelectorAll('li')];
+      expect(rows.map(r=>r.querySelector('span')?.textContent)).toEqual(figureKeys(c).map(k=>translate('en',k)));
+      expect(rows.map(r=>r.querySelector('strong')?.textContent)).toEqual(figuresOf(c,level).map((v,i)=>`${v} → ${figuresOf(c,MAX_LEVEL)[i]}`));
+      expect([...host.querySelectorAll('.figures li strong')].map(r=>Number(r.textContent))).toEqual(figuresOf(c,level));
+    };
+    expect(projection()?.open).toBe(false);assertProjection(card,8);
+    act(()=>{projection()!.open=true;});act(()=>set(profile(9)));
+    expect(projection()?.open).toBe(true);assertProjection(card,9);
+    act(()=>set(profile(MAX_LEVEL)));expect(projection()).toBeNull();
+    const keeper=cardOf('mizuno')!;
+    act(()=>useClub.getState().set({net:'offline',profile:{...profile(8),owned:{...profile(8).owned,mizuno:2}}}));
+    act(()=>root.render(<Ctl.Provider value={ctl}><CardDetail card={keeper} onClose={()=>{}}/></Ctl.Provider>));
+    expect(projection()?.open).toBe(false);assertProjection(keeper,2);
+    act(()=>root.render(<Ctl.Provider value={ctl}><CardDetail card={keeper} onClose={()=>{}} offer={{price:10,busy:false,why:null,onBuy:vi.fn()}}/></Ctl.Provider>));
+    expect(projection()).toBeNull();
+    act(()=>{const p=profile(8);const owned={...p.owned};delete owned.mizuno;set({...p,owned});root.render(<Ctl.Provider value={ctl}><CardDetail card={keeper} onClose={()=>{}}/></Ctl.Provider>);});
+    expect(projection()).toBeNull();expect(train).not.toHaveBeenCalled();expect(sound).not.toHaveBeenCalled();
   });
   it('shows real strength changes after a confirmed single upgrade, with a special MAX achievement at ten',async()=>{
     expect(gain()).toBeNull();
