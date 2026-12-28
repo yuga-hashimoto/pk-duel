@@ -10,7 +10,7 @@ function setUp(mode:HeaderHud['mode']='free',phase:HeaderHud['phase']='result',g
     headerDrill:{serve,result:phase==='result'?'noContact':null},headerAcc:2,headerDirty:false,rand,
     view:{resetBall:vi.fn(),cheer:vi.fn()},
   }) as GameController;
-  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null};
+  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null,contactLeadMs:null,goalLane:null};
   useGame.getState().set({screen:'headerPractice',graphicsLost,headerHud:hud});
   return {controller,serve,rand,hud};
 }
@@ -42,4 +42,13 @@ it('normal serve still samples a new side and timing without changing existing s
   controller.serveHeader();
   expect(rand).toHaveBeenCalledTimes(2);expect(serve).toHaveBeenCalledExactlyOnceWith({side:-1,arrival:1.25+.7*.4});
   expect(useGame.getState().headerHud).toEqual({...hud,phase:'cross',result:null,timingHint:null});
+});
+
+it('clears the previous judged contact report on a fresh or repeated cross',()=>{
+  for(const action of ['retryHeader','serveHeader'] as const){
+    const {controller,hud}=setUp();
+    useGame.getState().set({headerHud:{...hud,result:'goal',timingHint:null,contactLeadMs:450,goalLane:1}});
+    controller[action]();
+    expect(useGame.getState().headerHud).toMatchObject({phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,attempts:2,goals:1});
+  }
 });

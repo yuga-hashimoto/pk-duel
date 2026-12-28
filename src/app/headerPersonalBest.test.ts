@@ -10,11 +10,11 @@ function setUp(best:number|null,hits:number,attempts:number,mode:'free'|'target'
   for(let i=0;i<attempts;i++)run=recordHeaderTarget(run,i<hits?'goal':'noContact',{x:2.35*run.lanes[i]!,y:1});
   const storage={saveSettings:vi.fn(async()=>{})};
   const controller=Object.assign(Object.create(GameController.prototype),{
-    headerDrill:{result,tailActive:false,contact:result==='goal',timingHint:result==='noContact'?'later':null},headerAcc:0,
+    headerDrill:{result,tailActive:false,contact:result==='goal',timingHint:result==='noContact'?'later':null,contactLeadMs:result==='goal'?450:null},headerAcc:0,
     world:{crossing:{x:2.35*(run.lanes[run.attempts]??0),y:1}},
     view:{aspect:1.6,pose:vi.fn(),frame:vi.fn(),cheer:vi.fn()},audio:{play:vi.fn(),volumes:vi.fn()},hub:{},storage,
   }) as {headerFrame(real:number):void};
-  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null,timingHint:null}});
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null}});
   return {finish:()=>controller.headerFrame(0),storage};
 }
 afterEach(()=>useGame.getState().set({screen:'title',headerHud:null,settings:DEFAULTS}));
@@ -45,4 +45,12 @@ it('shows post-miss timing guidance only in free practice and never updates scor
   expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:0,goals:0,timingHint:null});
   expect(useGame.getState().headerHud?.challenge?.attempts).toBe(1);
   expect(target.storage.saveSettings).not.toHaveBeenCalled();
+});
+
+it('captures only the completed measurement and actual goal crossing for the result UI',()=>{
+  const free=setUp(null,0,0,'free','goal');free.finish();
+  expect(useGame.getState().headerHud).toMatchObject({phase:'result',goals:1,contactLeadMs:450,goalLane:expect.any(Number)});
+  const miss=setUp(null,0,0,'free','noContact');miss.finish();
+  expect(useGame.getState().headerHud).toMatchObject({phase:'result',contactLeadMs:null,goalLane:null});
+  expect(free.storage.saveSettings).not.toHaveBeenCalled();expect(miss.storage.saveSettings).not.toHaveBeenCalled();
 });

@@ -68,6 +68,13 @@ export class HeaderDrill{
     const difference=this.inputAt-reference;
     return difference>DT?'earlier':difference<-DT?'later':null;
   }
+  /** Actual accepted input relative to first physical forehead contact, in
+   * simulation milliseconds. Only a finished attempt may reveal this value. */
+  get contactLeadMs():number|null{
+    if(!this.result||!this.contact||this.inputAt===null)return null;
+    const lead=this.contact.time-this.inputAt;
+    return Number.isFinite(lead)&&lead>=0?Math.round(lead*1000):null;
+  }
   get tailActive():boolean{return !!this.contact&&this.resultAt!==null&&this.time-this.resultAt<.65;}
   readonly motion=new HeaderMotion();
   readonly incoming={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:3,z:0},quat:[0,0,0,1] as [number,number,number,number]};

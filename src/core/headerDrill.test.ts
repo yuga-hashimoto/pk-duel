@@ -117,3 +117,23 @@ it('does not reveal a timing hint before adjudication or across repeated and int
   d.serve();expect(d.timingHint).toBeNull();d.dive(0);expect(d.timingHint).toBeNull();
   d.interrupt();expect(d.timingHint).toBeNull();
 });
+
+it('reports the actual accepted dive-to-forehead timing only after adjudication',()=>{
+  for(const side of [-1,1] as const)for(const aim of [-1,0,1] as const){
+    const d=run(-.05,aim,side,1.4);
+    expect(d.result).toBe('goal');
+    expect(d.contactLeadMs).toBe(Math.round((d.contact!.time-d.inputAt!)*1000));
+    expect(d.contactLeadMs).toBeGreaterThan(0);
+    d.serve();expect(d.contactLeadMs).toBeNull();
+    d.dive(aim);expect(d.contactLeadMs).toBeNull();
+    d.interrupt();expect(d.contactLeadMs).toBeNull();
+  }
+  for(const offset of [-.5,.35,null])expect(run(offset,0).contactLeadMs).toBeNull();
+  const d=new HeaderDrill(world,{side:1,arrival:1.4});d.serve();
+  for(let i=0;i<300&&!d.contact;i++){
+    if(d.inputAt===null&&d.time>=1.4-HEADER_DIVE_CONTACT-.05)d.dive(0);
+    d.step();
+  }
+  expect(d.contact).not.toBeNull();expect(d.result).toBeNull();
+  expect(d.contactLeadMs).toBeNull();
+});

@@ -35,3 +35,5 @@
 .header-serve-actions>.big b{font-size:clamp(14px,3.5vw,18px);}
 
 .header-practice .header-timing-hint{color:var(--lime);font-weight:700;}
+
+.header-practice .header-contact-timing{font-variant-numeric:tabular-nums;line-height:1.25;}
