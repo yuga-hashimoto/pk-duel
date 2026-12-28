@@ -12,7 +12,7 @@ import type { DuelSetup, Move, Stamped } from './duelKick';
 export const PROTOCOL = 6; // New catalog IDs are not understood by earlier clients.
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
-export const EMOTE_PRESETS = { hello: 0, challenge: 2, rematch: 4 } as const;
+export const EMOTE_PRESETS = { hello: 0, challenge: 2, rematch: 4, goodGame: 4 } as const;
 export type EmotePreset = keyof typeof EMOTE_PRESETS;
 export const EMOTES = ['👋', '😎', '🔥', '😱', '👏', '🤔'] as const;
 

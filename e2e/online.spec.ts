@@ -146,6 +146,15 @@ test('when a match is over, one tap brings another one against the same team', a
   // Wait for the CPU’s delayed in-game decision, not merely the open invitation window.
   await expect.poll(() => pk(page, (g) => { const d = g.store.getState().duel; return d?.again && d.match ? (!d.again.open ? 'left' : d.again.wants[d.match.seat ? 0 : 1] ? 'asked' : null) : null; }), { timeout: 10_000 }).not.toBeNull();
   const again = await pk(page, (g) => g.store.getState().duel!.again!);
+  if(again.why!=='left'){
+    const chat=page.locator('.duel-result-messages .quick-trigger');await chat.click();
+    const quick=page.locator('.duel-result-messages .quick-presets button');
+    await expect(quick).toHaveCount(again.open?2:1);
+    await expect(quick.first()).toHaveText(/対戦ありがとう！|Good game!/);
+    await quick.first().click();
+    await expect(page.locator('.duel-result-messages [data-message-side=me]')).toContainText(/対戦ありがとう！|Good game!/);
+    expect((await pk(page,(g)=>g.store.getState().duel!.again!)).wants).toEqual(again.wants);
+  }
   if (again.open) {
     await expect(page.locator('.final .big')).toContainText(/もう一度|Play again/); await page.click('.final .big'); await expect(page.locator('.versus')).toBeVisible(); expect(await seen()).toEqual({ screen: 'play', phase: 'versus', rival, over: false });
   } else {

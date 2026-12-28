@@ -80,7 +80,7 @@ export class DuelRoom {
     const m = parseClient(text); if (!m || this.over || !this.here[seat] || seat === this.o.cpu) return;
     if (m.k === 'ping') { this.io.send(seat, { k: 'pong', c: m.c, s: this.io.now() }); return; }
     if (m.k === 'leave') { void this.end(other(seat), 'left'); return; }
-    if (m.k === 'emote') { const now = this.io.now(); if (now - this.lastEmote[seat] < EMOTE_GAP) return; this.lastEmote[seat] = now; const reaction = {...m, seat}; if (!this.spec) this.greeting[seat] = reaction; this.all(reaction); return; }
+    if (m.k === 'emote') { if(m.preset==='goodGame')return; const now = this.io.now(); if (now - this.lastEmote[seat] < EMOTE_GAP) return; this.lastEmote[seat] = now; const reaction = {...m, seat}; if (!this.spec) this.greeting[seat] = reaction; this.all(reaction); return; }
     if (m.k === 'again' || !this.spec || m.n !== this.spec.n) return;
     if (m.k === 'start') { if (seat === this.spec.shooter && !this.go && this.io.now() >= this.spec.opens - 60) this.runUp(); return; }
     this.move(seat, m.m);
