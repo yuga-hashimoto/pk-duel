@@ -51,6 +51,7 @@ test('five real header crosses judge the visible lane, keep separate scores, and
   await expect(score).toContainText('Target hits 1/1');await expect(screen.locator('.header-personal-best')).toHaveCount(0);await expect(screen.locator('footer [role=status]')).toContainText('Target hit!');
   await expect.poll(grades).toEqual(['hit','pending','pending','pending','pending']);
   await expect(cells.first()).toHaveAttribute('aria-label','Kick 1 · Target hit!');
+  await expect(screen.getByRole('button',{name:'Retry same setup',exact:true})).toHaveCount(0);
   const second=await currentLane(page);await serve.click();await expect(marked).toContainText(label(second));
   const wrong:HeaderAim=second===1?-1:1;await timedDive(page,wrong,isMobile);
   await expect(score).toContainText('Target hits 1/2');await expect(screen.locator('footer [role=status]')).toContainText('Goal · Target missed');
