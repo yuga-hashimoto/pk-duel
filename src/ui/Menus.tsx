@@ -129,7 +129,7 @@ export function Title() {
   }
   return (
     <main className={done ? 'title home' : 'title'} data-menu>
-      <header><h1>{t('appName')}</h1><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
+      <header><div className="title-name"><h1>{t('appName')}</h1></div><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
       <News />
       {net === 'online' ? <button className="me" onClick={() => go('profile')} title={t('profileT')}><Avatar avatar={p.avatar} fallback={p.squad.takers[0]!} /><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></button> : net==='old'&&ctl.club.token ? <button className="me" onClick={()=>go('profile')} aria-label={t('profileT')+' · '+t('e_old')}><span>{t('e_old')} · {t('profileT')}</span></button> : <div className="me"><span>{t(net === 'old' ? 'e_old' : net === 'offline' ? 'offlineShort' : 'connecting')}</span></div>}
       <nav>
