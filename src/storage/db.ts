@@ -12,6 +12,7 @@ import { EMPTY_DAILY_STREAK, sanitizeDailyStreak, type DailyStreak } from '../co
 import type { CameraShakePreference } from '../render/motionPreference';
 import {sanitizeTutorialProgress,type TutorialProgress} from '../app/tutorialProgress';
 import { sanitizeSurvivalBest } from '../core/survival';
+import { HEADER_TARGET_CROSSES } from '../core/headerTarget';
 import { sanitizePracticeRecords, type PracticeRecords } from '../app/practiceRecord';
 import { DEFAULT_PRACTICE, EMPTY_PRACTICE_PRESETS, sanitizePractice, sanitizePracticePresets, isExactPractice, type PracticeSetup, type PracticePresets } from './practiceSetup';
 
@@ -25,6 +26,8 @@ export interface Settings {
   survivalBest: number;
   /** Separate no-goal streak, never compared to the scorer's streak. */
   survivalKeeperBest: number;
+  /** Best completed five-cross header challenge; null means not yet completed. */
+  headerTargetBest: number|null;
   cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: CameraShakePreference;
@@ -41,7 +44,7 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, survivalKeeperBest:0, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false,tutorialProgress:[], soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, survivalKeeperBest:0, headerTargetBest:null, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false,tutorialProgress:[], soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -54,6 +57,7 @@ export function sanitize(raw: unknown): Settings {
   const daily = sanitizeDailyBest(r.daily), dailyHistory=sanitizeDailyHistory(r.dailyHistory,daily),practice=sanitizePractice(r.practice,difficulty);
   return {
     daily, dailyHistory, dailyStreak:sanitizeDailyStreak(r.dailyStreak,daily,dailyHistory), survivalBest: sanitizeSurvivalBest(r.survivalBest),survivalKeeperBest:sanitizeSurvivalBest(r.survivalKeeperBest),
+    headerTargetBest:typeof r.headerTargetBest==='number'&&Number.isInteger(r.headerTargetBest)&&r.headerTargetBest>=0&&r.headerTargetBest<=HEADER_TARGET_CROSSES?r.headerTargetBest:null,
     practice,practiceStarted:r.practiceStarted===true&&isExactPractice(r.practice,practice),
     practicePresets: sanitizePracticePresets(r.practicePresets,difficulty),
     practiceRecords: sanitizePracticeRecords(r.practiceRecords),

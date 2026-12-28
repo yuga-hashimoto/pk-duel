@@ -127,3 +127,17 @@ it('does not erase a new kick queued after the deletion transaction',async()=>{
   expect(a.all().map(k=>k.at)).toEqual([2]);a.close();
   const b=await Storage.open('clear-order');expect(b.all().map(k=>k.at)).toEqual([2]);b.close();
 });
+
+it('restores only whole completed five-cross header personal bests',async()=>{
+  for(const invalid of [undefined,null,NaN,Infinity,-1,6,2.5,'4',true,{}]){
+    expect(sanitize({headerTargetBest:invalid}).headerTargetBest).toBeNull();
+  }
+  expect(sanitize({headerTargetBest:0}).headerTargetBest).toBe(0);
+  expect(sanitize({headerTargetBest:5}).headerTargetBest).toBe(5);
+  const a=await Storage.open('header-target-best');
+  await a.saveSettings({...DEFAULTS,headerTargetBest:3});a.close();
+  const b=await Storage.open('header-target-best');
+  expect((await b.loadSettings()).headerTargetBest).toBe(3);
+  expect((await b.loadSettings()).practiceRecords).toEqual(DEFAULTS.practiceRecords);
+  expect(b.all()).toEqual([]);b.close();
+});

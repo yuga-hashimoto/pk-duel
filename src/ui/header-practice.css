@@ -25,3 +25,5 @@
 .header-target-progress>[data-grade=hit]{background:var(--lime);border-color:var(--lime);color:#101a26;}
 .header-target-progress>[data-grade=wrongLane]{border-color:#eabf64;color:#ffdc92;}
 .header-target-progress>[data-grade=miss]{border-color:#c98787;color:#ffc1c1;}
+
+.header-practice .header-personal-best{color:var(--lime);font-weight:700;font-variant-numeric:tabular-nums;}
