@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useMemo,useState } from 'react';
-import { createDailyScoreImage,createSurvivalScoreImage,createSoloScoreImage,createPracticeScoreImage,createScoreImage,imageShareSupported,scoreImageModel,shareScoreImage,SCORE_IMAGE_SIZE } from '../app/scoreImage';
+import { createDailyScoreImage,createSurvivalScoreImage,createSoloScoreImage,createPracticeScoreImage,createScoreImage,scoreImageModel,SCORE_IMAGE_SIZE } from '../app/scoreImage';
 import { useT } from './hooks';
+import { ImageExportActions } from './ImageExportActions';
 import type { DailyScoreModel,SurvivalScoreModel,SoloScoreModel,PracticeScoreModel } from '../app/shareScore';
 import './score-image.css';
 
@@ -31,28 +32,18 @@ export function PracticeScoreImage({model}:{model:PracticeScoreModel}){
 }
 
 function GeneratedScoreImage({generate}:{generate:()=>Promise<File>}) {
-  const t=useT(),[image,setImage]=useState<{file:File;url:string}|null>(null),[failed,setFailed]=useState(false),[blocked,setBlocked]=useState(false);
+  const t=useT(),[image,setImage]=useState<{file:File;url:string}|null>(null),[failed,setFailed]=useState(false);
   useEffect(()=>{
-    let live=true,url:string|null=null;setImage(null);setFailed(false);setBlocked(false);
+    let live=true,url:string|null=null;setImage(null);setFailed(false);
     void generate().then(file=>{
       if(!live)return;
       url=URL.createObjectURL(file);setImage({file,url});
     }).catch(()=>{if(live)setFailed(true);});
     return()=>{live=false;if(url)URL.revokeObjectURL(url);};
   },[generate]);
-  const save=()=>{
-    if(!image)return;
-    const link=document.createElement('a');link.href=image.url;link.download=image.file.name;link.style.display='none';document.body.append(link);link.click();link.remove();
-  };
-  const share=async()=>{
-    if(!image)return;
-    setBlocked((await shareScoreImage(navigator,image.file))==='unavailable');
-  };
   return <section className="score-image" aria-label={t('scoreImage')}>
     {image&&<><img src={image.url} alt={t('scoreImage')} width={SCORE_IMAGE_SIZE} height={SCORE_IMAGE_SIZE}/>
-      <button onClick={save}>{t('saveScoreImage')}</button>
-      {imageShareSupported(navigator,image.file)&&<button onClick={()=>void share()}>{t('shareScoreImage')}</button>}
-      {blocked&&<p role="status">{t('scoreImageShareBlocked')}</p>}
+      <ImageExportActions image={image}/>
     </>}
     {failed&&<p role="status">{t('scoreImageError')}</p>}
   </section>;
