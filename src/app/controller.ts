@@ -670,7 +670,10 @@ export class GameController {
       keeper = baseline?.keeper??(s.human === 'keeper'&&!trial ? goalieProfile(squad.keeper) : goalieProfile(s.human==='shooter'&&mixed?mixed:s.keeper));
     const shooter=s.human==='keeper'&&s.keeperZone!==undefined&&!trial&&!baseline?shooterForKeeperZone(candidate,s.keeperZone):candidate;
     // Standard drills isolate mechanics; a card trial uses the actual card skill.
-    this.build(s.human, shooter, keeper, baseline?.cfg??{ ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, baseline?.pressure??0, baseline?.skill??trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}));
+    // A fresh preview is repeatable at the current or MAX level. The explicit
+    // historical retry still owns its exact captured options, not this sequence.
+    const seed=trial&&!baseline&&this.flow?.kind==='practice'?s.seeds?.[this.flow.progress.attempts]:undefined;
+    this.build(s.human, shooter, keeper, baseline?.cfg??{ ...DIFFICULTIES[s.difficulty], ...s.patch }, s.difficulty, baseline?.pressure??0, baseline?.skill??trial??(s.human === 'shooter' ? { shooter: { ...PLAIN_SHOOTER, form: shooter.form, flair: flairOf(shooter.id) } } : {}),seed);
     return { human: s.human, pressure: 0, hud: { mode: at ? 'tutorial' : 'practice', daily: false,survival:false, role: s.view, difficulty: s.difficulty, opponent: (s.view === 'shooter' ? this.sim!.o.keeper : this.sim!.o.shooter).id, taker: null, goalie: null, foot: this.sim!.o.playerFoot, you: [], cpu: [], kick: 1, total: 0, stake: null, notice: null, tutorial: at && { course: at.course, step: at.step, done: false, watch: s.human === null,...(at.single?{single:true}:{}) } } };
   }
 
@@ -688,7 +691,7 @@ export class GameController {
     const options: KickOptions = this.scenario?.replaySetup?{...this.scenario.replaySetup,world:this.world,seed}:{ world: this.world, cfg, seed, habits: learned, pressure, shooter, keeper, human, skill, playerFoot: practiceFoot(human,shooter.foot,settings.foot,this.scenario?.historicalFoot),
       ...(this.scenario ? { technique: this.scenario.technique ?? null, ...(this.scenario.runUp ? { runUp: this.scenario.runUp } : {}), cpuRunUp } : {}) };
     const practice = this.flow?.kind === 'practice';
-    // Daily challenges use identical seeds and no history-driven adaptation on every attempt.
+    // Daily challenges and initial card trial sets use fixed seeds without history-driven adaptation.
     if (fixedSeed !== undefined) options.seed = fixedSeed;
     const tutorial = this.flow?.kind === 'tutorial' ? this.flow : null;
     this.sim = new KickSim(tutorial?.retry ?? (practice && this.retryPractice && this.practiceOptions ? this.practiceOptions : options));
