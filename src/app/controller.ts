@@ -155,11 +155,17 @@ export class GameController {
     if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.mode!=='target'||!h.challenge||h.challenge.attempts<HEADER_TARGET_CROSSES||!['ready','result'].includes(h.phase))return;
     this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,challenge:beginHeaderTarget(()=>this.rand())}});
   }
-  serveHeader():void{
+  serveHeader():void{this.beginHeaderCross(false);}
+  /** The completed free attempt can be repeated with the identical side
+   * and arrival time. Target challenges always use a new randomized cross. */
+  retryHeader():void{this.beginHeaderCross(true);}
+  private beginHeaderCross(retry:boolean):void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
     if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
     if(h.mode==='target'&&(!h.challenge||h.challenge.attempts>=HEADER_TARGET_CROSSES))return;
-    d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
+    if(retry&&(h.mode!=='free'||h.phase!=='result'||!d.result))return;
+    if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4});
+    this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({headerHud:{...h,phase:'cross',result:null}});
   }
   diveHeader(aim:HeaderAim):void{
