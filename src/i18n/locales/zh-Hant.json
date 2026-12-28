@@ -33,6 +33,8 @@
 "signatureT":"招牌射門",
 "cardTrial":"試用這名球員",
 "cardTrialD":"使用目前等級進行五次練習。陣容、戰績和獎勵不變。",
+"cardTrialMax":"MAX等級試玩",
+"cardTrialMaxD":"以MAX能力練習5次。持有等級、陣容、戰績及獎勵不變。",
 "dailyArchive":"往日十二碼（練習）",
 "dailyArchiveD":"練習往日相同的五次十二碼。最高分、連續天數和戰績不會改變。",
 "practiceUnlimited":"不限次數",

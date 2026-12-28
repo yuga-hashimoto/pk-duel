@@ -23,7 +23,7 @@ export function PracticeSummaryScreen(){
   const persistent=useGame(s=>s.persistent),squad=useClub(s=>s.profile.squad);
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   const [shared,setShared]=useState<typeof summary>(null);
-  const share=useMemo(()=>summary?practiceScoreModel(summary.progress,summary.recentResults,t('practiceSummaryT'),t(summary.scenario.view),t(practiceObjectiveKey(summary.scenario)),t(summary.scenario.difficulty),t('gameSpeed')):null,[summary,t]);
+  const share=useMemo(()=>summary?practiceScoreModel(summary.progress,summary.recentResults,t(summary.scenario.trialCard?.maxPreview?'cardTrialMax':'practiceSummaryT'),t(summary.scenario.view),t(practiceObjectiveKey(summary.scenario)),t(summary.scenario.difficulty),t('gameSpeed')):null,[summary,t]);
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace,byRunUp,byOpponent,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary){ctl.returnToPracticeSummary();return;}if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}if(s.trialCard&&ctl.canReturnToShop){ctl.returnToShop();return;}if(s.trialCard&&ctl.canReturnToTeam){ctl.returnToTeam();return;}useGame.getState().set({screen:s.trialCard?.origin==='shop'?'shop':s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
@@ -35,7 +35,7 @@ export function PracticeSummaryScreen(){
     <section className="practice-summary">
       {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
       <h3>{t(s.view)} · {t(s.difficulty)}</h3>
-      {s.trialCard&&<p className="note trial-card-label">{t('cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}{s.trialCard.preview&&<> · {t('notOwned')}</>}</p>}
+      {s.trialCard&&<p className="note trial-card-label">{t(s.trialCard.maxPreview?'cardTrialMax':'cardTrial')} · {cardText(lang,cardOf(s.trialCard.id)!.profile,'name')} · {t('levelN',{n:s.trialCard.level})}{s.trialCard.preview&&<> · {t('notOwned')}</>}</p>}
       <p className="note">{s.mixedOpponent?<>{t('opponent')}: {t('random')} · </>:opponent&&<>{t('opponent')}: {cardText(lang,opponent.profile,'name')} · </>}{t('gameSpeed')} {Math.round(s.scale*100)}%</p>
       {s.mixedRunUp&&<p className="note">{t('runUpT')} · {t('runUpMixed')}</p>}
       {s.keeperZone!==undefined&&<p className="note">{t('zonesKeep')} · {t(`z${zoneForView(s.keeperZone,'keeper')}`)}</p>}

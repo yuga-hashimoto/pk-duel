@@ -33,6 +33,8 @@
 "signatureT":"Sepakan khas",
 "cardTrial":"Cuba pemain ini",
 "cardTrialD":"Lima sepakan latihan pada tahap ini. Skuad, rekod dan ganjaran tidak berubah.",
+"cardTrialMax":"Cuba tahap MAX",
+"cardTrialMaxD":"Lima sepakan pada MAX. Tahap dimiliki, skuad, rekod dan ganjaran tidak berubah.",
 "dailyArchive":"Penalti lalu (latihan)",
 "dailyArchiveD":"Ulang lima sepakan yang sama dari hari sebelumnya untuk berlatih. Skor terbaik, rentetan dan rekod tidak berubah.",
 "practiceUnlimited":"Tanpa had",

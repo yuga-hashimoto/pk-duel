@@ -33,6 +33,8 @@
 "signatureT":"Speciální kop",
 "cardTrial":"Vyzkoušet tohoto hráče",
 "cardTrialD":"Pět tréninkových kopů na této úrovni. Sestava, záznamy ani odměny se nezmění.",
+"cardTrialMax":"Zkouška úrovně MAX",
+"cardTrialMaxD":"Pět kopů na MAX. Vlastní úroveň, sestava, statistiky ani odměny se nemění.",
 "dailyArchive":"Minulé penalty (trénink)",
 "dailyArchiveD":"Zopakujte stejných pět kopů z minulého dne. Nejlepší skóre, série a záznamy se nezmění.",
 "practiceUnlimited":"Bez omezení",

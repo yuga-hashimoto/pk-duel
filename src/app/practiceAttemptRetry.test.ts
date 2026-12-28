@@ -77,3 +77,10 @@ it('retains a cloned Lv1 preview label, five-kick limit and return to the source
   expect(owned.scenario.trialCard).toBeUndefined();
   expect(owned.scenario.limit).toBeUndefined();
 });
+
+it('retains the MAX preview label and isolated five-kick budget when retrying a recorded attempt',()=>{
+  const base=summary(),original={...base,scenario:{...base.scenario,manualRecord:undefined,trialCard:{id:'silva',level:10,maxPreview:true as const}}};
+  const r=retryPracticeScenario(original,1)!;
+  expect(r.scenario).toMatchObject({trialCard:{id:'silva',level:10,maxPreview:true},limit:5,returnToPracticeSummary:true});
+  expect(r.scenario.manualRecord).toBeUndefined();
+});
