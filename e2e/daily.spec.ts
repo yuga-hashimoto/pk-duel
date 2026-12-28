@@ -147,7 +147,9 @@ test('past daily entries replay the original five conditions without changing hi
   await expect(page.locator('.daily-archive-best')).toHaveText('Best score: 1/5');
   await expect(page.locator('.res-solo .tally')).toHaveText('5/5');
   await expect(page.locator('.daily-result-streak')).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Share score',exact:true})).toHaveCount(0);
+  // A past attempt is practice, but it can still be sent as a challenge.
+  await page.getByRole('button',{name:'Share score',exact:true}).click();
+  await expect(page.locator('.res-preview textarea')).toHaveValue(new RegExp(`\\?d=${past}-5&l=en$`));
   await page.locator('.res-foot .big').click();
   expect(await page.evaluate(()=>(window.__pk as unknown as DailyPage).controller.sim.o.seed)).toBe(played.setups[0]!.seed);
 });

@@ -16,6 +16,10 @@ const T = {
   feintFormScope:['記録のあるCPU戦の直近20本（枠外も含む）。相手の最終判断であり、セーブ結果ではありません。','Up to 20 tracked CPU kicks, including misses. Shows final CPU decisions, not saves.'],
   rvFeintFirst:['最初に受け付けた誘い','First accepted feint'],rvFeintBaited:['誘いに反応','Reacted to the feint'],rvFeintPunish:['早いコミットへの対応','Countered the early commitment'],rvFeintPlan:['予定の狙い','Kept its planned shot'],
 
+  dareT:['挑戦状が届いた','You have been challenged'],dareD:['相手は{n}/5。同じ5本で勝負','They got {n}/5. Same five kicks'],dareOldD:['この挑戦状は期限切れ。今日の5本で勝負','That challenge has ended. Try today’s five'],
+  dareAsk:['超えられる?','Can you beat it?'],dareScore:['相手 {n}/5','Them {n}/5'],dareWin:['挑戦状に勝ち!','You beat the challenge!'],dareDraw:['同点!','All square!'],dareLose:['あと少し。もう一度?','So close. Try again?'],
+  joinT:['友だちが待っています','Your friend is waiting'],joinD:['押すとすぐ対戦','Tap to play now'],sendLink:['リンクを送る','Send link'],
+
   ...CLUB,
   ...PROFILE,
   appName: ['ピケスタ', 'PK Stars'],

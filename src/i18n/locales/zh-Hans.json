@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"你收到了挑战",
+"dareD":"对方 {n}/5。同样的五脚",
+"dareOldD":"这个挑战已结束。试试今天的五脚",
+"dareAsk":"你能超过吗？",
+"dareScore":"对方 {n}/5",
+"dareWin":"挑战成功！",
+"dareDraw":"打平！",
+"dareLose":"差一点。再来一次？",
+"joinT":"朋友正在等你",
+"joinD":"点一下马上开战",
+"sendLink":"发送链接",
 "headerChallengeT":"五次传中挑战",
 "headerChallengeComplete":"挑战完成！",
 "headerT":"鱼跃头球",

@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Te han retado",
+"dareD":"Hizo {n}/5. Los mismos cinco tiros",
+"dareOldD":"Este reto ha terminado. Prueba los cinco de hoy",
+"dareAsk":"¿Puedes superarlo?",
+"dareScore":"Rival {n}/5",
+"dareWin":"¡Has ganado el reto!",
+"dareDraw":"¡Empate!",
+"dareLose":"Por poco. ¿Otra vez?",
+"joinT":"Tu amigo te espera",
+"joinD":"Toca para jugar ya",
+"sendLink":"Enviar enlace",
 "headerChallengeT":"Reto de 5 centros",
 "headerChallengeComplete":"¡Reto completado!",
 "headerT":"Remate de cabeza en plancha",

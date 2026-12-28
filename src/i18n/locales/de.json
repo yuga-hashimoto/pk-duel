@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Du wurdest herausgefordert",
+"dareD":"Vorgabe: {n}/5. Dieselben fünf Schüsse",
+"dareOldD":"Diese Herausforderung ist vorbei. Versuch die fünf von heute",
+"dareAsk":"Schaffst du mehr?",
+"dareScore":"Gegner {n}/5",
+"dareWin":"Herausforderung gewonnen!",
+"dareDraw":"Gleichstand!",
+"dareLose":"Knapp daneben. Noch mal?",
+"joinT":"Dein Freund wartet",
+"joinD":"Tippen und sofort spielen",
+"sendLink":"Link senden",
 "headerChallengeT":"5-Flanken-Challenge",
 "headerChallengeComplete":"Herausforderung abgeschlossen!",
 "headerT":"Flugkopfball",

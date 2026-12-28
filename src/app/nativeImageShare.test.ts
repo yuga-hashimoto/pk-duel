@@ -45,4 +45,14 @@ describe('native image export',()=>{
     expect(await shareNativeImage(file())).toBe('unavailable');
     expect(Share.share).not.toHaveBeenCalled();
   });
+  it('sends the words with the picture, the picture alone when refused, and nothing more after a dismissal',async()=>{
+    expect(await shareNativeImage(file(),'words')).toBe('shared');
+    expect(Share.share).toHaveBeenCalledExactlyOnceWith({files:['file:///cache/pk-card-astra.png'],text:'words'});
+    vi.mocked(Share.share).mockClear().mockRejectedValueOnce(Error('unsupported'));
+    expect(await shareNativeImage(file(),'words')).toBe('shared');
+    expect(Share.share).toHaveBeenLastCalledWith({files:['file:///cache/pk-card-astra.png']});
+    vi.mocked(Share.share).mockClear().mockRejectedValueOnce(Error('Share canceled'));
+    expect(await shareNativeImage(file(),'words')).toBe('cancelled');
+    expect(Share.share).toHaveBeenCalledOnce();
+  });
 });

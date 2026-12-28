@@ -2,7 +2,9 @@ import { createRoot } from 'react-dom/client';
 import { bootQuality } from './app/bootShell';
 import { Club, useClub } from './app/club';
 import { GameController, setHaptics } from './app/controller';
+import { countEvent, countOpen } from './app/count';
 import { HudCanvas } from './app/hudCanvas';
+import { parseInvite, stripInvite } from './app/invite';
 import { keysOf, useMoney } from './app/money';
 import { useGame } from './app/store';
 import { GameAudio } from './audio/audio';
@@ -70,7 +72,14 @@ async function boot(): Promise<void> {
   c.frame(performance.now()); if(!useGame.getState().graphicsLost)view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
   document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); else if(g.screen==='headerPractice')c.interruptHeaderPractice(); audio.suspend(); } else audio.resume(); });
-  g.set({ screen: 'title' }); draw(c); c.run();
+  // Read only once the game has started, so that a failed load can be retried with the link intact.
+  const invite=parseInvite(location.search);
+  if(q.has('d')||q.has('join')||q.has('l'))history.replaceState(history.state,'',stripInvite(location));
+  g.set({ screen: 'title', invite }); draw(c); c.run();
+  const returning=settings.tutorialDone||storage.all().length>0||club.token!==null;
+  countOpen(returning);
+  if(invite)countEvent(invite.kind==='dare'?'dare_open':'join_open');
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)countOpen(returning);});
   void nativeShell(club); if (!q.has('offline')) void club.connect();
   (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, money: useMoney, view };
 }

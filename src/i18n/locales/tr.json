@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Sana meydan okundu",
+"dareD":"Rakibin skoru {n}/5. Aynı beş vuruş",
+"dareOldD":"Bu meydan okuma bitti. Bugünün beşini dene",
+"dareAsk":"Geçebilir misin?",
+"dareScore":"Rakip {n}/5",
+"dareWin":"Meydan okumayı kazandın!",
+"dareDraw":"Berabere!",
+"dareLose":"Az kaldı. Tekrar?",
+"joinT":"Arkadaşın bekliyor",
+"joinD":"Hemen oynamak için dokun",
+"sendLink":"Bağlantıyı gönder",
 "headerChallengeT":"5 orta mücadelesi",
 "headerChallengeComplete":"Mücadele tamamlandı!",
 "headerT":"Uçarak kafa vuruşu",

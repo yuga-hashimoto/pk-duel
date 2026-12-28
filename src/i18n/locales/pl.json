@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Dostajesz wyzwanie",
+"dareD":"Wynik rywala: {n}/5. Te same pięć strzałów",
+"dareOldD":"To wyzwanie się skończyło. Spróbuj dzisiejszej piątki",
+"dareAsk":"Dasz radę lepiej?",
+"dareScore":"Rywal {n}/5",
+"dareWin":"Wyzwanie wygrane!",
+"dareDraw":"Remis!",
+"dareLose":"Było blisko. Jeszcze raz?",
+"joinT":"Znajomy czeka",
+"joinD":"Dotknij, aby zagrać",
+"sendLink":"Wyślij link",
 "headerChallengeT":"Wyzwanie 5 dośrodkowań",
 "headerChallengeComplete":"Wyzwanie ukończone!",
 "headerT":"Szczupak",

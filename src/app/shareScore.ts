@@ -59,6 +59,9 @@ export function practiceScoreText(model:PracticeScoreModel,title='PK Stars'):str
   return `${title} · ${model.practice}\n${model.role} · ${model.difficulty} · ${model.paceLabel} ${Math.round(model.pace*100)}%\n${model.metric} ${model.score}/${model.kicks.length}\n${model.kicks.map(k=>k?'●':'○').join('')}`;
 }
 
+/** The link is always the last line; a challenge asks its question just before it. */
+export const withLink=(text:string,link:string|null,ask?:string):string=>link?[text,ask,link].filter(Boolean).join('\n'):text;
+
 interface ShareTarget {
   share?: (data: ShareData) => Promise<void>;
   clipboard?: Pick<Clipboard, 'writeText'>;

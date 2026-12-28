@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"On te lance un défi",
+"dareD":"Score à battre : {n}/5. Les cinq mêmes tirs",
+"dareOldD":"Ce défi est terminé. Essaie les cinq du jour",
+"dareAsk":"Tu peux faire mieux ?",
+"dareScore":"Adversaire {n}/5",
+"dareWin":"Défi remporté !",
+"dareDraw":"Égalité !",
+"dareLose":"Presque. On réessaie ?",
+"joinT":"Ton ami t’attend",
+"joinD":"Touche pour jouer",
+"sendLink":"Envoyer le lien",
 "headerChallengeT":"Défi 5 centres",
 "headerChallengeComplete":"Défi terminé !",
 "headerT":"Tête plongeante",

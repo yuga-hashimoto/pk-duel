@@ -1,3 +1,4 @@
+import type { Invite } from './invite';
 import type {AlbumBrowsing} from './album';
 import type {PracticeReplayRate} from './replay';
 import type { ReplayAngle } from '../render/cameras';
@@ -84,7 +85,7 @@ export interface Duel {
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */
 export interface Stamp { i: number; at: number; preset?: EmotePreset }
 export interface ReviewedKick extends KickRecord { reason: ReasonCode | null }
-export interface MatchResult { rematchPrevious?:number; suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number;archive?:true }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
+export interface MatchResult { /** the score of the challenge being answered */ dare?:number; rematchPrevious?:number; suddenOnly?: boolean; survival?: {score:number;best:number;newBest:boolean}; daily?: { day:number; best:number;archive?:true }; cupStage?: number; mode: GameMode; won: boolean | null; kicks: readonly ReviewedKick[]; you: readonly boolean[]; cpu: readonly boolean[] }
 
 export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', difficulty: 'amateur', opponent: '', you: [], cpu: [], kick: 1, total: 10, hint: null, stake: null, intro: false, outcome: null, success: false, reason: null, speed: null, reaction: null, timing: null, replay: false, notice: null, tutorial: null, choosing: false, technique: 'inside', form: 'classic', keys: false, device: 'touch', canFeint: false, card: false, taker: null, goalie: null, foot: 'right', signature: false,signatureTechnique:null };
 
@@ -96,6 +97,7 @@ interface State {
   bootFailure: 'engine' | 'graphics' | null;
   pauseReason:'controller'|'graphics'|null;
   graphicsLost:boolean;
+  /** the link the game was opened with, until it is used or closed */ invite: Invite|null;
   screen: Screen; statsRole:Role; tutorialPickerOpen:boolean; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; practiceSummary: PracticeSessionSummary | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
   /** latest stamp in the match being played: your own, then the opponent's */
   emotes: readonly [Stamp | null, Stamp | null];
@@ -103,7 +105,7 @@ interface State {
   patchHud: (p: Partial<Hud>) => void;
 }
 export const useGame = create<State>()((set) => ({
-  headerHud:null,teamReturn:null,shopReturn:null,bootFailure: null, pauseReason:null, graphicsLost:false, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
+  headerHud:null,teamReturn:null,shopReturn:null,bootFailure: null, pauseReason:null, graphicsLost:false, invite: null, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
 }));
 

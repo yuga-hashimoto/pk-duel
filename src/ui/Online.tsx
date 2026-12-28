@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FriendList } from '../core/account';
+import {Capacitor} from '@capacitor/core';
 import { useClub } from '../app/club';
+import { countEvent } from '../app/count';
+import { shareNativeScore, shareScore } from '../app/shareScore';
+import { useGameLink } from './useGameLink';
 import { useGame,type Duel } from '../app/store';
 import {duelRematchState,duelTableAvailable} from '../app/duelAvailability';
 import { cardOf, squadStrength } from '../core/cards';
@@ -65,7 +69,15 @@ function FriendsList() {
 }
 /** The public room code is not the account's private transfer token. */
 function InviteCode({code}:{code:string}){
-  const t=useT(),input=useRef<HTMLInputElement>(null),[copied,setCopied]=useState(false);
+  const t=useT(),input=useRef<HTMLInputElement>(null),[copied,setCopied]=useState(false),[manual,setManual]=useState(false),link=useGameLink({kind:'join',code});
+  const send=async()=>{
+    if(!link)return;
+    setCopied(false);setManual(false);countEvent('share');
+    let status=await (Capacitor.isNativePlatform()?shareNativeScore(link):shareScore(navigator,link));
+    // A share sheet that refused still leaves the clipboard.
+    if(status==='manual')status=await Promise.resolve().then(()=>navigator.clipboard.writeText(link)).then(()=>'copied' as const,()=>'manual' as const);
+    setCopied(status==='copied');setManual(status==='manual');
+  };
   const copy=async()=>{
     setCopied(false);
     try{
@@ -76,6 +88,8 @@ function InviteCode({code}:{code:string}){
   return <>
     <input className="code" ref={input} aria-label={t('yourCode')} value={code} readOnly inputMode="none" dir="ltr" onFocus={e=>e.currentTarget.select()}/>
     <button className="copy-invite-code" data-primary onClick={()=>void copy()}>{t('copy')}</button>
+    {link&&<button className="send-invite-link" onClick={()=>void send()}>{t('sendLink')}</button>}
+    {manual&&link&&<input className="invite-link" aria-label={t('sendLink')} value={link} readOnly dir="ltr" onFocus={e=>e.currentTarget.select()}/>}
     <p className="invite-code-status" role="status">{copied?t('copied'):''}</p>
   </>;
 }

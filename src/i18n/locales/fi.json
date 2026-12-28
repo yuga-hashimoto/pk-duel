@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Sinut on haastettu",
+"dareD":"Vastustaja sai {n}/5. Samat viisi potkua",
+"dareOldD":"Haaste on päättynyt. Kokeile päivän viittä",
+"dareAsk":"Pystytkö parempaan?",
+"dareScore":"Vastustaja {n}/5",
+"dareWin":"Voitit haasteen!",
+"dareDraw":"Tasapeli!",
+"dareLose":"Läheltä liippasi. Uudestaan?",
+"joinT":"Kaverisi odottaa",
+"joinD":"Pelaa heti napauttamalla",
+"sendLink":"Lähetä linkki",
 "headerChallengeT":"5 keskityksen haaste",
 "headerChallengeComplete":"Haaste suoritettu!",
 "headerT":"Sukelluspuskeminen",

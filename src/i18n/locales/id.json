@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Kamu ditantang",
+"dareD":"Skor lawan {n}/5. Lima tendangan yang sama",
+"dareOldD":"Tantangan ini sudah berakhir. Coba lima tendangan hari ini",
+"dareAsk":"Bisa mengalahkannya?",
+"dareScore":"Lawan {n}/5",
+"dareWin":"Tantangan dimenangkan!",
+"dareDraw":"Seri!",
+"dareLose":"Nyaris. Coba lagi?",
+"joinT":"Temanmu menunggu",
+"joinD":"Ketuk untuk main sekarang",
+"sendLink":"Kirim tautan",
 "headerChallengeT":"Tantangan 5 umpan silang",
 "headerChallengeComplete":"Tantangan selesai!",
 "headerT":"Sundulan menyelam",

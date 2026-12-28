@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {Capacitor} from '@capacitor/core';
-import { dailyScoreText, survivalScoreText, soloScoreText, scoreText, shareScore, shareNativeScore, type DailyScoreModel, type SurvivalScoreModel, type SoloScoreModel, type ShareStatus } from '../app/shareScore';
+import { dailyScoreText, survivalScoreText, soloScoreText, scoreText, shareScore, shareNativeScore, withLink, type DailyScoreModel, type SurvivalScoreModel, type SoloScoreModel, type ShareStatus } from '../app/shareScore';
 import { useGame, type ReviewedKick } from '../app/store';
 import { cardText,reasonText } from '../i18n';
 import { cardOf } from '../core/cards';
@@ -10,6 +10,9 @@ import type { ReasonCode } from '../core/session';
 import { useCtl, useT } from './hooks';
 import { formKey,recordedKickKey } from './Kicks';
 import { DailyScoreImage, SurvivalScoreImage, SoloScoreImage, ScoreImage } from './ScoreImage';
+import { ShareWords } from './ImageExportActions';
+import { useGameLink } from './useGameLink';
+import { countEvent } from '../app/count';
 
 const SHOOT_MISTAKES: readonly ReasonCode[] = ['releasedEarly', 'releasedLate', 'noRelease', 'overpowered', 'tooWeak', 'keeperRead', 'tooCentral', 'frame'];
 const KEEP_MISTAKES: readonly ReasonCode[] = ['divedEarly', 'fooled', 'wrongWay', 'tooLate', 'justShort', 'stayed'];
@@ -71,28 +74,31 @@ function Review({ kicks }: { kicks: readonly ReviewedKick[] }) {
   </ol></>;
 }
 
-export function ScorePreview({ text, children }: { text: string; children: ReactNode }) {
-  const t=useT(),native=Capacitor.isNativePlatform(),[status,setStatus]=useState<ShareStatus>('idle'),[busy,setBusy]=useState(false),pending=useRef(false);
+/** `dare`: a daily result, sent as a challenge to beat it. */
+export function ScorePreview({ text: result, dare, children }: { text: string; dare?: { day: number; score: number }; children: ReactNode }) {
+  const t=useT(),link=useGameLink(dare&&{kind:'dare',...dare}),text=withLink(result,link,dare&&t('dareAsk')),native=Capacitor.isNativePlatform(),[status,setStatus]=useState<ShareStatus>('idle'),[busy,setBusy]=useState(false),pending=useRef(false);
   const share=async()=>{
     if(pending.current)return;
     pending.current=true;setBusy(true);setStatus('idle');
+    countEvent('share');
     try{setStatus(await (native?shareNativeScore(text):shareScore(navigator,text)));}
     finally{pending.current=false;setBusy(false);}
   };
   return <div className="res-preview">
-    <textarea aria-label={t('finished')} readOnly rows={3} value={text} onFocus={(e) => e.currentTarget.select()} />
+    <textarea aria-label={t('finished')} readOnly rows={dare?5:4} value={text} onFocus={(e) => e.currentTarget.select()} />
     <div role="status">{status==='copied'?t('copied'):native&&status==='manual'?t('e_bad'):null}</div>
     {(native||status!=='manual')&&<button disabled={busy} onClick={()=>void share()}>
       {t(native||typeof navigator.share==='function'?'shareScore':'copy')}
     </button>}
-    {children}
+    <ShareWords.Provider value={text}>{children}</ShareWords.Provider>
   </div>;
 }
 
 /** Online games have no local drill. One-player scores never fabricate an opposing row. */
-export function ResultActions({ kicks, score, daily, survival, solo }: {
+export function ResultActions({ kicks, score, daily, dare, survival, solo }: {
   kicks?: readonly ReviewedKick[];
   daily?: DailyScoreModel|null;
+  dare?: { day: number; score: number };
   survival?: SurvivalScoreModel|null;
   solo?: SoloScoreModel|null;
   score?: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean };
@@ -108,7 +114,7 @@ export function ResultActions({ kicks, score, daily, survival, solo }: {
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
     {open==='share'&&score&&<ScorePreview text={scoreText(score.you,score.them,t('you'),otherLabel,t('appName'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={otherLabel}/></ScorePreview>}
-    {open==='share'&&!score&&daily&&<ScorePreview text={dailyScoreText(daily,t('appName'))}><DailyScoreImage model={daily}/></ScorePreview>}
+    {open==='share'&&!score&&daily&&<ScorePreview text={dailyScoreText(daily,t('appName'))} dare={dare}><DailyScoreImage model={daily}/></ScorePreview>}
     {open==='share'&&!score&&!daily&&survival&&<ScorePreview text={survivalScoreText(survival,t('appName'))}><SurvivalScoreImage model={survival}/></ScorePreview>}
     {open==='share'&&!score&&!daily&&!survival&&solo&&<ScorePreview text={soloScoreText(solo,t('appName'))}><SoloScoreImage model={solo}/></ScorePreview>}
   </section>;

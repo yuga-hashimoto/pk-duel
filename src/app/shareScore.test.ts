@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText, soloScoreModel, soloScoreText,practiceScoreModel,practiceScoreText } from './shareScore';
+import { scoreText, shareScore, dailyScoreModel, dailyScoreText, survivalScoreModel, survivalScoreText, soloScoreModel, soloScoreText,practiceScoreModel,practiceScoreText,withLink } from './shareScore';
 
 const text = scoreText([true, false, true, true, false, true], [false, true, true, true, false, false], 'You', 'CPU');
 
@@ -71,4 +71,9 @@ it('shares the completed practice objective at a single pace without identities,
   expect(practiceScoreModel({attempts:3,successes:1},rows,'P','R','M','D','S')).toBeNull();
   expect(practiceScoreModel({attempts:3,successes:2},[rows[0]!,{...rows[1]!,scale:1},rows[2]!],'P','R','M','D','S')).toBeNull();
   expect(practiceScoreModel({attempts:3,successes:2},[rows[0]!,{...rows[1]!,attempt:4},rows[2]!],'P','R','M','D','S')).toBeNull();
+});
+it('ends the words with the link, and asks only when there is one to follow',()=>{
+  expect(withLink('PK','https://pk.example/?d=1-3&l=en','Can you beat it?')).toBe('PK\nCan you beat it?\nhttps://pk.example/?d=1-3&l=en');
+  expect(withLink('PK','https://pk.example/')).toBe('PK\nhttps://pk.example/');
+  expect(withLink('PK',null,'Can you beat it?')).toBe('PK');
 });

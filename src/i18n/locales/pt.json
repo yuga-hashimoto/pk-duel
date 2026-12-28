@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Você foi desafiado",
+"dareD":"Fez {n}/5. As mesmas cinco cobranças",
+"dareOldD":"Este desafio acabou. Tente as cinco de hoje",
+"dareAsk":"Consegue superar?",
+"dareScore":"Rival {n}/5",
+"dareWin":"Desafio vencido!",
+"dareDraw":"Empate!",
+"dareLose":"Foi por pouco. De novo?",
+"joinT":"Seu amigo está esperando",
+"joinD":"Toque para jogar agora",
+"sendLink":"Enviar link",
 "headerChallengeT":"Desafio de 5 cruzamentos",
 "headerChallengeComplete":"Desafio concluído!",
 "headerT":"Cabeceamento de mergulho",

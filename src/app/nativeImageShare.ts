@@ -16,10 +16,12 @@ function base64(file:File):Promise<string>{
   });
 }
 
+const cancelled=(e:unknown)=>/cancel/i.test(`${(e as {code?:unknown})?.code} ${(e as Error)?.message}`);
+
 /** Native OS share sheet. Only private cache files made by this exporter are
  * shared or cleaned up; no gallery/storage permission or network is needed.
  * Retain recent files because a receiving app may still be reading its URI. */
-export async function shareNativeImage(file:File):Promise<'shared'|'cancelled'|'unavailable'>{
+export async function shareNativeImage(file:File,text?:string):Promise<'shared'|'cancelled'|'unavailable'>{
   if(file.type!=='image/png'||!namePattern.test(file.name))return 'unavailable';
   try{
     const [{Filesystem,Directory},{Share}]=await Promise.all([import('@capacitor/filesystem'),import('@capacitor/share')]);
@@ -31,9 +33,13 @@ export async function shareNativeImage(file:File):Promise<'shared'|'cancelled'|'
     }catch{/* First export or OS cache purge. */}
     const {uri}=await Filesystem.writeFile({path:`${ROOT}/${randomDir()}/${file.name}`,data:await base64(file),directory:Directory.Cache,recursive:true});
     if(!uri.startsWith('file://'))return 'unavailable';
+    if(text){
+      try{await Share.share({files:[uri],text});return 'shared';}
+      catch(e){if(cancelled(e))return 'cancelled';/* Refused with words: send the picture alone. */}
+    }
     await Share.share({files:[uri]});
     return 'shared';
   }catch(e){
-    return /cancel/i.test(`${(e as {code?:unknown})?.code} ${(e as Error)?.message}`)?'cancelled':'unavailable';
+    return cancelled(e)?'cancelled':'unavailable';
   }
 }

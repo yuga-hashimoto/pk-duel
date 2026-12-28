@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Du har blivit utmanad",
+"dareD":"De fick {n}/5. Samma fem sparkar",
+"dareOldD":"Utmaningen är slut. Prova dagens fem",
+"dareAsk":"Kan du slå det?",
+"dareScore":"Motståndare {n}/5",
+"dareWin":"Du vann utmaningen!",
+"dareDraw":"Oavgjort!",
+"dareLose":"Så nära. Försöka igen?",
+"joinT":"Din vän väntar",
+"joinD":"Tryck för att spela nu",
+"sendLink":"Skicka länk",
 "headerChallengeT":"Utmaning med 5 inlägg",
 "headerChallengeComplete":"Utmaning slutförd!",
 "headerT":"Språngnick",

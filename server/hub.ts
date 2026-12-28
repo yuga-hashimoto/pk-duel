@@ -18,6 +18,7 @@ import { fromBase64, keySource, Nonces, toBase64 } from './identity';
 import { network } from './network';
 import { judgePhoto } from './moderation';
 import { matchId } from './room';
+import { Stats } from './stats';
 import type { Env } from './index';
 
 interface Waiting { target?: string; since: number; rookie: boolean; maxStake: number; id: string; ws: WebSocket; me: PlayerInfo; code: string | null; venue: Venue | null; stop: ReturnType<typeof setTimeout> }
@@ -33,6 +34,7 @@ const fail = (why: ApiError, status: number) => json({ error: why }, status);
 /** The one place that knows everybody: accounts, table, and who is looking for a match. */
 export class Hub extends DurableObject<Env> {
   private readonly accounts: Accounts;
+  private readonly stats: Stats;
   private waiting: Waiting[] = [];
   private invited = new Map<string,number>();
   /** Matches whose stakes are booked while their room has not answered yet. */
@@ -41,12 +43,14 @@ export class Hub extends DurableObject<Env> {
   private readonly nonces = new Nonces();
   private readonly keys = keySource();
   private ssvKeys: { at: number; all: Record<string, string> } | null = null;
-  constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.accounts = new Accounts(ctx.storage.sql); }
+  constructor(ctx: DurableObjectState, env: Env) { super(ctx, env); this.accounts = new Accounts(ctx.storage.sql); this.stats = new Stats(ctx.storage.sql); }
 
   async fetch(req: Request): Promise<Response> {
     const path = new URL(req.url).pathname.slice(5);
     try {
       if (path === 'queue') return this.queue(req);
+      // Anonymous and before sign-in: an old app's counts are as good as any.
+      if (path === 'count' && req.method === 'POST') return await this.count(req);
       const outdated=catalogRejection(req,path);if(outdated)return outdated;
       if (path === 'admob' && req.method === 'GET') return (await adCallback(this.accounts, new URL(req.url).search.slice(1), await this.googleKeys(), this.env.ADMOB_UNITS ?? '')) ? json({ ok: true }) : fail('bad', 400);
       if (path === 'revenuecat' && req.method === 'POST') return this.refunds(req);
@@ -74,11 +78,17 @@ export class Hub extends DurableObject<Env> {
   /** For the developer, with the secret ADMIN_KEY: what was reported, and taking down or giving back. */
   private admin(req: Request, what: string, b: Record<string, unknown>): Response {
     const key = this.env.ADMIN_KEY; if (!key || key.length < 16 || req.headers.get('x-admin-key') !== key) return fail('auth', 401);
+    if (what === 'GET stats') return json(this.stats.recent());
     if (what === 'GET reports') return json(this.accounts.reports());
     if (what !== 'POST takedown' && what !== 'POST restore') return fail('bad', 404);
     if (typeof b.id !== 'string' || !this.accounts.exists(b.id)) return fail('bad', 400);
     if (what === 'POST takedown') this.accounts.takedown(b.id, b.remove === true); else this.accounts.restore(b.id);
     return json({ ok: true });
+  }
+  private async count(req: Request): Promise<Response> {
+    if (!this.stats.mayCount(network(req.headers.get('cf-connecting-ip') ?? ''))) return fail('busy', 429);
+    const body = await this.body(req, 200);
+    return body && this.stats.add(body.place, body.event) ? json({ ok: true }) : fail('bad', 400);
   }
   private async upload(id: string, data: unknown): Promise<Response> {
     let bytes: Uint8Array; try { bytes = fromBase64(String(data)); } catch { return fail('bad', 400); }

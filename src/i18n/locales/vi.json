@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Bạn được thách đấu",
+"dareD":"Đối thủ được {n}/5. Cùng năm cú sút",
+"dareOldD":"Thử thách này đã kết thúc. Thử năm cú hôm nay",
+"dareAsk":"Bạn vượt qua được không?",
+"dareScore":"Đối thủ {n}/5",
+"dareWin":"Thắng thử thách!",
+"dareDraw":"Hòa!",
+"dareLose":"Suýt nữa. Thử lại nhé?",
+"joinT":"Bạn của bạn đang chờ",
+"joinD":"Chạm để chơi ngay",
+"sendLink":"Gửi liên kết",
 "headerChallengeT":"Thử thách 5 quả tạt",
 "headerChallengeComplete":"Đã hoàn thành thử thách!",
 "headerT":"Bay người đánh đầu",

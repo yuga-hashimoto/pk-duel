@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Sei stato sfidato",
+"dareD":"Ha fatto {n}/5. Gli stessi cinque tiri",
+"dareOldD":"Questa sfida è finita. Prova i cinque di oggi",
+"dareAsk":"Sai fare di meglio?",
+"dareScore":"Avversario {n}/5",
+"dareWin":"Sfida vinta!",
+"dareDraw":"Pareggio!",
+"dareLose":"Per un soffio. Riprovi?",
+"joinT":"Il tuo amico ti aspetta",
+"joinD":"Tocca per giocare subito",
+"sendLink":"Invia link",
 "headerChallengeT":"Sfida dei 5 cross",
 "headerChallengeComplete":"Sfida completata!",
 "headerT":"Colpo di testa in tuffo",

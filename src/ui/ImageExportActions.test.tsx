@@ -22,7 +22,7 @@ it('uses one explicit platform share action on a native app, not a browser-only 
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
   vi.mocked(shareNativeImage).mockResolvedValue('shared');
   render();expect(btn('Save image')).toBeUndefined();expect(btn('Share image')).toBeDefined();expect(shareNativeImage).not.toHaveBeenCalled();
-  await act(async()=>btn('Share image')!.click());expect(shareNativeImage).toHaveBeenCalledExactlyOnceWith(file);
+  await act(async()=>btn('Share image')!.click());expect(shareNativeImage).toHaveBeenCalledExactlyOnceWith(file,undefined);
 });
 it('keeps browser download and Web Share as before',async()=>{
   vi.mocked(Capacitor.isNativePlatform).mockReturnValue(false);

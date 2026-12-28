@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"도전장이 도착했어요",
+"dareD":"상대는 {n}/5. 같은 5번으로 승부",
+"dareOldD":"이 도전은 끝났어요. 오늘의 5번에 도전하세요",
+"dareAsk":"넘을 수 있나요?",
+"dareScore":"상대 {n}/5",
+"dareWin":"도전 성공!",
+"dareDraw":"동점!",
+"dareLose":"아까워요. 다시 해볼까요?",
+"joinT":"친구가 기다리고 있어요",
+"joinD":"누르면 바로 대전",
+"sendLink":"링크 보내기",
 "headerChallengeT":"5회 크로스 챌린지",
 "headerChallengeComplete":"챌린지 완료!",
 "headerT":"다이빙 헤더",

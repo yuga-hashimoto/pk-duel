@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Anda dicabar",
+"dareD":"Skor mereka {n}/5. Lima sepakan yang sama",
+"dareOldD":"Cabaran ini sudah tamat. Cuba lima sepakan hari ini",
+"dareAsk":"Boleh atasi?",
+"dareScore":"Lawan {n}/5",
+"dareWin":"Cabaran dimenangi!",
+"dareDraw":"Seri!",
+"dareLose":"Hampir. Cuba lagi?",
+"joinT":"Rakan anda sedang menunggu",
+"joinD":"Ketik untuk main sekarang",
+"sendLink":"Hantar pautan",
 "headerChallengeT":"Cabaran 5 hantaran silang",
 "headerChallengeComplete":"Cabaran selesai!",
 "headerT":"Tandukan terjun",

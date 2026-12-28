@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Du er utfordret",
+"dareD":"De fikk {n}/5. De samme fem sparkene",
+"dareOldD":"Utfordringen er over. Prøv dagens fem",
+"dareAsk":"Klarer du bedre?",
+"dareScore":"Motstander {n}/5",
+"dareWin":"Du vant utfordringen!",
+"dareDraw":"Uavgjort!",
+"dareLose":"Så nære. Prøve igjen?",
+"joinT":"Vennen din venter",
+"joinD":"Trykk for å spille nå",
+"sendLink":"Send lenke",
 "headerChallengeT":"Utfordring med 5 innlegg",
 "headerChallengeComplete":"Utfordring fullført!",
 "headerT":"Stupeheading",

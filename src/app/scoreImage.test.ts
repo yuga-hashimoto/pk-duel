@@ -27,3 +27,17 @@ it('neither shares unsupported files nor triggers a fallback after dismissal',as
   expect(share).toHaveBeenCalledOnce();
   expect(imageShareSupported({canShare:()=>{throw Error('unsupported')},share},file)).toBe(false);
 });
+it('sends the words with the picture, and the picture alone where words are refused',async()=>{
+  const file=new File(['x'],'pk-score.png',{type:'image/png'});
+  const share=vi.fn<(data:ShareData)=>Promise<void>>(async()=>undefined);
+  expect(await shareScoreImage({canShare:()=>true,share},file,'words')).toBe('shared');
+  expect(share).toHaveBeenLastCalledWith({files:[file],text:'words'});
+  expect(await shareScoreImage({canShare:d=>!d.text,share},file,'words')).toBe('shared');
+  expect(share).toHaveBeenLastCalledWith({files:[file]});
+  share.mockClear().mockRejectedValueOnce(new TypeError('no text'));
+  expect(await shareScoreImage({canShare:()=>true,share},file,'words')).toBe('shared');
+  expect(share.mock.calls).toEqual([[{files:[file],text:'words'}],[{files:[file]}]]);
+  share.mockClear().mockRejectedValueOnce(new DOMException('','AbortError'));
+  expect(await shareScoreImage({canShare:()=>true,share},file,'words')).toBe('cancelled');
+  expect(share).toHaveBeenCalledOnce();
+});

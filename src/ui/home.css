@@ -42,3 +42,10 @@
   .title.home .stage > .big { min-height: 52px; }
   .panel.venue-picker .venues button { min-height: 48px; }
 }
+/* An opened link takes the one lime button; the usual one steps back. */
+.title .invite-card { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; align-items: stretch; flex: none; }
+.title .invite-card .big { overflow-wrap: anywhere; }
+.title .invite-card .big b { font-size: clamp(20px, 6.5vw, 28px); }
+.title .invite-card .big span { display: block; }
+.title .invite-close { border: 1px solid var(--line); background: rgba(12, 19, 35, .92); font-size: 24px; }
+.title.home .stage > .big.quiet, .title .big.quiet { background: rgba(12, 19, 35, .92); color: var(--text); border: 1px solid var(--line); clip-path: none; }

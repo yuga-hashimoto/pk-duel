@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Dostal jsi výzvu",
+"dareD":"Soupeř má {n}/5. Stejných pět kopů",
+"dareOldD":"Tato výzva skončila. Zkus dnešních pět",
+"dareAsk":"Překonáš to?",
+"dareScore":"Soupeř {n}/5",
+"dareWin":"Výzva vyhrána!",
+"dareDraw":"Nerozhodně!",
+"dareLose":"Těsně vedle. Zkusíš to znovu?",
+"joinT":"Kamarád na tebe čeká",
+"joinD":"Klepni a hraj",
+"sendLink":"Poslat odkaz",
 "headerChallengeT":"Výzva 5 centrů",
 "headerChallengeComplete":"Výzva dokončena!",
 "headerT":"Hlavička ve skoku",
