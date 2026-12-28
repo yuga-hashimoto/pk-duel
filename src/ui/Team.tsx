@@ -117,7 +117,20 @@ export function Team() {
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
       <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => setOpen(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : null}</section>
       <section><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div><AlbumFilters album={album} />
-        <div className="album">{list.map((c) => <button key={c.id} className={mine.includes(c.id) ? 'used' : ''} onClick={() => setOpen(c)}><CardFace card={c} level={owned[c.id] ?? 1} hidden={!owned[c.id]} />{mine.includes(c.id) && <small aria-label={t('inTeam')}>✓</small>}</button>)}</div>
+        <div className="album">{list.map(c=>{
+          const level=owned[c.id],using=mine.includes(c.id),name=level?cardText(lang,c.profile,'name'):null;
+          const signature=level&&c.kind==='taker'?t(kickKey(c.signature)):null,form=level&&c.kind==='taker'?t(formKey(c.profile.form)):null;
+          const label=level?[name,`${t('strength')} ${strengthOf(c,level)}`,level===MAX_LEVEL?'MAX':null,signature?`${t('signatureT')}: ${signature}`:null,form?`${t('form')}: ${form}`:null,using?t('inTeam'):null].filter(Boolean).join(' · '):t('unknown');
+          return <button key={c.id} className={using?'used':''} aria-label={label} onClick={()=>setOpen(c)}>
+            <CardFace card={c} level={level??1} hidden={!level}/>
+            {name&&<span className="album-caption" aria-hidden="true">
+              <strong className="album-player-name">{name}</strong>
+              {signature&&<span className="album-signature"><i>★</i> {signature}</span>}
+              {form&&<span className="album-form">{form}</span>}
+            </span>}
+            {using&&<small aria-hidden="true">✓</small>}
+          </button>;
+        })}</div>
         {album.remaining>0&&<button className="line album-more" onClick={album.showMore}><b>{t('albumMore',{n:Math.min(ALBUM_PAGE_SIZE,album.remaining)})}</b></button>}</section>
     </Panel>
   );
