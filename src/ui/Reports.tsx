@@ -11,6 +11,7 @@ import { CUP, cupFinish } from '../core/cup';
 import { dailyDate, DailyArchiveResult } from './DailyEntry';
 import { ResultActions } from './ResultActions';
 import { PracticeHistory } from './PracticeHistory';
+import {RecentKickHistory} from './RecentKickHistory';
 import { FormReport } from './FormReport';
 import { KeeperReadForm } from './KeeperReadForm';
 import { KeeperFeintForm } from './KeeperFeintForm';
@@ -109,7 +110,7 @@ function RoleReport({ role }: { role: Role }) {
       {role === 'shooter' && <ShooterFocus difficulty={difficulty}/>}
       <p className="pro">{t(role === 'shooter' ? 'proShoot' : 'proKeep', { n: Math.round((role === 'shooter' ? REAL.goal : REAL.saved) * 100) })} <small>{t('source')}</small></p>
       {Object.keys(byKick).length > 0 && <><h3>{t(role === 'shooter' ? 'byKick' : 'byKickFaced')}</h3><ul className="bars kinds">{TECHNIQUE_ORDER.flatMap((k) => { const x = byKick[k]; return x ? [<li key={k}><span><KickIcon kind={k} />{t(kickKey(k))}</span><i><u style={{ width: `${(x.success / x.attempts) * 100}%` }} /></i><b>{x.success}/{x.attempts}</b></li>] : []; })}</ul></>}
-      <h3>{t('recent')}</h3><div className="recent" role="list" aria-label={t('recent')}>{last.map((k, i) => <i key={i} role="listitem" aria-label={`${t('recent')}: ${t(k.outcome)}`} data-k={k.success ? 'in' : 'out'} />)}</div>
+      <RecentKickHistory key={role+scope} kicks={last}/>
       </>}
       <h3>{t('byDifficulty')}</h3><ul className="bars difficulty-report">{DIFFICULTY_ORDER.map((d) => { const x = byDifficulty[d]; return <li key={d} data-difficulty={d}><span>{t(d)}</span><i aria-hidden="true"><u style={{ width: `${(x.rate ?? 0) * 100}%` }} /></i><b>{pct(x.rate)}</b>
         <small className="difficulty-detail"><span>{t(role==='keeper'?'saves':'goals')} {x.success}/{x.kicks}</span><span data-reaction-samples={reactionSamples[d]}>{t('avgReaction')} {ms(x.reactionMs)} ({t('kicks')} {reactionSamples[d]})</span></small>

@@ -36,6 +36,40 @@ describe('personal keeper drill from the stats screen', () => {
   });
   afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
+  it('inspects actual recent goalkeeper records by difficulty without inventing a replay or modifying history',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    const records=[
+      kick({...saved,difficulty:'pro',opponentId:'vega',reactionMs:155,target:{x:2,y:1},crossing:{x:2,y:1},keeperTarget:{x:2.2,y:1}}),
+      kick({difficulty:'legend',outcome:'miss',opponentId:'old-unknown',crossing:null,keeperTarget:null,speed:0,reactionMs:-1}),
+      kick({mode:'practice',outcome:'goal',difficulty:'pro'}),kick({role:'shooter',difficulty:'pro'}),
+    ];
+    record(records);
+    const section=()=>host.querySelector('.recent-kick-history')!;
+    expect(section().querySelectorAll('.recent [role=listitem]')).toHaveLength(2);
+    expect(section().querySelector('.course-pitch')).toBeNull();
+    act(()=>section().querySelector<HTMLButtonElement>('.recent-kick-toggle')!.click());
+    expect(section().querySelector('.recent-kick-detail')?.textContent).toContain('2/2');
+    expect(section().textContent).toContain('Legend');
+    expect(section().querySelector('svg [data-kind=crossing]')).toBeNull();
+    expect(section().querySelector('.recent-kick-rival')).toBeNull();
+    expect(section().querySelector('.recent-kick-measurements')?.textContent??'').not.toMatch(/0 km\/h|Reaction -1/);
+    act(()=>section().querySelector<HTMLButtonElement>('.recent-kick-prev')!.click());
+    expect(section().querySelector('.recent-kick-detail')?.textContent).toContain('1/2');
+    expect(section().textContent).toContain('Pro');
+    expect(section().querySelector('.recent-kick-rival')?.getAttribute('data-opponent-card')).toBe('vega');
+    expect(section().querySelector('svg [data-kind=crossing]')?.getAttribute('transform')).toBe('translate(90 89)');
+    expect(section().querySelector('.recent-kick-measurements')?.textContent).toContain('155 ms');
+    expect(section().querySelector('input[type=range]')?.getAttribute('aria-valuetext')).toContain('Kick 1');
+    act(()=>host.querySelector<HTMLButtonElement>('.stats-difficulty-scope [data-scope=pro]')!.click());
+    expect(section().querySelectorAll('.recent [role=listitem]')).toHaveLength(1);
+    expect(section().querySelector('.course-pitch')).toBeNull();
+    act(()=>section().querySelector<HTMLButtonElement>('.recent-kick-toggle')!.click());
+    expect(section().querySelector('.recent-kick-detail')?.textContent).toContain('1/1');
+    expect(section().querySelector('input[type=range]')).toBeNull();
+    expect(useGame.getState().records).toEqual(records);
+    expect(startPractice).not.toHaveBeenCalled();
+  });
+
   it('shows difficulty-specific success counts and the actual reaction sample denominator',()=>{
     act(()=>useGame.getState().set({lang:'en'}));
     record([kick({...saved,difficulty:'pro',reactionMs:100}),kick({difficulty:'pro',reactionMs:null}),kick({difficulty:'pro',reactionMs:-10}),
@@ -134,6 +168,21 @@ describe('personal shooter placement drill from the stats screen', () => {
     act(()=>root.render(<Ctl.Provider value={ctl}><Stats/></Ctl.Provider>));
   });
   afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();});
+  it('does not display an invented aim for old or unaccepted shooter inputs',()=>{
+    act(()=>useGame.getState().set({lang:'en'}));
+    const {timingErrorMs,...old}=kick({role:'shooter',mode:'shooter',opponentId:'brandt',target:{x:2,y:1},crossing:null,keeperTarget:null,speed:0});
+    void timingErrorMs;
+    const records=[old as KickRecord,kick({role:'shooter',mode:'shooter',opponentId:'brandt',timingErrorMs:0,releaseGrade:'none',crossing:null,keeperTarget:null})];
+    act(()=>useGame.getState().set({records}));
+    const history=host.querySelector('.recent-kick-history')!;
+    act(()=>history.querySelector<HTMLButtonElement>('.recent-kick-toggle')!.click());
+    expect(history.querySelector('svg [data-kind=aim]')).toBeNull();
+    act(()=>history.querySelector<HTMLButtonElement>('.recent-kick-prev')!.click());
+    expect(history.querySelector('svg [data-kind=aim]')).toBeNull();
+    expect(history.querySelector('svg [data-kind=crossing]')).toBeNull();
+    expect(useGame.getState().records).toEqual(records);
+  });
+
   it('offers specific target practice and does not modify manual settings or history',()=>{
     const records=shots(5,{role:'shooter',difficulty:'pro',mode:'shooter',outcome:'saved',target:{x:2.3,y:2},timingErrorMs:0});
     act(()=>useGame.getState().set({records}));
