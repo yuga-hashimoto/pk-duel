@@ -1,4 +1,4 @@
-import {expect,test} from '@playwright/test';
+import {expect,test,type Page} from '@playwright/test';
 import {cardOf,goalieSkill,takerSkill} from '../src/core/cards';
 import type {GameController} from '../src/app/controller';
 import type {KickSim} from '../src/core/session';
@@ -87,7 +87,7 @@ test('acquired nonstarters can be tested at their actual level and return to the
 });
 
 
-test('unowned players are previewed at Lv.1 without acquisition, records, or squad changes',async({page,isMobile})=>{
+async function unownedTrial(page:Page,isMobile:boolean){
   if(isMobile)await page.setViewportSize({width:320,height:640});
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
   const before=await page.evaluate(()=>{
@@ -119,6 +119,18 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
     },card.kind)).toMatchObject({id,human:card.kind==='taker'?'shooter':'keeper',skill:card.kind==='taker'?takerSkill(card,1):goalieSkill(card,1)});
     return albumState;
   };
+  const unchanged=async()=>expect(await page.evaluate(()=>{
+    const {club,store}=window.__pk as unknown as Pk;
+    return {profile:club.getState().profile,records:store.getState().records,practiceRecords:store.getState().settings.practiceRecords};
+  })).toEqual(before);
+  return {preview,unchanged};
+}
+
+// Keep the complete five-kick/nested-retry flow in its own browser context.
+// The keeper and deep-album cases below exercise the other routes without
+// combining three rendering-heavy trials into one 90-second deadline.
+test('an unowned taker is previewed at Lv.1, including nested retry, without acquisition or records',async({page,isMobile})=>{
+  const {preview,unchanged}=await unownedTrial(page,isMobile);
   const initial=await preview('sofia_vale');
   for(let i=0;i<5;i++){
     if(i)await page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
@@ -146,6 +158,11 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
   await expect(page.locator('.album-filters').getByRole('button',{name:'Not signed',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.album button')).toHaveCount(initial.count);
   await expect.poll(async()=>Math.abs(await page.locator('.panel .body').evaluate(el=>el.scrollTop)-initial.scroll)).toBeLessThan(4);
+  await unchanged();
+});
+
+test('unowned keeper and deep taker previews restore the album without acquisition, records, or squad changes',async({page,isMobile})=>{
+  const {preview,unchanged}=await unownedTrial(page,isMobile);
   await page.locator('.panel .tabs button').filter({hasText:'Keepers'}).click();
   await preview('silva');
   await page.locator('.pause').click();
@@ -167,8 +184,5 @@ test('unowned players are previewed at Lv.1 without acquisition, records, or squ
   await page.locator('.detail .back').click();
   await expect(page.locator('.album button')).toHaveCount(deep.count);
   await expect.poll(async()=>Math.abs(await page.locator('.panel .body').evaluate(el=>el.scrollTop)-deep.scroll)).toBeLessThan(4);
-  expect(await page.evaluate(()=>{
-    const {club,store}=window.__pk as unknown as Pk;
-    return {profile:club.getState().profile,records:store.getState().records,practiceRecords:store.getState().settings.practiceRecords};
-  })).toEqual(before);
+  await unchanged();
 });

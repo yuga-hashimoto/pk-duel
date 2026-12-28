@@ -66,6 +66,7 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
   expect(actual.width).toBeGreaterThan(0);expect(actual.height).toBeGreaterThan(0);
   expect(Math.max(actual.width,actual.height)).toBeLessThanOrEqual(2160);
   expect(actual.after).toEqual(actual.before);
+  await page.locator('.replay-tools-open').click();
   const capture=page.getByRole('button',{name:'Replay image',exact:true});
   await expect(capture).toBeVisible();
   await capture.click();
@@ -86,6 +87,7 @@ test('actual replay frame produces a nonblank PNG without changing cursor, seed,
   await expect.poll(shared).toEqual([{name:'pk-replay.png',type:'image/png'}]);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+  await page.locator('.replay-tools-dialog').getByRole('button',{name:'Close',exact:true}).click();
   const after=await page.evaluate(()=>{const pk=window.__pk as unknown as Pk,g=pk.store.getState(),s=(pk.controller as unknown as ReplayCtl).sim;return {time:g.hud.reviewTimeline?.current,paused:g.hud.reviewPaused,seed:s.o.seed,outcome:s.result?.outcome,records:g.records.length};});
   expect(after).toEqual(actual.before);
 

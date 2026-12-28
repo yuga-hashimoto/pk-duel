@@ -54,7 +54,22 @@ test('gamepad confirmation opens and closes practice analysis without skipping t
   await frames();await press(0,false);await frames();
   const played=()=>page.evaluate(()=>{const {controller,store}=window.__pk as unknown as Pk;const sim=(controller as unknown as AccessibleController).sim,h=store.getState().hud;return {seed:sim.o.seed,replay:h.replay,attempts:h.practice?.attempts};});
   expect(await played()).toEqual({seed:first,replay:true,attempts:1});
+  const tools=page.locator('.replay-tools-dialog'),details=page.locator('.replay-tools-open');
+  await details.focus();await press(0,true);await expect(tools).toBeVisible();await frames();
+  await press(0,false);await frames();
+  await tools.locator('button[data-primary]').focus();await press(0,true);
+  await expect(tools).toHaveCount(0);await frames();await expect(tools).toHaveCount(0);
+  await press(0,false);await frames();
+  await expect(details).toBeFocused();
+  await press(0,true);await expect(tools).toBeVisible();await frames();await press(0,false);await frames();
+  await press(1,true);await expect(tools).toHaveCount(0);await frames();await press(1,false);await frames();
+  await expect(details).toBeFocused();expect(await played()).toEqual({seed:first,replay:true,attempts:1});
+  await press(0,true);await expect(tools).toBeVisible();await frames();await press(0,false);await frames();
+  // The native dialog owns input; pause must not leak into the game.
+  await press(9,true);await frames();await expect(page.locator('.veil')).toHaveCount(0);await expect(tools).toBeVisible();
+  await press(9,false);await frames();await press(1,true);await expect(tools).toHaveCount(0);await frames();await press(1,false);await frames();
   await press(9,true);await expect(page.locator('.veil')).toBeVisible();await frames();await press(9,false);await frames();
   await press(9,true);await expect(page.locator('.veil')).toHaveCount(0);await press(9,false);
   expect(await played()).toEqual({seed:first,replay:true,attempts:1});
+  await expect(tools).toHaveCount(0);
 });

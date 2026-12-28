@@ -39,12 +39,14 @@ test('clean practice replay hides the overlays and a stage tap restores them wit
   });
   await expect.poll(markerCount).toBeGreaterThan(0);
   const before=await state();
-  const cues=page.getByRole('button',{name:'Show signs · On',exact:true});
+  const tools=page.locator('.replay-tools-dialog');await page.locator('.replay-tools-open').click();
+  const cues=tools.getByRole('button',{name:'Show signs · On',exact:true});
   await cues.click();
   await expect(page.getByRole('button',{name:'Show signs · Off',exact:true})).toHaveAttribute('aria-pressed','false');
   await expect.poll(markerCount).toBe(0);expect(await state()).toEqual(before);
   await page.getByRole('button',{name:'Show signs · Off',exact:true}).click();
   await expect.poll(markerCount).toBeGreaterThan(0);expect(await state()).toEqual(before);
+  await tools.getByRole('button',{name:'Close',exact:true}).click();
   // Tap precisely where the range slider will be restored. The revealing
   // gesture itself must not fall through to that newly mounted control.
   const slider=await page.locator('.replay-scrubber input').boundingBox();
@@ -81,7 +83,8 @@ test('the earliest stride remains inspectable after a completed longer goalkeepe
   await expect.poll(async()=>Math.abs((await timeline())!.start-initial)).toBeLessThan(.05);
   await expect.poll(async()=>Math.abs((await timeline())!.current-initial)).toBeLessThan(.05);
   await expect(page.locator('.replay-scrubber input')).toHaveValue('0');
-  const loop=page.locator('.drill-controls .replay-runup-loop');
+  await page.locator('.replay-tools-open').click();
+  const loop=page.locator('.replay-tools-dialog .replay-runup-loop');
   await expect(loop).toHaveAttribute('aria-pressed','false');
   await loop.click();await expect(loop).toHaveAttribute('aria-pressed','true');
   await page.evaluate(()=>{const c=(window.__pk as unknown as Pk).controller;c.practiceSeek(-.025);c.practiceToggle();});
