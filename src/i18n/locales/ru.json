@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Тренировать до ур. {n}",
 "trainD":"Все качества +{n}",
+"trainMaxCost":"Монеты до MAX",
 "trainWho":"Тренировать: {name}",
 "strength":"Сила",
 "takers":"Бьющие",

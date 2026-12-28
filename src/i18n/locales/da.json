@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Træn til Nv.{n}",
 "trainD":"Alle værdier +{n}",
+"trainMaxCost":"Mønter til MAX",
 "trainWho":"Træn {name}",
 "strength":"Styrke",
 "takers":"Skytter",

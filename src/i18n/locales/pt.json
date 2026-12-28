@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Treinar para Nv.{n}",
 "trainD":"Todos os atributos +{n}",
+"trainMaxCost":"Moedas até MAX",
 "trainWho":"Treinar {name}",
 "strength":"Força",
 "takers":"Cobradores",

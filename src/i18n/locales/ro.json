@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Antrenează la Niv.{n}",
 "trainD":"Toate atributele +{n}",
+"trainMaxCost":"Monede până la MAX",
 "trainWho":"Antrenează: {name}",
 "strength":"Forță",
 "takers":"Executanți",

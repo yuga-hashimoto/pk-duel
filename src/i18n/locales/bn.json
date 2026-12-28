@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Lv.{n}-এ তুলুন",
 "trainD":"সব গুণ +{n}",
+"trainMaxCost":"MAX পর্যন্ত প্রয়োজনীয় কয়েন",
 "trainWho":"{name}-কে অনুশীলন করান",
 "strength":"শক্তি",
 "takers":"কিকার",

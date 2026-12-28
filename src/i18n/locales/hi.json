@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Lv.{n} तक ट्रेन करें",
 "trainD":"सभी गुण +{n}",
+"trainMaxCost":"MAX तक आवश्यक सिक्के",
 "trainWho":"{name} को ट्रेन करें",
 "strength":"ताक़त",
 "takers":"किकर",

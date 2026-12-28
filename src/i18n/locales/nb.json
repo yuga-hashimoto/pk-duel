@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Tren til Nv.{n}",
 "trainD":"Alle verdier +{n}",
+"trainMaxCost":"Mynter til MAX",
 "trainWho":"Tren {name}",
 "strength":"Styrke",
 "takers":"Skyttere",

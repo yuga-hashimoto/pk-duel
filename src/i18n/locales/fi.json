@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Harjoita tasolle {n}",
 "trainD":"Kaikki arvot +{n}",
+"trainMaxCost":"Kolikot tasolle MAX",
 "trainWho":"Harjoita: {name}",
 "strength":"Vahvuus",
 "takers":"Laukojat",

@@ -190,6 +190,7 @@
 "unknown":"？？？",
 "trainTo":"强化至 Lv.{n}",
 "trainD":"全属性 +{n}",
+"trainMaxCost":"升至MAX所需金币",
 "trainWho":"强化 {name}",
 "strength":"总实力",
 "takers":"射手",

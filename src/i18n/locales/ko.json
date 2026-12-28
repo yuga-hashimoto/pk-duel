@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Lv.{n}로 강화",
 "trainD":"전 능력 +{n}",
+"trainMaxCost":"MAX까지 필요한 코인",
 "trainWho":"{name} 강화",
 "strength":"종합 전력",
 "takers":"키커",

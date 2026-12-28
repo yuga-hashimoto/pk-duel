@@ -7,6 +7,7 @@ import type {GameController} from '../app/controller';
 import {useGame} from '../app/store';
 import type {Profile} from '../core/account';
 import {cardOf,strengthOf} from '../core/cards';
+import {trainPrice} from '../core/economy';
 import {DEFAULTS} from '../storage/db';
 import {Ctl} from './hooks';
 import {CardDetail} from './Team';
@@ -30,6 +31,18 @@ describe('confirmed card training feedback',()=>{
     host=document.createElement('div');document.body.append(host);root=createRoot(host);render();
   });
   afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();});
+  it('shows the exact remaining coin cost and MAX strength without spending, even offline',()=>{
+    const plan=()=>host.querySelector('.training-plan');
+    const total=(level:number)=>Array.from({length:10-level},(_,i)=>trainPrice(card,level+i)!).reduce((a,b)=>a+b,0);
+    expect(plan()?.textContent).toContain(total(8).toLocaleString());
+    expect(plan()?.textContent).toContain(`${strengthOf(card,8)} → ${strengthOf(card,10)}`);
+    expect(plan()?.querySelector('button')).toBeNull();
+    act(()=>useClub.getState().set({net:'offline'}));
+    expect(plan()?.textContent).toContain(total(8).toLocaleString());
+    act(()=>set(profile(9)));expect(plan()?.textContent).toContain(total(9).toLocaleString());
+    act(()=>set(profile(10)));expect(plan()).toBeNull();
+    expect(train).not.toHaveBeenCalled();expect(sound).not.toHaveBeenCalled();
+  });
   it('shows real strength changes after a confirmed single upgrade, with a special MAX achievement at ten',async()=>{
     expect(gain()).toBeNull();
     train.mockImplementationOnce(async()=>{const p=profile(9);set(p);return p;});

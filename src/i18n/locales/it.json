@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Allena a Lv.{n}",
 "trainD":"Tutti i valori +{n}",
+"trainMaxCost":"Monete fino al MAX",
 "trainWho":"Allena {name}",
 "strength":"Forza",
 "takers":"Tiratori",

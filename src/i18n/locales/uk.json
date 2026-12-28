@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Тренувати до рів. {n}",
 "trainD":"Усі якості +{n}",
+"trainMaxCost":"Монети до MAX",
 "trainWho":"Тренувати: {name}",
 "strength":"Сила",
 "takers":"Бомбардири",

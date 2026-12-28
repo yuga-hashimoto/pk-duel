@@ -35,7 +35,7 @@ export const CLUB = {
   albumReset: ['絞り込みを解除', 'Reset filters'],
   levelN: ['Lv.{n}', 'Lv.{n}'], notOwned: ['まだ獲得していません', 'Not signed yet'], unknown: ['？？？', '???'],
   // team
-  trainTo: ['Lv.{n} に強化', 'Train to Lv.{n}'], trainD: ['全能力 +{n}', 'All figures +{n}'], trainWho: ['{name} を強化', 'Train {name}'],
+  trainTo: ['Lv.{n} に強化', 'Train to Lv.{n}'], trainD: ['全能力 +{n}', 'All figures +{n}'], trainMaxCost: ['MAXまでの必要コイン', 'Coins to MAX'], trainWho: ['{name} を強化', 'Train {name}'],
   strength: ['総合力', 'Strength'], takers: ['蹴る選手', 'Takers'], keepers: ['キーパー', 'Keepers'], collected: ['{n} / {m} 人', '{n} of {m}'], putIn: ['チームに入れる', 'Add to the team'], inTeam: ['出場中', 'In the team'], details: ['くわしく', 'Details'],
   // scout
   draw1: ['1人スカウト', 'Sign 1'], draw10: ['10人スカウト', 'Sign 10'], drawFree: ['無料で10人スカウト', 'Sign 10 for free'], ten3: ['10人なら、★3以上が必ず1人。', 'Ten always include three stars or better.'], pityN: ['あと{n}人以内に★5が確定', 'A five-star within {n} more'], featured: ['今週の注目選手', 'Player of the week'],

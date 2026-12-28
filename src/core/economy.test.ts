@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardOf, CARDS, MAX_LEVEL, ofRarity, STARTER_CARDS } from './cards';
-import { advanceGoals, dayOf, draw, featuredOf, gain, goalsOf, ODDS, PITY, REFUND, REWARD, seasonEnd, seasonOf, weekOf, affordable, cardDue, dayEnd, ROAD, SHELF, shelfOf, trainPrice, stepsAt, STREAK, streakBonus, venueOf, VENUES } from './economy';
+import { advanceGoals, dayOf, draw, featuredOf, gain, goalsOf, ODDS, PITY, REFUND, REWARD, seasonEnd, seasonOf, weekOf, affordable, cardDue, dayEnd, ROAD, SHELF, shelfOf, trainPrice, trainPriceToMax, stepsAt, STREAK, streakBonus, venueOf, VENUES } from './economy';
 import { Rng } from './rng';
 
 const rng = (s: number) => { const r = new Rng(s); return () => r.next(); };
@@ -75,4 +75,13 @@ describe('the road of a season', () => {
   it('gets further with every step and always has a gift', () => {
     ROAD.forEach((r, i) => { expect(r.at).toBeGreaterThan(ROAD[i - 1]?.at ?? 0); expect((r.coins ?? 0) + (r.card ?? 0) + (r.tickets ?? 0)).toBeGreaterThan(0); expect(stepsAt(r.at)).toBe(i + 1); expect(stepsAt(r.at - 1)).toBe(i); }); expect(stepsAt(0)).toBe(0); expect(stepsAt(1e9)).toBe(ROAD.length);
   });
+});
+
+it('sums only the remaining single-level training prices, for every card and owned level',()=>{
+  for(const card of CARDS)for(let level=1;level<=MAX_LEVEL;level++){
+    const expected=Array.from({length:MAX_LEVEL-level},(_,i)=>trainPrice(card,level+i)!).reduce((a,b)=>a+b,0);
+    expect(trainPriceToMax(card,level)).toBe(expected);
+  }
+  expect(trainPriceToMax(ofRarity(5)[0]!,1)).toBe(9000);
+  expect(trainPriceToMax(ofRarity(1)[0]!,9)).toBe(450);
 });

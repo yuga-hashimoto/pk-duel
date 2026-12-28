@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Trénovat na úr. {n}",
 "trainD":"Všechny vlastnosti +{n}",
+"trainMaxCost":"Mince potřebné do MAX",
 "trainWho":"Trénovat: {name}",
 "strength":"Síla",
 "takers":"Střelci",

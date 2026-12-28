@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Latih ke Lv.{n}",
 "trainD":"Semua atribut +{n}",
+"trainMaxCost":"Koin hingga MAX",
 "trainWho":"Latih {name}",
 "strength":"Kekuatan",
 "takers":"Penendang",

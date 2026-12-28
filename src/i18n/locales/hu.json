@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Edzés a(z) {n}. szintre",
 "trainD":"Minden érték +{n}",
+"trainMaxCost":"Érmék a MAX szintig",
 "trainWho":"{name} edzése",
 "strength":"Erősség",
 "takers":"Rúgók",
