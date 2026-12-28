@@ -25,12 +25,24 @@ test('tutorial differentiates the deceptive gaze by shape, then hides it without
     const { view } = window.__pk as unknown as { view: MarkerView };
     return view.marks.filter(m => m.visible).map(m => m.geometry === view.markStyle.broken ? 'broken' : m.geometry === view.markStyle.solid ? 'solid' : 'unknown');
   });
-  await expect.poll(signs, { timeout: 40_000 }).toContain('broken');
+  // Observe each real rendered frame in the page rather than sampling over
+  // the automation transport. Software WebGL CI can spend >1s returning a
+  // sample; a cue arriving at the deadline must not be lost in that round trip.
+  const waitForSign = async (want: 'solid' | 'broken') => {
+    const seen = await page.waitForFunction(want => {
+      const { view } = window.__pk as unknown as { view: MarkerView };
+      const visible = view.marks.filter(m => m.visible).map(m => m.geometry === view.markStyle.broken ? 'broken' : m.geometry === view.markStyle.solid ? 'solid' : 'unknown');
+      return visible.includes(want) ? visible : false;
+    }, want, { polling: 'raf', timeout: 40_000 });
+    try { return await seen.jsonValue(); } finally { await seen.dispose(); }
+  };
+  expect(await waitForSign('broken')).toContain('broken');
   await page.click('.tut button[data-primary]');
   await expect(page.locator('.tut small')).toHaveText('3 / 10');
   await expect(page.locator('.tut p')).toContainText(/solid green arrows|途切れない緑の矢印/);
-  await expect.poll(signs, { timeout: 40_000 }).toContain('solid');
-  expect(await signs()).not.toContain('broken');
+  const body = await waitForSign('solid');
+  expect(body).toContain('solid');
+  expect(body).not.toContain('broken');
   await page.click('.tut .ghost');
   await expect(page.locator('.title')).toBeVisible();
   await expect.poll(signs).toEqual([]);

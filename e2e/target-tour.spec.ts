@@ -21,30 +21,31 @@ test('six-zone challenge advances only for cleared target areas and restarts aft
   await page.locator('.panel footer .big').click();
   const tour=page.locator('.target-tour-progress'),aim=page.locator('.target-drill-aim');
   await expect(tour).toContainText('0/6');await expect(aim).toContainText('low left');
-  const finish=async(crossing:Vec2,outcome:'goal'|'saved'='goal')=>page.evaluate(({crossing,outcome})=>{
-    const {controller:c,store}=window.__pk as unknown as Pk,s=c.sim;
+  // Keep the real next/retry action and each result/UI assertion, but do
+  // consecutive synchronous controller actions in one browser round trip.
+  // The failing CI trace reached all six zones and timed out on the last
+  // record check after spending several seconds per separate evaluate call.
+  const finish=async(crossing:Vec2,outcome:'goal'|'saved'='goal',proceed:'next'|'retry'|null=null)=>page.evaluate(({crossing,outcome,proceed})=>{
+    const {controller:c,store}=window.__pk as unknown as Pk;
+    if(proceed==='next')c.practiceNext();else if(proceed==='retry')c.practiceRetry();
+    const s=c.sim;
     for(let i=0;i<1200&&!s.result;i++)s.step({start:true,look:0,feint:0,shot:null,dive:null,pending:null});
     if(!s.result)throw Error('Kick did not finish');
     s.result.outcome=outcome;s.result.crossing=crossing;c.onResult();
     const g=store.getState();return {tour:g.hud.targetTour,zone:g.hud.targetDrill?.zone,records:g.records.length};
-  },{crossing,outcome});
-  const next=()=>page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceNext());
-  const retry=()=>page.evaluate(()=>(window.__pk as unknown as Pk).controller.practiceRetry());
+  },{crossing,outcome,proceed});
   expect(await finish({x:2.5,y:2})).toEqual({tour:{index:0,cleared:false},zone:0,records:0});
   await expect(tour).toContainText('0/6');
   await page.locator('.drill-controls button').filter({hasText:/^Next$/}).click();
   await expect(aim).toContainText('low left');
   expect(await finish({x:-2.5,y:.6},'saved')).toMatchObject({tour:{index:0,cleared:false}});
-  await next();
-  expect(await finish({x:-2.5,y:.6})).toMatchObject({tour:{index:0,cleared:true}});
+  expect(await finish({x:-2.5,y:.6},'goal','next')).toMatchObject({tour:{index:0,cleared:true}});
   await expect(tour).toContainText('1/6');
-  await retry();
-  expect(await finish({x:-2.5,y:.6})).toMatchObject({tour:{index:0,cleared:true}});
+  expect(await finish({x:-2.5,y:.6},'goal','retry')).toMatchObject({tour:{index:0,cleared:true}});
   await expect(tour).toContainText('1/6');
   const course=[{zone:5,xy:{x:2.5,y:2}},{zone:2,xy:{x:2.5,y:.6}},{zone:3,xy:{x:-2.5,y:2}},{zone:1,xy:{x:0,y:.6}},{zone:4,xy:{x:0,y:2}}];
   for(let i=0;i<course.length;i++){
-    await next();
-    expect(await finish(course[i]!.xy)).toEqual({tour:{index:i+1,cleared:true},zone:course[i]!.zone,records:0});
+    expect(await finish(course[i]!.xy,'goal','next')).toEqual({tour:{index:i+1,cleared:true},zone:course[i]!.zone,records:0});
     await expect(tour).toContainText(`${i+2}/6`);
   }
   await expect(page.locator('.target-tour-complete')).toHaveText('All six zones cleared!');
