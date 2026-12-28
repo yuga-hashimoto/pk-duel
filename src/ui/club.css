@@ -156,8 +156,8 @@
 
 .album-more { min-height:48px; margin-top:14px; width:100%; }
 
-.card-trial { flex-direction: column; align-items: flex-start; gap: 4px; overflow-wrap: anywhere; }
-.card-trial small { color: var(--dim); font-size: 13px; }
+.card-trial,.card-trial-max { flex-direction: column; align-items: flex-start; gap: 4px; overflow-wrap: anywhere; }
+.card-trial small,.card-trial-max small { color: var(--dim); font-size: 13px; }
 
 .card-form { display:grid;gap:5px;padding:10px 12px;border:1px solid var(--line);background:#111a2d;border-radius:6px;overflow-wrap:anywhere; }
 .card-form h3 { margin:0; }
@@ -210,8 +210,8 @@
 .card .max-badge { position:absolute; left:9cqw; top:7cqw; font-size:15cqw; line-height:1.1; padding:2cqw 4cqw; border:1px solid #fff9dd; clip-path:polygon(6% 0,100% 0,94% 100%,0 100%); }
 .detail.max-level .max-badge { font-size:13px; padding:4px 11px; border:1px solid #fff4c6; border-radius:3px; }
 .detail.max-level .lvl { border-bottom:1px solid #f8d58a80; padding-bottom:7px; }
-.detail .card-trial { flex:0 0 auto; height:auto; min-height:50px; white-space:normal; }
-.detail .card-trial small { line-height:1.4; }
+.detail .card-trial,.detail .card-trial-max { flex:0 0 auto; height:auto; min-height:50px; white-space:normal; }
+.detail .card-trial small,.detail .card-trial-max small { line-height:1.4; }
 
 /* The album names owned players and labels their actual
    signature and form without changing the foil or disclosing a silhouette. */
