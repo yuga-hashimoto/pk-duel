@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Udfordring med 5 indlæg",
+"headerChallengeComplete":"Udfordring fuldført!",
 "headerT":"Dykkende hovedstød",
 "headerD":"Indlægstræning · Tomt mål · Ingen belønninger",
 "headerCue":"Se indlægget, og vælg retning lige før bolden når hovedet.",

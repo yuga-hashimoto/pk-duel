@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"5 orta mücadelesi",
+"headerChallengeComplete":"Mücadele tamamlandı!",
 "headerT":"Uçarak kafa vuruşu",
 "headerD":"Orta çalışması · Boş kale · Ödül yok",
 "headerCue":"Ortayı izle ve top başına ulaşmadan hemen önce yön seç.",

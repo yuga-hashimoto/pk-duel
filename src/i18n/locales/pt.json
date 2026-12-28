@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Desafio de 5 cruzamentos",
+"headerChallengeComplete":"Desafio concluído!",
 "headerT":"Cabeceamento de mergulho",
 "headerD":"Treino de cruzamentos · Baliza vazia · Sem recompensas",
 "headerCue":"Observe o cruzamento e escolha uma direção pouco antes de a bola chegar à cabeça.",

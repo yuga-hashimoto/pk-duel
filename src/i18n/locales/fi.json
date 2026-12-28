@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"5 keskityksen haaste",
+"headerChallengeComplete":"Haaste suoritettu!",
 "headerT":"Sukelluspuskeminen",
 "headerD":"Keskitysharjoitus · Tyhjä maali · Ei palkintoja",
 "headerCue":"Katso keskitystä ja valitse suunta juuri ennen kuin pallo osuu päähän.",

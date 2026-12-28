@@ -9,3 +9,6 @@ A header cannot be a valid penalty kick. The solo training menu therefore offers
 - The session score is temporary. Backgrounding or losing graphics discards an unjudged cross without changing the score; the next serve starts cleanly. Returning to standard PK restores its normal renderer and world, including the penalty spot.
 
 This is an intentionally isolated training drill rather than a new ranked kick technique. Incoming crosses use a gravity-only training trajectory; the outgoing header reuses the normal flight model. No goalkeeper or corner/set-piece rules are simulated here.
+
+## Optional five-cross target challenge
+Choose the target challenge within the header practice screen. The first three lanes are shuffled so each is used once, followed by two more in a second shuffled bag. The marked left/centre/right third is the actual goal-line crossing area. A goal in a different third is explicitly a target miss; failed contact and other non-goals cannot score. Exactly five judged crosses finish the set, and a background interruption keeps the same unjudged target. Free practice and challenge tallies remain separate during the screen session, with no records, coins or other persistent state changes.

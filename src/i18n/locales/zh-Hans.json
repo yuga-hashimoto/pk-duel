@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"五次传中挑战",
+"headerChallengeComplete":"挑战完成！",
 "headerT":"鱼跃头球",
 "headerD":"传中练习 · 空门 · 无奖励",
 "headerCue":"观察传中，在球即将到达头部前选择方向。",

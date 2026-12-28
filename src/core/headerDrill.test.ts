@@ -2,6 +2,7 @@ import {afterAll,beforeAll,expect,it} from 'vitest';
 import {BALL_R,DT,GOAL_HALF_W} from './constants';
 import {HeaderDrill,HeaderMotion,HEADER_CONTACT_REACH,HEADER_DIVE_CONTACT,headerForehead} from './headerDrill';
 import {PkWorld,initPhysics} from './world';
+import {gradeHeaderTarget} from './headerTarget';
 import {Fk} from './pose';
 import {Vector3} from 'three';
 let world:PkWorld;
@@ -90,4 +91,15 @@ it('an interrupted cross is discarded without a result and can start again from 
   const d=new HeaderDrill(world,{side:1,arrival:1.4});d.serve();for(let i=0;i<60;i++)d.step();d.dive(0);
   d.interrupt();expect(d.active).toBe(false);expect(d.result).toBeNull();expect(d.contact).toBeNull();expect(d.time).toBe(0);expect(d.inputAt).toBeNull();
   for(let i=0;i<300;i++)d.step();expect(d.time).toBe(0);expect(d.result).toBeNull();d.serve();expect(d.active).toBe(true);
+});
+
+it('real goal-line crossings, rather than the selected aim, judge all three header targets',()=>{
+  for(const target of [-1,0,1] as const){
+    const d=run(-.05,target);expect(d.result).toBe('goal');
+    expect(gradeHeaderTarget(target,d.result!,world.crossing)).toEqual({grade:'hit',actual:target});
+    const wrong=target===1?-1:1;
+    const e=run(-.05,wrong);expect(e.result).toBe('goal');
+    expect(gradeHeaderTarget(target,e.result!,world.crossing)).toEqual({grade:'wrongLane',actual:wrong});
+  }
+  const d=run(null,0);expect(gradeHeaderTarget(0,d.result!,world.crossing)).toEqual({grade:'miss',actual:null});
 });

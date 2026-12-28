@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"五次傳中挑戰",
+"headerChallengeComplete":"挑戰完成！",
 "headerT":"魚躍頭球",
 "headerD":"傳中練習 · 空門 · 無獎勵",
 "headerCue":"觀察傳中，在球即將到達頭部前選擇方向。",

@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Thử thách 5 quả tạt",
+"headerChallengeComplete":"Đã hoàn thành thử thách!",
 "headerT":"Bay người đánh đầu",
 "headerD":"Tập tạt bóng · Khung thành trống · Không có thưởng",
 "headerCue":"Quan sát quả tạt và chọn hướng ngay trước khi bóng tới đầu.",

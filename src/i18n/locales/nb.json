@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Utfordring med 5 innlegg",
+"headerChallengeComplete":"Utfordring fullført!",
 "headerT":"Stupeheading",
 "headerD":"Innleggstrening · Åpent mål · Ingen belønninger",
 "headerCue":"Se innlegget og velg retning rett før ballen når hodet.",

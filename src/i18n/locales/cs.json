@@ -1,5 +1,7 @@
 {
 "ui":{
+"headerChallengeT":"Výzva 5 centrů",
+"headerChallengeComplete":"Výzva dokončena!",
 "headerT":"Hlavička ve skoku",
 "headerD":"Trénink centrů · Prázdná brána · Bez odměn",
 "headerCue":"Sledujte centr a vyberte směr těsně předtím, než míč dosáhne hlavy.",
