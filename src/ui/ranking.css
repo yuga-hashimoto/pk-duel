@@ -1,0 +1,7 @@
+.ranking-status:empty { display:none; }
+.ranking-status { display:grid; gap:6px; }
+.ranking-status p { color:var(--dim); }
+.ranking-status [role=alert] { color:var(--coral); }
+.ranking-cpu { color:#79d7e5; font-weight:700; }
+.ranking-more { justify-content:center; min-height:44px; }
+.standing > strong small { white-space:normal; display:inline-block; line-height:1.4; }

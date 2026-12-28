@@ -1,0 +1,44 @@
+/* Keep ranked play as the single primary action. Everything else is quieter
+   and grouped by purpose, without taking away one-tap reward access. */
+.title.home nav { gap: 10px; }
+.title.home .stage { gap: 4px; }
+.title.home .stage > .big { min-height: 70px; }
+.title.home .stage > .streak { margin: 0; min-height: 20px; }
+.title.home .stage > .rookie { margin: 0; }
+.title .home-activities { display: grid; gap: 6px; }
+.title.home .home-activities { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.title.home .home-activities .line { display: grid; align-content: center; gap: 3px; min-height: 52px; padding: 7px 10px; overflow-wrap: anywhere; }
+.title.home .home-activities .line b { font-size: 16px; }
+.title.home .home-activities .line span { font-size: 12px; line-height: 1.2; }
+.title.home .home-rewards { display: grid; gap: 5px; }
+.title.home .home-rewards .fillers { gap: 5px; }
+.title.home .home-rewards .fillers button { min-height: 48px; padding: 5px 8px; gap: 2px 5px; }
+.title.home .home-rewards .fillers b { font-size: 13px; }
+.title.home .home-rewards .fillers .coin { font-size: 15px; }
+.title.home .home-rewards .fillers button > small { font-size: 11.5px; }
+.title.home .home-rewards .fillers i { margin: 3px 0; height: 5px; }
+.title.home .home-rewards .season { min-height: 44px; margin: 0; padding: 5px 8px; gap: 5px; font-size: 12.5px; }
+.title.home .home-rewards .season > b, .title.home .home-rewards .season > span { overflow-wrap: anywhere; min-width: 0; }
+.panel.venue-picker .venues { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.panel.venue-picker .venues button { min-height: 65px; padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; justify-items: start; align-items: center; text-align: start; }
+.panel.venue-picker .venues button > b { font-size: 19px; overflow-wrap: anywhere; }
+.panel.venue-picker .venues button > small { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.panel.venue-picker .venues button[aria-pressed=true] > b { color: var(--lime); }
+.panel.venue-picker footer .big { width: 100%; }
+@media (max-width: 600px) {
+  .title.home { padding-right: 16px; padding-left: 16px; gap: 8px; }
+  .title.home h1 { font-size: clamp(30px, 9vw, 40px); }
+  .title.home > nav { margin-top: auto; }
+}
+@media (max-width: 360px) {
+  .title.home { padding-right: 12px; padding-left: 12px; }
+  .title.home nav { gap: 7px; }
+  .title.home .stage > .big { min-height: 57px; }
+  .title.home .stage > .big b { font-size: 26px; }
+  .title.home .home-activities .line b { font-size: 14px; }
+  .title.home .home-rewards .fillers button { padding-inline: 5px; }
+}
+@media (max-height: 460px) {
+  .title.home .stage > .big { min-height: 52px; }
+  .panel.venue-picker .venues button { min-height: 48px; }
+}

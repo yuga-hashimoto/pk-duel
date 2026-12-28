@@ -33,6 +33,7 @@ import { LegalLinks } from './Store';
 import { KickIcon, kickKey } from './Kicks';
 import { Choice, Panel } from './Menus';
 import { GraphicsChoice } from './Graphics';
+import './settings.css';
 
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v * 100)}%`);
 const ms = (v: number | null) => (v === null ? '–' : `${Math.round(v)}ms`);
@@ -245,15 +246,19 @@ export function SettingsScreen() {
       <Languages value={s.language} onPick={(language) => save({ language })} />
       {slide('master', 0, 1)}{slide('crowd', 0, 1)}{slide('sfx', 0, 1)}
       <GraphicsChoice />
-      <Choice label={t('ambience')} value={s.ambience} options={[['auto', t('auto')], ['day', t('day')], ['dusk', t('dusk')], ['night', t('night')], ['rain', t('rain')]]} onPick={(ambience) => save({ ambience })} />
-      {s.cup.best > 0 && <><Choice label={t('lookBall')} value={s.ballStyle} options={[['classic', t('ball_classic')], ['ocean', t('ball_ocean')], ['sunset', t('ball_sunset')]]} onPick={(ballStyle) => save({ ballStyle })} />
-        <Choice label={t('lookKit')} value={s.kitStyle} options={[['original', t('kit_original')], ['ice', t('kit_ice')], ['ember', t('kit_ember')]]} onPick={(kitStyle) => save({ kitStyle })} /></>}
-      <Choice label={t('foot')} value={s.foot} options={[['right', t('right')], ['left', t('left')]]} onPick={(foot) => save({ foot })} />
       {slide('sensitivity', 0.5, 2)}
       <Choice label={t('aid')} value={s.aid} options={[['auto', t('auto')], ...onOff]} onPick={(aid) => save({ aid })} />
       <Choice label={t('replays')} value={s.replay} options={[['all', t('all')], ['highlights', t('highlights')], ['off', t('off')]]} onPick={(replay) => save({ replay })} />
       {flag('haptics')}<Choice label={t('shake')} value={s.shake === 'auto' ? 'auto' : s.shake ? 'on' : 'off'} options={[['auto', t('auto')], ...onOff]} onPick={(v) => save({ shake: v === 'auto' ? 'auto' : v === 'on' })} />
       {s.shake === 'auto' && <p className="note">{t('shakeAutoD')}</p>}
+      <details className="settings-appearance">
+        <summary>{t('ambience')}{s.cup.best > 0 && ` · ${t('lookBall')} · ${t('lookKit')}`}</summary>
+        <div className="settings-appearance-content">
+          <Choice label={t('ambience')} value={s.ambience} options={[['auto', t('auto')], ['day', t('day')], ['dusk', t('dusk')], ['night', t('night')], ['rain', t('rain')]]} onPick={(ambience) => save({ ambience })} />
+          {s.cup.best > 0 && <><Choice label={t('lookBall')} value={s.ballStyle} options={[['classic', t('ball_classic')], ['ocean', t('ball_ocean')], ['sunset', t('ball_sunset')]]} onPick={(ballStyle) => save({ ballStyle })} />
+            <Choice label={t('lookKit')} value={s.kitStyle} options={[['original', t('kit_original')], ['ice', t('kit_ice')], ['ember', t('kit_ember')]]} onPick={(kitStyle) => save({ kitStyle })} /></>}
+        </div>
+      </details>
       <button className="line" onClick={() => useGame.getState().set({ screen: 'profile' })}><b>{t('profileT')}</b></button>
       <AdChoices />
       <LegalLinks />

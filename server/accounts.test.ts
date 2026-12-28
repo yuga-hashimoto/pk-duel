@@ -7,6 +7,8 @@ import { table } from '../src/i18n';
 import { validSquad } from '../src/core/cards';
 import { Accounts } from './accounts';
 import { houseTeam } from './house';
+import {BOTS,rankedBotPool} from './bots';
+import {change} from '../src/core/rating';
 
 /** The little of the Cloudflare SQL interface that is used, on Node's own SQLite. */
 function storage(): SqlStorage {
@@ -145,13 +147,67 @@ describe('ranking', () => {
   it('lists who played this season, in order, and starts anew every month', async () => {
     const ids: string[] = []; for (let i = 0; i < 6; i++) ids.push(id((await a.join(`p${i}`)).token));
     for (let i = 0; i < 5; i++) for (let j = 0; j < i; j++) a.settle(`${i}${j}`, [a.info(ids[i]!)!, a.info(ids[j]!)!], report(), { cpu: null, friendly: false, stake: 50 });
-    const r = a.ranking(ids[2]!); expect(r.rows.map((x) => x.name)).toEqual(['p4', 'p3', 'p2', 'p1', 'p0']); expect(r.mine).toBe(3); expect(r.rows[2]!.me).toBe(true); expect(r.players).toBe(5); expect(a.ranking(ids[5]!).mine).toBeNull();
+    const r = a.ranking(ids[2]!);
+    expect(r.rows.filter(x=>!x.cpu).map(x=>x.name)).toEqual(['p4','p3','p2','p1','p0']);
+    expect(r.rows.filter(x=>x.cpu).map(x=>x.id).sort()).toEqual(BOTS.map(x=>x.id).sort());
+    expect(r.mine).toBe(r.rows.find(x=>x.me)?.rank);
+    expect(r.rows.map(x=>x.rank)).toEqual(Array.from({length:BOTS.length+5},(_,i)=>i+1));
+    expect(r.rows.every((x,i)=>i===0||r.rows[i-1]!.rating>=x.rating)).toBe(true);
+    expect(r.players).toBe(BOTS.length+5);expect(r.cpuTeams).toBe(BOTS.length);
+    expect(a.ranking(ids[5]!).mine).toBeNull();
     const top = a.profile(ids[4]!)!; t = Date.parse('2027-01-02T00:00:00Z'); const next = a.profile(ids[4]!)!;
     expect(next.news.season).toMatchObject({ id: '2026-12' }); expect(next.rating).toBe(Math.round(1000 + (top.rating - 1000) / 2)); expect(next.coins).toBe(top.coins + next.news.season!.prize + next.news.season!.left.coins + REWARD.visit); expect(a.profile(ids[4]!)!.news.season).toBeUndefined();
-    expect(a.ranking(ids[4]!).rows).toHaveLength(0);
+    expect(a.ranking(ids[4]!).rows.every(x=>x.cpu)).toBe(true);
+    expect(a.ranking(ids[4]!).rows).toHaveLength(BOTS.length);
   });
 });
 
+
+describe('dedicated CPU ladder',()=>{
+  it('uses configured opponents, not fabricated wins, and records actual ranked results once',async()=>{
+    const human=(await a.join('human')).profile.id;
+    const initial=BOTS.find(x=>x.rating>1200)!;
+    const before=a.ranking(human).rows.find(x=>x.id===initial.id)!;
+    expect(before).toMatchObject({cpu:true,rating:initial.rating,wins:0,name:initial.name,keeper:initial.squad.keeper,ace:initial.squad.takers[0]});
+    expect(a.exists(initial.id)).toBe(false);
+    const me=a.info(human)!;
+    const players=[me,initial] as const;
+    a.settle('real-bot-win',players,report({winner:1}),{cpu:1,friendly:false,stake:0});
+    const nextRating=initial.rating+change(initial.rating,me.rating,true,0,true);
+    const after=a.ranking(human).rows.find(x=>x.id===initial.id)!;
+    expect(after).toMatchObject({cpu:true,wins:1,rating:nextRating});
+    expect(a.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:nextRating,wins:1,losses:0});
+    a.settle('real-bot-win',players,report({winner:1}),{cpu:1,friendly:false,stake:0});
+    a.settle('friendly-bot',[a.info(human)!,initial],report({winner:1}),{cpu:1,friendly:true,stake:0});
+    a.settle('absent-cpu',[a.info(human)!,initial],report({winner:1,reason:'absent'}),{cpu:1,friendly:false,stake:0});
+    expect(a.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:nextRating,wins:1,losses:0});
+    const reopened=new Accounts(db,()=>t);
+    expect(reopened.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:nextRating,wins:1,losses:0});
+    t=Date.parse('2027-01-02T00:00:00Z');
+    expect(reopened.rankedBots().find(x=>x.id===initial.id)).toMatchObject({rating:initial.rating,wins:0,losses:0});
+  });
+  it('picks only actual current ladder entries, honors venue minimum and blocks even on fallback',()=>{
+    const low={...BOTS[0]!,rating:900},best={...BOTS[1]!,rating:1510},other={...BOTS[2]!,rating:1620};
+    const pool=[low,best,other];
+    const choice=rankedBotPool(1500,1400,()=>0,pool,b=>b.id!==best.id,()=>false);
+    expect(choice).toMatchObject({id:other.id,rating:other.rating,squad:other.squad});
+    expect(rankedBotPool(1500,1400,()=>0,pool,()=>false,()=>true)).toBeNull();
+    expect(rankedBotPool(900,1400,()=>0,[low],()=>true,()=>true)).toBeNull();
+  });
+  it('includes the exact own rank after the bounded public list for a large table',async()=>{
+    const human=(await a.join('human')).profile.id;
+    db.exec('UPDATE players SET rating=100,season_duels=1 WHERE id=?',human);
+    for(let i=0;i<70;i++){
+      const rival=(await a.join('rival'+i)).profile.id;
+      db.exec('UPDATE players SET rating=2000,season_duels=1 WHERE id=?',rival);
+    }
+    const r=a.ranking(human);
+    expect(r.players).toBe(71+BOTS.length);
+    expect(r.mine).toBe(r.players);
+    expect(r.rows).toHaveLength(201);
+    expect(r.rows.at(-1)).toMatchObject({id:human,me:true,rank:r.players,cpu:false});
+  });
+});
 
 describe('receipts and social challenges',()=>{
   it('keeps a private auditable receipt and refunds all players on expiry',async()=>{

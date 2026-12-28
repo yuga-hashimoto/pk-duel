@@ -2,8 +2,8 @@ import { GOALIES, MAX_LEVEL, TAKERS, strengthOf, type Card, type Owned, type Squ
 import type { PlayerInfo } from '../src/core/duel/protocol';
 import { Rng } from '../src/core/rng';
 
-/* The bots that stand in for people when nobody is waiting. They have human names, card portraits and teams of every
-   strength, so that a match against one looks and feels like a match against a person. */
+/* Dedicated CPU opponents for when nobody is waiting. Each has a stable
+   profile and team; the season ladder tracks actual ranked results separately. */
 
 const NAMES: readonly string[] = [
   'ゆうた',
@@ -170,7 +170,7 @@ function levelFor(card: Card, target: number): number {
   return best;
 }
 const hex8 = (n: number): string => (n >>> 0).toString(16).padStart(8, '0');
-/** Ids look like any other player's, so a bot cannot be spotted by its key. */
+/** Stable IDs generated from the catalog index; never actual player accounts. */
 function botId(i: number): string {
   let a = (Math.imul(i + 1, 0x9e3779b1) ^ 0x42c0ffee) >>> 0, b = (Math.imul(i + 1, 0x85ebca6b) ^ 0x1badb002) >>> 0;
   a = Math.imul(a ^ (a >>> 16), 0x7feb352d) >>> 0; b = Math.imul(b ^ (b >>> 16), 0x846ca68b) >>> 0;
@@ -203,8 +203,8 @@ export const isBot = (id: string): boolean => BOT_IDS.has(id);
 const copy = (b: PlayerInfo): PlayerInfo => ({ ...b, squad: { keeper: b.squad.keeper, takers: [...b.squad.takers] }, levels: { ...b.levels } });
 
 /** A bot near `rating` that the caller accepts; null when none is suitable. */
-export function botPool(rating: number, random: () => number, accept?: (b: PlayerInfo) => boolean): PlayerInfo | null {
-  const ok = accept ? BOTS.filter(accept) : BOTS;
+export function botPool(rating: number, random: () => number, accept?: (b: PlayerInfo) => boolean,pool:readonly PlayerInfo[]=BOTS): PlayerInfo | null {
+  const ok = accept ? pool.filter(accept) : pool;
   if (!ok.length) return null;
   const near = [...ok].sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating) || a.id.localeCompare(b.id)).slice(0, 12);
   return copy(near[Math.min(near.length - 1, Math.floor(random() * near.length))]!);
@@ -212,4 +212,11 @@ export function botPool(rating: number, random: () => number, accept?: (b: Playe
 /** A bot near this rating, accepted or not. */
 export function botTeam(rating: number, random: () => number): PlayerInfo {
   return botPool(rating, random) ?? copy(BOTS[0]!);
+}
+
+/** Ranked fallbacks always keep their actual ladder identity/rating. If no
+ * suitable dedicated opponent exists, fail before booking a stake. */
+export function rankedBotPool(rating:number,minimum:number,random:()=>number,pool:readonly PlayerInfo[],accept:(b:PlayerInfo)=>boolean,preferred:(b:PlayerInfo)=>boolean):PlayerInfo|null{
+  const eligible=(b:PlayerInfo)=>isBot(b.id)&&b.rating>=minimum&&accept(b);
+  return botPool(rating,random,b=>eligible(b)&&preferred(b),pool)??botPool(rating,random,eligible,pool);
 }
