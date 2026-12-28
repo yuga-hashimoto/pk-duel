@@ -1,7 +1,7 @@
 import type { Scenario } from './scenarios';
 import type { Difficulty,Foot,Role,RunUp,Technique } from '../core/types';
 import type { TargetZone } from '../core/targetDrill';
-import {cardOf,membersOf,type Squad} from '../core/cards';
+import {cardOf,membersOf,takerProfile,type Squad} from '../core/cards';
 import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
 import { TARGET_TOUR_ORDER } from '../core/targetTour';
 
@@ -96,7 +96,7 @@ export function practiceHistory(records:PracticeRecords,role:Role):PracticeRecor
 /** Repeat only an exactly comparable, fresh drill. This never changes the user's global settings or squad. */
 export function repeatPracticeRecord(record:PracticeRecordDetails,context:{squad:Squad;foot:Foot;aid:'auto'|'on'|'off'}):Scenario|null{
   const {role,shooter,keeper,foot,aid}=record,{squad}=context;
-  if(context.foot!==foot||context.aid!==aid||cardOf(shooter)?.kind!=='taker'||cardOf(keeper)?.kind!=='keeper')return null;
+  if((role==='keeper'&&context.foot!==foot)||context.aid!==aid||cardOf(shooter)?.kind!=='taker'||cardOf(keeper)?.kind!=='keeper')return null;
   const own=role==='shooter'?shooter:keeper,rival=role==='shooter'?keeper:shooter;
   if(own!==(role==='shooter'?squad.takers[0]:squad.keeper)||membersOf(squad).includes(rival))return null;
   const s:Scenario={manualRecord:true,human:role,view:role,shooter,keeper,difficulty:record.difficulty,patch:{...(record.feints===null?{}:{feintRate:record.feints}),...(role==='keeper'&&record.objective==='bait'?BAIT_TRAINING_PATCH:{})},scale:record.speed,marks:record.marks,gaze:record.gaze,choose:true,
@@ -104,6 +104,9 @@ export function repeatPracticeRecord(record:PracticeRecordDetails,context:{squad
     ...(role==='keeper'&&record.runUp?{cpuRunUp:record.runUp}:{}),
     ...(role==='keeper'&&record.objective===true?{readDrill:true}:{}),
     ...(role==='keeper'&&record.objective==='bait'?{baitDrill:true}:{}),
+    // Old records may deliberately keep a different leg. The row displays
+    // that foot and the replay is keyed by the actual old conditions.
+    ...(role==='shooter'&&takerProfile(shooter).foot!==foot?{historicalFoot:foot}:{}),
     ...(role==='shooter'&&record.objective==='tour'?{targetTour:true}:{}),
     ...(role==='shooter'&&record.objective==='timing'?{releaseDrill:true}:{}),
     ...(role==='shooter'&&typeof record.objective==='number'?{targetZone:record.objective}:{})};

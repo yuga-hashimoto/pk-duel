@@ -46,7 +46,7 @@ import { DuelLink, type LinkState, type Seek } from './duelLink';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyReplayStill } from './replayStill';
 import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, replayNetPath, ReplayBuffer, type PracticeReplayRate } from './replay';
-import { mixedPracticeOpponent,shooterForKeeperZone,mixedPracticeRunUp } from './practiceScenario';
+import { mixedPracticeOpponent,shooterForKeeperZone,mixedPracticeRunUp,practiceFoot } from './practiceScenario';
 import { COURSES, readSide, type Course, type Scenario } from './scenarios';
 import { keyForPractice, keyForTour, practiceBest, practiceRecordAttempt, beginTourLap, trackTourKick, recordTourBest, type TourLap } from './practiceRecord';
 import { emptyPractice, practiceAttempt, paceAttempt, nextPracticeSpeed, practicePaceStreak, appendPracticeResult, practiceFailure,runUpAttempt,opponentAttempt,capturePracticeSetup, type OpponentProgress, type RunUpProgress, type PracticeResult, type PaceProgress, type PracticeProgress } from './practiceProgress';
@@ -515,7 +515,7 @@ export class GameController {
     this.world.reset(); this.view.resetBall(); this.view.cheer(null); this.buffer.clear(); this.acc = 0; this.calm();
     const seed=Math.floor(this.rand()*4294967296);
     const cpuRunUp=this.scenario?.mixedRunUp&&human==='keeper'?this.retryPractice&&this.practiceOptions?.cpuRunUp?this.practiceOptions.cpuRunUp:mixedPracticeRunUp(this.practiceOptions?.cpuRunUp??null,seed/4294967296):this.scenario?.cpuRunUp;
-    const options: KickOptions = this.scenario?.replaySetup?{...this.scenario.replaySetup,world:this.world,seed}:{ world: this.world, cfg, seed, habits: learned, pressure, shooter, keeper, human, skill, playerFoot: skill.shooter && (!this.scenario||this.scenario.trialCard) ? shooter.foot : settings.foot,
+    const options: KickOptions = this.scenario?.replaySetup?{...this.scenario.replaySetup,world:this.world,seed}:{ world: this.world, cfg, seed, habits: learned, pressure, shooter, keeper, human, skill, playerFoot: practiceFoot(human,shooter.foot,settings.foot,this.scenario?.historicalFoot),
       ...(this.scenario ? { technique: this.scenario.technique ?? null, ...(this.scenario.runUp ? { runUp: this.scenario.runUp } : {}), cpuRunUp } : {}) };
     const practice = this.flow?.kind === 'practice';
     // Daily challenges use identical seeds and no history-driven adaptation on every attempt.

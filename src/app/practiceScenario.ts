@@ -1,13 +1,19 @@
 import {cardOf,membersOf,takerProfile,GOALIES,TAKERS,type Card,type Squad} from '../core/cards';
 import {BAIT_TRAINING_PATCH} from '../core/baitDrill';
 import {RUN_UP_ORDER} from '../core/kick';
-import type {Difficulty,Role,Technique,RunUp} from '../core/types';
+import type {Difficulty,Foot,Role,Technique,RunUp} from '../core/types';
 import {cpuPool} from '../core/cpu';
 import {DEFAULT_PRACTICE,RANDOM_PRACTICE_OPPONENT,type PracticeSetup} from '../storage/practiceSetup';
 import type {Key} from '../i18n';
 import type {ShooterProfile} from '../core/roster';
 import {zoneForView,type TargetZone} from '../core/targetDrill';
 import type {Scenario} from './scenarios';
+
+/** Fresh shots follow the selected card, just like a match. A replay or an explicitly
+ * reopened old drill may retain its recorded conditions instead of changing settings. */
+export function practiceFoot(role:Role|null,cardFoot:Foot,legacy:Foot,historical?:Foot):Foot{
+  return role==='shooter'?historical??cardFoot:legacy;
+}
 
 /** One translation of a manual practice setup, used by both the editor and
  * the last-setup shortcut; never force the other role's drill filters. */
