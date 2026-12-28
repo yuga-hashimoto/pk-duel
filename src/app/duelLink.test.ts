@@ -25,6 +25,16 @@ describe('looking for an opponent', () => {
   beforeEach(() => { vi.useFakeTimers(); Line.all = []; told = []; vi.stubGlobal('WebSocket', Line); vi.stubGlobal('location', { href: 'https://play.test/' }); link = new DuelLink({} as PkWorld, 'me', (s) => told.push(s)); });
   afterEach(() => { link.close(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+  it('allows table commands only after an accepted room handshake and never after local departure',()=>{
+    expect(link.canSendRoom).toBe(false);
+    link.seek({mode:'friend'});line().open();line().say({k:'room',id:'r',ticket:'t'});
+    expect(link.canSendRoom).toBe(false);line().open();expect(link.canSendRoom).toBe(false);
+    line().say(opening);expect(link.canSendRoom).toBe(true);
+    line().close();expect(link.canSendRoom).toBe(false);
+    vi.advanceTimersByTime(2000);line().open();expect(link.canSendRoom).toBe(false);
+    line().say(opening);expect(link.canSendRoom).toBe(true);
+    link.leave();expect(link.canSendRoom).toBe(false);
+  });
   it('asks again with the same code when the line breaks before the server has answered', () => {
     link.seek({ mode: 'friend', code: '1234' }); line().close(); expect(last()).toEqual({ at: 'seeking', code: null });
     vi.advanceTimersByTime(2000); expect(Line.all.length).toBe(2); line().open(); expect(line().sent[0]).toMatchObject({ token: 'me', mode: 'friend', code: '1234', protocol: PROTOCOL });

@@ -234,3 +234,5 @@
   .training-gain[data-max=true]::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(115deg,transparent 35%,#fff1b833 50%,transparent 65%); transform:translateX(-100%); animation:earned-max-sweep .85s ease-out 1; pointer-events:none; }
   @keyframes earned-max-sweep { from{transform:translateX(-100%)} to{transform:translateX(100%)} }
 }
+
+.versus-connection,.duel-result-connection{font-size:13px;color:var(--coral);text-align:center;overflow-wrap:anywhere;}

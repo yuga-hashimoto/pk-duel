@@ -47,6 +47,7 @@ import type { GameView, Marker } from '../render/gameView';
 import type { Settings, Storage } from '../storage/db';
 import { useClub, type Club } from './club';
 import { DuelLink, type LinkState, type Seek } from './duelLink';
+import {duelRematchState,duelTableAvailable} from './duelAvailability';
 import type { Aim, HudCanvas } from './hudCanvas';
 import { copyReplayStill } from './replayStill';
 import { advancePracticeReplay, copyBall, interpolateReplayBall, lerpVec, nextPracticeReplayRate, replayShowsMarks, replayNetPath, ReplayBuffer, type PracticeReplayRate } from './replay';
@@ -1039,14 +1040,18 @@ export class GameController {
     const venue = affordable(profile.coins, settings.venue, profile.rookie); if (venue) void this.seek({ mode: 'ranked', venue: venue.id, maxStake: maxStake ?? (profile.rookie ? 0 : venue.stake) }); else this.quit();
   }
   /** Another match against the same person, if they want it too. */
-  rematch(maxStake: number): void { if (this.flow?.kind === 'duel') this.flow.link.client.want(maxStake); }
+  rematch(maxStake: number): void {
+    const f=this.flow,d=useGame.getState().duel;
+    if(f?.kind!=='duel'||duelRematchState(d)!=='ready'||!f.link.canSendRoom||!d?.match||d.again?.wants[d.match.seat])return;
+    f.link.client.want(maxStake);
+  }
   /** No rematch with somebody who was just reported or blocked. */
-  leaveTable(): void { if (this.flow?.kind !== 'duel') return; this.flow.link.leave(); this.patchDuel({ again: { wants: [false, false], open: false } }); }
+  leaveTable(): void { if (this.flow?.kind !== 'duel'||useGame.getState().duel?.tableClosed) return; this.cancelReactionReply();this.flow.link.leave(); this.patchDuel({ tableClosed:true,again: { wants: [false, false], open: false } }); }
   /** Looks for an opponent: ranked, or a friend with a code (empty = make one). */
   async seek(what: Seek): Promise<void> {
     const { mode } = what;
     const g = useGame.getState(); this.cancelSeek(); const request=(this.seekRequest={});
-    g.set({ duel: { phase: 'seeking', mode, code: null, why: null, match: null, away: false, broken: false, again: null, result: null }, screen: 'lobby' });
+    g.set({ duel: { phase: 'seeking', mode, code: null, why: null, match: null, away: false, broken: false, tableClosed:false,again: null, result: null }, screen: 'lobby' });
     // Several requests can share the same sign-in promise. Only the latest one
     // may open a queue or report a connection error.
     let connected=false;
@@ -1073,14 +1078,14 @@ export class GameController {
     const f = this.flow, d = useGame.getState().duel;
     if (f?.kind === 'duel') {
       const m = f.link.client.match;
-      if (!m || d?.broken || d?.away || d?.again?.why==='left' || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && d.mode !== 'weekly'))) return null;
+      if (!m || !duelTableAvailable(d) || f.link.broken || (this.stage === 'menu' && d?.phase !== 'versus' && !(d?.phase === 'over' && d.result?.reason === 'score' && d.mode !== 'weekly'))) return null;
       return m.cpu === null ? 'person' : 'cpu';
     }
     return f?.kind === 'match' && this.stage !== 'menu' && this.stage !== 'show' ? 'cpu' : null;
   }
   /** Online it shows when the server sends it back, as it does for the other one. */
   emote(i: number, preset?: EmotePreset): boolean {
-    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='goodGame'&&(this.flow?.kind!=='duel'||d?.phase!=='over')) || (preset==='rematch'&&d?.phase==='over'&&d.again?.open===false) || now-this.stamped < STAMP_GAP * 1000) return false;
+    const to = this.opposite, now = performance.now(),d=useGame.getState().duel; if (!to || !validEmote(i,preset) || (preset==='goodGame'&&(this.flow?.kind!=='duel'||d?.phase!=='over')) || (preset==='rematch'&&d?.phase==='over'&&duelRematchState(d)!=='ready') || now-this.stamped < STAMP_GAP * 1000) return false;
     const f = this.flow; if (f?.kind === 'duel') { if (!f.link.emote(i,preset)) return false; } else this.stamp(0,i,preset);
     this.stamped = now;
     if (to === 'cpu') {
@@ -1089,7 +1094,7 @@ export class GameController {
       if (this.stage === 'menu') {
         const d = useGame.getState().duel;
         this.cancelReactionReply();
-        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && !current?.broken && !current?.away && current?.again?.why!=='left') this.stamp(1,answer,preset==='goodGame'?'goodGame':undefined); }, ANSWER*1000);
+        if (answer !== null) this.quickReply = setTimeout(() => { this.quickReply = null; const current=useGame.getState().duel; if (this.flow===f && current?.match===d?.match && current?.phase===d?.phase && duelTableAvailable(current)) this.stamp(1,answer,preset==='goodGame'?'goodGame':undefined); }, ANSWER*1000);
       } else this.answerLater(answer);
     }
     return true;
@@ -1119,12 +1124,12 @@ export class GameController {
   }
   private linked(s: LinkState): void {
     if (s.at === 'seeking') this.patchDuel({ code: s.code }); else if (s.at === 'playing') this.patchDuel({ broken: false });
-    else if (s.at === 'gone') { this.cancelReactionReply(); const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,again: { wants: [false, false], ...a, open: false } }); }
+    else if (s.at === 'gone') { this.cancelReactionReply(); const a = useGame.getState().duel?.again; this.patchDuel({ broken:true,tableClosed:true,again: { wants: [false, false], ...a, open: false } }); }
     else { this.flow = null; useGame.getState().set({ screen: 'lobby' }); this.failed(s.why); if (this.stage !== 'menu') this.demo(); }
   }
   private heard(link: DuelLink, m: ServerMsg): void {
-    const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link) return; const c = link.client;
-    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
+    const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link || g.duel?.tableClosed) return; const c = link.client;
+    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false,tableClosed:false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
     else if (m.k === 'kick' || (m.k === 'state' && m.spec)) this.duelKick(f);
     else if (m.k === 'emote') { if(g.duel?.again?.why!=='left')this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset); }
     else if (m.k === 'again') { if(m.why==='left')this.cancelReactionReply();this.patchDuel({ again: m }); }

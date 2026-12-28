@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { FriendList } from '../core/account';
 import { useClub } from '../app/club';
 import { useGame,type Duel } from '../app/store';
+import {duelRematchState,duelTableAvailable} from '../app/duelAvailability';
 import { cardOf, squadStrength } from '../core/cards';
 import { affordable, PIGGY, STREAK } from '../core/economy';
 import { EMOTES, EMOTE_PRESETS, other, type EmotePreset, type PlayerInfo } from '../core/duel/protocol';
@@ -125,7 +126,7 @@ function QuickMessages({cpu}: {cpu:boolean}) {
 export function Versus() {
   const t = useT(), d = useGame((s) => s.duel), m = d?.match; useMenuNav(d?.phase==='versus'); if (d?.phase !== 'versus' || !m) return null;
   const cpu=m.cpu===other(m.seat);
-  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/><QuickButtons phase="versus" disabled={d.broken||d.away}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
+  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/>{(d.broken||d.away)&&!d.tableClosed&&<p className="versus-connection" role="status">{t(d.broken?'brokenT':'awayT')}</p>}<QuickButtons phase="versus" disabled={!duelTableAvailable(d)}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
 }
 function ResultChat({cpu,disabled,offerRematch,expanded,onToggle}: {cpu:boolean;disabled:boolean;offerRematch:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
   const t=useT();
@@ -165,12 +166,14 @@ export function Stamps() {
 /** The result, what it brought, and the next match one tap away: against the same person, or somebody else. */
 export function DuelResult() {
   const t = useT(), ctl = useCtl(), d = useGame((s) => s.duel), h = useGame((s) => s.hud), p = useClub((s) => s.profile), rating = p.rating, venue = useGame((s) => s.settings.venue); useMenuNav(true); const [friendSent,setFriendSent] = useState(false), [chatOpen,setChatOpen]=useState(false), detail=useRef<HTMLDetailsElement>(null), named = useTeamName();
+  const chatUnavailable=!duelTableAvailable(d);
+  useEffect(()=>{if(chatUnavailable)setChatOpen(false);},[chatUnavailable]);
   if (!d?.result || !d.match) return null; const { won, reason, reward } = d.result, { seat, cpu } = d.match, now = reward?.rating ?? rating, was = tierOf(now - (reward?.delta ?? 0)), tier = tierOf(now), absent = reason === 'absent';
-  const me = d.match.players[seat], them = d.match.players[other(seat)], { again } = d, open = d.mode !== 'weekly' && !absent && reason !== 'left' && again?.open !== false, mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
+  const me = d.match.players[seat], them = d.match.players[other(seat)], { again } = d, state=duelRematchState(d),open=state==='ready',pending=state==='pending', mine = !!again?.wants[seat], theirs = !!again?.wants[other(seat)], card = reward?.card;
   const rookie = reward?.rookie?.left ?? p.rookie, cost = rookie ? 0 : d.match.stake, nextVenue = affordable(p.coins, venue, rookie), nextCost = d.mode !== 'ranked' ? 0 : rookie ? 0 : nextVenue?.stake;
   const next = () => d.mode === 'weekly' ? (ctl.quit(),useGame.getState().set({screen:'ranking'})) : d.mode === 'ranked' ? ctl.play(nextCost) : ctl.toLobby(), label = d.mode==='weekly' ? t('weeklyRank') : t(d.mode === 'ranked' ? 'findNext' : 'newCode');
-  // The big button is always one that can be pressed: the rematch, or else another match, or else the way home, where the free coins are.
-  const rematch = open && p.coins >= cost, onward = !rematch && nextCost !== undefined, home = !rematch && !onward, price = (n: number | undefined) => n ? <span className="coin">{n.toLocaleString()}</span> : null;
+  // Keep the rematch position while the server confirms availability, with an immediate alternate route.
+  const rematch = open && p.coins >= cost, showRematch=rematch||(pending&&p.coins>=cost),onward = !showRematch && nextCost !== undefined, home = !showRematch && !onward, price = (n: number | undefined) => n ? <span className="coin">{n.toLocaleString()}</span> : null;
   const why = open && !rematch ? 'againCoins' : !open && again?.why && reason === 'score' ? (again.why === 'left' ? 'againLeft' : 'againCoins') : null;
   const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: named(x), ai:x===them&&cpu!==null, face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
   return (
@@ -196,9 +199,9 @@ export function DuelResult() {
         </div>
       </div>
       <footer className="res-foot">
-        {why && <p className="note">{t(why)}</p>}
+        {why && <p className="note">{t(why)}</p>}{!why&&!d.tableClosed&&(d.broken||d.away)&&<p className="duel-result-connection note" role="status">{t(d.broken?'brokenT':'awayT')}</p>}
         <div className="duel-result-utility">
-          {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={d.away||d.broken||again?.why==='left'} offerRematch={rematch} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
+          {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={chatUnavailable} offerRematch={rematch} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
           <details ref={detail} className="duel-result-details" onToggle={e=>{if(e.currentTarget.open)setChatOpen(false);}}>
             <summary>{t('details')}</summary>
             <div className="duel-result-detail-panel">
@@ -209,10 +212,10 @@ export function DuelResult() {
             </div>
           </details>
         </div>
-        {rematch && <button className="big" data-primary data-call={theirs && !mine ? '' : undefined} disabled={mine} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{theirs && !mine ? <span>{t('againAsked')}</span> : price(cost)}</button>}
+        {showRematch && <button className="big" data-primary data-call={rematch&&theirs && !mine ? '' : undefined} disabled={mine||pending} onClick={() => ctl.rematch(cost)}><b>{t(mine ? 'againWait' : 'again')}</b>{rematch&&theirs && !mine ? <span>{t('againAsked')}</span> : price(cost)}</button>}
         {onward && <button className="big" data-primary onClick={next}><b>{label}</b>{price(nextCost)}</button>}
         {home && <button className="big" data-primary onClick={() => ctl.quit()}><b>{t('home')}</b><span>{t('noFunds')}</span></button>}
-        {!home && <div className="res-alt">{rematch && <button onClick={next} disabled={nextCost === undefined}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>}
+        {!home && <div className="res-alt">{showRematch && <button onClick={next} disabled={nextCost === undefined}>{label}</button>}<button onClick={() => ctl.quit()}>{t('home')}</button></div>}
       </footer>
     </main>
   );

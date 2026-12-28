@@ -22,7 +22,7 @@ describe('online quick-chat',()=>{
   const button=(name:string)=>[...host.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name||b.textContent?.trim()===name);
   beforeEach(()=>{
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
-    emote.mockReset();useGame.getState().set({lang:'ja',screen:'play',duel:versus(),emotes:[null,null]});
+    emote.mockReset();vi.mocked(ctl.rematch).mockClear();useGame.getState().set({lang:'ja',screen:'play',duel:versus(),emotes:[null,null]});
     host=document.createElement('div');document.body.append(host);root=createRoot(host);
   });
   afterEach(()=>{act(()=>root.unmount());host.remove();useGame.getState().set({duel:null,screen:'title',emotes:[null,null]});vi.unstubAllGlobals();});
@@ -58,8 +58,37 @@ describe('online quick-chat',()=>{
     expect(chat.disabled).toBe(false);act(()=>chat.click());
     expect(button('再戦しよう！')).toBeUndefined();expect(button('よろしく！')).toBeUndefined();expect(button('負けないぞ！')).toBeUndefined();const gg=button('対戦ありがとう！')!;expect(gg).toBeDefined();act(()=>gg.click());expect(emote).toHaveBeenCalledWith(4,'goodGame');const wave=button('手を振る')!;expect(wave).toBeDefined();act(()=>wave.click());expect(emote).toHaveBeenCalledWith(0,undefined);
   });
+  it('shows a disabled rematch while awaiting confirmation, then disables an unavailable table',()=>{
+    act(()=>useGame.getState().set({lang:'en',screen:'result',duel:{...versus(),phase:'over',result:{won:true,reason:'score',reward:null}}}));
+    render(true);
+    const primary=()=>host.querySelector<HTMLButtonElement>('.res-foot > .big')!;
+    expect(primary().textContent).toContain('Play again');expect(primary().disabled).toBe(true);
+    expect(button('New opponent')).toBeDefined();act(()=>primary().click());expect(ctl.rematch).not.toHaveBeenCalled();
+    const chat=host.querySelector<HTMLButtonElement>('.quick-trigger')!;act(()=>chat.click());
+    expect(button('Good game!')).toBeDefined();expect(button('Let’s play again!')).toBeUndefined();
+    act(()=>useGame.getState().set({duel:{...useGame.getState().duel!,again:{open:true,wants:[false,false]}}}));
+    expect(primary().disabled).toBe(false);expect(button('Let’s play again!')).toBeDefined();
+    act(()=>useGame.getState().set({duel:{...useGame.getState().duel!,broken:true}}));
+    expect(chat.disabled).toBe(true);expect(host.querySelector('.quick-popover')).toBeNull();
+    expect(primary().textContent).toContain('New opponent');expect(host.textContent).toContain('Reconnecting');
+    act(()=>useGame.getState().set({duel:{...useGame.getState().duel!,broken:false}}));
+    expect(chat.disabled).toBe(false);expect(chat.getAttribute('aria-expanded')).toBe('false');
+    act(()=>useGame.getState().set({duel:{...useGame.getState().duel!,tableClosed:true,again:{open:false,wants:[false,false]}}}));
+    expect(chat.disabled).toBe(true);expect(primary().textContent).toContain('New opponent');
+    expect(host.textContent).not.toContain('Your opponent has left');
+  });
+  it('explains an interrupted connection on the versus screen where chat is disabled',()=>{
+    act(()=>useGame.getState().set({lang:'en',duel:{...versus(),broken:true}}));render();
+    expect(host.querySelector('.versus [role=status]')?.textContent).toBe('Reconnecting');
+    expect(button('Good luck!')?.disabled).toBe(true);
+    act(()=>useGame.getState().set({duel:{...versus(),away:true}}));
+    expect(host.querySelector('.versus [role=status]')?.textContent).toBe('Waiting for your opponent');
+    act(()=>useGame.getState().set({duel:versus()}));
+    expect(host.querySelector('.versus [role=status]')).toBeNull();
+    expect(button('Good luck!')?.disabled).toBe(false);
+  });
   it('offers an explicit rematch invitation without automatically requesting or paying for a rematch',()=>{
-    act(()=>useGame.getState().set({screen:'result',duel:{...versus(),phase:'over',result:{won:true,reason:'score',reward:null}}}));
+    act(()=>useGame.getState().set({screen:'result',duel:{...versus(),phase:'over',again:{open:true,wants:[false,false]},result:{won:true,reason:'score',reward:null}}}));
     render(true);
     expect(host.querySelector('.duel-result')).not.toBeNull();
     const chat=host.querySelector('.duel-result-messages button') as HTMLButtonElement;

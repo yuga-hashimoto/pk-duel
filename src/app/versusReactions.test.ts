@@ -7,7 +7,7 @@ const players=[{id:'a',name:'A',rating:1000,squad:STARTERS,levels:STARTER_CARDS}
 const match={k:'match' as const,seat:0 as const,players,cpu:null,friendly:true,stake:0,now:0};
 function fixture(phase:Duel['phase']){
   useGame.getState().set({duel:{phase,match,code:null,why:null,mode:'friend',away:false,broken:false,again:null,result:phase==='over'?{won:true,reason:'score',reward:null}:null},emotes:[null,null]});
-  const link={client:{match},broken:false,emote:vi.fn(()=>true)};
+  const link={client:{match,want:vi.fn()},broken:false,canSendRoom:true,emote:vi.fn(()=>true),leave:vi.fn()};
   const c=Object.assign(Object.create(GameController.prototype),{flow:{kind:'duel',link},stage:'menu',time:0,stamped:-Infinity,gestures:[null,null],audio:{play:vi.fn()},quickReply:null}) as GameController;
   return {c,link};
 }
@@ -24,6 +24,7 @@ describe('quick reactions outside active gameplay',()=>{
     internal.heard(link,{k:'emote',seat:1,i:4,preset:'rematch'});
     expect(useGame.getState().emotes[1]).toMatchObject({i:4,preset:'rematch'});
     expect(internal.gestures).toEqual([null,null]);
+    useGame.getState().set({duel:{...useGame.getState().duel!,again:{open:true,wants:[false,false]}}});
     expect(c.emote(4,'rematch')).toBe(true);
     useGame.getState().set({duel:{...useGame.getState().duel!,again:{open:false,wants:[false,false]}}});
     expect(c.emote(4,'rematch')).toBe(false);
@@ -90,5 +91,38 @@ it('allows a connected AI to acknowledge Good game without committing a rematch'
     expect(c.emote(4,'goodGame')).toBe(true);vi.runAllTimers();
     expect(useGame.getState().emotes[1]).toMatchObject({i:4,preset:'goodGame'});
     expect(useGame.getState().duel?.again).toEqual(again);
+  }finally{vi.useRealTimers();}
+});
+
+it('does not send a rematch or invitation before confirmation, during connection loss, or after the local table closes',()=>{
+  const {c,link}=fixture('over');
+  const ready={open:true,wants:[false,false] as [boolean,boolean]};
+  c.rematch(0);expect(link.client.want).not.toHaveBeenCalled();expect(c.emote(4,'rematch')).toBe(false);
+  for(const state of [{broken:true},{away:true},{tableClosed:true},{again:{open:true,wants:[true,false] as [boolean,boolean]}}]){
+    useGame.getState().set({duel:{...useGame.getState().duel!,broken:false,away:false,tableClosed:false,again:ready,...state}});
+    c.rematch(0);expect(link.client.want).not.toHaveBeenCalled();
+  }
+  useGame.getState().set({duel:{...useGame.getState().duel!,broken:false,away:false,tableClosed:false,again:ready}});
+  link.canSendRoom=false;c.rematch(0);expect(link.client.want).not.toHaveBeenCalled();
+  link.canSendRoom=true;c.rematch(0);expect(link.client.want).toHaveBeenCalledExactlyOnceWith(0);
+});
+it('local departure cancels pending replies and ignores late table messages without fabricating an opponent departure',()=>{
+  vi.useFakeTimers();try{
+    const {c,link}=fixture('over'),cpuMatch={...match,cpu:1 as const};
+    Object.assign(link.client,{match:cpuMatch});
+    useGame.getState().set({duel:{...useGame.getState().duel!,match:cpuMatch,again:{open:true,wants:[false,false]}}});
+    vi.spyOn(Math,'random').mockReturnValue(.1);
+    expect(c.emote(4,'goodGame')).toBe(true);
+    c.leaveTable();expect(link.leave).toHaveBeenCalledOnce();
+    expect(useGame.getState().duel).toMatchObject({tableClosed:true,again:{open:false,wants:[false,false]}});
+    expect(useGame.getState().duel?.again?.why).toBeUndefined();
+    vi.runAllTimers();expect(useGame.getState().emotes[1]).toBeNull();
+    const internal=c as unknown as {heard:(l:unknown,m:unknown)=>void};
+    internal.heard(link,{k:'again',open:true,wants:[false,true]});
+    internal.heard(link,{k:'emote',seat:1,i:4,preset:'goodGame'});
+    expect(useGame.getState().duel?.again?.open).toBe(false);
+    expect(useGame.getState().emotes[1]).toBeNull();
+    expect(c.emote(4,'goodGame')).toBe(false);c.rematch(0);
+    expect(link.client.want).not.toHaveBeenCalled();
   }finally{vi.useRealTimers();}
 });
