@@ -8,6 +8,7 @@ import type { ApiError } from '../core/account';
 import { cardOf, CARDS, figuresOf, MAX_FIGURE, MAX_LEVEL, PER_LEVEL, squadStrength, strengthOf, type Card, type Squad } from '../core/cards';
 import { collected, trainPrice } from '../core/economy';
 import { CardFace, figureKeys, Stars } from './Card';
+import { CardShare } from './CardShare';
 import { ALBUM_PAGE_SIZE, AlbumFilters, useAlbum } from './AlbumFilters';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { formKey, KickIcon, kickKey } from './Kicks';
@@ -81,6 +82,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
         {card.kind === 'taker' && <p className="note">{t('formHow')}</p>}
+        {level&&<CardShare key={card.id} card={card} level={level}/>}
       </section>
     </main>
   );
