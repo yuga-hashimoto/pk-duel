@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Träna till Nv.{n}",
 "trainD":"Alla värden +{n}",
+"trainMaxCost":"Mynt till MAX",
 "trainWho":"Träna {name}",
 "strength":"Styrka",
 "takers":"Skyttar",

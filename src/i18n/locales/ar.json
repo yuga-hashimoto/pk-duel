@@ -190,6 +190,7 @@
 "unknown":"؟؟؟",
 "trainTo":"درّب إلى المستوى {n}",
 "trainD":"كل القدرات +{n}",
+"trainMaxCost":"العملات اللازمة للوصول إلى MAX",
 "trainWho":"درّب {name}",
 "strength":"القوة",
 "takers":"المسددون",

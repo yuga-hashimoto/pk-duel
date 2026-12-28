@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Trenuj do poz. {n}",
 "trainD":"Wszystkie cechy +{n}",
+"trainMaxCost":"Monety do MAX",
 "trainWho":"Trenuj: {name}",
 "strength":"Siła",
 "takers":"Strzelcy",

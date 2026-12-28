@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Tập lên cấp {n}",
 "trainD":"Mọi chỉ số +{n}",
+"trainMaxCost":"Xu cần để đạt MAX",
 "trainWho":"Huấn luyện {name}",
 "strength":"Sức mạnh",
 "takers":"Người sút",

@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Entrenar a Nv.{n}",
 "trainD":"Todo +{n}",
+"trainMaxCost":"Monedas hasta MAX",
 "trainWho":"Entrenar a {name}",
 "strength":"Fuerza",
 "takers":"Tiradores",

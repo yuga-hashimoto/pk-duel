@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Entraîner au Niv.{n}",
 "trainD":"Toutes les stats +{n}",
+"trainMaxCost":"Pièces jusqu’au MAX",
 "trainWho":"Entraîner {name}",
 "strength":"Force",
 "takers":"Tireurs",

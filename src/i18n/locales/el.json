@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Προπόνηση στο Επ.{n}",
 "trainD":"Όλα τα στοιχεία +{n}",
+"trainMaxCost":"Νομίσματα μέχρι MAX",
 "trainWho":"Προπόνησε: {name}",
 "strength":"Δύναμη",
 "takers":"Εκτελεστές",

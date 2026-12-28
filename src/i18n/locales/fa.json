@@ -190,6 +190,7 @@
 "unknown":"؟؟؟",
 "trainTo":"تمرین تا سطح {n}",
 "trainD":"همه ویژگی‌ها +{n}",
+"trainMaxCost":"سکه‌های لازم تا MAX",
 "trainWho":"تمرین {name}",
 "strength":"قدرت",
 "takers":"پنالتی‌زن‌ها",

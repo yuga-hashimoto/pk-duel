@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"לאמן לדרגה {n}",
 "trainD":"כל היכולות +{n}",
+"trainMaxCost":"מטבעות עד MAX",
 "trainWho":"לאמן את {name}",
 "strength":"עוצמה",
 "takers":"בועטים",

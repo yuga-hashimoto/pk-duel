@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Sv.{n} için çalıştır",
 "trainD":"Tüm özellikler +{n}",
+"trainMaxCost":"MAX seviyesine kadar gereken jeton",
 "trainWho":"{name} çalıştır",
 "strength":"Güç",
 "takers":"Atıcılar",

@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Auf Lv.{n} trainieren",
 "trainD":"Alle Werte +{n}",
+"trainMaxCost":"Münzen bis MAX",
 "trainWho":"{name} trainieren",
 "strength":"Stärke",
 "takers":"Schützen",

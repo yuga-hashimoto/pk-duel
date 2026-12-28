@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"ฝึกเป็น Lv.{n}",
 "trainD":"ค่าพลังทั้งหมด +{n}",
+"trainMaxCost":"เหรียญที่ต้องใช้จนถึง MAX",
 "trainWho":"ฝึก {name}",
 "strength":"พลังรวม",
 "takers":"คนยิง",

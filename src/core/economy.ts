@@ -38,6 +38,13 @@ export const REFILL = { coins: 100, every: 3 * 3_600_000 } as const;
 export const TRAIN: Readonly<Record<Rarity, number>> = { 1: 50, 2: 60, 3: 80, 4: 120, 5: 200 };
 /** Coins for the next level; null = there is none. */
 export const trainPrice = (c: Card, level: number): number | null => (level >= MAX_LEVEL ? null : TRAIN[c.rarity] * level);
+/** Coins for all remaining individual training steps, assuming no duplicate cards. */
+export function trainPriceToMax(c:Card, level:number):number {
+  let total=0;
+  for(let n=level;n<MAX_LEVEL;n++)total+=trainPrice(c,n)!;
+  return total;
+}
+
 /** Every ranked match that is played to the end puts coins into the piggy bank, won or lost; a full one is opened for all of them and a card. */
 export const PIGGY = { coins: 20, matches: 15, stars: 3 } as const;
 /** Three cards a day that can be bought without luck, one copy each. */

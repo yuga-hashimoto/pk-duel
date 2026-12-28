@@ -190,6 +190,7 @@
 "unknown":"???",
 "trainTo":"Latih ke Thp.{n}",
 "trainD":"Semua atribut +{n}",
+"trainMaxCost":"Syiling hingga MAX",
 "trainWho":"Latih {name}",
 "strength":"Kekuatan",
 "takers":"Penyepak",
