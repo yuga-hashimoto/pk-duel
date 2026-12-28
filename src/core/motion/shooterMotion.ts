@@ -72,6 +72,9 @@ const SWINGS: Readonly<Record<Technique, Swing>> = {
 const FACE = Math.PI; // the shooter faces -z
 const UP = new Vector3(0, 1, 0), AX = new Vector3(1, 0, 0), AZ = new Vector3(0, 0, 1);
 const TOE = new Vector3(0, -0.055, 0.14);
+// Frontmost slice of the right boot in render/body.ts, relative to the ankle.
+// Left-foot poses mirror this point along with the boot.
+const TOE_TIP = new Vector3(0.004,-0.053,0.205);
 // Rear of the actual generated boot, relative to its ankle (see render/body.ts).
 const HEEL = new Vector3(0,-0.025,-0.077);
 /** Plant ankle relative to the ball for a right-footer. */
@@ -345,7 +348,7 @@ export class ShooterMotion {
     const pole = (yawR: number) => b.kneePole[side].set(Math.sin(yawR), 0, -Math.cos(yawR));
 
     this.ground[side] = 1;
-    if (side === 'R' && t > steps[steps.length - 5]!.t && t < KICK_LAND && (this.form.backHeel ? this.heelFoot() : this.kickFoot())) { this.ground.R = smooth(KICK_LAND - 0.12, KICK_LAND, t); return; }
+    if (side === 'R' && t > steps[steps.length - 5]!.t && t < KICK_LAND && (this.form.backHeel ? this.heelFoot() : this.form.toeStrike ? this.toeFoot() : this.kickFoot())) { this.ground.R = smooth(KICK_LAND - 0.12, KICK_LAND, t); return; }
 
     const roll = smooth(0.45, 1, clamp01((t - cur.t) / (off - cur.t))) * (kicking ? 0.55 : 0.85) * smooth(0, 1.6, speed + (kicking ? 2 : 0));
     this.pivot(cur, yawOf(cur), next ? roll : 0, foot, rot);
@@ -403,6 +406,35 @@ export class ShooterMotion {
     const toeY=b.foot.R.y+tmp.copy(TOE).applyQuaternion(b.footRot.R).y;
     if(toeY<.012)b.foot.R.y+=.012-toeY;
     const poleYaw=lerp(last.yaw,-Math.PI-dir,turn);
+    b.kneePole.R.set(Math.sin(poleYaw),0,-Math.cos(poleYaw));
+    return true;
+  }
+
+  /** A compact futsal-style jab. Track the actual front surface rather than
+   * shortening the generic swing (which still strikes with its instep). */
+  private toeFoot(): boolean {
+    const {b,t,steps}=this,last=steps[steps.length-5]!,land=steps[steps.length-3]!;
+    const off=last.t+(PLANT_T-last.t)*.66;
+    if(t<off)return false;
+    this.pivot(last,last.yaw,.85,b.foot.R,b.footRot.R);
+    const x0=b.foot.R.x,y0=b.foot.R.y,z0=b.foot.R.z-SPOT_Z;
+    const dir=this.cues.hipYaw*this.k*.75,scale=this.plan.scale??1;
+    const turn=smooth(off,-.17,t),recovery=smooth(.25,KICK_LAND,t);
+    // The back of the ball is reached on the exact contact frame for every
+    // body scale. The tip's direction/plane follows the true hip cue.
+    const power=this.power;
+    const along=track([[-.17,lerp(.38,.49,power)],[-.09,.32],[-.035,.23],[0,BALL_R/scale],[.035,-.10],[.10,-.31],[.17,-.49],[.27,-.55],[KICK_LAND,-.64]],t);
+    const across=track([[-.17,.13],[-.09,.08],[-.035,.025],[0,0],[.10,.055],[.17,.075],[KICK_LAND,.03]],t);
+    const y=track([[-.17,.28],[-.09,.21],[-.035,.15],[0,BALL_R/scale],[.035,.13],[.10,.20],[.17,.24],[.27,.19],[KICK_LAND,ANKLE_H-.053]],t);
+    const pitch=track([[off,.85],[-.17,.35],[-.06,.10],[0,0],[.10,.06],[.2,-.03],[KICK_LAND,0]],t);
+    euler(FACE-lerp(last.yaw,dir,turn)*(1-recovery),pitch,0,b.footRot.R);
+    tmp.copy(TOE_TIP).applyQuaternion(b.footRot.R);
+    const x=-Math.sin(dir)*along+Math.cos(dir)*across-tmp.x;
+    const z=Math.cos(dir)*along+Math.sin(dir)*across-tmp.z;
+    b.foot.R.set(lerp(lerp(x0,x,turn),land.x,recovery),lerp(lerp(y0,y-tmp.y,turn),ANKLE_H,recovery),SPOT_Z+lerp(lerp(z0,z,turn),land.z-SPOT_Z,recovery));
+    const toeY=b.foot.R.y+tmp.copy(TOE_TIP).applyQuaternion(b.footRot.R).y;
+    if(toeY<.012)b.foot.R.y+=.012-toeY;
+    const poleYaw=lerp(last.yaw,dir+.16*bump(-.35,.16,t),turn);
     b.kneePole.R.set(Math.sin(poleYaw),0,-Math.cos(poleYaw));
     return true;
   }
