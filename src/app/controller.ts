@@ -187,6 +187,9 @@ export class GameController {
       if(d.result&&h.phase!=='result'){
         const free=h.mode==='free',challenge=!free&&h.challenge?recordHeaderTarget(h.challenge,d.result,this.world.crossing):h.challenge;
         g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(free),goals:h.goals+Number(free&&d.result==='goal'),result:d.result,challenge}});
+        // Only a fully adjudicated target set can create or improve the local best.
+        // Free crosses, interruptions and incomplete sets never change it.
+        if(!free&&challenge?.attempts===HEADER_TARGET_CROSSES&&(g.settings.headerTargetBest===null||challenge.hits>g.settings.headerTargetBest))this.saveSettings({headerTargetBest:challenge.hits});
         if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}
       }
       else if(d.contact&&!d.result&&h.phase!=='contact'){g.set({headerHud:{...h,phase:'contact'}});this.audio.play('kick',.7);}

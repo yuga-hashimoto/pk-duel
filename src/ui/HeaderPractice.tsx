@@ -5,7 +5,7 @@ import {HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import {useCtl,useMenuNav,useT} from './hooks';
 import './header-practice.css';
 export function HeaderPractice(){
-  const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),lost=useGame(s=>s.graphicsLost),ref=useRef<HTMLElement>(null);
+  const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),lost=useGame(s=>s.graphicsLost),best=useGame(s=>s.settings.headerTargetBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
   const back=useCallback(()=>ctl.exitHeaderPractice(),[ctl]);
   useMenuNav(true,back,ref);
   const phase=hud?.phase,mode=hud?.mode;
@@ -31,7 +31,7 @@ export function HeaderPractice(){
       })}</span></>:<>{t('goals')} {hud.goals}/{hud.attempts}</>}</strong>
       {lane!==undefined&&<div className="header-target" role="status"><b>{t('targetDrillAim',{z:label(lane)})}</b><div className="header-target-lanes" dir="ltr" aria-hidden="true">{([-1,0,1] as const).map(a=><span key={a} data-target={a===lane}>{a===lane?'◎ ':''}{label(a)}</span>)}</div></div>}
     </header>
-    <footer><p role="status">{complete?<>{t('headerChallengeComplete')} · {run!.hits}/{HEADER_TARGET_CROSSES}{hud.phase==='result'&&<><br/>{outcome}</>}</>:outcome}{run&&hud.phase==='result'&&run.last?.actual!==null&&run.last?.actual!==undefined&&<small className="header-crossed-lane"> · {label(run.last.actual)}</small>}</p>
+    <footer><p role="status">{complete?<>{t('headerChallengeComplete')} · {run!.hits}/{HEADER_TARGET_CROSSES}{hud.phase==='result'&&<><br/>{outcome}</>}</>:outcome}{run&&hud.phase==='result'&&run.last?.actual!==null&&run.last?.actual!==undefined&&<small className="header-crossed-lane"> · {label(run.last.actual)}</small>}{ready&&run&&best!==null&&<small className="header-personal-best">{t('dailyBest',{n:best})}</small>}{ready&&run&&best!==null&&!persistent&&<small className="warn" role="alert">{t('notSaved')}</small>}</p>
       {ready&&<div className="header-mode" role="group" aria-label={t('readDrillObjective')}><button aria-pressed={hud.mode==='free'} onClick={()=>ctl.selectHeaderMode('free')}>{t('targetDrillFree')}</button><button aria-pressed={hud.mode==='target'} onClick={()=>ctl.selectHeaderMode('target')}>{t('headerChallengeT')}</button></div>}
       {ready?<button className="big" data-primary disabled={lost} onClick={()=>complete?ctl.restartHeaderChallenge():ctl.serveHeader()}><b>{t(complete?'again':'headerServe')}</b></button>:<div className="header-directions" role="group" aria-label={t('headerCue')} dir="ltr">{([-1,0,1] as const).map((a,i)=><button key={a} data-primary={a===0?true:undefined} disabled={lost||hud.phase!=='cross'} onPointerDown={e=>{if(e.isPrimary&&e.button===0)ctl.diveHeader(a);}} onClick={()=>ctl.diveHeader(a)}>{label(a)}<kbd aria-hidden="true">{i+1}</kbd></button>)}</div>}
     </footer>
