@@ -41,7 +41,7 @@ function Score() {
   return (
     <div className="score">
       <div className={`side you${so ? '' : ' solo-score'}`}>{m && face(m.seat)}<b className={so ? undefined : 'score-unit'}>{m ? m.players[m.seat].name : t(so ? 'you' : metric)}</b><Dots kicks={h.you} slots={slots} metric={metric} active={live&&(!so||h.role==='shooter')} /><strong>{count(h.you)}</strong></div>
-      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={slots} metric="goals" active={live&&h.role==='keeper'} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : t('cpu')}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
+      {so ? <div className="side cpu"><strong>{count(h.cpu)}</strong><Dots kicks={h.cpu} slots={slots} metric="goals" active={live&&h.role==='keeper'} /><b>{m ? named(m.players[m.seat ? 0 : 1]) : 'AI'}</b>{m && face(m.seat ? 0 : 1)}</div> : null}
       <div className="meta">{h.stake ? <em>{t(h.stake)}</em> : null}<span>{t('kickN', { n: h.kick })}</span>{m ? m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span> : <span>{t(h.difficulty)}</span>}<span className="who">{opp && cardText(lang, opp, 'name')}</span></div>
     </div>
   );

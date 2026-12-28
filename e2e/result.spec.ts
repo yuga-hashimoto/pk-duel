@@ -16,10 +16,14 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await page.waitForSelector('.title');
   await page.evaluate(() => { (window.__pk as unknown as MatchPage).controller.saveSettings({ language: 'ja' }); });
   await expect(page.locator('.title h1')).toHaveText('ピケスタ');
+  await page.evaluate(() => {
+    const {controller:c}=window.__pk as unknown as MatchPage;
+    c.saveSettings({cup:{stage:2,best:2,medals:3},language:'ja'});
+    c.startCup();
+  });
+  await expect(page.locator('.score .side.cpu b')).toHaveText('AI');
   const setup = await page.evaluate((keeper) => {
     const { controller: c, store } = window.__pk as unknown as MatchPage;
-    c.saveSettings({ cup: { stage: 2, best: 2, medals: 3 }, language: 'ja' });
-    c.startCup();
     // Run the real simulation without waiting for cinematics. Fix only the verdict
     // so this always exercises the medal boundary, regardless of balance changes.
     const shots = [];
@@ -32,14 +36,28 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
       c.onResult(); c.advance();
     }
     const index = shots.findIndex((s) => s.role === (keeper ? 'keeper' : 'shooter'));
-    return { index, expected: shots[index] };
+    return { index, expected: shots[index],rivals:[shots.find(s=>s.role==='keeper')!.shooter,shots.find(s=>s.role==='shooter')!.keeper] };
   }, isMobile);
   await expect(page.locator('.res-title')).toHaveText('優勝');
   await expect(page.locator('.res-stage')).toContainText('3/3');
   await expect(page.locator('.res-medal')).toContainText('メダル合計 4枚');
   await expect(page.locator('.res-foot .big')).toHaveText('次の大会へ');
+  const rivals=page.locator('.res-rivals'),faces=rivals.locator('img');
+  await expect(rivals).toBeVisible();await expect(faces).toHaveCount(2);
+  expect(await faces.evaluateAll(imgs=>imgs.map(i=>i.getAttribute('data-opponent-card')))).toEqual(setup.rivals);
+  await expect.poll(()=>faces.evaluateAll(imgs=>imgs.every(i=>(i as HTMLImageElement).naturalWidth>0))).toBe(true);
+  await expect(page.locator('.res-board .res-side').last()).toContainText('AI');
+  await expect(page.locator('.res-board .res-side').last()).not.toContainText('CPU');
+  const fitsRivals=()=>rivals.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientWidth<=el.parentElement!.clientWidth+1);
+  expect(await fitsRivals()).toBe(true);
+  if(isMobile){
+    await page.setViewportSize({width:360,height:800});
+    await expect.poll(fitsRivals).toBe(true);
+    await page.setViewportSize({width:320,height:568});
+  }
+
   await page.getByRole('button', { name: '結果を共有' }).click();
-  await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nCPU  ○○○');
+  await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nAI  ○○○');
   await page.getByRole('button', { name: '1本ずつ振り返る' }).click();
   await expect(page.locator('.res-review > li')).toHaveCount(6);
   await expect(page.locator('.res-review p').first()).toBeVisible();

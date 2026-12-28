@@ -14,6 +14,11 @@
 .res-side { display: grid; justify-items: center; gap: 7px; min-width: 0; text-align: center; }
 .res-side :is(.avatar, .res-cpu) { width: 72px; height: 72px; border-width: 3px; border-style: solid; border-color: var(--line); border-radius: 50%; }
 .res-side[data-lead] :is(.avatar, .res-cpu) { border-color: var(--tone); box-shadow: 0 0 18px color-mix(in srgb, var(--tone) 55%, transparent); }
+.res-rivals { display:flex; align-items:center; justify-content:center; width:72px; height:72px; }
+.res-side:has(.res-rivals) { grid-template-columns:minmax(0,1fr); }
+.res-rivals[data-pair] { width:104px; max-width:100%; min-width:0; }
+.res-side .res-rivals[data-pair] .avatar { flex:none; width:58%; height:auto; aspect-ratio:1; }
+.res-rivals[data-pair] .avatar + .avatar { margin-inline-start:-16%; }
 .res-cpu { display: grid; place-items: center; background: #1c2741; font: 800 22px/1 var(--cond); }
 .res-side > b { max-width: 100%; font-size: 14px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; word-break: auto-phrase; }
 .final .tally { display: flex; align-items: center; gap: 10px; height: 72px; font-size: 76px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -57,7 +62,7 @@
 @media (max-height: 700px) {
   .res-scroll { gap: 10px; padding-top: 10px; } .res-top, .res-mid { gap: 8px; }
   .res-title h2 { font-size: min(68px, calc(90cqw / var(--w))); } .res-title::after { height: 4px; margin-top: 2px; }
-  .res-side { gap: 4px; } .res-side :is(.avatar, .res-cpu) { width: 52px; height: 52px; } .final .tally { height: 52px; font-size: 54px; }
+  .res-side { gap: 4px; } .res-side :is(.avatar, .res-cpu, .res-rivals) { width: 52px; height: 52px; } .final .tally { height: 52px; font-size: 54px; } .res-side .res-rivals[data-pair] { width:76px; }
   .res-nums > div { gap: 3px; padding: 8px; } .res-nums .coin, .res-nums strong { font-size: 27px; } .res-row { min-height: 34px; padding: 5px 12px; }
   .res-foot { gap: 7px; padding-bottom: 10px; } .res-foot .big { min-height: 56px; padding-block: 6px; } .res-foot .big b { font-size: 23px; } .res-alt button { min-height: 44px; }
 }

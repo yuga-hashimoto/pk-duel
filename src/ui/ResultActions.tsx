@@ -99,6 +99,7 @@ export function ResultActions({ kicks, score, daily, survival, solo }: {
 }) {
   const t = useT(), [open, setOpen] = useState<'review' | 'share' | null>(null);
   const toggle = (tab: typeof open) => setOpen(open === tab ? null : tab);
+  const otherLabel=score?.cpu?'AI':t('opponent');
   return <section className="res-actions res-card">
     <div>
       {!!kicks?.length && <button aria-label={t('matchReview')} aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}
@@ -106,7 +107,7 @@ export function ResultActions({ kicks, score, daily, survival, solo }: {
     </div>
     {!!kicks?.length && <MatchCoach kicks={kicks} />}
     {open === 'review' && kicks && <Review kicks={kicks} />}
-    {open==='share'&&score&&<ScorePreview text={scoreText(score.you,score.them,t('you'),t(score.cpu?'cpu':'opponent'),t('appName'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={t(score.cpu?'cpu':'opponent')}/></ScorePreview>}
+    {open==='share'&&score&&<ScorePreview text={scoreText(score.you,score.them,t('you'),otherLabel,t('appName'))}><ScoreImage you={score.you} them={score.them} ownLabel={t('you')} otherLabel={otherLabel}/></ScorePreview>}
     {open==='share'&&!score&&daily&&<ScorePreview text={dailyScoreText(daily,t('appName'))}><DailyScoreImage model={daily}/></ScorePreview>}
     {open==='share'&&!score&&!daily&&survival&&<ScorePreview text={survivalScoreText(survival,t('appName'))}><SurvivalScoreImage model={survival}/></ScorePreview>}
     {open==='share'&&!score&&!daily&&!survival&&solo&&<ScorePreview text={soloScoreText(solo,t('appName'))}><SoloScoreImage model={solo}/></ScorePreview>}
