@@ -96,7 +96,7 @@ export class Club {
   }
   async draw(n: 1 | 10, key: string, pay: Pay = 'coins'): Promise<DrawReply> { const r = await this.call<DrawReply>('draw', { n, key, pay, odds: ODDS_SHOWN }); await this.keep(r.profile); return r; }
   /** One level more for a card, for coins or gems. */
-  async train(card: string, pay: Pay = 'coins'): Promise<void> { await this.keep(await this.call<Profile>('train', { card, pay, level: useClub.getState().profile.owned[card] })); }
+  async train(card: string, pay: Pay = 'coins'): Promise<Profile> { return this.keep(await this.call<Profile>('train', { card, pay, level: useClub.getState().profile.owned[card] })); }
   /** One of today's cards. */
   async buy(card: string, pay: Pay = 'coins'): Promise<CardReply> { const r = await this.call<CardReply>('buy', { card, pay }); await this.keep(r.profile); return r; }
   /** Has the server read what was bought. False = it could not be asked; the next sign-in tries again. */

@@ -33,11 +33,38 @@ export function SquadRow({ squad, owned, slot, onPick }: { squad: Squad; owned: 
   return <div className="squad">{[-1, 0, 1, 2, 3, 4].map((i) => { const c = cardOf(slotCard(squad, i))!, face = <><CardFace card={c} level={owned[c.id] ?? 1} /><small>{i < 0 ? 'GK' : i + 1}</small></>; return onPick ? <button key={i} aria-pressed={slot === i} data-up={trainable(p, c.id) ? '' : undefined} onClick={() => onPick(i)}>{face}</button> : <div key={i}>{face}</div>; })}</div>;
 }
 
-/** A sure level for coins. The figures behind it grow at once. */
+/** A sure level for coins. Celebrate the confirmed change, never a refresh
+ * or an optimistic level inferred from the price button. */
 function Training({ card, level, main }: { card: Card; level: number; main: boolean }) {
-  const t = useT(), ctl = useCtl(), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), online = useClub((s) => s.net === 'online'), [busy, setBusy] = useState(false), [why, setWhy] = useState<ApiError | null>(null), price = trainPrice(card, level); if (price === null || !online) return null;
-  const train = async (pay: Pay = 'coins') => { if (busy) return; setBusy(true); setWhy(null); try { await ctl.club.train(card.id, pay); ctl.sound(level + 1 >= MAX_LEVEL ? 'cheer' : 'confirm'); } catch (e) { setWhy(e instanceof ClubError ? e.why : 'busy'); } finally { setBusy(false); } };
-  return <div className="training"><button className={main ? 'big' : 'line'} data-primary={main ? '' : undefined} disabled={busy || coins < price} onClick={() => void train()}><b>{t('trainTo', { n: level + 1 })}</b><span><em className="coin">{price.toLocaleString()}</em> {t('trainD', { n: PER_LEVEL })}</span></button>{gemsToo && <button className="line" disabled={busy || gems < price} onClick={() => void train('gems')}><b>{t('trainGems')}</b><em className="gem">{price.toLocaleString()}</em></button>}{why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}</div>;
+  const t=useT(),ctl=useCtl(),coins=useClub(s=>s.profile.coins),gems=useClub(s=>s.profile.gems),gemsToo=useGemsToo(),online=useClub(s=>s.net==='online');
+  const [busy,setBusy]=useState(false),[why,setWhy]=useState<ApiError|null>(null),[gain,setGain]=useState<{from:number;to:number}|null>(null),pending=useRef(false),active=useRef(false);
+  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
+  const price=trainPrice(card,level),earned=gain?.to===level?gain:null,max=earned?.to===MAX_LEVEL,gainRef=useRef<HTMLDivElement>(null);
+  // On a short screen a longer translation can replace the clicked button
+  // below the fold. Reveal only the newly confirmed feedback, not passive refreshes.
+  useLayoutEffect(()=>{if(earned)gainRef.current?.scrollIntoView?.({block:'nearest',inline:'nearest'});},[earned]);
+  const train=async(pay:Pay='coins')=>{
+    const before=useClub.getState();
+    if(pending.current||before.net!=='online'||price===null||before.profile.owned[card.id]!==level||before.profile[pay]<price)return;
+    pending.current=true;setBusy(true);setWhy(null);setGain(null);
+    try{
+      const result=await ctl.club.train(card.id,pay),live=useClub.getState().profile,after=result.owned[card.id];
+      if(active.current&&result.id===before.profile.id&&live.id===result.id&&after===level+1&&live.owned[card.id]===after){
+        setGain({from:level,to:after});ctl.sound(after===MAX_LEVEL?'cheer':'confirm');
+      }
+    }catch(e){if(active.current)setWhy(e instanceof ClubError?e.why:'busy');}
+    finally{pending.current=false;if(active.current)setBusy(false);}
+  };
+  if(!earned&&(!online||price===null))return null;
+  return <div className="training">
+    {earned&&<div ref={gainRef} className="training-gain" data-max={max} key={earned.to} role="status">
+      <b>{t('levelUp')}{max&&<span className="training-max-medal">MAX</span>}</b>
+      <span>{t('strength')} <strong>{strengthOf(card,earned.from)} → {strengthOf(card,earned.to)}</strong></span>
+    </div>}
+    {online&&price!==null&&<><button className={main?'big':'line'} data-primary={main?'':undefined} disabled={busy||coins<price} onClick={()=>void train()}><b>{t('trainTo',{n:level+1})}</b><span><em className="coin">{price.toLocaleString()}</em> {t('trainD',{n:PER_LEVEL})}</span></button>
+      {gemsToo&&<button className="line" disabled={busy||gems<price} onClick={()=>void train('gems')}><b>{t('trainGems')}</b><em className="gem">{price.toLocaleString()}</em></button>}
+      {why&&<p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}</>}
+  </div>;
 }
 
 function CardRecentForm({card,level}:{card:Card;level:number}){
@@ -64,7 +91,7 @@ export interface Offer { price: number; busy: boolean; why: ApiError | null; onB
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
 export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial,trialFirst=false }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison;onTrial?:()=>void;trialFirst?:boolean }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1), [told, setTold] = useState<Key | null>(null); useMenuNav(true, onClose);
-  const max=level===MAX_LEVEL;
+  const account=useClub(s=>s.profile.id),max=level===MAX_LEVEL;
   useEffect(() => { ctl.showcase(card.id,max); return () => ctl.showcase(null); }, [ctl, card.id,max]);
   const previous = compare && figuresOf(compare.card, compare.level);
   const trial=onTrial&&<button className="line card-trial" data-primary={trialFirst?'':undefined} onClick={onTrial}><b>{t('cardTrial')}{!level&&<> · {t('levelN',{n:1})}{!trialFirst&&<> · {t('notOwned')}</>}</>}</b><small>{t('cardTrialD')}</small></button>;
@@ -77,7 +104,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
         {trialFirst&&trial}
         {offer && <div className="training"><button className="big" data-primary={trialFirst&&onTrial?undefined:''} disabled={offer.busy || coins < offer.price} onClick={() => offer.onBuy('coins')}><b>{t(level ? 'buyLevel' : 'buy')}</b><span><em className="coin">{offer.price.toLocaleString()}</em></span></button>{gemsToo && <button className="line" disabled={offer.busy || gems < offer.price} onClick={() => offer.onBuy('gems')}><b>{t('buyGems')}</b><em className="gem">{offer.price.toLocaleString()}</em></button>}{offer.why && <p className="warn" role="alert">{t(`e_${offer.why}` as Key)}</p>}</div>}
         {compare && <div className="lineup-compare"><small>{compare.slot < 0 ? 'GK' : `#${compare.slot + 1}`} · {t('inTeam')} · {cardText(lang, compare.card.profile, 'name')}</small><b>{t('strength')} {strengthOf(compare.card, compare.level)} → {strengthOf(card, level ?? 1)}</b><small className="lineup-team-strength">{t('inTeam')} · {t('strength')} {compare.teamBefore} → {compare.teamAfter}</small></div>}
-        {level && !offer ? <Training card={card} level={level} main={(!trialFirst||!onTrial)&&(!onUse||!!using)} /> : null}
+        {level && !offer ? <Training key={account+":"+card.id} card={card} level={level} main={(!trialFirst||!onTrial)&&(!onUse||!!using)} /> : null}
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         {!trialFirst&&trial}
         {level&&!offer&&<CardRecentForm key={'form-'+card.id} card={card} level={level}/>}
