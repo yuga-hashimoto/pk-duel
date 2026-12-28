@@ -208,3 +208,35 @@ it('shows sharing only for a fully retained single-pace practice session and del
     render(1);expect(host.querySelector('.practice-share-toggle')).toBeNull();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('shows actual card-trial goals per technique, and never calls a no-release fallback an Inside kick',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const c={startPractice:vi.fn()} as unknown as GameController;
+  const s:Scenario={human:'shooter',view:'shooter',shooter:'sofia_vale',keeper:'brandt',difficulty:'pro',scale:1,marks:null,gaze:false,patch:{},choose:true,trialCard:{id:'sofia_vale',level:1,preview:true},limit:5};
+  const rows=[
+    {attempt:1,achieved:true,outcome:'goal' as const,scale:1,playedTechnique:'outside' as const,signatureUsed:true},
+    {attempt:2,achieved:false,outcome:'saved' as const,scale:1,playedTechnique:'outside' as const,signatureUsed:true},
+    {attempt:3,achieved:false,outcome:'miss' as const,scale:1,playedTechnique:null,signatureUsed:false},
+  ];
+  const progress={attempts:3,successes:1,best:1,streak:0};
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  const render=(scenario:Scenario)=>act(()=>{
+    useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:createPracticeSummary(scenario,progress,null,[],undefined,rows)});
+    root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>);
+  });
+  try{
+    render(s);
+    const report=host.querySelector('.trial-technique-breakdown')!;
+    expect(report).not.toBeNull();
+    expect(report.querySelector('[data-technique="outside"]')?.textContent).toContain('1/2');
+    expect(report.querySelector('[data-technique="outside"]')?.textContent).toContain('Signature kick');
+    expect(report.querySelector('[data-technique="none"]')?.textContent).toContain('0/1');
+    expect(report.querySelector('[data-technique="inside"]')).toBeNull();
+    const detail=()=>host.querySelector('.practice-recent-detail')!;
+    expect(detail().querySelector('.practice-recent-technique')?.textContent).toContain('No release recorded');
+    act(()=>host.querySelector<HTMLButtonElement>('.practice-recent li:first-child button')!.click());
+    expect(detail().querySelector('.practice-recent-technique')?.textContent).toContain('Signature kick');
+    render({...s,trialCard:undefined});
+    expect(host.querySelector('.trial-technique-breakdown')).toBeNull();
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

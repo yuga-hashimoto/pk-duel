@@ -1,5 +1,5 @@
 import {RUN_UP_ORDER} from '../core/kick';
-import {runKey} from './Kicks';
+import {kickKey,runKey} from './Kicks';
 import {PracticeScoreImage} from './ScoreImage';
 import {ScorePreview} from './ResultActions';
 import {practiceScoreModel,practiceScoreText} from '../app/shareScore';
@@ -7,7 +7,7 @@ import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {useId,useMemo,useState} from 'react';
 import {useClub} from '../app/club';
 import {useGame} from '../app/store';
-import {commonPracticeFailure,practiceKeeperOutcomes,type PracticeResult} from '../app/practiceProgress';
+import {commonPracticeFailure,practiceKeeperOutcomes,trialTechniqueBreakdown,type PracticeResult} from '../app/practiceProgress';
 import {practiceObjectiveKey,focusedRunUpScenario,focusedOpponentScenario,recommendPracticeFollowUp} from '../app/practiceSummary';
 import {zoneForView} from '../core/targetDrill';
 import {cardOf} from '../core/cards';
@@ -27,6 +27,7 @@ export function PracticeSummaryScreen(){
   const back=()=>{if(s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary){ctl.returnToPracticeSummary();return;}if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}if(s.trialCard&&ctl.canReturnToShop){ctl.returnToShop();return;}if(s.trialCard&&ctl.canReturnToTeam){ctl.returnToTeam();return;}useGame.getState().set({screen:s.trialCard?.origin==='shop'?'shop':s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
   const followUp=recommendPracticeFollowUp(summary);
   const rate=Math.round(100*p.successes/p.attempts),keeperOutcomes=s.human==='keeper'?practiceKeeperOutcomes(byPace):null;
+  const techniques=s.human==='shooter'&&s.trialCard?trialTechniqueBreakdown(recentResults,p.attempts):[];
   const backText=s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary?`${t('back')} · ${t('practiceSummaryT')}`:s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t(s.trialCard.origin==='shop'?'shop':'cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
   return <Panel title={t('practiceSummaryT')} onBack={back} foot={<button className="big practice-summary-repeat" data-primary onClick={()=>summary.reference?ctl.startPractice(s,null,summary.reference):ctl.startPractice(s)}><b>{t('again')}</b></button>}>
     <section className="practice-summary">
@@ -47,6 +48,12 @@ export function PracticeSummaryScreen(){
         <div className="stat"><dt>{t('best')}</dt><dd>{p.best}</dd></div>
       </dl>
       {byPace.length>0&&<section className="practice-pace-breakdown" aria-label={t('gameSpeed')}><h4>{t('gameSpeed')}</h4><ul>{byPace.map(row=><li key={row.scale} data-pace={row.scale}><span>{Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><strong>{Math.round(row.successes*100/row.attempts)}%</strong>{!!row.reactionSamples&&row.reactionTotalMs!==undefined&&row.bestReactionMs!==undefined&&<small className="practice-pace-reaction">{t('avgReaction')} {Math.round(row.reactionTotalMs/row.reactionSamples)}ms ({t('kicks')} {row.reactionSamples}) · {t('bestReaction')} {Math.round(row.bestReactionMs)}ms</small>}</li>)}</ul></section>}
+      {techniques.length>0&&<section className="trial-technique-breakdown" aria-label={t('kicksT')+' · '+t('goals')}>
+        <h4>{t('kicksT')} · {t('goals')}</h4>
+        <ul>{techniques.map(row=><li key={(row.technique??'none')+row.signature} data-technique={row.technique??'none'}>
+          <span>{row.technique===null?t('releaseNoInput'):t(kickKey(row.technique))}{row.signature&&<small>★ {t('signatureT')}</small>}</span><b>{row.goals}/{row.attempts}</b>
+        </li>)}</ul>
+      </section>}
       {s.mixedRunUp&&byRunUp?.length>0&&<section className="practice-runup-breakdown" aria-label={t('runUpT')}><h4>{t('runUpT')} · {t(practiceObjectiveKey(s))}</h4><ul>{[...byRunUp].sort((a,b)=>a.scale-b.scale||RUN_UP_ORDER.indexOf(a.runUp)-RUN_UP_ORDER.indexOf(b.runUp)).map(row=><li key={row.runUp+row.scale} data-run-up={row.runUp} data-pace={row.scale}><span>{t(runKey(row.runUp))} · {Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><button aria-label={t('practice')+' · '+t(runKey(row.runUp))+' · '+Math.round(row.scale*100)+'%'} onClick={()=>{const next=focusedRunUpScenario(summary,row.runUp,row.scale);if(next)ctl.focusPracticeFromSummary(next);}}>{t('practice')}</button></li>)}</ul></section>}
       {s.mixedOpponent&&byOpponent?.length>0&&<details className="practice-runup-breakdown practice-rival-breakdown" open={byOpponent.length<=6}><summary>{t('opponent')} · {t(practiceObjectiveKey(s))} ({byOpponent.length})</summary><ul>{[...byOpponent].sort((a,b)=>a.scale-b.scale||b.attempts-a.attempts||a.opponentId.localeCompare(b.opponentId)).map(row=>{const rival=cardOf(row.opponentId);if(!rival)return null;const name=cardText(lang,rival.profile,'name'),next=focusedOpponentScenario(summary,row.opponentId,row.scale,squad);return <li key={row.opponentId+row.scale} data-practice-rival={row.opponentId} data-pace={row.scale}><span>{name} · {Math.round(row.scale*100)}%</span><b>{row.successes}/{row.attempts}</b><button disabled={!next} aria-label={t('practice')+' · '+name+' · '+Math.round(row.scale*100)+'%'} onClick={()=>{if(next)ctl.focusPracticeFromSummary(next);}}>{t('practice')}</button></li>;})}</ul></details>}
       {followUp&&<section className="practice-remedial"><p>{t('weak',{z:followUp.feedback.kind==='reason'?reasonText(lang,followUp.feedback.key):t(followUp.feedback.key)})} · {followUp.count}× · {Math.round(s.scale*100)}%</p><button className="line practice-remedial-drill" onClick={()=>ctl.focusPracticeFromSummary(followUp.scenario)}><b>{t('drill')} · {t(followUp.objective)}</b><span>{t(followUp.objective==='readDrillT'?'readDrillD':'releaseDrillD')}</span></button></section>}
@@ -71,7 +78,8 @@ function PracticeRecent({rows,objective,retry}:{rows:readonly PracticeResult[];o
   if(!selected)return null;
   const focus=commonPracticeFailure(rows),rival=selected.opponentId?cardOf(selected.opponentId):null;
   const feedback=(row:PracticeResult)=>row.failure?(row.failure.kind==='label'?t(row.failure.key):reasonText(lang,row.failure.key)):null;
-  const label=(row:PracticeResult)=>`${t('kickN',{n:row.attempt})} · ${t(objective)} ${row.achieved?'1/1':'0/1'} · ${t(row.outcome)} · ${Math.round(row.scale*100)}%${feedback(row)?' · '+feedback(row):''}`;
+  const techniqueText=(row:PracticeResult)=>row.playedTechnique===undefined?null:row.playedTechnique===null?t('releaseNoInput'):t(kickKey(row.playedTechnique))+(row.signatureUsed?' · ★ '+t('signatureT'):'');
+  const label=(row:PracticeResult)=>`${t('kickN',{n:row.attempt})} · ${t(objective)} ${row.achieved?'1/1':'0/1'} · ${t(row.outcome)} · ${Math.round(row.scale*100)}%${techniqueText(row)?' · '+techniqueText(row):''}${feedback(row)?' · '+feedback(row):''}`;
   return <section className="practice-recent" aria-label={`${t('recent')} · ${t(objective)}`}>
     <h4>{t('recent')} · {t(objective)}</h4>
     <ol>{rows.map(row=><li key={row.attempt} data-achieved={row.achieved} data-outcome={row.outcome} data-pace={row.scale} aria-label={label(row)}>
@@ -82,11 +90,12 @@ function PracticeRecent({rows,objective,retry}:{rows:readonly PracticeResult[];o
     <div id={id} className="practice-recent-detail" data-attempt={selected.attempt} aria-live="polite">
       <h4>{t('details')} · {t('kickN',{n:selected.attempt})}</h4>
       <p>{t(objective)} {selected.achieved?'1/1':'0/1'} · {t(selected.outcome)} · {Math.round(selected.scale*100)}%</p>
+      {techniqueText(selected)&&<p className="practice-recent-technique">{techniqueText(selected)}</p>}
       {selected.runUp&&<p>{t('runUpT')}: {t(runKey(selected.runUp))}</p>}
       {rival&&<p className="practice-recent-opponent">{t('opponent')}: {cardText(lang,rival.profile,'name')}</p>}
-      {(selected.reactionMs!=null||selected.releaseBeforeMs!==undefined||selected.speedKmh!==undefined)&&<p className="practice-recent-measurements">
+      {(selected.reactionMs!=null||(selected.releaseBeforeMs!==undefined&&selected.playedTechnique!==null)||selected.speedKmh!==undefined)&&<p className="practice-recent-measurements">
         {selected.reactionMs!=null&&<span>{t('reaction',{n:selected.reactionMs})}</span>}
-        {selected.releaseBeforeMs!==undefined&&<span>{selected.releaseBeforeMs===null?t('releaseNoInput'):t('releaseBefore',{n:selected.releaseBeforeMs})}</span>}
+        {selected.releaseBeforeMs!==undefined&&selected.playedTechnique!==null&&<span>{selected.releaseBeforeMs===null?t('releaseNoInput'):t('releaseBefore',{n:selected.releaseBeforeMs})}</span>}
         {selected.speedKmh!==undefined&&<span>{t('speed',{n:selected.speedKmh})}</span>}
       </p>}
       {feedback(selected)&&<p className="practice-recent-feedback">{feedback(selected)}</p>}
