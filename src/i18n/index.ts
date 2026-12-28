@@ -113,7 +113,7 @@ const T = {
   form_bull: ['猛牛', 'Raging Bull'], form_leap: ['飛翔', 'Leap'], form_wings: ['大鷲', 'Eagle'], form_stutter: ['小刻み', 'Quick Feet'], form_freeze: ['急停止', 'Dead Stop'],
   form_emperor: ['王の歩み', 'Royal Walk'], form_drunk: ['千鳥足', 'Stagger'], form_skip: ['スキップ', 'Skip'], form_floater: ['空中散歩', 'Air Walk'], form_dancer: ['舞', 'Dancer'],
   form_bouncer: ['弾むつま先', 'Bouncer'], form_oneStep: ['ワンステップ', 'One Step'], form_ninja: ['忍び走り', 'Shadow Run'], form_iai: ['居合', 'Quick Draw Blade'], form_toePoke: ['つま先突き', 'Toe Poke'],
-  form_gunslinger: ['早撃ち', 'Gunslinger'],
+  form_gunslinger: ['早撃ち', 'Gunslinger'], form_rabona: ['ラボーナ', 'Rabona'], form_backheel: ['ヒールキック', 'Backheel'],
   k_inside: ['インサイド', 'Side-foot'], k_instep: ['強打', 'Power'], k_curl: ['巻く', 'Curl'], k_outside: ['アウト', 'Outside'], k_knuckle: ['無回転', 'Knuckle'], k_low: ['地を這う', 'Low drive'], k_panenka: ['チップ', 'Chip'],
   k_insideD: ['いちばん正確。速さは控えめ。', 'The most accurate, at a modest pace.'], k_instepD: ['止めにくい速さ。狙いは大きく散らばる。', 'Too fast to stop, but it sprays widely.'], k_curlD: ['途中で曲がり、伸ばした手を避けて隅へ。', 'Bends late, around the glove and into the corner.'],
   k_outsideD: ['腰に出にくく読まれにくい。精度は落ちる。', 'Your hips give little away. Less accurate.'], k_knuckleD: ['空中で揺れ、つかめない。狙いは散らばりやすい。', 'Wobbles and cannot be held. Harder to place.'], k_lowD: ['高さは選べない。手の下を抜ける速い球。', 'Always along the grass, fast, under the gloves.'],

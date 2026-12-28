@@ -735,6 +735,8 @@
 "form_ninja":"Carrera Sombra",
 "form_iai":"Desenfunde",
 "form_toePoke":"Toque de Punta",
+"form_backheel":"Taconazo",
+"form_rabona":"Rabona",
 "form_gunslinger":"Pistolero"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Juez de los Muertos","Las mentiras no pasan","En su libro están todos los penaltis que has fallado.","Juzga tus gestos y caderas. Varía todo y busca las esquinas."],
 "gaia":["Gaila, Madre Tierra","Lo abraza todo","Recoge todo lo que cae: semillas, balones, días malos.","Sus brazos cubren la tierra. Dale con todo al rincón lejano."],
 "leviathan":["Leviatán el Dragón Marino","Se traga la marea","Se alegra con las tormentas. Solo juega en casa con marea alta.","Se alza pronto como una ola. Deja que rompa y busca el otro lado."],
-"infinity":["Nova el Infinito","Detiene cada línea temporal","Ya paró el tiro que hiciste en otro universo.","Su gesto es ilusión y espera. Solo entra la perfección."]
+"infinity":["Nova el Infinito","Detiene cada línea temporal","Ya paró el tiro que hiciste en otro universo.","Su gesto es ilusión y espera. Solo entra la perfección."],
+"mina_kisaragi":["Mina Kisaragi","Raso · Taconazo","Se acerca de espaldas y golpea con el talón.","Siempre raso y rápido, bajo los guantes."],
+"amina_diallo":["Amina Diallo","Potencia · Sprint Total","Más potencia, menos precisión.","Imparable de rápido, pero se dispersa mucho."],
+"elena_marquez":["Elena Marquez","Rosca · Serpenteo","Las roscas y exteriores se curvan más","Se curva al final, rodea el guante y entra en la escuadra."],
+"freya_lind":["Freya Lind","Panenka · Frenazo","Se detiene para atraer estiradas tempranas. Algo menos de potencia.","Flota al centro. Mal contra porteros que esperan o dos veces seguidas."],
+"sofia_vale":["Sofia Vale","Exterior · Rabona","Cruza la pierna de golpeo por detrás de la de apoyo.","La cadera apenas avisa. Menos precisión."],
+"hana_mori":["Hana Mori","Quedarse en el centro","Mantiene la calma cuando importa","Flota al centro. Mal contra porteros que esperan o dos veces seguidas."],
+"samira_haddad":["Samira Haddad","Tirarse pronto","Se lanza antes","Se detiene para atraer estiradas tempranas. Algo menos de potencia."],
+"imani_brooks":["Imani Brooks","Leer y tirarse","Las manos siguen más el balón","Se curva al final, rodea el guante y entra en la escuadra."],
+"lin_qiao":["Lin Qiao","Tirarse tarde","Las manos siguen más el balón","Imparable de rápido, pero se dispersa mucho."],
+"leona_costa":["Leona Costa","Leer y tirarse","Mantiene la calma cuando importa","La cadera apenas avisa. Menos precisión."]
 }
 }

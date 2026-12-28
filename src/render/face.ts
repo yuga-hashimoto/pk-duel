@@ -26,7 +26,8 @@ export interface Face { nose: number; noseWide: number; jaw: number; lips: numbe
 export function faceOf(l: Look): Face {
   let n = 7; for (const c of `${l.skin}${l.hair}${l.style}${l.beard}${l.build}`) n = (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0;
   const r = (i: number, lo: number, hi: number) => lo + (hi - lo) * hash((n % 9973) + i * 13.7);
-  return { nose: r(1, 0.86, 1.16), noseWide: r(2, 0.88, 1.24), jaw: r(3, 0.94, 1.03) + l.build * 0.05, lips: r(4, 0.75, 1.35), brow: r(5, 0.7, 1.35), cheek: r(6, 0.7, 1.3), chin: r(7, 0.7, 1.35), eyes: r(8, 0.94, 1.05) };
+  const shape = l.silhouette === 'woman' ? { jaw: 0.93, brow: 0.76, chin: 0.9 } : { jaw: 1, brow: 1, chin: 1 };
+  return { nose: r(1, 0.86, 1.16), noseWide: r(2, 0.88, 1.24), jaw: (r(3, 0.94, 1.03) + l.build * 0.05) * shape.jaw, lips: r(4, 0.75, 1.35), brow: r(5, 0.7, 1.35) * shape.brow, cheek: r(6, 0.7, 1.3), chin: r(7, 0.7, 1.35) * shape.chin, eyes: r(8, 0.94, 1.05) };
 }
 
 /** Texture columns are closer together on the face than on the back of the head. */

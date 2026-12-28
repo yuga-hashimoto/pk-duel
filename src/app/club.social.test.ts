@@ -1,3 +1,4 @@
+import { CATALOG_HEADER, CATALOG_REVISION } from '../core/catalog';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Club, ClubError, NEWCOMER, useClub, type Vault } from './club';
 
@@ -58,4 +59,28 @@ it('shows a successful fresh join immediately while local token persistence is s
     expect(c.connect()).toBe(connecting);
   }finally{release();await connecting;}
   expect(finished).toBe(true);expect(kept.get('token')).toBe('test-token');
+});
+
+it('sends the exact catalog automatically and preserves the token and cached team on an outdated response',async()=>{
+  const cached=profile({id:'cached',name:'Cached',coins:700});
+  kept.set('club',cached);
+  const fetcher=vi.fn(async (_url:string, options:RequestInit)=>{
+    expect(new Headers(options.headers).get(CATALOG_HEADER)).toBe(CATALOG_REVISION);
+    return Response.json({error:'old'},{status:409});
+  });
+  const c=new Club(vault,fetcher as unknown as typeof fetch);
+  await c.open();expect(await c.connect()).toBe(false);
+  expect(useClub.getState().net).toBe('old');expect(useClub.getState().profile).toEqual(cached);
+  expect(c.token).toBe('old');expect(kept.get('token')).toBe('old');
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  fetcher.mockResolvedValueOnce(Response.json(cached));
+  expect(await c.connect()).toBe(true);expect(useClub.getState().net).toBe('online');
+  expect(c.token).toBe('old');expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it('does not report an online connection when a post-login catalog sync is rejected',async()=>{
+  const c=club(path=>path==='me'?[200,profile({id:'cached'})]:[409,{error:'old'}]);
+  c.sells=true;await c.open();expect(await c.connect()).toBe(false);
+  expect(useClub.getState().net).toBe('old');expect(c.token).toBe('old');
+  expect(asked.map(x=>x.path)).toEqual(['me','sync']);
 });

@@ -2,7 +2,7 @@
  * The ways of running up and kicking. A form belongs to a card and never changes.
  *
  * A form is only theatre. It can pick one of the run-ups (which alone decides pace, spread and how long the body hides) and the angle
- * of approach, but never touches `ShooterCues`, the hips and plant foot that tell the truth, or where the foot meets the ball.
+ * of approach, but never touches `ShooterCues` or where the foot meets the ball. Rabona changes the support position and crossing-leg trajectory, not the aim cues or the simulation's contact time.
  * Everything is a pure function of time: no random numbers, so both phones and the server see the same.
  */
 import { bump, lerp, smooth } from '../mathx';
@@ -55,14 +55,14 @@ export interface Steps {
 }
 /** Multiples of the swing of the technique. Never `open`: that decides where the foot meets the ball. */
 export interface SwingScale { back?: number; follow?: number; through?: number; wrap?: number; side?: number; over?: number }
-export interface KickForm { runUp: RunUp; angle?: number; ritual?: Act; carry?: Act; steps?: Steps; swing?: SwingScale; finish?: Act }
+export interface KickForm { /** Strike the ball with the kicking boot crossing behind the opposite support leg. */ crossBehind?: boolean; /** Turn away from the goal and contact the ball with the heel. */ backHeel?: boolean; runUp: RunUp; angle?: number; ritual?: Act; carry?: Act; steps?: Steps; swing?: SwingScale; finish?: Act }
 
 export type FormId =
   | 'classic' | 'sidewinder' | 'crane' | 'robot' | 'spin' | 'whip' | 'prayer'
   | 'statue' | 'sprint' | 'straight' | 'bull' | 'leap' | 'wings'
   | 'stutter' | 'freeze' | 'emperor' | 'drunk'
   | 'skip' | 'floater' | 'dancer' | 'bouncer'
-  | 'oneStep' | 'ninja' | 'iai' | 'toePoke' | 'gunslinger';
+  | 'oneStep' | 'ninja' | 'iai' | 'toePoke' | 'gunslinger' | 'rabona' | 'backheel';
 
 const { abs, max, sin, sign, floor, sqrt, PI } = Math;
 /** 0..1 → up and down once over [from, to], flat at both ends */
@@ -247,6 +247,18 @@ export const FORMS: Readonly<Record<FormId, KickForm>> = {
     carry: (a) => { a.arm('L', 0.35 - 0.25 * a.beat, 0.3, 0.9); a.arm('R', 0.35 + 0.25 * a.beat, 0.3, 0.9); a.chest(0.22); },
     finish: (a) => { a.arms(0.6, 0.7, 0.7); a.chest(0.08); },
   },
+  backheel: {
+    runUp: 'normal', angle: 0.42, backHeel:true, steps: { len:0.63, stance:0.08 },
+    ritual: a => { a.arm('L',0.2,0.7,0.6); a.arm('R',0.05,0.3,0.7); a.head(-0.12); },
+    carry: a => { a.arm('L',0.1,1.1,0.55); a.arm('R',0.2,1.15,0.45); a.chest(-0.08,0.18); },
+    finish: a => { a.arms(0.12,0.8,0.5); a.chest(0.08); },
+  },
+  rabona: {
+    runUp: 'normal', angle: 0.22, crossBehind:true, steps: { len: 0.84, stance: 0.1 },
+    ritual: a => { a.arms(-0.22, 0.85, 0.3); a.chest(0.12,-0.15); a.head(0.2); },
+    carry: a => { a.arm('L', 0.05, 1.4, 0.22); a.arm('R', 0.1, 1.25, 0.28); a.chest(0.18,-0.25); },
+    finish: a => { a.arms(0.15, 1.25, 0.35); a.chest(-0.16,-0.15); },
+  },
   gunslinger: {
     runUp: 'short', steps: { stance: 0.11 }, swing: { side: 0.8 },
     ritual: holstered, carry: holstered,
@@ -256,7 +268,7 @@ export const FORMS: Readonly<Record<FormId, KickForm>> = {
 
 export const FORM_ORDER = [
   'classic', 'sidewinder', 'crane', 'robot', 'spin', 'whip', 'prayer', 'statue', 'sprint', 'straight', 'bull', 'leap', 'wings',
-  'stutter', 'freeze', 'emperor', 'drunk', 'skip', 'floater', 'dancer', 'bouncer', 'oneStep', 'ninja', 'iai', 'toePoke', 'gunslinger',
+  'stutter', 'freeze', 'emperor', 'drunk', 'skip', 'floater', 'dancer', 'bouncer', 'oneStep', 'ninja', 'iai', 'toePoke', 'gunslinger', 'rabona', 'backheel',
 ] as const satisfies readonly FormId[];
 
 /** 0.75..1.15 from the card's id: two cards with the same form do not move quite alike. */

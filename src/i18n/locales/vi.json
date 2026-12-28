@@ -735,6 +735,8 @@
 "form_ninja":"Bước ninja",
 "form_iai":"Rút kiếm",
 "form_toePoke":"Chọt mũi chân",
+"form_backheel":"Đánh gót",
+"form_rabona":"Rabona",
 "form_gunslinger":"Tay súng nhanh"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Diêm Vương","Không lọt lời dối","Sổ của ông ghi đủ mọi quả phạt đền bạn từng đá hỏng.","Ông xét cả thói quen lẫn hông. Mỗi lần một kiểu, nhắm góc sâu."],
 "gaia":["Gaila, Mẹ Đất","Ôm trọn mọi thứ","Thứ gì rơi xuống cũng đỡ: hạt giống, quả bóng, cả ngày tệ.","Tầm tay trải khắp đất. Dồn hết lực vào góc xa."],
 "leviathan":["Leviath, hải long","Nuốt cả thủy triều","Đêm bão thì vui tính. Chỉ chịu đá sân nhà vào ngày triều lên.","Sóng dữ ập sớm. Để hắn đổ người, chọn hướng ngược hoặc vào giữa."],
-"infinity":["Nova, kẻ vô tận","Chặn mọi dòng thời gian","Đã bắt cú sút của bạn ở một vũ trụ khác.","Vẫy gọi là ảo ảnh, hắn chờ tới cùng. Chỉ cú sút hoàn hảo mới ăn."]
+"infinity":["Nova, kẻ vô tận","Chặn mọi dòng thời gian","Đã bắt cú sút của bạn ở một vũ trụ khác.","Vẫy gọi là ảo ảnh, hắn chờ tới cùng. Chỉ cú sút hoàn hảo mới ăn."],
+"mina_kisaragi":["Mina Kisaragi","Sút sệt · Đánh gót","Chạy đà lùi và sút bằng gót chân.","Luôn sệt và nhanh, chui dưới găng."],
+"amina_diallo":["Amina Diallo","Sút căng · Chạy nước rút","Mạnh hơn, kém chính xác hơn.","Quá nhanh để cản, nhưng dễ lệch."],
+"elena_marquez":["Elena Marquez","Cứa lòng · Vòng cung","Bóng xoáy cong nhiều hơn","Cong muộn, vòng qua găng vào góc."],
+"freya_lind":["Freya Lind","Panenka · Đứng phắt","Khựng lại để nhử thủ môn bay sớm. Lực hơi yếu hơn.","Bay nhẹ vào giữa. Dở khi thủ môn đứng yên hoặc dùng hai lần liền."],
+"sofia_vale":["Sofia Vale","Má ngoài · Rabona","Vắt chéo chân sút phía sau chân trụ.","Hông ít để lộ. Kém chính xác hơn."],
+"hana_mori":["Hana Mori","Ở giữa","Giữ bình tĩnh lúc quyết định","Bay nhẹ vào giữa. Dở khi thủ môn đứng yên hoặc dùng hai lần liền."],
+"samira_haddad":["Samira Haddad","Đổ người sớm","Bật người sớm hơn","Khựng lại để nhử thủ môn bay sớm. Lực hơi yếu hơn."],
+"imani_brooks":["Imani Brooks","Đọc và đổ người","Tay đuổi theo bóng lâu hơn","Cong muộn, vòng qua găng vào góc."],
+"lin_qiao":["Lin Qiao","Đổ người muộn","Tay đuổi theo bóng lâu hơn","Quá nhanh để cản, nhưng dễ lệch."],
+"leona_costa":["Leona Costa","Đọc và đổ người","Giữ bình tĩnh lúc quyết định","Hông ít để lộ. Kém chính xác hơn."]
 }
 }

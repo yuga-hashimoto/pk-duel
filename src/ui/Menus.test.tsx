@@ -7,7 +7,8 @@ import type { GameController } from '../app/controller';
 import { useGame } from '../app/store';
 import { DEFAULTS } from '../storage/db';
 import { Ctl } from './hooks';
-import { Title } from './Menus';
+import { NetGate, Title } from './Menus';
+import { ProfileScreen } from './Profile';
 
 describe('home screen while the network is slow', () => {
   let root: Root, host: HTMLDivElement;
@@ -89,6 +90,33 @@ describe('home screen while the network is slow', () => {
     expect(play).not.toHaveBeenCalled(); expect(saveSettings).not.toHaveBeenCalled();
     act(()=>useClub.getState().set({net:'online'})); expect(host.querySelector('.venues')).toBeNull();
     act(()=>button().click()); expect(host.querySelector('.venues button')?.getAttribute('aria-pressed')).toBe('true');
+  });
+  it('shows an update message, keeps local CPU and retry available, and hides ranked rewards',()=>{
+    act(()=>useClub.getState().set({net:'old',profile:{...NEWCOMER,coins:600,rookie:0}}));
+    expect(host.querySelector('.me')?.textContent).toContain('アプリを新しくしてください');
+    expect(host.querySelector('.home-rewards')).toBeNull();
+    expect(button().textContent).toContain('CPUと対戦');
+    act(()=>button().click());expect(startMatch).toHaveBeenCalledTimes(1);expect(play).not.toHaveBeenCalled();
+    act(()=>host.querySelector<HTMLButtonElement>('nav > .more')?.click());expect(connect).toHaveBeenCalledTimes(1);
+    act(()=>root.render(<Ctl.Provider value={ctl}><NetGate><p>SECRET ONLINE CONTENT</p></NetGate></Ctl.Provider>));
+    expect(host.textContent).toContain('アプリを新しくしてください');
+    expect(host.textContent).not.toContain('SECRET ONLINE CONTENT');
+    act(()=>host.querySelector<HTMLButtonElement>('.gate button')?.click());expect(connect).toHaveBeenCalledTimes(2);
+  });
+  it('keeps the cached account controls available while catalog data is unavailable',async()=>{
+    const deleteAccount=vi.fn(async()=>{}),signOut=vi.fn(async()=>{});
+    const oldCtl={...ctl,club:{...ctl.club,token:'cached-auth',deleteAccount,signOut}} as unknown as GameController;
+    act(()=>useClub.getState().set({net:'old',profile:{...NEWCOMER,id:'cached',linked:['google']}}));
+    act(()=>root.render(<Ctl.Provider value={oldCtl}><Title/></Ctl.Provider>));
+    act(()=>host.querySelector<HTMLButtonElement>('button.me')?.click());
+    expect(useGame.getState().screen).toBe('profile');
+    act(()=>root.render(<Ctl.Provider value={oldCtl}><ProfileScreen/></Ctl.Provider>));
+    expect(host.textContent).toContain('アプリを新しくしてください');
+    expect(host.querySelector('input')).toBeNull();
+    const byText=(s:string)=>[...host.querySelectorAll('button')].find(b=>b.textContent===s)!;
+    await act(async()=>byText('ログアウト').click());expect(signOut).toHaveBeenCalledTimes(1);
+    act(()=>byText('アカウントを削除').click());expect(deleteAccount).not.toHaveBeenCalled();
+    await act(async()=>byText('削除する').click());expect(deleteAccount).toHaveBeenCalledTimes(1);
   });
   it('labels the connecting CPU action in English too',()=>{
     act(()=>useGame.getState().set({lang:'en'}));

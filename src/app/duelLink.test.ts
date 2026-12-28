@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QueueMsg } from '../core/account';
 import type { PkWorld } from '../core/world';
 import { DuelLink, type LinkState } from './duelLink';
-import type {ServerMsg} from '../core/duel/protocol';
+import {PROTOCOL,type ServerMsg} from '../core/duel/protocol';
 import {STARTERS,STARTER_CARDS} from '../core/cards';
 import {GameController} from './controller';
 import {useGame} from './store';
@@ -10,12 +10,12 @@ import {useGame} from './store';
 /** A line whose other end is the test. */
 class Line {
   static readonly OPEN = 1; static all: Line[] = [];
-  readyState = 0; sent: Record<string, unknown>[] = []; onopen: (() => void) | null = null; onclose: (() => void) | null = null; onmessage: ((e: { data: string }) => void) | null = null;
+  readyState = 0; sent: Record<string, unknown>[] = []; onopen: (() => void) | null = null; onclose: ((e?:{code:number;reason:string}) => void) | null = null; onmessage: ((e: { data: string }) => void) | null = null;
   constructor(readonly url: string) { Line.all.push(this); }
   send(s: string): void { this.sent.push(JSON.parse(s) as Record<string, unknown>); }
   open(): void { this.readyState = 1; this.onopen?.(); }
   say(m: QueueMsg|ServerMsg): void { this.onmessage?.({ data: JSON.stringify(m) }); }
-  close(): void { if (this.readyState === 3) return; this.readyState = 3; this.onclose?.(); }
+  close(code=1000,reason=''): void { if (this.readyState === 3) return; this.readyState = 3; this.onclose?.({code,reason}); }
 }
 
 const opening:ServerMsg={k:'match',seat:0,players:[{id:'me',name:'Me',rating:1000,squad:STARTERS,levels:STARTER_CARDS},{id:'them',name:'Them',rating:1000,squad:STARTERS,levels:STARTER_CARDS}],cpu:null,friendly:true,stake:0,now:0};
@@ -27,7 +27,7 @@ describe('looking for an opponent', () => {
 
   it('asks again with the same code when the line breaks before the server has answered', () => {
     link.seek({ mode: 'friend', code: '1234' }); line().close(); expect(last()).toEqual({ at: 'seeking', code: null });
-    vi.advanceTimersByTime(2000); expect(Line.all.length).toBe(2); line().open(); expect(line().sent[0]).toMatchObject({ token: 'me', mode: 'friend', code: '1234' });
+    vi.advanceTimersByTime(2000); expect(Line.all.length).toBe(2); line().open(); expect(line().sent[0]).toMatchObject({ token: 'me', mode: 'friend', code: '1234', protocol: PROTOCOL });
     line().say({ k: 'room', id: 'r1', ticket: 't' }); expect(line().url).toContain('/api/room/r1'); expect(told.some((s) => s.at === 'failed')).toBe(false);
   });
   it('says so when there is no line at all, after a few tries', () => {
@@ -161,9 +161,14 @@ describe('room confirmation deadline',()=>{
     vi.advanceTimersByTime(14001);
     expect(told.at(-1)).toEqual({at:'failed',why:'offline'});expect(r.readyState).toBe(3);
   });
+  it('reports an incompatible room immediately instead of retrying and calling it offline',()=>{
+    const r=assign();r.open();r.close(1008,'old');
+    expect(told.at(-1)).toEqual({at:'failed',why:'old'});
+    vi.advanceTimersByTime(30000);expect(Line.all).toHaveLength(2);
+  });
   it('times out an open socket that never sends a confirmed match',()=>{
     const r=assign();r.open();
-    expect(r.sent[0]).toEqual({ticket:'test'});
+    expect(r.sent[0]).toEqual({ticket:'test',protocol:PROTOCOL});
     vi.advanceTimersByTime(14001);
     expect(told.at(-1)).toEqual({at:'failed',why:'offline'});expect(r.readyState).toBe(3);
     expect(told.some(x=>x.at==='playing')).toBe(false);

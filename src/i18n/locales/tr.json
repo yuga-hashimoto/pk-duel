@@ -735,6 +735,8 @@
 "form_ninja":"Gölge Koşu",
 "form_iai":"Hızlı Kılıç",
 "form_toePoke":"Ayak Ucu Vuruşu",
+"form_backheel":"Topuk vuruşu",
+"form_rabona":"Rabona",
 "form_gunslinger":"Silahşör"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Ölüler Yargıcı Daio","Yalan geçmez","Defterinde bugüne dek kaçırdığın her penaltı yazılı.","Alışkanlığı ve kalçayı okur. Her şeyi değiştir, köşeyi bul."],
 "gaia":["Toprak Ana Gaila","Her şeyi kucaklar","Düşen her şeyi yakalar: tohum, top, kötü gün.","Kolları toprağı kaplar. Uzak köşeye var gücünle vur."],
 "leviathan":["Deniz Ejderi Leviath","Gelgiti yutar","Fırtınada keyfi gelir. İç saha maçlarını yüksek gelgitte ister.","Erken dalga gibi gelir. Dalga kırılsın, sonra ters yönü seç."],
-"infinity":["Sonsuz Nova","Tüm ihtimalleri durdurur","Başka evrende attığın şutu çoktan kurtardı.","Çağrı yanılsama, sonuna kadar bekler. Yalnız kusursuz köşe gol olur."]
+"infinity":["Sonsuz Nova","Tüm ihtimalleri durdurur","Başka evrende attığın şutu çoktan kurtardı.","Çağrı yanılsama, sonuna kadar bekler. Yalnız kusursuz köşe gol olur."],
+"mina_kisaragi":["Mina Kisaragi","Yerden · Topuk vuruşu","Geriye doğru yaklaşır ve topukla vurur.","Hep yerden ve hızlı, eldivenin altından."],
+"amina_diallo":["Amina Diallo","Sert · Tam Sprint","Daha fazla güç, daha az isabet.","Tutulamayacak kadar hızlı ama çok sapar."],
+"elena_marquez":["Elena Marquez","Falso · Yandan Dolanma","Falsolu vuruşlar daha çok kıvrılır","Geç kıvrılır, eldiveni dolanıp köşeye girer."],
+"freya_lind":["Freya Lind","Panenka · Ani Durma","Erken uçuşu çekmek için durur. Biraz daha yavaş.","Ortaya süzülür. Bekleyen kaleciye ya da üst üste kötü."],
+"sofia_vale":["Sofia Vale","Dış vuruş · Rabona","Vuruş ayağını destek ayağının arkasından çapraz geçirir.","Kalça az ele verir. Daha az isabetli."],
+"hana_mori":["Hana Mori","Ortada kal","Kritik anda sakin kalır","Ortaya süzülür. Bekleyen kaleciye ya da üst üste kötü."],
+"samira_haddad":["Samira Haddad","Erken atla","Daha erken fırlar","Erken uçuşu çekmek için durur. Biraz daha yavaş."],
+"imani_brooks":["Imani Brooks","Oku ve atla","Eller topu daha uzun takip eder","Geç kıvrılır, eldiveni dolanıp köşeye girer."],
+"lin_qiao":["Lin Qiao","Geç atla","Eller topu daha uzun takip eder","Tutulamayacak kadar hızlı ama çok sapar."],
+"leona_costa":["Leona Costa","Oku ve atla","Kritik anda sakin kalır","Kalça az ele verir. Daha az isabetli."]
 }
 }

@@ -59,7 +59,7 @@ export class DuelLink {
     const { id, ticket } = this.where, s = (this.room = new WebSocket(socketUrl(`/api/room/${id}`)));
     const current=()=>!this.closed&&this.room===s&&s.readyState===WebSocket.OPEN;
     this.later(remaining,()=>{if(this.room===s&&this.confirmedRoom!==s)this.fail('offline');});
-    s.onopen = () => { if(current())s.send(JSON.stringify({ticket})); };
+    s.onopen = () => { if(current())s.send(JSON.stringify({ticket,protocol:PROTOCOL})); };
     s.onmessage = (e) => {
       if(!current())return;
       let m:ServerMsg;try{m=JSON.parse(String(e.data)) as ServerMsg;}catch{return;}
@@ -73,9 +73,10 @@ export class DuelLink {
       }
       this.client.receive(m);
     };
-    s.onclose = () => {
+    s.onclose = (e) => {
       if (this.closed || this.room !== s) return;this.room=null;this.confirmedRoom=null;
       if(this.client.end){this.tell({at:'gone'});return;}
+      if(e?.code===1008&&e.reason==='old'){this.fail('old');return;}
       this.lostAt??=performance.now();
       const left=GIVE_UP-(performance.now()-this.lostAt);
       if(left<=0)this.fail('offline');else this.later(Math.min(RETRY,left),()=>this.enter());

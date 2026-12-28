@@ -735,6 +735,8 @@
 "form_ninja":"Stínový běh",
 "form_iai":"Rychlé tasení",
 "form_toePoke":"Píchnutí špičkou",
+"form_backheel":"Patička",
+"form_rabona":"Rabona",
 "form_gunslinger":"Revolverník"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, soudce mrtvých","Lež neprojde","V jeho knize je každá tvá penalta, co jsi minul.","Soudí návyky i boky. Měň vše, najdi rohy."],
 "gaia":["Gaila, matka Země","Objímá všechno","Chytá vše, co padá: semínka, míče i špatné dny.","Její paže objímají zemi. Dej vzdálenému rohu vše."],
 "leviathan":["Mořský drak Leviathan","Spolkne i příliv","Za bouřek má dobrou náladu. Doma hraje jen za přílivu.","Vrhá se jak vlna. Nech ji zlomit, pak naopak nebo doprostřed."],
-"infinity":["Nekonečná Nova","Chytí každou verzi","Už chytil střelu, kterou jsi vystřelil v jiném vesmíru.","Lákání je iluze, čeká až do konce. Skóruje jen dokonalý roh."]
+"infinity":["Nekonečná Nova","Chytí každou verzi","Už chytil střelu, kterou jsi vystřelil v jiném vesmíru.","Lákání je iluze, čeká až do konce. Skóruje jen dokonalý roh."],
+"mina_kisaragi":["Mina Kisaragi","Po zemi · Patička","Přibíhá zády k brance a kope patou.","Vždy po zemi a rychle, pod rukavicemi."],
+"amina_diallo":["Amina Diallo","Dělovka · Plný sprint","Víc síly, méně přesnosti.","Nechytatelně rychlá, ale hodně se rozptyluje."],
+"elena_marquez":["Elena Marquez","Faleš · Oblouk","Falšované střely zatáčejí víc","Pozdě zatočí kolem rukavice do rohu."],
+"freya_lind":["Freya Lind","Vršovický dloubák · Náhlé zastavení","Zastaví, aby vylákal brzký skok. O něco méně síly.","Vznáší se doprostřed. Špatná na brankáře, který stojí, nebo dvakrát po sobě."],
+"sofia_vale":["Sofia Vale","Šajtle · Rabona","Kopající nohu kříží za stojnou nohou.","Boky málo prozradí. Méně přesná."],
+"hana_mori":["Hana Mori","Zůstat uprostřed","V důležité chvíli zůstává klidný","Vznáší se doprostřed. Špatná na brankáře, který stojí, nebo dvakrát po sobě."],
+"samira_haddad":["Samira Haddad","Včasný skok","Odráží se dřív","Zastaví, aby vylákal brzký skok. O něco méně síly."],
+"imani_brooks":["Imani Brooks","Čtení a skok","Ruce sledují míč déle","Pozdě zatočí kolem rukavice do rohu."],
+"lin_qiao":["Lin Qiao","Pozdní skok","Ruce sledují míč déle","Nechytatelně rychlá, ale hodně se rozptyluje."],
+"leona_costa":["Leona Costa","Čtení a skok","V důležité chvíli zůstává klidný","Boky málo prozradí. Méně přesná."]
 }
 }

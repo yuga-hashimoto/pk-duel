@@ -1,3 +1,5 @@
+import { CATALOG_HEADER, CATALOG_REVISION } from '../src/core/catalog';
+import { WOMEN_KEEPERS, WOMEN_TAKERS } from '../src/core/cards/women';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { DrawReply, Profile, QueueMsg, Ranking } from '../src/core/account';
 import { DuelClient } from '../src/core/duel/client';
@@ -8,9 +10,9 @@ import { initPhysics, PkWorld } from '../src/core/world';
 
 /** Real sockets and real time against a running server: LIVE=http://localhost:8799 npx vitest run server/live */
 const URL_ = process.env.LIVE ?? '', ws = (path: string) => new WebSocket(URL_.replace(/^http/, 'ws') + path);
-const call = async <T>(token: string, path: string, body?: object) => (await fetch(`${URL_}/api/${path}`, { headers: { authorization: `Bearer ${token}` }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) })).json() as Promise<T>;
+const call = async <T>(token: string, path: string, body?: object) => (await fetch(`${URL_}/api/${path}`, { headers: { authorization: `Bearer ${token}`, [CATALOG_HEADER]: CATALOG_REVISION }, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) })).json() as Promise<T>;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const join = async (name: string) => (await (await fetch(`${URL_}/api/join`, { method: 'POST', body: JSON.stringify({ name }) })).json() as { token: string }).token;
+const join = async (name: string) => (await (await fetch(`${URL_}/api/join`, { method: 'POST', headers:{[CATALOG_HEADER]:CATALOG_REVISION},body: JSON.stringify({ name }) })).json() as { token: string }).token;
 
 class Phone {
   client!: DuelClient; private sock!: WebSocket; readonly mismatches: string[] = []; judged = 0; private mind: TakerPerson | KeeperPerson | null = null; private n = -1; private timer: ReturnType<typeof setInterval> | null = null; code: string | null = null; room: { id: string; ticket: string } | null = null;
@@ -21,7 +23,7 @@ class Phone {
   }
   enter() {
     const { id, ticket } = this.room!, s = (this.sock = ws(`/api/room/${id}`)); this.client = new DuelClient(this.world, (m) => s.readyState === 1 && s.send(JSON.stringify(m)), () => performance.now());
-    s.onopen = () => { s.send(JSON.stringify({ ticket })); for (let i = 0; i < 6; i++) setTimeout(() => this.client.ping(), i * 150); }; s.onmessage = (e) => this.client.receive(JSON.parse(String(e.data)) as ServerMsg);
+    s.onopen = () => { s.send(JSON.stringify({ ticket, protocol:PROTOCOL })); for (let i = 0; i < 6; i++) setTimeout(() => this.client.ping(), i * 150); }; s.onmessage = (e) => this.client.receive(JSON.parse(String(e.data)) as ServerMsg);
     this.timer ??= setInterval(() => this.frame(), 16);
   }
   cut() { this.sock.close(); }
@@ -38,6 +40,62 @@ class Phone {
 
 describe.runIf(URL_)('a running server', () => {
   beforeAll(() => initPhysics());
+  it('rejects outdated catalog requests before any game mutation, preserves account controls and gates socket stakes',async()=>{
+    const token=await join('catalog-test');
+    const before=await call<Profile>(token,'me'),receipts=await call(token,'receipts');
+    const oldRequest=(path:string,body?:object,revision?:string)=>{
+      const headers={authorization:`Bearer ${token}`,...(revision===undefined?{}:{[CATALOG_HEADER]:revision}),'content-type':'application/json'};
+      return fetch(`${URL_}/api/${path}`,{headers,...(body===undefined?{}:{method:'POST',body:JSON.stringify(body)})});
+    };
+    const shelf=shelfOf(dayOf(before.now))[0]!;
+    const attempts:[string,object?][]=[['me'],['ranking'],['join',{name:'should-not-exist'}],['login',{}],['refill',{}],['draw',{n:10,key:'old-catalog-0001',odds:ODDS_SHOWN}],['train',{card:'sato',level:1}],['buy',{card:shelf.card.id}],['squad',{squad:before.squad}],['piggy',{odds:ODDS_SHOWN}],['road',{odds:ODDS_SHOWN}],['sync',{}]];
+    for(const [path,body] of attempts)for(const revision of [undefined,'1']){
+      const r=await oldRequest(path,body,revision);
+      expect(r.status,path).toBe(409);expect(await r.json()).toEqual({error:'old'});
+    }
+    const oldSocket=await new Promise<QueueMsg>((resolve,reject)=>{
+      const q=ws('/api/queue');
+      const timeout=setTimeout(()=>{q.close();reject(Error('old socket timed out'));},5000);
+      q.onopen=()=>q.send(JSON.stringify({token,mode:'ranked',venue:'street',protocol:PROTOCOL-1,maxStake:50}));
+      q.onmessage=e=>{clearTimeout(timeout);q.close();resolve(JSON.parse(String(e.data)) as QueueMsg);};
+      q.onerror=()=>{clearTimeout(timeout);reject(Error('old socket failed unexpectedly'));};
+    });
+    expect(oldSocket).toEqual({k:'fail',why:'old'});
+    const after=await call<Profile>(token,'me');
+    for(const key of ['coins','gems','pity','tickets','owned','squad','bought','rookie'] as const)expect(after[key],key).toEqual(before[key]);
+    expect(await call(token,'receipts')).toEqual(receipts);
+    const newIds=new Set([...WOMEN_TAKERS,...WOMEN_KEEPERS].map(c=>c.id));
+    const ranking=await call<Ranking>(token,'ranking');
+    expect([...ranking.rows,...(ranking.unrankedAi??[])].some(row=>newIds.has(row.ace)||newIds.has(row.keeper))).toBe(true);
+    const cors=await fetch(`${URL_}/api/me`,{method:'OPTIONS',headers:{origin:'https://app.example','access-control-request-method':'GET','access-control-request-headers':CATALOG_HEADER}});
+    expect(cors.headers.get('access-control-allow-headers')).toContain(CATALOG_HEADER);
+    expect((await oldRequest('config')).ok).toBe(true);expect((await oldRequest('nonce')).ok).toBe(true);
+    expect((await oldRequest('photo/not-a-photo')).status).toBe(404);
+    expect((await oldRequest('admin/reports')).status).toBe(401);
+    expect(await (await oldRequest('logout',{})).json()).toEqual({ok:true});
+    // A separate authenticated guest may still delete via the old endpoint.
+    const remove=await join('catalog-remove');
+    const deleted=await fetch(`${URL_}/api/delete`,{method:'POST',headers:{authorization:`Bearer ${remove}`},body:JSON.stringify({sure:true})});
+    expect(deleted.ok).toBe(true);expect(await deleted.json()).toEqual({ok:true});expect(await call(remove,'me')).toEqual({error:'gone'});
+  },25_000);
+  it('requires a current protocol ticket handshake without spending another stake',async()=>{
+    const token=await join('room-catalog'),a=new Phone(token);
+    await a.seek('ranked');
+    const before=await call<Profile>(token,'me'),receipts=await call(token,'receipts');
+    const {id,ticket}=a.room!;
+    const rejected=await new Promise<{code:number;reason:string}>((resolve,reject)=>{
+      const q=ws(`/api/room/${id}`),timeout=setTimeout(()=>{q.close();reject(Error('legacy room ticket was not rejected'));},5000);
+      q.onopen=()=>q.send(JSON.stringify({ticket}));
+      q.onmessage=()=>{clearTimeout(timeout);q.close();reject(Error('legacy ticket received match data'));};
+      q.onclose=e=>{clearTimeout(timeout);resolve({code:e.code,reason:e.reason});};
+    });
+    expect(rejected).toEqual({code:1008,reason:'old'});
+    expect((await call<Profile>(token,'me')).coins).toBe(before.coins);expect(await call(token,'receipts')).toEqual(receipts);
+    a.enter();try{
+      await expect.poll(()=>a.client.match?.stake,{timeout:8000}).toBe(50);
+      a.leave();await expect.poll(()=>a.client.end?.reason,{timeout:5000}).toBe('left');
+    }finally{a.stop();}
+  },25_000);
   it('pairs two people, survives a cut line, and books the result', async () => {
     const [a, b] = [new Phone(await join('live-a')), new Phone(await join('live-b'))]; await Promise.all([a.seek('ranked'), b.seek('ranked')]); a.enter(); b.enter();
     await expect.poll(() => a.judged, { timeout: 40_000, interval: 200 }).toBeGreaterThanOrEqual(2);
@@ -62,7 +120,7 @@ describe.runIf(URL_)('a running server', () => {
   it('plays another match against the same team at the same table; a rookie puts nothing in, wins the stake and can leave for free', async () => {
     await sleep(1500); const a = new Phone(await join('again'), true); await a.seek('ranked'); expect((await call<Profile>(a.token, 'me'))).toMatchObject({ coins: 600, rookie: 10 }); a.enter(); await expect.poll(() => a.client.match?.stake, { timeout: 5000 }).toBe(50);
     await expect.poll(() => a.client.end?.reason, { timeout: 150_000, interval: 200 }).toBe('score'); const r = a.client.end!.reward!, rival = a.client.rival.id; expect(r.rookie!.left).toBe(9); expect(r.coins).toBeGreaterThanOrEqual(r.rookie!.coins); expect((await call<Profile>(a.token, 'me'))).toMatchObject({ coins: 600 + r.coins, rookie: 9, piggy: 1 });
-    await expect.poll(() => a.client.again, { timeout: 5000 }).not.toBeNull();
+    await expect.poll(() => {const again=a.client.again;return !!again&&(!again.open||again.wants[a.client.match!.cpu!]);}, { timeout: 8000 }).toBe(true);
     if (a.client.again!.open) {
       a.client.want(); await expect.poll(() => a.client.end, { timeout: 8000 }).toBeNull(); expect(a.client.rival.id).toBe(rival); expect((await call<Profile>(a.token, 'me')).coins).toBe(600 + r.coins);
       await expect.poll(() => a.client.spec?.n, { timeout: 8000 }).toBe(0); a.leave(); await sleep(800); expect((await call<Profile>(a.token, 'me'))).toMatchObject({ coins: 600 + r.coins, streak: 0 });

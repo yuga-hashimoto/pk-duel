@@ -735,6 +735,8 @@
 "form_ninja":"Árnyékfutás",
 "form_iai":"Kardrántás",
 "form_toePoke":"Lábujjbökés",
+"form_backheel":"Sarokkal",
+"form_rabona":"Rabona",
 "form_gunslinger":"Villámrántás"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, a holtak bírája","A hazugság nem megy át","A nagykönyvében minden kihagyott tizenegyesed rajta van.","Szokást és csípőt ítél. Változtass mindent, lőj a sarokba."],
 "gaia":["Gaila Földanya","Mindent átölel","Elkap mindent, ami hull: magot, labdát, rossz napot, panaszt.","A karjai átérik a földet. A távoli sarokba tedd bele mindent."],
 "leviathan":["Leviath tengersárkány","Elnyeli a dagályt","Viharban jókedvű. Hazai meccset csak dagálykor hajlandó játszani.","Korán előretör. Hagyd megtörni a hullámot, aztán lőj másfelé."],
-"infinity":["Nova, a végtelen","Minden idővonalat kivéd","Már egy másik univerzumban is kivédte a lövésedet.","A hívogatás illúzió, ő vár. Csak a tökéletes sarok talál be."]
+"infinity":["Nova, a végtelen","Minden idővonalat kivéd","Már egy másik univerzumban is kivédte a lövésedet.","A hívogatás illúzió, ő vár. Csak a tökéletes sarok talál be."],
+"mina_kisaragi":["Mina Kisaragi","Lapos · Sarokkal","Hátrafelé fut neki, és sarokkal rúg.","Mindig lapos és gyors, a kesztyű alatt."],
+"amina_diallo":["Amina Diallo","Bomba · Vágtázás","Több erő, kevesebb pontosság.","Védhetetlenül gyors, de nagyon szór."],
+"elena_marquez":["Elena Marquez","Csavart · Oldalkanyar","Jobban csavarodnak a lövések","Későn fordul, a kesztyű mellett a sarokba."],
+"freya_lind":["Freya Lind","Panenka · Megtorpanás","Megáll, hogy korai vetődést csaljon ki. Kicsit gyengébb.","Középre lebeg. Rossz a helyben maradó kapus ellen, vagy kétszer egymás után."],
+"sofia_vale":["Sofia Vale","Külsővel · Rabona","A rúgó lábát a támaszkodó lába mögött keresztezi.","A csípő keveset árul el. Kevésbé pontos."],
+"hana_mori":["Hana Mori","Középen marad","A döntő pillanatban is nyugodt","Középre lebeg. Rossz a helyben maradó kapus ellen, vagy kétszer egymás után."],
+"samira_haddad":["Samira Haddad","Korai vetődés","Hamarabb rugaszkodik el","Megáll, hogy korai vetődést csaljon ki. Kicsit gyengébb."],
+"imani_brooks":["Imani Brooks","Olvasás és vetődés","Tovább követi kézzel a labdát","Későn fordul, a kesztyű mellett a sarokba."],
+"lin_qiao":["Lin Qiao","Késői vetődés","Tovább követi kézzel a labdát","Védhetetlenül gyors, de nagyon szór."],
+"leona_costa":["Leona Costa","Olvasás és vetődés","A döntő pillanatban is nyugodt","A csípő keveset árul el. Kevésbé pontos."]
 }
 }

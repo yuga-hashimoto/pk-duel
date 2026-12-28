@@ -735,6 +735,8 @@
 "form_ninja":"Schaduwloop",
 "form_iai":"Snelle Zwaardtrek",
 "form_toePoke":"Teenprik",
+"form_backheel":"Hakbal",
+"form_rabona":"Rabona",
 "form_gunslinger":"Snelschutter"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Rechter van de Doden","Geen leugen komt erdoor","Zijn grootboek bevat elke penalty die je ooit miste.","Hij beoordeelt gewoonten en heupen. Varieer alles, zoek de hoeken."],
 "gaia":["Gaila, Moeder Aarde","Omarmt alles","Vangt alles op: zaden, ballen, geklaag en slechte dagen.","Haar armen reiken over het land. Geef de verre hoek alles."],
 "leviathan":["Leviath de Zeedraak","Verslindt de vloed","Vrolijk in stormen. Eist thuiswedstrijden bij hoogwater.","Vroege golf. Laat die breken, dan de andere kant of midden."],
-"infinity":["Nova de Oneindige","Stopt elke tijdlijn","Heeft je trap uit een ander universum al gestopt.","Het wenken is illusie en hij wacht. Alleen perfectie scoort."]
+"infinity":["Nova de Oneindige","Stopt elke tijdlijn","Heeft je trap uit een ander universum al gestopt.","Het wenken is illusie en hij wacht. Alleen perfectie scoort."],
+"mina_kisaragi":["Mina Kisaragi","Schuiver · Hakbal","Ze loopt achteruit aan en schiet met de hak.","Altijd laag en hard, onder de handschoenen."],
+"amina_diallo":["Amina Diallo","Knal · Volle Sprint","Meer kracht, minder precisie.","Te hard om te stoppen, maar spreidt veel."],
+"elena_marquez":["Elena Marquez","Krul · Zijwinder","Effectballen draaien meer","Draait laat om de handschoen de hoek in."],
+"freya_lind":["Freya Lind","Stiftje · Noodstop","Houdt in om vroege duiken te lokken. Iets minder hard.","Zweeft door het midden. Slecht tegen keepers die blijven, of twee keer op rij."],
+"sofia_vale":["Sofia Vale","Buitenkant · Rabona","Ze kruist haar schietbeen achter haar standbeen.","Je heupen verraden weinig. Minder zuiver."],
+"hana_mori":["Hana Mori","In het midden blijven","Blijft kalm als het telt","Zweeft door het midden. Slecht tegen keepers die blijven, of twee keer op rij."],
+"samira_haddad":["Samira Haddad","Vroeg duiken","Zet eerder af","Houdt in om vroege duiken te lokken. Iets minder hard."],
+"imani_brooks":["Imani Brooks","Lezen en duiken","Handen volgen de bal verder","Draait laat om de handschoen de hoek in."],
+"lin_qiao":["Lin Qiao","Laat duiken","Handen volgen de bal verder","Te hard om te stoppen, maar spreidt veel."],
+"leona_costa":["Leona Costa","Lezen en duiken","Blijft kalm als het telt","Je heupen verraden weinig. Minder zuiver."]
 }
 }

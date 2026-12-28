@@ -45,6 +45,28 @@ describe('every kick is its own kick', () => {
       if (t === 'low') expect(c.y).toBeLessThan(0.35); else expect(Math.abs(c.y - 1), t).toBeLessThan(0.02);
     }
   });
+  it('rabona and backheel keep the chosen launch and timing rather than silently changing shot physics',()=>{
+    for(const playerFoot of ['left','right'] as const) {
+      const base={...sim(5,'shooter').o,human:'both' as const,playerFoot};
+      for(const technique of ['inside','curl','outside','instep','low','panenka','knuckle'] as const) {
+        const shoot=(form:'classic'|'rabona'|'backheel')=>{
+          const s=new KickSim({...base,skill:{shooter:{...PLAIN_SHOOTER,form}}});
+          const shot={technique,aim:{x:-2.4,y:1.2},power:0.7,curl:0.35};
+          return play(s,x=>({...idleInput(),start:true,shot:x.t>LAST_RELEASE-0.04?shot:null}));
+        };
+        const ordinary=shoot('classic');
+        for(const form of ['rabona','backheel'] as const){
+        const cross=shoot(form);
+        expect(cross.technique).toBe(technique);
+        expect(cross.speed).toBe(ordinary.speed);
+        expect(cross.target).toEqual(ordinary.target);
+        expect(cross.shooterLockedAt).toBe(ordinary.shooterLockedAt);
+        expect(cross.crossing).toEqual(ordinary.crossing);
+        expect(cross.outcome).toBe(ordinary.outcome);
+        }
+      }
+    }
+  });
   it('curl bends away from the straight line, the outside of the boot bends the other way, a knuckleball does not spin', () => {
     const start = (t: Technique, foot: 'right' | 'left') => { const l = launch(t, { x: 0, y: 1 }, 21, foot, 0.8, 0, new Rng(5)); return l.vel.x; };
     expect(start('curl', 'right')).toBeGreaterThan(1); expect(start('curl', 'left')).toBeLessThan(-1); expect(start('outside', 'right')).toBeLessThan(-0.8);

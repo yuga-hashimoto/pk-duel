@@ -735,6 +735,8 @@
 "form_ninja":"Corsa silenziosa",
 "form_iai":"Sguainata",
 "form_toePoke":"Puntata",
+"form_backheel":"Colpo di tacco",
+"form_rabona":"Rabona",
 "form_gunslinger":"Pistolero"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Giudice dei Morti","Nessuna bugia passa","Il suo libro elenca tutti i tuoi rigori sbagliati.","Lui giudica abitudini e anche. Varia tutto, vai agli angoli."],
 "gaia":["Gaila, Madre Terra","Abbraccia ogni cosa","Cattura ciò che cade: semi, palloni, giornate storte.","Le braccia coprono la terra. Tutto nell’angolo lontano."],
 "leviathan":["Leviath il Drago Marino","Ingoia la marea","Allegro tra le tempeste. In casa, solo d’alta marea.","Si lancia presto. Lascia rompere l’onda e cambia lato."],
-"infinity":["Nova l’Infinito","Salva ogni linea temporale","Ha già parato il tuo tiro in un altro universo.","Il cenno è illusione, lui aspetta. Solo la perfezione segna."]
+"infinity":["Nova l’Infinito","Salva ogni linea temporale","Ha già parato il tuo tiro in un altro universo.","Il cenno è illusione, lui aspetta. Solo la perfezione segna."],
+"mina_kisaragi":["Mina Kisaragi","Rasoterra · Colpo di tacco","Prende la rincorsa all'indietro e colpisce di tacco.","Sempre rasoterra e veloce, sotto i guanti."],
+"amina_diallo":["Amina Diallo","Potenza · Sprint","Più potenza, meno precisione.","Troppo veloce da parare, ma si disperde molto."],
+"elena_marquez":["Elena Marquez","A giro · Aggiramento","I tiri a effetto curvano di più","Gira tardi, aggira il guanto e va all’angolo."],
+"freya_lind":["Freya Lind","Cucchiaio · Frenata","Si ferma per far partire il portiere. Un po’ meno potenza.","Galleggia al centro. Male contro chi resta, o due volte di fila."],
+"sofia_vale":["Sofia Vale","Esterno · Rabona","Incrocia la gamba di tiro dietro la gamba d'appoggio.","Le anche tradiscono poco. Meno preciso."],
+"hana_mori":["Hana Mori","Resta al centro","Resta freddo quando conta","Galleggia al centro. Male contro chi resta, o due volte di fila."],
+"samira_haddad":["Samira Haddad","Tuffo anticipato","Si tuffa prima","Si ferma per far partire il portiere. Un po’ meno potenza."],
+"imani_brooks":["Imani Brooks","Lettura e tuffo","Le mani seguono di più la palla","Gira tardi, aggira il guanto e va all’angolo."],
+"lin_qiao":["Lin Qiao","Tuffo tardivo","Le mani seguono di più la palla","Troppo veloce da parare, ma si disperde molto."],
+"leona_costa":["Leona Costa","Lettura e tuffo","Resta freddo quando conta","Le anche tradiscono poco. Meno preciso."]
 }
 }

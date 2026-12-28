@@ -735,6 +735,8 @@
 "form_ninja":"Larian Bayang",
 "form_iai":"Pedang Kilat",
 "form_toePoke":"Cucuk Hujung Kaki",
+"form_backheel":"Sepakan tumit",
+"form_rabona":"Rabona",
 "form_gunslinger":"Penembak Pantas"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Hakim Orang Mati","Tiada dusta terlepas","Semua penalti anda yang tersasar ada dalam buku catatannya.","Dia nilai tabiat dan pinggul. Ubah semuanya, cari sudut."],
 "gaia":["Gaila, Ibu Bumi","Memeluk segalanya","Tangkap apa saja yang jatuh: benih, bola, hari buruk.","Tangannya seluas bumi. Tendang ke sudut jauh sekuat hati."],
 "leviathan":["Leviath Si Naga Laut","Menelan ombak besar","Ceria dalam badai. Berkeras mahu laga di rumah waktu air pasang.","Dia menerpa awal macam ombak. Biar pecah, pilih arah lain."],
-"infinity":["Nova Si Infiniti","Selamatkan semua garis masa","Dia sudah selamatkan tendangan anda di alam semesta lain.","Lambai itu ilusi, dia menunggu. Hanya kesempurnaan boleh skor."]
+"infinity":["Nova Si Infiniti","Selamatkan semua garis masa","Dia sudah selamatkan tendangan anda di alam semesta lain.","Lambai itu ilusi, dia menunggu. Hanya kesempurnaan boleh skor."],
+"mina_kisaragi":["Mina Kisaragi","Leret tanah · Sepakan tumit","Mendekati bola secara mengundur dan menendang dengan tumit.","Sentiasa di atas rumput, laju, bawah sarung tangan."],
+"amina_diallo":["Amina Diallo","Padu · Pecut Penuh","Lebih berkuasa, kurang tepat.","Terlalu laju untuk disekat, tetapi banyak tersasar."],
+"elena_marquez":["Elena Marquez","Pisang · Larian Berliku","Sepakan lengkung lebih tajam","Membelok lewat, mengelak sarung tangan ke penjuru."],
+"freya_lind":["Freya Lind","Panenka · Henti Mendadak","Berhenti untuk memancing terjunan awal. Kuasa berkurang sedikit.","Terapung ke tengah. Lemah jika penjaga gol kekal, atau dua kali berturut."],
+"sofia_vale":["Sofia Vale","Sisi luar · Rabona","Menyilangkan kaki penendang di belakang kaki sokongan.","Pinggul kurang mendedahkan. Kurang tepat."],
+"hana_mori":["Hana Mori","Kekal di tengah","Kekal tenang pada saat genting","Terapung ke tengah. Lemah jika penjaga gol kekal, atau dua kali berturut."],
+"samira_haddad":["Samira Haddad","Terjah awal","Melompat lebih awal","Berhenti untuk memancing terjunan awal. Kuasa berkurang sedikit."],
+"imani_brooks":["Imani Brooks","Baca lalu terjah","Tangan mengekori bola lebih lama","Membelok lewat, mengelak sarung tangan ke penjuru."],
+"lin_qiao":["Lin Qiao","Terjah lewat","Tangan mengekori bola lebih lama","Terlalu laju untuk disekat, tetapi banyak tersasar."],
+"leona_costa":["Leona Costa","Baca lalu terjah","Kekal tenang pada saat genting","Pinggul kurang mendedahkan. Kurang tepat."]
 }
 }

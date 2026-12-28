@@ -735,6 +735,8 @@
 "form_ninja":"Skugglopp",
 "form_iai":"Snabbt svärddrag",
 "form_toePoke":"Tåstöt",
+"form_backheel":"Klackspark",
+"form_rabona":"Rabona",
 "form_gunslinger":"Revolverman"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, de dödas domare","Ingen lögn slipper förbi","I hans liggare står varje straff du någonsin missat.","Han dömer vanor och höfter. Variera allt, hitta hörnen."],
 "gaia":["Gaila, Moder Jord","Fångar upp allt","Fångar allt som faller: frön, fotbollar, dåliga dagar.","Hennes armar täcker landet. Ge det bortre hörnet allt."],
 "leviathan":["Leviath, havsdraken","Slukar hela vågen","På gott humör i storm. Kräver hemmamatch vid högvatten.","Han väller fram tidigt. Låt vågen bryta och välj andra hållet."],
-"infinity":["Nova, den oändliga","Räddar alla tidslinjer","Har redan räddat skottet du tog i ett annat universum.","Vinkningen är en synvilla. Han väntar. Bara perfektion går in."]
+"infinity":["Nova, den oändliga","Räddar alla tidslinjer","Har redan räddat skottet du tog i ett annat universum.","Vinkningen är en synvilla. Han väntar. Bara perfektion går in."],
+"mina_kisaragi":["Mina Kisaragi","Markskott · Klackspark","Hon springer baklänges fram och sparkar med hälen.","Alltid lågt och hårt, under handskarna."],
+"amina_diallo":["Amina Diallo","Kraft · Full spurt","Mer kraft, mindre precision.","För hårt att stoppa, men sprider mycket."],
+"elena_marquez":["Elena Marquez","Skruv · Sidvind","Skruvade skott svänger mer","Svänger sent runt handsken in i hörnet."],
+"freya_lind":["Freya Lind","Chip · Tvärtstopp","Stannar upp för att locka tidiga kast. Lite mindre fart.","Seglar i mitten. Dåligt mot målvakter som står kvar, eller två gånger i rad."],
+"sofia_vale":["Sofia Vale","Utsida · Rabona","Hon korsar sparkbenet bakom stödjebenet.","Höfterna avslöjar lite. Mindre precis."],
+"hana_mori":["Hana Mori","Stanna i mitten","Håller sig lugn när det gäller","Seglar i mitten. Dåligt mot målvakter som står kvar, eller två gånger i rad."],
+"samira_haddad":["Samira Haddad","Dyk tidigt","Kastar sig tidigare","Stannar upp för att locka tidiga kast. Lite mindre fart."],
+"imani_brooks":["Imani Brooks","Läs och dyk","Händerna följer bollen längre","Svänger sent runt handsken in i hörnet."],
+"lin_qiao":["Lin Qiao","Dyk sent","Händerna följer bollen längre","För hårt att stoppa, men sprider mycket."],
+"leona_costa":["Leona Costa","Läs och dyk","Håller sig lugn när det gäller","Höfterna avslöjar lite. Mindre precis."]
 }
 }

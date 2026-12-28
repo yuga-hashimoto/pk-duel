@@ -735,6 +735,8 @@
 "form_ninja":"Schattenlauf",
 "form_iai":"Schnellziehen",
 "form_toePoke":"Zehenstoß",
+"form_backheel":"Hackentrick",
+"form_rabona":"Rabona",
 "form_gunslinger":"Schnellschütze"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, Richter der Toten","Lügen zwecklos","Notiert jeden Elfmeter, den du je verschossen hast.","Er liest Hüften und Macken. Variier, triff die Ecken."],
 "gaia":["Gaila, Mutter Erde","Umarmt alles","Fängt alles auf: Samen, Fußbälle, schlechte Tage.","Ihre Arme reichen weit. Gib der fernen Ecke alles."],
 "leviathan":["Leviath, der Seedrache","Schluckt die Flut","Bei Sturm gut drauf. Besteht auf Heimspiel bei Flut.","Er rollt früh an. Lass die Welle brechen, dann andere Ecke."],
-"infinity":["Nova, das Unendliche","Hält jede Zeitlinie","Dein Schuss in einem andern Universum? Längst gehalten.","Das Winken ist Illusion. Er wartet. Nur Perfektion trifft."]
+"infinity":["Nova, das Unendliche","Hält jede Zeitlinie","Dein Schuss in einem andern Universum? Längst gehalten.","Das Winken ist Illusion. Er wartet. Nur Perfektion trifft."],
+"mina_kisaragi":["Mina Kisaragi","Flachschuss · Hackentrick","Sie läuft rückwärts an und schießt mit der Ferse.","Immer flach und schnell unter den Handschuhen."],
+"amina_diallo":["Amina Diallo","Vollspann · Vollsprint","Mehr Härte, weniger Präzision.","Unhaltbar schnell, streut aber stark."],
+"elena_marquez":["Elena Marquez","Effet · Bogenlauf","Angeschnittene Bälle drehen stärker","Dreht spät um den Handschuh in die Ecke."],
+"freya_lind":["Freya Lind","Lupfer · Sofortstopp","Stoppt, um frühe Sprünge zu locken. Etwas weniger Tempo.","Segelt in die Mitte. Schlecht gegen stehende Torhüter oder zweimal hintereinander."],
+"sofia_vale":["Sofia Vale","Außenrist · Rabona","Sie kreuzt das Schussbein hinter dem Standbein.","Die Hüfte verrät wenig. Weniger genau."],
+"hana_mori":["Hana Mori","In der Mitte bleiben","Bleibt ruhig, wenn es zählt","Segelt in die Mitte. Schlecht gegen stehende Torhüter oder zweimal hintereinander."],
+"samira_haddad":["Samira Haddad","Früh springen","Springt früher ab","Stoppt, um frühe Sprünge zu locken. Etwas weniger Tempo."],
+"imani_brooks":["Imani Brooks","Lesen und springen","Die Hände folgen dem Ball weiter","Dreht spät um den Handschuh in die Ecke."],
+"lin_qiao":["Lin Qiao","Spät springen","Die Hände folgen dem Ball weiter","Unhaltbar schnell, streut aber stark."],
+"leona_costa":["Leona Costa","Lesen und springen","Bleibt ruhig, wenn es zählt","Die Hüfte verrät wenig. Weniger genau."]
 }
 }

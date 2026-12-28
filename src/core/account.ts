@@ -30,7 +30,7 @@ export interface Ranking { season: string; ends: number; rows: readonly RankRow[
 export type QueueMsg = { k: 'waiting'; code?: string } | { k: 'room'; id: string; ticket: string } | { k: 'fail'; why: ApiError };
 export interface QueueHello { token: string; mode: 'ranked' | 'friend' | 'weekly'; /** empty = make a new one */ code?: string; /** ranked: where, and so for how much */ venue?: VenueId; protocol: number; maxStake?: number; target?: string }
 export type ApiError = 'gone' | 'linked' | 'switch' | 'photo' | 'limit' | 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline';
-export interface RoomHello { ticket: string }
+export interface RoomHello { ticket: string; protocol: number }
 export type { Seat };
 
 export const NAME_MAX = 12;

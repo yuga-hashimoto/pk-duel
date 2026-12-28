@@ -1,3 +1,4 @@
+import { CATALOG_HEADER } from '../src/core/catalog';
 import { Hub } from './hub';
 import type { Judge } from './moderation';
 import { Room } from './room';
@@ -13,7 +14,7 @@ export interface Env {
   /** secrets */ APPLE_TEAM_ID?: string; APPLE_KEY_ID?: string; APPLE_PRIVATE_KEY?: string; ADMIN_KEY?: string;
 }
 
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type, x-admin-key', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400' };
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': `authorization, content-type, x-admin-key, ${CATALOG_HEADER}`, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400' };
 
 /** Serves the game itself, passes /api to the one hub and /api/room/<id> to the match. */
 export default {

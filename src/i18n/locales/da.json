@@ -735,6 +735,8 @@
 "form_ninja":"Skyggeløb",
 "form_iai":"Lyntræk",
 "form_toePoke":"Tåstød",
+"form_backheel":"Hælspark",
+"form_rabona":"Rabona",
 "form_gunslinger":"Revolvermand"
 },
 "reasons":{
@@ -1012,6 +1014,16 @@
 "enma":["Daio, de dødes dommer","Ingen løgn slipper forbi","Hans bog noterer hvert straffespark, du har brændt.","Han dømmer vaner og hofter. Variér alt, find hjørnerne."],
 "gaia":["Gaila, Moder Jord","Omfavner alt","Fanger alt, der falder: frø, bolde, dårlige dage.","Armene spænder over landet. Giv det fjerne hjørne alt."],
 "leviathan":["Havdragen Leviath","Sluger tidevandet","Oplagt i stormvejr. Hjemmekampe kun ved højvande.","Han farer tidligt frem. Lad bølgen bryde, vælg så modsat."],
-"infinity":["Den uendelige Nova","Redder hver tidslinje","Har reddet skuddet, du tog i et andet univers.","Vinken er illusion, og han venter. Kun perfektion scorer."]
+"infinity":["Den uendelige Nova","Redder hver tidslinje","Har reddet skuddet, du tog i et andet univers.","Vinken er illusion, og han venter. Kun perfektion scorer."],
+"mina_kisaragi":["Mina Kisaragi","Fladt · Hælspark","Hun løber baglæns frem og sparker med hælen.","Altid fladt og hurtigt, under handskerne."],
+"amina_diallo":["Amina Diallo","Kraft · Fuld sprint","Mere kraft, mindre præcision.","For hårdt at stoppe, men spreder meget."],
+"elena_marquez":["Elena Marquez","Skru · Sidevinder","Skruede spark drejer mere","Drejer sent uden om handsken ind i hjørnet."],
+"freya_lind":["Freya Lind","Chip · Bråstop","Standser for at lokke tidlige spring. Lidt mindre fart.","Svæver i midten. Dårligt mod målmænd der bliver, eller to gange i træk."],
+"sofia_vale":["Sofia Vale","Yderside · Rabona","Hun krydser sparkebenet bag standbenet.","Hofterne røber lidt. Mindre præcist."],
+"hana_mori":["Hana Mori","Bliv i midten","Bevarer roen, når det gælder","Svæver i midten. Dårligt mod målmænd der bliver, eller to gange i træk."],
+"samira_haddad":["Samira Haddad","Dyk tidligt","Sætter tidligere af","Standser for at lokke tidlige spring. Lidt mindre fart."],
+"imani_brooks":["Imani Brooks","Læs og dyk","Hænderne følger bolden længere","Drejer sent uden om handsken ind i hjørnet."],
+"lin_qiao":["Lin Qiao","Dyk sent","Hænderne følger bolden længere","For hårdt at stoppe, men spreder meget."],
+"leona_costa":["Leona Costa","Læs og dyk","Bevarer roen, når det gælder","Hofterne røber lidt. Mindre præcist."]
 }
 }

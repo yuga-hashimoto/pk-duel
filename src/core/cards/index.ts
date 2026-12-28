@@ -10,13 +10,17 @@ import { TAKERS_5 } from './more/takers5';
 import { atLevel, keeperSkill, overall, shooterSkill, type Figures, type KeeperSkill, type ShooterSkill } from './skills';
 import { TAKERS as FIRST_TAKERS } from './takers';
 import type { Card, KeeperCard, Rarity, TakerCard } from './types';
+import { WOMEN_KEEPERS, WOMEN_TAKERS } from './women';
 
 export * from './types';
 export { atLevel, KEEPER_FIGURES, MAX_FIGURE, MAX_LEVEL, overall, PER_LEVEL, TAKER_FIGURES } from './skills';
 /** New cards only ever go to the end: today's cards and the featured one are found by position. */
-export const TAKERS: readonly TakerCard[] = [...FIRST_TAKERS, ...TAKERS_1, ...TAKERS_2, ...TAKERS_3, ...TAKERS_4, ...TAKERS_5];
-export const GOALIES: readonly KeeperCard[] = [...FIRST_GOALIES, ...GOALIES_MORE];
-export const CARDS: readonly Card[] = [...TAKERS, ...GOALIES];
+const ORIGINAL_TAKERS:readonly TakerCard[] = [...FIRST_TAKERS,...TAKERS_1,...TAKERS_2,...TAKERS_3,...TAKERS_4,...TAKERS_5];
+const ORIGINAL_KEEPERS:readonly KeeperCard[] = [...FIRST_GOALIES,...GOALIES_MORE];
+export const TAKERS: readonly TakerCard[] = [...ORIGINAL_TAKERS,...WOMEN_TAKERS];
+export const GOALIES: readonly KeeperCard[] = [...ORIGINAL_KEEPERS,...WOMEN_KEEPERS];
+export const CARDS: readonly Card[] = [...ORIGINAL_TAKERS,...ORIGINAL_KEEPERS,...WOMEN_TAKERS,...WOMEN_KEEPERS];
+
 const BY_ID = new Map(CARDS.map((c) => [c.id, c]));
 export const cardOf = (id: string): Card | undefined => BY_ID.get(id);
 export const ofRarity = (r: Rarity): readonly Card[] => CARDS.filter((c) => c.rarity === r);

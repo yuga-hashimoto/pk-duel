@@ -94,7 +94,7 @@ export interface BodySpec { look: Look; keeper: boolean; /** 'far': a handful of
 export function buildBody(spec: BodySpec): BufferGeometry {
   const m = new Mesher(), hi = spec.detail === 'high', far = spec.detail === 'far', seg = hi ? 28 : far ? 8 : 14, st = hi ? 0.022 : far ? 0.12 : 0.05;
   const bulk = 0.96 + spec.look.build * 0.09;
-  torso(m, seg, st, bulk); legs(m, spec, hi ? 20 : far ? 6 : 10, st, bulk); arms(m, spec, hi ? 16 : far ? 6 : 8, st, bulk);
+  torso(m, seg, st, bulk, spec.look.silhouette === 'woman'); legs(m, spec, hi ? 20 : far ? 6 : 10, st, bulk); arms(m, spec, hi ? 16 : far ? 6 : 8, st, bulk);
   if (!spec.headless) head(m, spec, hi ? 72 : far ? 12 : 26, hi ? 58 : far ? 10 : 24);
   return m.build();
 }
@@ -112,7 +112,7 @@ function column(m: Mesher, region: Region, rings: Ring[], seg: number, weight: (
   })), false, o.capEnd, o.capStart);
 }
 
-function torso(m: Mesher, seg: number, st: number, k: number): void {
+function torso(m: Mesher, seg: number, st: number, k: number, woman: boolean): void {
   const w = (y: number, x: number): W => {
     if (y < 1.0) return [['hips', 1]];
     if (y < 1.12) return blend('hips', 'spine', sm(1.0, 1.12, y));
@@ -120,7 +120,12 @@ function torso(m: Mesher, seg: number, st: number, k: number): void {
     const c = 0.6 * sm(0.07, 0.17, Math.abs(x)) * sm(1.33, 1.42, y);
     return c > 0.01 ? [['chest', 1 - c], [x > 0 ? 'clavicleL' : 'clavicleR', c]] : [['chest', 1]];
   };
-  const g = (r: Ring): Ring => [r[0], r[1] * k, r[2] * k, r[3] * k, r[4] ?? 0, r[5] ?? 0];
+  const g = (r: Ring): Ring => {
+    const y=r[0], shoulder=sm(1.2,1.4,y), waist=sm(0.95,1.12,y)*(1-sm(1.12,1.27,y)), hip=1-sm(0.9,1.08,y);
+    const width=woman?1-0.065*shoulder-0.055*waist+0.045*hip:1;
+    const depth=woman?1-0.025*shoulder-0.04*waist:1;
+    return [y, r[1]*k*width,r[2]*k*depth,r[3]*k*depth,r[4]??0,r[5]??0];
+  };
   const shirt: Ring[] = ([[1.572, 0.075, 0.066, 0.074, 0, -0.014], [1.555, 0.086, 0.071, 0.082, 0, -0.015], [1.532, 0.116, 0.08, 0.094, 0, -0.014], [1.503, 0.158, 0.094, 0.107, 0, -0.011], [1.466, 0.187, 0.112, 0.117, 0, -0.006], [1.41, 0.2, 0.133, 0.128], [1.345, 0.196, 0.143, 0.131], [1.26, 0.184, 0.131, 0.124], [1.17, 0.171, 0.118, 0.112], [1.08, 0.168, 0.117, 0.114], [0.985, 0.18, 0.126, 0.137], [0.91, 0.193, 0.136, 0.154], [0.845, 0.199, 0.141, 0.158], [0.815, 0.199, 0.14, 0.156]] as Ring[]).map(g);
   const under = (y: number, a: number) => { // armpits, the small of the back, and the fold above the hem
     const sideways = Math.abs(Math.sin(a)) ** 3, pit = sideways * Math.exp(-(((y - 1.36) / 0.09) ** 2)), back = Math.max(0, Math.cos(a)) * Math.exp(-(((y - 1.12) / 0.1) ** 2));
