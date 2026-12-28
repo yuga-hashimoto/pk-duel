@@ -60,3 +60,26 @@ it('offers sharing for a complete ordinary goalkeeper series, but not an unfinis
     expect(share()).toBeNull();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
 });
+
+it('shows actual played AI opponents on the offline shootout result, without fabricating a lineup',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  vi.stubGlobal('requestAnimationFrame',vi.fn(()=>1));vi.stubGlobal('cancelAnimationFrame',vi.fn());
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  const result={mode:'shootout' as const,won:true,you:[true,true],cpu:[false,false],
+    kicks:[kick({opponentId:'brandt'}),kick({role:'keeper',opponentId:'vega',outcome:'miss',success:false}),kick({opponentId:'brandt'}),kick({role:'keeper',opponentId:'sorel',outcome:'saved'})]};
+  useGame.getState().set({lang:'en',result,screen:'result'});
+  const rival=()=>host.querySelector('.res-board .res-side:last-child')!;
+  const faces=()=>[...rival().querySelectorAll<HTMLImageElement>('img[data-opponent-card]')].map(x=>[x.dataset.opponentCard,x.dataset.role,x.alt]);
+  try{
+    act(()=>root.render(<Ctl.Provider value={{} as GameController}><Result/></Ctl.Provider>));
+    expect(rival().querySelector('b')?.textContent).toBe('Opponent AI');
+    expect(faces().map(([id,role])=>[id,role])).toEqual([['vega','shooter'],['brandt','keeper']]);
+    expect(faces().every(([, ,alt])=>!!alt)).toBe(true);
+    expect(rival().textContent).not.toContain('CPU');
+    // Missing/mismatched records are not replaced with unrelated catalog cards.
+    act(()=>useGame.getState().set({result:{...result,kicks:[kick({opponentId:'vega'}),kick({role:'keeper',opponentId:'brandt'}),kick({opponentId:'missing'})]}}));
+    expect(faces()).toEqual([]);expect(rival().querySelector('.res-cpu')?.textContent).toBe('AI');
+    act(()=>useGame.getState().set({result:{...result,kicks:[kick({opponentId:'brandt'})]}}));
+    expect(faces().map(([id,role])=>[id,role])).toEqual([['brandt','keeper']]);
+  }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});

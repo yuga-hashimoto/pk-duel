@@ -26,7 +26,7 @@ import { cardText,LANGS, LANGUAGES, type Key } from '../i18n';
 import type { Settings } from '../storage/db';
 import { Avatar } from './Avatar';
 import { useCtl, useMenuNav, useT } from './hooks';
-import { Board, Headline, KickRow } from './ResultView';
+import { Board, Headline, KickRow, OfflineRivalFaces } from './ResultView';
 import { scoreMetric } from './scoreSemantics';
 import { useMoney } from '../app/money';
 import { LegalLinks } from './Store';
@@ -178,7 +178,7 @@ export function Result() {
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
           {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><p className="res-score-unit">{t(metric)}</p><KickRow kicks={r.you} metric={metric} />{r.rematchPrevious!==undefined&&<p className="res-rematch-comparison">{t('rematchPrevious',{n:r.rematchPrevious,m:r.you.length})} → {n(r.you)}/{r.you.length}</p>}</div>
-            : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('cpu'), face: <span className="res-cpu" aria-hidden>{t('cpu')}</span>, kicks: r.cpu }]} />}
+            : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('opponent'), face: <OfflineRivalFaces kicks={r.kicks}/>, kicks: r.cpu, ai:true }]} />}
         </div>
         <div className="res-mid">
           {!persistent&&<p className="warn persistence-warning" role="alert">{t('notSaved')}</p>}
