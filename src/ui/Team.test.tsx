@@ -152,6 +152,18 @@ describe('lineup comparison before confirming a card replacement', () => {
     expect(startCardTrial).toHaveBeenCalledWith('nyberg',undefined,undefined,expect.objectContaining({limit:72}));
     expect(squad).not.toHaveBeenCalled();
   });
+  it('offers a separate MAX preview only for an owned card below MAX, without an upgrade or squad change',()=>{
+    pickSlot(2);pickCard('aoi');
+    const max=()=>host.querySelector<HTMLButtonElement>('.card-trial-max');
+    expect(max()?.textContent).toContain('MAX');
+    click(max()!);
+    expect(startCardTrial).toHaveBeenCalledExactlyOnceWith('aoi',1,undefined,expect.objectContaining({limit:36}),true);
+    expect(squad).not.toHaveBeenCalled();
+    const p=useClub.getState().profile;
+    act(()=>useClub.getState().set({profile:{...p,owned:{...p.owned,aoi:10}}}));
+    expect(max()).toBeNull();expect(host.querySelector('.card-trial')).not.toBeNull();
+    click(host.querySelector('.detail .back')!);pickCard('nyberg');expect(max()).toBeNull();
+  });
   it('passes only the explicitly selected compatible position when launching a trial',()=>{
     pickSlot(2);pickCard('aoi');click(host.querySelector('.card-trial')!);
     expect(startCardTrial).toHaveBeenCalledExactlyOnceWith('aoi',1,undefined,expect.objectContaining({limit:36}));

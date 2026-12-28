@@ -474,8 +474,8 @@ export class GameController {
     delete next.manualRecord;delete next.returnToResult;delete next.returnToStats;delete next.returnToSetup;
     this.startPractice(next);
   }
-  startCardTrial(id:string,slot?:number,origin?:'shop',album?:AlbumBrowsing):void{
-    const scenario=cardTrialScenario(id,useClub.getState().profile,useGame.getState().settings.difficulty,slot,origin);
+  startCardTrial(id:string,slot?:number,origin?:'shop',album?:AlbumBrowsing,maxPreview?:true):void{
+    const scenario=cardTrialScenario(id,useClub.getState().profile,useGame.getState().settings.difficulty,slot,origin,maxPreview);
     if(scenario){
       if(origin!=='shop'&&album&&scenario.trialCard)scenario.trialCard={...scenario.trialCard,album:{...album,options:{...album.options}}};
       this.startPractice(scenario);

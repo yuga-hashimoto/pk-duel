@@ -89,7 +89,7 @@ function CardRecentForm({card,level}:{card:Card;level:number}){
 interface LineupComparison { card: Card; level: number; slot: Slot; teamBefore: number; teamAfter: number }
 export interface Offer { price: number; busy: boolean; why: ApiError | null; onBuy: (pay: Pay) => void }
 /** Everything about one card. The character stands on the pitch behind it; a tap on a figure says what it does. `offer`: it is for sale right now. */
-export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial,trialFirst=false }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison;onTrial?:()=>void;trialFirst?:boolean }) {
+export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial,onTrialMax,trialFirst=false }: { card: Card; onClose: () => void; onUse?: (() => void) | undefined; using?: boolean | undefined; offer?: Offer | undefined; compare?: LineupComparison;onTrial?:()=>void;onTrialMax?:()=>void;trialFirst?:boolean }) {
   const t = useT(), ctl = useCtl(), lang = useGame((s) => s.lang), level = useClub((s) => s.profile.owned[card.id]), coins = useClub((s) => s.profile.coins), gems = useClub((s) => s.profile.gems), gemsToo = useGemsToo(), p = card.profile, f = figuresOf(card, level ?? 1), [told, setTold] = useState<Key | null>(null); useMenuNav(true, onClose);
   const account=useClub(s=>s.profile.id),max=level===MAX_LEVEL;
   useEffect(() => { ctl.showcase(card.id,max); return () => ctl.showcase(null); }, [ctl, card.id,max]);
@@ -112,6 +112,7 @@ export function CardDetail({ card, onClose, onUse, using, offer, compare,onTrial
 
         {onUse && (using ? <p className="note">{t('inTeam')}</p> : <button className="big" data-primary onClick={onUse}><b>{t('putIn')}</b></button>)}
         {!trialFirst&&trial}
+        {onTrialMax&&level&&level<MAX_LEVEL&&!offer&&<button className="line card-trial-max" onClick={onTrialMax}><b>{t('cardTrialMax')}</b><small>{t('cardTrialMaxD')}</small></button>}
         {level&&!offer&&<CardRecentForm key={'form-'+card.id} card={card} level={level}/>}
         <ul className={`figures${compare ? ' comparing' : ''}`}>{figureKeys(card).map((k, i) => { const delta = previous ? f[i]! - previous[i]! : null; return <li key={k}><button aria-expanded={told === k} onClick={() => setTold(told === k ? null : k)}><b>{t(k)}</b><i><u style={{ width: `${(f[i]! / MAX_FIGURE) * 100}%` }} /></i><strong>{f[i]}</strong>{delta !== null && <span className="figure-delta" data-sign={Math.sign(delta)}>{delta > 0 ? '+' : ''}{delta}</span>}{told === k && <small>{t(k.replace('f_', 'fx_') as Key)}</small>}</button></li>; })}</ul>
         {card.kind === 'taker' && <p className="skill"><span><KickIcon kind={card.signature} />{t(kickKey(card.signature))}</span><span>{t('form')}: {t(formKey(card.profile.form))}</span></p>}
@@ -156,6 +157,7 @@ export function Team() {
     return <CardDetail card={open} onClose={() => setOpen(null)} compare={compare}
       using={using}
       onTrial={()=>ctl.startCardTrial(open.id,at??undefined,undefined,album.capture(scrollRestore.current??0))}
+      onTrialMax={()=>ctl.startCardTrial(open.id,at??undefined,undefined,album.capture(scrollRestore.current??0),true)}
       onUse={owned[open.id] ? () => { assign(open,target); setOpen(null); } : undefined} />;
   }
   return (
