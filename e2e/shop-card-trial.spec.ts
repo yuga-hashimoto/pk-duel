@@ -1,4 +1,4 @@
-import {expect,test} from '@playwright/test';
+import {expect,test,type Page} from '@playwright/test';
 import {goalieSkill,takerSkill} from '../src/core/cards';
 import {dayOf,featuredOf,shelfOf,weekOf} from '../src/core/economy';
 import type {GameController} from '../src/app/controller';
@@ -9,7 +9,7 @@ import type {useClub} from '../src/app/club';
 interface Pk {controller:Pick<GameController,'saveSettings'|'practiceNext'> & {sim:KickSim;onResult():void;afterResult(skipped:boolean):void};store:typeof useGame;club:typeof useClub}
 const NOW=Date.UTC(2026,11,28,12);
 
-test('shop trials are free previews, return to the same offer and never revive an expired offer',async({page,isMobile})=>{
+async function shopFixture(page:Page,isMobile:boolean){
   if(isMobile)await page.setViewportSize({width:320,height:568});
   await page.goto('/?offline&quality=low&seed=17');await page.waitForSelector('.title');
   // Exercise the real 3D and navigation with a deterministic shop snapshot
@@ -28,6 +28,13 @@ test('shop trials are free previews, return to the same offer and never revive a
   const openShop=()=>page.locator('.dock button').filter({hasText:'Shop'}).click();
   const findItem=()=>page.locator(`.shelf button:has(img[src*="/${item.card.id}.webp"])`);
   await openShop();
+  return {before,writes,star,item,findItem};
+}
+
+// A full five-kick trial and the calendar-rotation checks each exercise real
+// navigation, but do not need to share one browser context and deadline.
+test('shop trials are free previews and return to the same current offer',async({page,isMobile})=>{
+  const {before,writes,star,item,findItem}=await shopFixture(page,isMobile);
   await findItem().click();
   await expect(page.locator('.detail .training .big')).toBeDisabled();
   const trial=page.locator('.detail .card-trial');
@@ -73,6 +80,11 @@ test('shop trials are free previews, return to the same offer and never revive a
     const {club,store}=window.__pk as unknown as Pk;
     return {profile:club.getState().profile,records:store.getState().records,settings:store.getState().settings};
   })).toEqual(before);
+  expect(writes).toEqual([]);
+});
+
+test('shop trials never revive a daily or weekly offer that expires during practice',async({page,isMobile})=>{
+  const {writes,item,findItem}=await shopFixture(page,isMobile),card=item.card;
   // A changed shop snapshot while practicing must not restore a stale offer.
   await findItem().click();await page.locator('.detail .card-trial').click();
   const newNow=Array.from({length:40},(_,i)=>NOW+(i+1)*86400000).find(n=>!shelfOf(dayOf(n)).some(v=>v.card.id===card.id)&&featuredOf(weekOf(n)).id!==card.id)!;
