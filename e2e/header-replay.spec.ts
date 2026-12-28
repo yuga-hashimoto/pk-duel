@@ -126,10 +126,23 @@ test('a missed cross and a judged challenge cross can be reviewed without reusin
   await expect(screen.locator('.header-replay-contact')).toHaveCount(0);
   await screen.locator('.header-replay-toggle').click();await expect(screen.locator('.header-replay-toggle')).toHaveText('Play');
   await stop.click();await expect(review).toBeFocused();
+  // The old tape must be discarded on the actual retry click. Park the new
+  // cross until a measured 100 ms frame, so slow CI browser round trips cannot
+  // advance its simulation by another half-second before we inspect the tape.
+  const measureRetry=await page.evaluateHandle(()=>{
+    const {controller,store}=window.__pk as unknown as PK,c=controller as unknown as HeaderController;
+    const frame=c.headerFrame.bind(c);
+    c.headerFrame=(real:number)=>{if(store.getState().headerHud?.phase!=='cross')frame(real);};
+    return ()=>{
+      c.headerFrame=frame;frame(.1);
+      return {start:c.headerTape.start,end:c.headerTape.end,time:c.headerDrill.time,contact:c.headerTape.contactTime};
+    };
+  });
   await screen.getByRole('button',{name:'Retry same setup',exact:true}).click();
   await expect(review).toHaveCount(0);
-  await page.evaluate(()=>{const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;c.headerFrame(.1);});
-  expect(await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerTape.end)).toBeLessThan(.5);
+  const fresh=await measureRetry.evaluate(measure=>measure());await measureRetry.dispose();
+  expect(fresh.start).toBe(0);expect(fresh.end).toBeGreaterThan(0);expect(fresh.end).toBeLessThan(.5);
+  expect(fresh.end).toBeLessThanOrEqual(fresh.time);expect(fresh.contact).toBeNull();
   await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptHeaderPractice());
   await expect(review).toHaveCount(0);await expect(screen.locator('.header-score')).toContainText('Goals 0/1');
   await screen.getByRole('button',{name:'5-cross challenge',exact:true}).click();
