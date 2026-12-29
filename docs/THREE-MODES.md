@@ -12,7 +12,7 @@ Choose a high/low left/centre/right target, power and curl, start the run-up, th
 
 ## Cross finishing
 
-Receive a lofted cross with a guarded goal, read the keeper's initial stance/lane, then time a diving header into open space. The keeper precommits to an independently chosen lane and cannot read the player's chosen aim. The actual forehead contact and existing goal/keeper collision model adjudicate the attempt. Empty-goal and five-target practice remain separate. See [diving-header training](DIVING-HEADER.md) for controls, retry and recordings.
+Receive a lofted cross with a guarded goal, read the keeper's initial stance/lane, then time a diving header into open space. The keeper precommits to an independently chosen lane and cannot read the player's chosen aim. The actual forehead contact and existing goal/keeper collision model adjudicate the attempt. Empty-goal and five-target practice remain separate. A separate guarded five-cross challenge locks five varied feeds (covering every keeper lane), counts only actual goals, runs at full speed and keeps free scores unchanged. An interruption repeats the same committed feed; review never changes the judged progress. The set is session-only, with no rewards or saved ranking. See [diving-header training](DIVING-HEADER.md) for controls, retry and recordings.
 
 ## Release compatibility
 

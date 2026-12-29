@@ -27,7 +27,7 @@ test('guarded cross finishing reads a visible goalkeeper, saves physically, scor
   const screen=page.locator('.header-practice'),score=screen.locator('.header-score');
   await expect(screen.locator('header')).toContainText('Cross finishing');
   await expect(screen.locator('header')).toContainText('Speed 100%');
-  await expect(screen.getByRole('button',{name:'5-cross challenge',exact:true})).toHaveCount(0);
+  await expect(screen.getByRole('button',{name:'5-cross challenge',exact:true})).toHaveAttribute('aria-pressed','false');
   // Control only random serve selection and elapsed time. The actual rendering,
   // player input and physical collision paths are left intact.
   await page.evaluate(()=>{
