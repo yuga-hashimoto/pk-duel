@@ -15,6 +15,8 @@
 "headerChallengeComplete":"¡Reto completado!",
 "headerT":"Remate de cabeza en plancha",
 "headerD":"Práctica de centros · Portería vacía · Sin recompensas",
+"crossFinishT":"Remate de centro",
+"crossFinishD":"Lee al portero y remata de cabeza al lado libre · Sin recompensas",
 "headerDiveEarlier":"Intenta lanzarte antes la próxima vez.",
 "headerDiveLater":"Intenta lanzarte más tarde la próxima vez.",
 "headerCue":"Observa el centro y elige una dirección justo antes de que el balón llegue a tu cabeza.",
@@ -763,6 +765,14 @@
 "form_iai":"Desenfunde",
 "form_toePoke":"Toque de Punta",
 "form_backheel":"Taconazo",
+"form_divingHeader":"Remate de cabeza en plancha",
+"freeKickT":"Tiro libre",
+"freeKickD":"Elige dirección, potencia y efecto. Inicia la carrera y pulsa en el momento justo.",
+"freeKickPower":"Potencia",
+"freeKickCurve":"Efecto",
+"freeKickShoot":"Tirar",
+"freeKickRelease":"Tira en la zona verde",
+"freeKickWall":"Golpeó la barrera",
 "form_rabona":"Rabona",
 "form_gunslinger":"Pistolero"
 },
@@ -792,6 +802,7 @@
 "theyMissed":"Falló por la presión"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Raso · Remate de cabeza en plancha","Se lanza de cabeza hacia el balón inmóvil.","Observa la cadera y la cabeza justo antes del contacto."],
 "sato":["Ichiro Sato","Oficinista, en casa a las cinco","Nunca hace horas extra y no alarga un penalti.","Carrera corta, raso y seguro. Sin sorpresas."],
 "manabu":["Manabu el Empollón","Tiene todo calculado","Ángulos y viento resueltos. Los nervios de examen, no.","Se dispersa bajo presión. Ponle nervioso."],
 "gen":["Gen el Granjero","Piernas de arrancar rábanos","En pie a las cuatro. Un tiro curtido en el campo, a ras de suelo.","Casi siempre raso. Agáchate pronto."],

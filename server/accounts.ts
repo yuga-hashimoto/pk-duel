@@ -30,8 +30,15 @@ const paidBy = (cards: readonly Drawn[], pay: Pay): Drawn[] => cards.map((c) => 
 /** A name as others may see it; null = nothing to show, or something they should not have to read. */
 const shownName = (v: unknown): string | null => { const n = cleanName(v); return n && !objectionable(n) ? n : null; };
 const fallbackName = (): string => `PLAYER ${1000 + Math.floor(random() * 9000)}`;
-/** What others see: name and picture are hidden while a player is flagged, and come back as they were. */
-const shown = (r: Pick<Row, 'id' | 'name' | 'avatar' | 'flagged'>): { name: string; avatar: string } => (r.flagged ? { name: `PLAYER ${1000 + (parseInt(r.id.slice(0, 8), 16) % 9000)}`, avatar: '' } : { name: r.name, avatar: r.avatar });
+/** Stable anonymous display name for an existing account. No identity,
+ * moderation flag or stored name is changed just by reading a row. */
+const anonymousName = (id:string):string => `PLAYER ${1000 + (parseInt(id.slice(0, 8), 16) % 9000)}`;
+/** Also filter names stored before the write-time check existed. A name-only
+ * rejection hides the name, not the photo or ability to choose a safe name;
+ * flagged accounts retain the existing name/photo takedown behavior. */
+const shown = (r: Pick<Row, 'id' | 'name' | 'avatar' | 'flagged'>): { name: string; avatar: string } => (
+  { name: (r.flagged ? null : shownName(r.name)) ?? anonymousName(r.id), avatar: r.flagged ? '' : r.avatar }
+);
 export const random = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 4294967296;
 export const hex = (bytes: number): string => [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const hash = async (s: string): Promise<string> => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');

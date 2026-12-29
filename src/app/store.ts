@@ -22,10 +22,14 @@ import type { PracticeProgress } from './practiceProgress';
 import type { PracticeSessionSummary } from './practiceSummary';
 import type {HeaderAim,HeaderResult,HeaderTimingHint,HeaderPace} from '../core/headerDrill';
 import type {HeaderTargetRun} from '../core/headerTarget';
+import type {GuardedCrossRun} from '../core/guardedCrossChallenge';
 
-export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'practiceSummary' | 'headerPractice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
+import type {FreeKickResult,FreeKickPosition} from '../core/freeKickDrill';
+
+export interface FreeKickHud {position:FreeKickPosition;phase:'ready'|'runup'|'flight'|'result';time:number;armed:boolean;released:boolean;attempts:number;goals:number;result:FreeKickResult|null;replaying:boolean;replayPaused:boolean}
+export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'practiceSummary' | 'headerPractice' | 'freeKickPractice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
 /** The teaching-pace and real-time free scores are independent session counters. */
-export interface HeaderHud {pace:HeaderPace;freePace:HeaderPace;phase:'ready'|'interrupted'|'cross'|'dive'|'contact'|'result';attempts:number;goals:number;fastAttempts:number;fastGoals:number;result:HeaderResult|null;timingHint:HeaderTimingHint|null;contactLeadMs:number|null;goalLane:HeaderAim|null;replaying:boolean;replayPaused:boolean;mode:'free'|'target';challenge:HeaderTargetRun|null}
+export interface HeaderHud {guarded?:true;pace:HeaderPace;freePace:HeaderPace;phase:'ready'|'interrupted'|'cross'|'dive'|'contact'|'result';attempts:number;goals:number;fastAttempts:number;fastGoals:number;result:HeaderResult|null;timingHint:HeaderTimingHint|null;contactLeadMs:number|null;goalLane:HeaderAim|null;replaying:boolean;replayPaused:boolean;mode:'free'|'target'|'guardedSet';challenge:HeaderTargetRun|null;guardedChallenge?:GuardedCrossRun}
 export interface ReviewTimeline { start:number; end:number; current:number }
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
@@ -104,6 +108,8 @@ interface State {
   screen: Screen; statsRole:Role; tutorialPickerOpen:boolean; paused: boolean; lang: Lang; settings: Settings; persistent: boolean; setupMode: 'shootout' | 'shooter' | 'keeper'; opponent: string | null; hud: Hud; result: MatchResult | null; practiceSummary: PracticeSessionSummary | null; records: readonly KickRecord[]; canInstall: boolean; duel: Duel | null;
   /** latest stamp in the match being played: your own, then the opponent's */
   emotes: readonly [Stamp | null, Stamp | null];
+  freeKickHud: FreeKickHud|null;
+  freeKickTimeline:ReviewTimeline|null;
   set: (p: Partial<Omit<State, 'set' | 'patchHud'>>) => void;
   patchHud: (p: Partial<Hud>) => void;
 }
@@ -111,5 +117,6 @@ export const useGame = create<State>()((set) => ({
   headerHud:null,teamReturn:null,shopReturn:null,bootFailure: null, pauseReason:null, graphicsLost:false, dare: null, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
   headerTimeline:null,
+  freeKickHud:null,freeKickTimeline:null,
 }));
 

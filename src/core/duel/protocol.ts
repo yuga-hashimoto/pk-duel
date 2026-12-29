@@ -9,7 +9,7 @@ import type { Outcome, Role, RunUp } from '../types';
 import type { DuelSetup, Move, Stamped } from './duelKick';
 
 /** Messages between the two players and the server. Bump when old apps must not play with new ones. */
-export const PROTOCOL = 6; // New catalog IDs are not understood by earlier clients.
+export const PROTOCOL = 7; // New catalog IDs are not understood by earlier clients.
 export type Seat = 0 | 1;
 export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 export const EMOTE_PRESETS = { hello: 0, challenge: 2, rematch: 4, goodGame: 4 } as const;

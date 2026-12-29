@@ -18,8 +18,15 @@ test('offline diving headers have their own controls and never affect PK records
   });
   const retry=screen.getByRole('button',{name:'Retry same setup',exact:true});
   await expect(retry).toHaveCount(0);
+  // The software-rendered CI clock can be much slower than real time. Freeze
+  // automatic elapsed time and advance the actual production frame/physics,
+  // without touching the outcome, collision, or user input.
+  type HeaderClock={headerFrame(real:number):void;testFrame(real:number):void};
+  await page.evaluate(()=>{const c=window.__pk.controller as unknown as HeaderClock;c.testFrame=c.headerFrame.bind(c);c.headerFrame=()=>{};});
+  const step=(seconds:number)=>page.evaluate(seconds=>(window.__pk.controller as unknown as HeaderClock).testFrame(seconds),seconds);
   await screen.getByRole('button',{name:'Serve cross',exact:true}).click();
   // No head contact: the incoming ball alone never counts as a goal.
+  await step(5);
   await expect(screen).toContainText('No forehead contact',{timeout:35000});
   await expect(screen.locator('.header-score')).toContainText('0/1');
   const hint=screen.locator('.header-timing-hint');
@@ -31,19 +38,11 @@ test('offline diving headers have their own controls and never affect PK records
   await retry.click();await expect(retry).toHaveCount(0);await expect(hint).toHaveCount(0);
   expect(await cross()).toEqual({...previous,inputAt:null,result:null});
   await expect(screen.locator('.header-score')).toContainText('0/1');
-  // In software-rendered CI, wall-clock input latency is unpredictable.
-  // Hold the real simulation at the central timing cue (without altering
-  // its pose, collision or result), then use actual touch/keyboard input.
-  await page.evaluate(({lead,pace})=>{
-    const c=(window.__pk as unknown as Pk).controller as unknown as {headerDrill:{time:number;feed:{arrival:number};result:string|null;inputAt:number|null};headerFrame:(real:number)=>void};
-    const d=c.headerDrill,stop=d.feed.arrival-lead,frame=c.headerFrame.bind(c);
-    c.headerFrame=(elapsed:number)=>{
-      if(d!==c.headerDrill||d.inputAt!==null||d.result){c.headerFrame=frame;frame(elapsed);return;}
-      if(d.time<stop)frame(Math.min(elapsed,Math.max(.012,(stop-d.time+.008)/pace)));
-    };
-  },{lead:HEADER_DIVE_CONTACT+.05,pace:HEADER_PRACTICE_PACE});
+  // Move to the central timing cue, then use actual touch/keyboard input.
+  await step((previous.feed.arrival-HEADER_DIVE_CONTACT-.05+.008)/HEADER_PRACTICE_PACE);
   await page.waitForFunction(lead=>{const d=((window.__pk as unknown as Pk).controller as unknown as {headerDrill:{time:number;feed:{arrival:number}}}).headerDrill;return d.time>=d.feed.arrival-lead;},HEADER_DIVE_CONTACT+.05,{timeout:35000});
   if(isMobile)await screen.getByRole('button',{name:'Right',exact:true}).tap();else await page.keyboard.press('3');
+  await step(5);
   await expect(screen.locator('.header-score')).toContainText('1/2',{timeout:35000});
   await expect(hint).toHaveCount(0);
   await expect(retry).toBeVisible();

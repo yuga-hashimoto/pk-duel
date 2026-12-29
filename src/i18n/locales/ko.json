@@ -15,6 +15,8 @@
 "headerChallengeComplete":"챌린지 완료!",
 "headerT":"다이빙 헤더",
 "headerD":"크로스 연습 · 빈 골대 · 보상 없음",
+"crossFinishT":"크로스 마무리",
+"crossFinishD":"골키퍼를 보고 빈 코스로 헤딩 · 보상 없음",
 "headerDiveEarlier":"다음에는 더 일찍 몸을 날려 보세요.",
 "headerDiveLater":"다음에는 더 늦게 몸을 날려 보세요.",
 "headerCue":"크로스를 보고 공이 머리에 닿기 직전에 방향을 선택하세요.",
@@ -763,6 +765,14 @@
 "form_iai":"거합",
 "form_toePoke":"발끝 찌르기",
 "form_backheel":"힐킥",
+"form_divingHeader":"다이빙 헤더",
+"freeKickT":"프리킥",
+"freeKickD":"목표와 세기, 휘어짐을 선택하세요. 도움닫기 후 타이밍에 맞춰 차세요.",
+"freeKickPower":"세기",
+"freeKickCurve":"휘어짐",
+"freeKickShoot":"슈팅",
+"freeKickRelease":"초록색 구간에서 슈팅",
+"freeKickWall":"수비벽에 맞음",
 "form_rabona":"라보나",
 "form_gunslinger":"속사"
 },
@@ -792,6 +802,7 @@
 "theyMissed":"압박을 못 이겨 상대가 실축했다"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","땅볼 · 다이빙 헤더","정지한 공을 향해 머리부터 몸을 던진다.","접촉 직전 허리와 머리 방향을 보세요."],
 "sato":["사토 이치로","칼퇴근 회사원","야근은 없다. PK도 퇴근 전에 끝낸다.","짧은 도움닫기로 낮고 견실하게. 기교는 없다."],
 "manabu":["수험생 마나부","각도는 계산 완료","입사각과 풍속은 완벽. 실전에 약한 게 고민.","승부처에서 흔들린다. 압박하라."],
 "gen":["농부 겐 아저씨","무 뽑던 하체","새벽 4시 기상. 밭에서 단련한 킥은 땅을 긴다.","거의 낮은 공. 먼저 자세를 낮춰라."],

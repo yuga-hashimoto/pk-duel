@@ -15,6 +15,8 @@
 "headerChallengeComplete":"挑战完成！",
 "headerT":"鱼跃头球",
 "headerD":"传中练习 · 空门 · 无奖励",
+"crossFinishT":"传中破门",
+"crossFinishD":"观察门将，头球攻向空当 · 无奖励",
 "headerDiveEarlier":"下次试着更早起跳。",
 "headerDiveLater":"下次试着更晚起跳。",
 "headerCue":"观察传中，在球即将到达头部前选择方向。",
@@ -763,6 +765,14 @@
 "form_iai":"拔刀斩",
 "form_toePoke":"脚尖捅",
 "form_backheel":"脚后跟射门",
+"form_divingHeader":"鱼跃头球",
+"freeKickT":"任意球",
+"freeKickD":"选择目标、力度和弧度。助跑后把握时机射门。",
+"freeKickPower":"力度",
+"freeKickCurve":"弧度",
+"freeKickShoot":"射门",
+"freeKickRelease":"在绿色区域内射门",
+"freeKickWall":"击中人墙",
 "form_rabona":"插花脚",
 "form_gunslinger":"快枪手"
 },
@@ -792,6 +802,7 @@
 "theyMissed":"对方顶不住压力射失了"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","贴地 · 鱼跃头球","向静止的球飞身头球。","接触前观察髋部和头部的方向。"],
 "sato":["佐藤一郎","准点下班的上班族","从不加班，点球也绝不拖到下班后。","短助跑低射，稳扎稳打，没有花样。"],
 "manabu":["考生阿学","角度早已算好","入射角和风速完美无缺，唯独怕上考场。","关键时刻会射偏。给他施压。"],
 "gen":["农夫源叔","拔萝卜的腿脚","每天四点起床，田里练出的脚法贴地而行。","几乎都是低球。早点压低重心。"],
