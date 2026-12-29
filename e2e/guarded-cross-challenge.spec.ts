@@ -11,7 +11,7 @@ test('five guarded crosses use committed varied feeds, count actual goals, suppo
   await page.evaluate(()=>{window.__pk.controller.saveSettings({language:'en',tutorialDone:true});window.__pk.store.getState().set({screen:'solo'});});
   const snapshot=()=>page.evaluate(()=>{const p=window.__pk as unknown as PK;return {settings:p.store.getState().settings,records:p.store.getState().records,profile:p.club.getState().profile};});
   const before=await snapshot();await page.locator('.cross-finish-entry').click();const screen=page.locator('.header-practice');
-  const challenge=screen.getByRole('button',{name:'5-cross challenge',exact:true}),free=screen.getByRole('button',{name:'Free shooting',exact:true});
+  const challenge=screen.getByRole('button',{name:'5-cross challenge',exact:true}),free=screen.getByRole('button',{name:'Diving header',exact:true});
   await expect(challenge).toBeVisible({timeout:2500});
   await page.evaluate(()=>{const c=window.__pk.controller as unknown as C;c.rand=()=>.5;c.testFrame=c.headerFrame.bind(c);c.headerFrame=()=>{};});
   const step=(n:number)=>page.evaluate(n=>{const c=window.__pk.controller as unknown as C;c.testFrame(n);return {time:c.headerDrill.time,ball:c.headerDrill.ball.pos,keeper:c.headerDrill.keeperPose.root,result:c.headerDrill.result};},n);
