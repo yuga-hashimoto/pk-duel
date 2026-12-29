@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Sfida completata!",
 "headerT":"Colpo di testa in tuffo",
 "headerD":"Allenamento sui cross · Porta vuota · Nessuna ricompensa",
+"crossFinishT":"Finalizzazione da cross",
+"crossFinishD":"Leggi il portiere e colpisci di testa nello spazio libero · Nessun premio",
 "headerDiveEarlier":"La prossima volta prova a tuffarti prima.",
 "headerDiveLater":"La prossima volta prova a tuffarti più tardi.",
 "headerCue":"Osserva il cross e scegli una direzione appena prima che la palla raggiunga la testa.",
@@ -763,6 +765,14 @@
 "form_iai":"Sguainata",
 "form_toePoke":"Puntata",
 "form_backheel":"Colpo di tacco",
+"form_divingHeader":"Colpo di testa in tuffo",
+"freeKickT":"Calcio di punizione",
+"freeKickD":"Scegli mira, potenza ed effetto. Prendi la rincorsa e tira al momento giusto.",
+"freeKickPower":"Potenza",
+"freeKickCurve":"Effetto",
+"freeKickShoot":"Tira",
+"freeKickRelease":"Tira nella zona verde",
+"freeKickWall":"Barriera colpita",
 "form_rabona":"Rabona",
 "form_gunslinger":"Pistolero"
 },
@@ -792,6 +802,7 @@
 "theyMissed":"Ha ceduto alla pressione"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Rasoterra · Colpo di testa in tuffo","Si tuffa di testa sul pallone fermo.","Osserva anche e testa appena prima del contatto."],
 "sato":["Ichiro Sato","Impiegato, a casa alle cinque","Niente straordinari, e un rigore non va per le lunghe.","Rincorsa corta, basso e sicuro. Nessuna sorpresa."],
 "manabu":["Manabu lo Studente","Ha fatto i calcoli","Angoli e vento risolti. L’ansia da esame no.","Sotto pressione si disperde. Innervosiscilo."],
 "gen":["Gen il Contadino","Gambe da estirpare rape","Sveglio alle quattro. Un tiro di campagna raso terra.","Quasi sempre basso. Scendi presto."],

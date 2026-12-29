@@ -55,14 +55,14 @@ export interface Steps {
 }
 /** Multiples of the swing of the technique. Never `open`: that decides where the foot meets the ball. */
 export interface SwingScale { back?: number; follow?: number; through?: number; wrap?: number; side?: number; over?: number }
-export interface KickForm { /** Strike the ball with the kicking boot crossing behind the opposite support leg. */ crossBehind?: boolean; /** Turn away from the goal and contact the ball with the heel. */ backHeel?: boolean; /** Short, straight jab with the front of the boot, as in futsal. */ toeStrike?: boolean; runUp: RunUp; angle?: number; ritual?: Act; carry?: Act; steps?: Steps; swing?: SwingScale; finish?: Act }
+export interface KickForm { /** Low arcade dive to head the stationary penalty ball. */ headStrike?:boolean; /** Strike the ball with the kicking boot crossing behind the opposite support leg. */ crossBehind?: boolean; /** Turn away from the goal and contact the ball with the heel. */ backHeel?: boolean; /** Short, straight jab with the front of the boot, as in futsal. */ toeStrike?: boolean; runUp: RunUp; angle?: number; ritual?: Act; carry?: Act; steps?: Steps; swing?: SwingScale; finish?: Act }
 
 export type FormId =
   | 'classic' | 'sidewinder' | 'crane' | 'robot' | 'spin' | 'whip' | 'prayer'
   | 'statue' | 'sprint' | 'straight' | 'bull' | 'leap' | 'wings'
   | 'stutter' | 'freeze' | 'emperor' | 'drunk'
   | 'skip' | 'floater' | 'dancer' | 'bouncer'
-  | 'oneStep' | 'ninja' | 'iai' | 'toePoke' | 'gunslinger' | 'rabona' | 'backheel';
+  | 'oneStep' | 'ninja' | 'iai' | 'toePoke' | 'gunslinger' | 'rabona' | 'backheel' | 'divingHeader';
 
 const { abs, max, sin, sign, floor, sqrt, PI } = Math;
 /** 0..1 → up and down once over [from, to], flat at both ends */
@@ -247,6 +247,7 @@ export const FORMS: Readonly<Record<FormId, KickForm>> = {
     carry: (a) => { a.arm('L', 0.35 - 0.25 * a.beat, 0.3, 0.9); a.arm('R', 0.35 + 0.25 * a.beat, 0.3, 0.9); a.chest(0.22); },
     finish: (a) => { a.arms(0.6, 0.7, 0.7); a.chest(0.08); },
   },
+  divingHeader: {runUp:'normal',angle:.12,headStrike:true},
   backheel: {
     runUp: 'normal', angle: 0.42, backHeel:true, steps: { len:0.63, stance:0.08 },
     ritual: a => { a.arm('L',0.2,0.7,0.6); a.arm('R',0.05,0.3,0.7); a.head(-0.12); },
@@ -268,7 +269,7 @@ export const FORMS: Readonly<Record<FormId, KickForm>> = {
 
 export const FORM_ORDER = [
   'classic', 'sidewinder', 'crane', 'robot', 'spin', 'whip', 'prayer', 'statue', 'sprint', 'straight', 'bull', 'leap', 'wings',
-  'stutter', 'freeze', 'emperor', 'drunk', 'skip', 'floater', 'dancer', 'bouncer', 'oneStep', 'ninja', 'iai', 'toePoke', 'gunslinger', 'rabona', 'backheel',
+  'stutter', 'freeze', 'emperor', 'drunk', 'skip', 'floater', 'dancer', 'bouncer', 'oneStep', 'ninja', 'iai', 'toePoke', 'gunslinger', 'rabona', 'backheel', 'divingHeader',
 ] as const satisfies readonly FormId[];
 
 /** 0.75..1.15 from the card's id: two cards with the same form do not move quite alike. */

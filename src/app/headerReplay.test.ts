@@ -63,3 +63,22 @@ it('retains the exact first accepted input sample, including time zero, and clea
   expect(tape.inputTime).toBe(0);
   tape.sample(0,out,bo);expect(bo.pos.x).toBe(0);
 });
+
+it('copies and interpolates the actual keeper pose for guarded cross replays',()=>{
+  const tape=new HeaderReplayBuffer(true),p=createPose(),k=createPose(),out=createPose(),outK=createPose(),b=ball();
+  k.root=[0,.8,.2];tape.record(0,p,b,false,true,k);
+  k.root=[2,.8,.2];tape.record(.04,p,b,true,true,k);k.root[0]=99;
+  expect(tape.sample(.02,out,b,outK)).toEqual({contact:false});expect(outK.root[0]).toBeCloseTo(1);
+  tape.sample(.04,out,b,outK);expect(outK.root[0]).toBe(2);
+});
+
+it('guarded replays preserve the keeper at exact accepted input and retain the full 5.3 s of physics',()=>{
+  const tape=new HeaderReplayBuffer(true),p=createPose(),k=createPose(),out=createPose(),outK=createPose(),b=ball();
+  k.root=[-.7,.8,.2];tape.record(0,p,b,false,true,k);
+  k.root[0]=-.5;tape.markInput(1/120,p,b,k);
+  k.root[0]=99;
+  tape.sample(1/120,out,b,outK);expect(outK.root[0]).toBe(-.5);
+  for(let i=1;i<=318;i++){k.root[0]=i/100;tape.record(i/60,p,b,i>100,false,k);}
+  expect(tape.start).toBe(0);expect(tape.inputTime).toBe(1/120);expect(tape.contactTime).not.toBeNull();
+  tape.sample(tape.inputTime!,out,b,outK);expect(outK.root[0]).toBe(-.5);
+});

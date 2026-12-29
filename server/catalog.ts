@@ -31,9 +31,10 @@ export const currentRoomProtocol=(version:unknown):boolean=>version===PROTOCOL;
  */
 export function settleCatalogRoom(accounts:Pick<Accounts,'hasMatchBooking'|'settle'>,protocol:unknown,...args:Parameters<Accounts['settle']>):ReturnType<Accounts['settle']>{
   const compatible=currentRoomProtocol(protocol);
-  // Only the immediately preceding shipped protocol had no internal marker.
-  // A future-version room after a rollback must not be settled by older code.
-  const legacy=protocol===undefined||protocol===5;
+  // Previously shipped booked rooms (including protocol 6 from v0.16)
+  // may finish exactly once after an upgrade. The absent marker is the old
+  // protocol 5-era RPC. Never settle a future-version room after a rollback.
+  const legacy=protocol===undefined||protocol===5||protocol===6;
   if((!compatible&&!legacy)||!accounts.hasMatchBooking(args[0]))return [null,null];
   const rewards=accounts.settle(...args);
   return compatible?rewards:rewards.map(r=>r?.card?{...r,card:null}:r) as ReturnType<Accounts['settle']>;
