@@ -1,0 +1,481 @@
+{
+ "en-US": {
+  "ui": "en-US",
+  "name": "PK Stars: Penalty Shootout",
+  "subtitle": "Soccer duels: read the body",
+  "keywords": "football,goalkeeper,keeper,kick,goal,save,striker,pvp,1v1,multiplayer,online,friends,cards,cup,3d",
+  "promo": "Hips and plant foot never lie. Read your rival and win 3D penalty duels, taking and saving every kick, against players worldwide or a friend.",
+  "desc": [
+   "PK Stars is a 3D penalty shootout won by reading your opponent's body. You take the kicks and you save them.",
+   "■ THE ANSWER IS IN THE BODY\nEyes, shoulders and the rhythm of the run-up can all be faked. The toe of the planted foot and the direction of the hips cannot. Takers mix in lies, keepers see through them.",
+   "■ ONE SWIPE TO SHOOT OR DIVE\nSwipe from the ball to the goal and it goes there. Speed and shape give you power shots, curlers, knuckleballs, chips and more. In goal, swipe the way you want to dive as the boot meets the ball.",
+   "■ 1 v 1, WORLDWIDE\nPlay online and climb the monthly ranking. Challenge a friend with a 4-digit code.",
+   "■ PICK YOUR SIX FROM 260 PLAYERS\nFictional players with their own builds, run-ups and signature kicks. Collect their cards and train them.",
+   "■ PLAY ON YOUR OWN\nCPU matches, the PK Cup, a daily challenge, shooter and keeper practice, replay review and diving-header drills.",
+   "■ PRICE\nFree to play, with optional rewarded videos, gem packs and a Season Pass (current month only, no auto-renewal). Gems can never be staked on matches. Scouting is random, and the odds are shown in the game. No interstitial or banner ads.",
+   "All players, clubs and stadiums are fictional."
+  ],
+  "terms": "Terms of use",
+  "privacy": "Privacy policy",
+  "pass": [
+   "Season Pass",
+   "Adds a 3-star+ card to every step this month"
+  ],
+  "gems": [
+   "{n} Gems",
+   "For scouting, daily players and training"
+  ],
+  "captions": [
+   [
+    "1v1 Penalty",
+    "Shootout"
+   ],
+   [
+    "Hips and feet",
+    "never lie"
+   ],
+   [
+    "Then you",
+    "go in goal"
+   ],
+   [
+    "Duel real players",
+    "or a friend"
+   ],
+   [
+    "260 players.",
+    "Pick your six."
+   ],
+   [
+    "A new challenge",
+    "every day"
+   ]
+  ]
+ },
+ "en-GB": {
+  "base": "en-US",
+  "ui": "en-GB",
+  "subtitle": "Football duels: read the body",
+  "keywords": "soccer,goalkeeper,keeper,kick,goal,save,striker,pvp,1v1,multiplayer,online,friends,cards,cup,footy"
+ },
+ "es-ES": {
+  "ui": "es-ES",
+  "name": "PK Stars: Tanda de Penaltis",
+  "subtitle": "Lee el cuerpo, chuta y para",
+  "keywords": "fútbol,penalti,portero,gol,tiro libre,penales,online,multijugador,amigos,cromos,cartas,3D,1 vs 1",
+  "promo": "La cadera y el pie de apoyo no mienten. Lee a tu rival y gana duelos de penaltis en 3D, chutando y parando, contra gente de todo el mundo.",
+  "desc": [
+   "PK Stars es un juego de penaltis en 3D que se gana leyendo el cuerpo del rival. Tú chutas y tú paras.",
+   "■ LA RESPUESTA ESTÁ EN EL CUERPO\nLa mirada, los hombros y el ritmo de la carrera se pueden fingir. La punta del pie de apoyo y la orientación de la cadera, no.",
+   "■ UN GESTO PARA CHUTAR O LANZARTE\nDesliza del balón a la portería y allí irá. La velocidad y la forma dan trallazos, roscas, tiros sin efecto o vaselinas. De portero, desliza hacia donde quieras volar justo en el golpeo.",
+   "■ 1 CONTRA 1\nJuega en línea y sube en la clasificación mensual, o reta a un amigo con un código de 4 cifras.",
+   "■ TU EQUIPO DE 6 ENTRE 260 JUGADORES\nJugadores ficticios con su físico, carrera y disparo especial. Colecciona sus cartas y entrénalos.",
+   "■ TAMBIÉN EN SOLITARIO\nPartidos contra la CPU, copa de penaltis, reto diario, práctica de tiro y de portero, repeticiones y remates en plancha.",
+   "■ PRECIO\nSe juega gratis, con vídeos con recompensa opcionales, gemas y un Pase de temporada (solo el mes en curso, sin renovación automática). Las gemas no se pueden apostar. Los fichajes son aleatorios y las probabilidades se muestran en el juego. Sin anuncios a pantalla completa ni banners.",
+   "Todos los jugadores, clubes y estadios son ficticios."
+  ],
+  "terms": "Condiciones de uso",
+  "privacy": "Política de privacidad",
+  "pass": [
+   "Pase de temporada",
+   "Cartas de 3+ estrellas en cada nivel del mes"
+  ],
+  "gems": [
+   "{n} gemas",
+   "Para fichajes, jugadores del día y mejoras"
+  ],
+  "captions": [
+   [
+    "Penaltis",
+    "1 contra 1"
+   ],
+   [
+    "La cadera y el pie",
+    "no mienten"
+   ],
+   [
+    "Y ahora",
+    "tú paras"
+   ],
+   [
+    "Reta al mundo",
+    "o a tus amigos"
+   ],
+   [
+    "260 jugadores.",
+    "Elige tus 6."
+   ],
+   [
+    "Un reto nuevo",
+    "cada día"
+   ]
+  ]
+ },
+ "es-MX": {
+  "base": "es-ES",
+  "ui": "es-MX",
+  "name": "PK Stars: Tanda de Penales",
+  "subtitle": "Lee el cuerpo, tira y ataja",
+  "keywords": "futbol,penal,portero,arquero,gol,tiro libre,penaltis,online,multijugador,amigos,cartas,3D,1 vs 1",
+  "promo": "La cadera y el pie de apoyo no mienten. Lee a tu rival y gana duelos de penales en 3D, tirando y atajando, contra jugadores de todo el mundo.",
+  "desc": [
+   "PK Stars es un juego de penales en 3D que se gana leyendo el cuerpo del rival. Tú tiras y tú atajas.",
+   "■ LA RESPUESTA ESTÁ EN EL CUERPO\nLa mirada, los hombros y el ritmo de la carrera se pueden fingir. La punta del pie de apoyo y la dirección de la cadera, no.",
+   "■ UN DESLIZ PARA TIRAR O LANZARTE\nDesliza del balón a la portería y ahí irá. La velocidad y la forma dan cañonazos, chanfles, tiros sin giro o globitos. De portero, desliza hacia donde quieras volar justo en el golpeo.",
+   "■ 1 CONTRA 1\nJuega en línea y sube en el ranking mensual, o reta a un amigo con un código de 4 dígitos.",
+   "■ TU EQUIPO DE 6 ENTRE 260 JUGADORES\nJugadores ficticios con su físico, carrera y tiro especial. Colecciona sus cartas y entrénalos.",
+   "■ TAMBIÉN A SOLAS\nPartidos contra la CPU, copa de penales, reto diario, práctica de tiro y de portero, repeticiones y remates de palomita.",
+   "■ PRECIO\nSe juega gratis, con videos con recompensa opcionales, gemas y un Pase de temporada (solo el mes actual, sin renovación automática). Las gemas no se pueden apostar. Los fichajes son aleatorios y las probabilidades se muestran en el juego. Sin anuncios de pantalla completa ni banners.",
+   "Todos los jugadores, clubes y estadios son ficticios."
+  ],
+  "captions": [
+   [
+    "Penales",
+    "1 contra 1"
+   ],
+   [
+    "La cadera y el pie",
+    "no mienten"
+   ],
+   [
+    "Y ahora",
+    "tú atajas"
+   ],
+   [
+    "Reta al mundo",
+    "o a tus cuates"
+   ],
+   [
+    "260 jugadores.",
+    "Elige tus 6."
+   ],
+   [
+    "Un reto nuevo",
+    "cada día"
+   ]
+  ]
+ },
+ "pt-BR": {
+  "ui": "pt-BR",
+  "name": "PK Stars: Disputa de Pênaltis",
+  "subtitle": "Leia o corpo, chute e defenda",
+  "keywords": "futebol,pênalti,penalti,goleiro,gol,falta,online,multiplayer,amigos,cartas,figurinhas,3D,x1,craque",
+  "promo": "Quadril e pé de apoio não mentem. Leia o rival e vença duelos de pênaltis em 3D, batendo e defendendo, contra jogadores do mundo todo.",
+  "desc": [
+   "PK Stars é um jogo de pênaltis em 3D vencido por quem lê o corpo do adversário. Você bate e você defende.",
+   "■ A RESPOSTA ESTÁ NO CORPO\nOlhar, ombros e ritmo da corrida podem ser fingidos. A ponta do pé de apoio e a direção do quadril, não.",
+   "■ UM DESLIZE PARA CHUTAR OU PULAR\nDeslize da bola até o gol e ela vai para lá. A velocidade e o desenho do gesto criam bombas, chutes de curva, folhas secas e cavadinhas. No gol, deslize para onde quer voar na hora do chute.",
+   "■ 1 CONTRA 1\nJogue online e suba no ranking mensal, ou desafie um amigo com um código de 4 dígitos.",
+   "■ SEU TIME DE 6 ENTRE 260 JOGADORES\nJogadores fictícios com porte, corrida e chute especial próprios. Colecione as cartas e treine.",
+   "■ JOGUE SOZINHO TAMBÉM\nPartidas contra a CPU, copa de pênaltis, desafio diário, treino de batedor e de goleiro, replays e peixinhos.",
+   "■ PREÇO\nGrátis para jogar, com vídeos premiados opcionais, gemas e Passe de temporada (só o mês atual, sem renovação automática). Gemas não podem ser apostadas. As contratações são aleatórias e as probabilidades aparecem no jogo. Sem anúncios de tela cheia nem banners.",
+   "Todos os jogadores, clubes e estádios são fictícios."
+  ],
+  "terms": "Termos de uso",
+  "privacy": "Política de privacidade",
+  "pass": [
+   "Passe de temporada",
+   "Uma carta 3+ estrelas em cada nível do mês"
+  ],
+  "gems": [
+   "{n} gemas",
+   "Para contratar, jogador do dia e treino"
+  ],
+  "captions": [
+   [
+    "Pênaltis",
+    "1 contra 1"
+   ],
+   [
+    "Quadril e pé",
+    "não mentem"
+   ],
+   [
+    "Agora você",
+    "é o goleiro"
+   ],
+   [
+    "Desafie o mundo",
+    "ou um amigo"
+   ],
+   [
+    "260 jogadores.",
+    "Escolha 6."
+   ],
+   [
+    "Um desafio novo",
+    "todo dia"
+   ]
+  ]
+ },
+ "pt-PT": {
+  "base": "pt-BR",
+  "ui": "pt-PT",
+  "name": "PK Stars: Grandes Penalidades",
+  "subtitle": "Lê o corpo, remata e defende",
+  "keywords": "futebol,penáltis,penalti,guarda-redes,golo,livre,online,multijogador,amigos,cartas,cromos,3D,1x1",
+  "promo": "A anca e o pé de apoio não mentem. Lê o adversário e vence duelos de penáltis em 3D, a marcar e a defender, contra jogadores de todo o mundo.",
+  "desc": [
+   "PK Stars é um jogo de penáltis em 3D que se vence a ler o corpo do adversário. És tu que rematas e és tu que defendes.",
+   "■ A RESPOSTA ESTÁ NO CORPO\nO olhar, os ombros e o ritmo da corrida podem ser fingidos. A ponta do pé de apoio e a direção da anca, não.",
+   "■ UM GESTO PARA REMATAR OU VOAR\nDesliza da bola para a baliza e é para lá que vai. A velocidade e a forma dão bombas, remates em arco, folhas secas e chapéus. Na baliza, desliza para onde queres voar no momento do remate.",
+   "■ 1 CONTRA 1\nJoga online e sobe na classificação mensal, ou desafia um amigo com um código de 4 dígitos.",
+   "■ A TUA EQUIPA DE 6 ENTRE 260 JOGADORES\nJogadores fictícios com físico, corrida e remate especial próprios. Coleciona as cartas e treina-os.",
+   "■ TAMBÉM A SOLO\nJogos contra o CPU, taça de penáltis, desafio diário, treino de marcador e de guarda-redes, repetições e cabeceamentos em voo.",
+   "■ PREÇO\nJoga-se de graça, com vídeos com recompensa opcionais, gemas e Passe de temporada (apenas o mês atual, sem renovação automática). As gemas não podem ser apostadas. As contratações são aleatórias e as probabilidades aparecem no jogo. Sem anúncios em ecrã inteiro nem banners.",
+   "Todos os jogadores, clubes e estádios são fictícios."
+  ],
+  "pass": [
+   "Passe de temporada",
+   "Uma carta 3+ estrelas em cada nível do mês"
+  ],
+  "gems": [
+   "{n} gemas",
+   "Para contratar, jogador do dia e treino"
+  ],
+  "captions": [
+   [
+    "Penáltis",
+    "1 contra 1"
+   ],
+   [
+    "A anca e o pé",
+    "não mentem"
+   ],
+   [
+    "Agora és tu",
+    "na baliza"
+   ],
+   [
+    "Desafia o mundo",
+    "ou um amigo"
+   ],
+   [
+    "260 jogadores.",
+    "Escolhe 6."
+   ],
+   [
+    "Um desafio novo",
+    "todos os dias"
+   ]
+  ]
+ },
+ "fr-FR": {
+  "ui": "fr-FR",
+  "name": "PK Stars : Tirs au but",
+  "subtitle": "Lisez le corps : tir et arrêt",
+  "keywords": "football,foot,penalty,pénalty,gardien,coup franc,en ligne,multijoueur,amis,cartes,3D,1v1,duel,goal",
+  "promo": "Les hanches et le pied d'appui ne mentent pas. Lisez l'adversaire et gagnez des séances de tirs au but en 3D, en tirant et en plongeant.",
+  "desc": [
+   "PK Stars est un jeu de penalty en 3D qui se gagne en lisant le corps de l'adversaire. Vous tirez et vous arrêtez.",
+   "■ LA RÉPONSE EST DANS LE CORPS\nLe regard, les épaules et le rythme de la course peuvent mentir. La pointe du pied d'appui et l'orientation des hanches, non.",
+   "■ UN GLISSÉ POUR TIRER OU PLONGER\nGlissez du ballon vers le but : il ira là. La vitesse et la forme donnent frappes puissantes, tirs brossés, ballons flottants ou panenkas. Dans les buts, glissez vers votre plongeon au moment de la frappe.",
+   "■ DU 1 CONTRE 1\nJouez en ligne et grimpez au classement mensuel, ou défiez un ami avec un code à 4 chiffres.",
+   "■ VOS 6 PARMI 260 JOUEURS\nDes joueurs fictifs avec leur gabarit, leur course et leur tir signature. Collectionnez leurs cartes et entraînez-les.",
+   "■ AUSSI EN SOLO\nMatchs contre l'ordinateur, coupe de penalty, défi quotidien, entraînement tireur et gardien, ralentis et têtes plongeantes.",
+   "■ TARIF\nJouable gratuitement, avec des vidéos récompensées facultatives, des gemmes et un Passe de saison (mois en cours uniquement, sans reconduction). Les gemmes ne se misent pas. Le recrutement est aléatoire et les probabilités sont affichées dans le jeu. Ni publicité plein écran ni bannière.",
+   "Tous les joueurs, clubs et stades sont fictifs."
+  ],
+  "terms": "Conditions d'utilisation",
+  "privacy": "Politique de confidentialité",
+  "pass": [
+   "Passe de saison",
+   "Une carte 3 étoiles ou plus à chaque palier"
+  ],
+  "gems": [
+   "{n} gemmes",
+   "Pour recruter et entraîner vos joueurs"
+  ],
+  "captions": [
+   [
+    "Tirs au but",
+    "en 1 contre 1"
+   ],
+   [
+    "Les hanches",
+    "ne mentent pas"
+   ],
+   [
+    "Puis c'est vous",
+    "dans les buts"
+   ],
+   [
+    "Défiez le monde",
+    "ou un ami"
+   ],
+   [
+    "260 joueurs.",
+    "Choisissez-en 6."
+   ],
+   [
+    "Un nouveau défi",
+    "chaque jour"
+   ]
+  ]
+ },
+ "fr-CA": {
+  "base": "fr-FR",
+  "ui": "fr-CA",
+  "keywords": "soccer,football,penalty,gardien,botté,en ligne,multijoueur,amis,cartes,3D,1v1,duel,fusillade",
+  "subtitle": "Lisez le corps : tir et arrêt"
+ },
+ "de-DE": {
+  "ui": "de-DE",
+  "name": "PK Stars: Elfmeterschießen",
+  "subtitle": "Lies den Körper, triff & halte",
+  "keywords": "Fußball,Fussball,Elfmeter,Torwart,Tor,Freistoß,Strafstoß,online,Multiplayer,Freunde,Karten,3D,1vs1",
+  "promo": "Hüfte und Standbein lügen nicht. Lies deinen Gegner und gewinne Elfmeterduelle in 3D – als Schütze und im Tor, gegen Leute aus aller Welt.",
+  "desc": [
+   "PK Stars ist ein 3D-Elfmeterspiel, das du gewinnst, indem du den Körper deines Gegners liest. Du schießt und du hältst.",
+   "■ DIE ANTWORT STECKT IM KÖRPER\nBlick, Schultern und Anlaufrhythmus können täuschen. Die Fußspitze des Standbeins und die Hüfte nicht.",
+   "■ EIN WISCH ZUM SCHIESSEN ODER HECHTEN\nWische vom Ball zum Tor, und dorthin fliegt er. Tempo und Form ergeben Hammer, Schlenzer, Flatterball oder Lupfer. Im Tor wischst du beim Schuss in die Richtung, in die du springen willst.",
+   "■ 1 GEGEN 1\nSpiele online und steige in der Monatsrangliste auf, oder fordere Freunde mit einem 4-stelligen Code heraus.",
+   "■ DEINE 6 AUS 260 SPIELERN\nErfundene Spieler mit eigener Statur, eigenem Anlauf und Spezialschuss. Sammle ihre Karten und trainiere sie.",
+   "■ AUCH SOLO\nSpiele gegen die CPU, Elfmeterpokal, tägliche Herausforderung, Schützen- und Torwarttraining, Wiederholungen und Flugkopfbälle.",
+   "■ PREIS\nKostenlos spielbar, mit freiwilligen Belohnungsvideos, Juwelen und Saisonpass (nur der laufende Monat, keine automatische Verlängerung). Juwelen sind nie Einsatz. Transfers sind zufällig, die Chancen stehen im Spiel. Keine Vollbild- oder Bannerwerbung.",
+   "Alle Spieler, Klubs und Stadien sind erfunden."
+  ],
+  "terms": "Nutzungsbedingungen",
+  "privacy": "Datenschutzerklärung",
+  "pass": [
+   "Saisonpass",
+   "Eine 3+ Sterne Karte auf jeder Stufe im Monat"
+  ],
+  "gems": [
+   "{n} Juwelen",
+   "Für Transfers, Tagesspieler und Training"
+  ],
+  "captions": [
+   [
+    "Elfmeterduell",
+    "1 gegen 1"
+   ],
+   [
+    "Hüfte und Fuß",
+    "lügen nicht"
+   ],
+   [
+    "Dann stehst",
+    "du im Tor"
+   ],
+   [
+    "Gegen die Welt",
+    "oder Freunde"
+   ],
+   [
+    "260 Spieler.",
+    "Wähle deine 6."
+   ],
+   [
+    "Jeden Tag eine",
+    "neue Challenge"
+   ]
+  ]
+ },
+ "it": {
+  "ui": "it-IT",
+  "name": "PK Stars: Calci di Rigore",
+  "subtitle": "Leggi il corpo, tira e para",
+  "keywords": "calcio,rigori,portiere,gol,punizione,online,multiplayer,amici,carte,figurine,3D,1vs1,sfida,penalty",
+  "promo": "Fianchi e piede d'appoggio non mentono. Leggi l'avversario e vinci sfide di rigori in 3D, calciando e parando, contro giocatori di tutto il mondo.",
+  "desc": [
+   "PK Stars è un gioco di rigori in 3D che si vince leggendo il corpo dell'avversario. Calci tu e pari tu.",
+   "■ LA RISPOSTA È NEL CORPO\nSguardo, spalle e ritmo della rincorsa possono ingannare. La punta del piede d'appoggio e la direzione dei fianchi no.",
+   "■ UNO SWIPE PER TIRARE O TUFFARTI\nScorri dal pallone alla porta e andrà lì. Velocità e forma creano bordate, tiri a giro, palloni senza effetto e cucchiai. In porta, scorri dove vuoi tuffarti al momento del calcio.",
+   "■ 1 CONTRO 1\nGioca online e scala la classifica mensile, o sfida un amico con un codice di 4 cifre.",
+   "■ I TUOI 6 TRA 260 GIOCATORI\nGiocatori di fantasia con fisico, rincorsa e tiro caratteristico. Colleziona le carte e allenali.",
+   "■ ANCHE DA SOLO\nPartite contro la CPU, coppa dei rigori, sfida giornaliera, allenamento da tiratore e da portiere, replay e colpi di testa in tuffo.",
+   "■ PREZZO\nSi gioca gratis, con video premio facoltativi, gemme e Pass stagionale (solo il mese in corso, senza rinnovo automatico). Le gemme non si possono scommettere. Il mercato è casuale e le probabilità sono mostrate nel gioco. Niente pubblicità a schermo intero né banner.",
+   "Tutti i giocatori, i club e gli stadi sono di fantasia."
+  ],
+  "terms": "Termini di utilizzo",
+  "privacy": "Informativa sulla privacy",
+  "pass": [
+   "Pass stagionale",
+   "Carta da 3+ stelle a ogni livello del mese"
+  ],
+  "gems": [
+   "{n} gemme",
+   "Per mercato, giocatore del giorno e training"
+  ],
+  "captions": [
+   [
+    "Rigori",
+    "1 contro 1"
+   ],
+   [
+    "Fianchi e piede",
+    "non mentono"
+   ],
+   [
+    "E poi",
+    "pari tu"
+   ],
+   [
+    "Sfida il mondo",
+    "o un amico"
+   ],
+   [
+    "260 giocatori.",
+    "Scegli i tuoi 6."
+   ],
+   [
+    "Una nuova sfida",
+    "ogni giorno"
+   ]
+  ]
+ },
+ "nl-NL": {
+  "ui": "nl-NL",
+  "name": "PK Stars: Penalty Schieten",
+  "subtitle": "Lees het lichaam, scoor en red",
+  "keywords": "voetbal,penalty's,strafschop,keeper,doelman,goal,vrije trap,online,multiplayer,vrienden,kaarten,3D",
+  "promo": "Heupen en standbeen liegen niet. Lees je tegenstander en win 3D-strafschopduels, als schutter én als keeper, tegen spelers van over de hele wereld.",
+  "desc": [
+   "PK Stars is een 3D-penaltyspel dat je wint door het lichaam van je tegenstander te lezen. Jij schiet en jij keept.",
+   "■ HET ANTWOORD ZIT IN HET LICHAAM\nOgen, schouders en het ritme van de aanloop kunnen misleiden. De punt van het standbeen en de richting van de heupen niet.",
+   "■ ÉÉN VEEG OM TE SCHIETEN OF TE DUIKEN\nVeeg van de bal naar het doel en daar gaat hij heen. Snelheid en vorm geven knallers, krulballen, zwabberballen of stiftjes. Als keeper veeg je op het moment van de trap de kant op waarheen je duikt.",
+   "■ 1 TEGEN 1\nSpeel online en klim op de maandranglijst, of daag een vriend uit met een code van 4 cijfers.",
+   "■ JOUW 6 UIT 260 SPELERS\nVerzonnen spelers met een eigen bouw, aanloop en speciale trap. Verzamel hun kaarten en train ze.",
+   "■ OOK ALLEEN\nPotjes tegen de CPU, penaltybeker, dagelijkse uitdaging, oefenen als schutter en keeper, herhalingen en duikkopballen.",
+   "■ PRIJS\nGratis te spelen, met optionele beloningsvideo's, edelstenen en een Seizoenspas (alleen de huidige maand, geen automatische verlenging). Edelstenen kun je niet inzetten. Scouten is willekeurig en de kansen staan in het spel. Geen schermvullende advertenties of banners.",
+   "Alle spelers, clubs en stadions zijn verzonnen."
+  ],
+  "terms": "Gebruiksvoorwaarden",
+  "privacy": "Privacybeleid",
+  "pass": [
+   "Seizoenspas",
+   "Een 3+ sterrenkaart op elke trede deze maand"
+  ],
+  "gems": [
+   "{n} edelstenen",
+   "Voor scouten, dagspelers en trainen"
+  ],
+  "captions": [
+   [
+    "Penaltyduel",
+    "1 tegen 1"
+   ],
+   [
+    "Heupen en voet",
+    "liegen niet"
+   ],
+   [
+    "En dan sta jij",
+    "op doel"
+   ],
+   [
+    "Tegen de wereld",
+    "of een vriend"
+   ],
+   [
+    "260 spelers.",
+    "Kies jouw 6."
+   ],
+   [
+    "Elke dag een",
+    "nieuwe uitdaging"
+   ]
+  ]
+ }
+}
