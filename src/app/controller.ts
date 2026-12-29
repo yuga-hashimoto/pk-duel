@@ -248,6 +248,7 @@ export class GameController {
       if(time!==h.time||done||d.phase!==h.phase||d.armed!==h.armed||d.released!==h.released){
         const free=h.mode==='free',challenge=done&&!free&&h.challenge?recordFreeKickChallenge(h.challenge,d.position,d.result?.outcome??null):h.challenge;
         g.set({freeKickHud:{...h,phase:d.phase,time,armed:d.armed,released:d.released,result:d.result,attempts:h.attempts+Number(done&&free),goals:h.goals+Number(done&&free&&d.result?.outcome==='goal'),challenge}});
+        if(done&&!free&&challenge!==h.challenge&&challenge?.attempts===FREE_KICK_CHALLENGE_KICKS&&(g.settings.freeKickBest===null||challenge.goals>g.settings.freeKickBest))this.saveSettings({freeKickBest:challenge.goals});
       }
     }else if(!this.freeKickDirty&&!this.view.needsDraw)return;
     this.freeKickDirty=false;
@@ -469,6 +470,7 @@ export class GameController {
         // Only a fully adjudicated target set can create or improve the local best.
         // Free crosses, interruptions and incomplete sets never change it.
         if(h.mode==='target'&&challenge?.attempts===HEADER_TARGET_CROSSES&&(g.settings.headerTargetBest===null||challenge.hits>g.settings.headerTargetBest))this.saveSettings({headerTargetBest:challenge.hits});
+        if(h.mode==='guardedSet'&&guardedChallenge!==h.guardedChallenge&&guardedChallenge?.attempts===GUARDED_CROSSES&&(g.settings.guardedCrossBest===null||guardedChallenge.goals>g.settings.guardedCrossBest))this.saveSettings({guardedCrossBest:guardedChallenge.goals});
         if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}
         else if(d.result==='saved')this.view.cheer('keeper');
       }
