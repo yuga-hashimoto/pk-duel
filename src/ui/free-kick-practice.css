@@ -15,7 +15,8 @@
 .free-kick-practice footer>.big{min-height:44px;padding:5px}
 .free-kick-practice footer>.big b{font-size:17px}
 .fk-timing{height:18px;position:relative;background:#19263c;border:1px solid #9aa7b8;direction:ltr}
-.fk-timing span{position:absolute;left:74%;width:26%;height:100%;background:#487438}
+.fk-timing span{position:absolute;height:100%;background:repeating-linear-gradient(135deg,#487438 0 5px,#5d864b 5px 9px);border-inline-start:1px solid #b8d6aa}
+.fk-ideal-mark{position:absolute;top:0;bottom:0;border-inline-start:2px dashed #fff;transform:translateX(-50%)}
 .fk-timing i{position:absolute;top:-2px;width:3px;height:20px;background:white;transform:translateX(-50%)}
 @media (max-width:380px){.free-kick-practice>header{grid-template-columns:auto minmax(0,1fr)}.free-kick-practice header strong{grid-column:2}.fk-target button,.fk-curve button{min-height:44px}}
 @media (max-height:420px) and (min-width:500px){.free-kick-practice footer{grid-template-columns:1fr 1fr;width:min(640px,100%);align-items:center}.free-kick-practice footer p,.free-kick-practice footer>.big,.fk-timing{grid-column:1/-1}.fk-target{grid-row:2/4}.fk-power{grid-column:2}.fk-curve{grid-column:2}}
@@ -41,3 +42,7 @@
 .fk-challenge-progress>[data-grade=miss]{border-color:#c98787;color:#ffc1c1}
 
 .free-kick-practice .fk-personal-best{display:block;color:var(--lime);font-weight:700;font-variant-numeric:tabular-nums}
+
+.free-kick-practice .fk-timing-feedback{display:block;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.free-kick-practice .fk-timing-feedback[data-timing=within]{color:var(--lime)}
+.free-kick-practice .fk-timing-feedback[data-timing=penalty]{color:#ffc1c1}
