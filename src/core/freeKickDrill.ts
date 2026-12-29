@@ -28,14 +28,15 @@ export const FREE_KICK_POSITIONS:Readonly<Record<FreeKickPosition,FreeKickSetup>
 export interface FreeKickSelection {lane:-1|0|1;height:'low'|'high';power:number;curve:-1|0|1|'knuckle'}
 export interface FreeKickResult {outcome:Outcome;wall:boolean;timingMs:number|null;timingGrade:FreeKickTimingGrade;speed:number}
 export const FREE_KICK_DEFAULT:FreeKickSelection={lane:1,height:'high',power:.55,curve:0};
-const targetOf=(s:FreeKickSelection):Vec2=>({x:s.lane*3.05,y:s.height==='high'?2.05:.55});
+/** Nominal goal-plane aim, not a predicted trajectory or promised goal. */
+export const freeKickAimTarget=(s:Pick<FreeKickSelection,'lane'|'height'>):Vec2=>({x:s.lane*3.05,y:s.height==='high'?2.05:.55});
 const valid=(s:FreeKickSelection)=>[-1,0,1].includes(s.lane)&&['low','high'].includes(s.height)&&Number.isFinite(s.power)&&s.power>=0&&s.power<=1&&([-1,0,1,'knuckle'] as const).includes(s.curve);
 const techniqueOf=(s:FreeKickSelection):Technique=>s.curve==='knuckle'?'knuckle':s.curve===0?'instep':s.curve===-1?'curl':'outside';
 
 /** Solve the intended unobstructed arc. The actual wall, keeper, post and
  * whole-ball crossing are left to Rapier. No goal is granted by aim alone. */
 export function freeKickLaunch(s:FreeKickSelection,releaseAt:number|null,setup:FreeKickSetup=FREE_KICK_POSITIONS.center){
-  const target=targetOf(s),power=clamp(s.power,0,1);
+  const target=freeKickAimTarget(s),power=clamp(s.power,0,1);
   const error=freeKickTimingError(releaseAt);
   target.y+=Math.min(3.8,6.2*error);
   // An unattended run-up shanks the ball toward the open side. A high
@@ -103,7 +104,7 @@ export class FreeKickDrill {
   }
   step(){
     if(this.phase==='ready'||this.phase==='result'&&!this.tailActive)return;
-    const aim=targetOf(this.selection);aim.x*=Math.cos(this.setup.yaw);
+    const aim=freeKickAimTarget(this.selection);aim.x*=Math.cos(this.setup.yaw);
     this.shooter.step(DT,{aim,power:this.selection.power,technique:techniqueOf(this.selection)});this.poseShooter();
     // At 250 ms of observed flight, predict the crossing using an imperfect
     // spin estimate. No selected aim, RNG outcomes, or later aim changes.

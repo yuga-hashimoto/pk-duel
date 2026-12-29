@@ -23,6 +23,9 @@ export function FreeKickPractice(){
     wasReplay.current=replaying;
   },[phase,h?.armed,replaying]);
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.code==='Space'||e.code==='Enter')&&useGame.getState().freeKickHud?.phase==='runup'){e.preventDefault();if(!e.repeat)ctl.releaseFreeKick();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[ctl]);
+  const aiming=!!h&&!lost&&!h.replaying&&(h.phase==='ready'||h.phase==='result'&&h.mode==='free')
+    &&!(h.mode==='challenge'&&(h.challenge?.attempts??0)>=FREE_KICK_CHALLENGE_KICKS);
+  useEffect(()=>{ctl.previewFreeKickAim(aiming?selection:null);},[ctl,aiming,selection,h?.position]);
   if(!h)return null;
   const keyMoment=ctl.freeKickReviewMoment;
   const ready=h.phase==='ready'||h.phase==='result',review=ready&&ctl.canReviewFreeKick;
