@@ -27,3 +27,6 @@
 .fk-review-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 .fk-review-actions[data-input=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-height:420px) and (min-width:500px){.fk-ready-actions,.fk-review-actions,.free-kick-practice .replay-scrubber{grid-column:1/-1}.fk-review-actions[data-input=true]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fk-positions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;pointer-events:auto}
+.fk-positions button{min-height:44px;font-size:12px;font-weight:700;padding:4px;border:1px solid var(--line);background:#19263c;overflow-wrap:anywhere}
+.fk-positions button[aria-pressed=true]{background:var(--lime);color:#121926}
