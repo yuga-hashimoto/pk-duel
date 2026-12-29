@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Ai fost provocat",
+"dareD":"A făcut {n}/5. Aceleași cinci șuturi",
+"dareOldD":"Provocarea s-a încheiat. Încearcă cele cinci de azi",
+"dareAsk":"Poți mai bine?",
+"dareScore":"Adversar {n}/5",
+"dareWin":"Ai câștigat provocarea!",
+"dareDraw":"Egalitate!",
+"dareLose":"La un pas. Încă o dată?",
 "inviteSend":"Trimite link de invitație",
 "inviteText":"Lovituri de departajare, tu și eu? Deschide acest link în 15 minute și începem imediat.",
 "inviteHow":"Meciul începe când prietenul tău deschide linkul. Poți schimba aplicația și reveni.",

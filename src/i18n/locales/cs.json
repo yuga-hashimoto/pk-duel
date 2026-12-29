@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Dostal jsi výzvu",
+"dareD":"Soupeř má {n}/5. Stejných pět kopů",
+"dareOldD":"Tato výzva skončila. Zkus dnešních pět",
+"dareAsk":"Překonáš to?",
+"dareScore":"Soupeř {n}/5",
+"dareWin":"Výzva vyhrána!",
+"dareDraw":"Nerozhodně!",
+"dareLose":"Těsně vedle. Zkusíš to znovu?",
 "inviteSend":"Poslat odkaz s pozvánkou",
 "inviteText":"Penaltový rozstřel, ty a já? Otevři tento odkaz do 15 minut a hned začneme.",
 "inviteHow":"Zápas začne, jakmile kamarád otevře odkaz. Můžeš přepnout do jiné aplikace a vrátit se.",

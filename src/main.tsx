@@ -73,7 +73,7 @@ async function boot(): Promise<void> {
   c.frame(performance.now()); if(!useGame.getState().graphicsLost)view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
   document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); c.setAway(document.hidden); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); else if(g.screen==='headerPractice')c.interruptHeaderPractice(); audio.suspend(); } else audio.resume(); });
-  g.set({ screen: 'title' }); draw(c); c.run();
+  g.set({ screen: 'title', dare: arrival.dare }); draw(c); c.run();
   // A link from a friend leads straight to them; one to the daily challenge waits for whoever still has to learn the controls.
   if (arrival.code) void c.seek({ mode: 'friend', code: arrival.code }); else if (arrival.daily && settings.tutorialDone) c.startDaily();
   void nativeShell(club); if (!q.has('offline')) void club.connect();

@@ -82,6 +82,8 @@ export const CLUB = {
   scoreImageFrom: ['{n}本目以降を表示', 'Showing from kick {n}'],
   reviewAllKicks:['全てのキック','All kicks'], reviewFailed:['失敗・失点のみ','Misses and concessions'],
   shareScore: ['結果を共有', 'Share score'],
+  dareT: ['挑戦状が届いた', 'You have been challenged'], dareD: ['相手は{n}/5。同じ5本で勝負', 'They got {n}/5. Same five kicks'], dareOldD: ['この挑戦状は期限切れ。今日の5本で勝負', 'That challenge has ended. Try today’s five'],
+  dareAsk: ['超えられる?', 'Can you beat it?'], dareScore: ['相手 {n}/5', 'Them {n}/5'], dareWin: ['挑戦状に勝ち!', 'You beat the challenge!'], dareDraw: ['同点!', 'All square!'], dareLose: ['あと少し。もう一度?', 'So close. Try again?'],
   inviteSend: ['招待リンクを送る', 'Send an invite link'],
   inviteText: ['PK対決しよう！ 15分以内にこのリンクを開くと、すぐに対戦できます。', 'Penalty shootout, you and me? Open this link within 15 minutes and we start right away.'],
   inviteHow: ['友だちがリンクを開くと始まります。ほかのアプリに切り替えても、戻れば続きます。', 'The match starts when your friend opens the link. You can switch apps and come back.'],

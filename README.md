@@ -177,7 +177,7 @@ curl -H "x-admin-key: $ADMIN_KEY" "<アドレス>/api/admin/metrics?days=30"
 | 項目 | 意味 |
 |---|---|
 | `join` / `active` | 新しく始めた人数 / その日に遊んだ人数 |
-| `join:invite` `join:share` `join:daily` `join:image` | そのうち、招待、結果の共有、デイリーの共有、画像の共有のリンクから来た人数 |
+| `join:invite` `join:share` `join:daily` `join:dare` `join:image` | そのうち、招待、結果の共有、デイリーの共有、挑戦状、画像の共有のリンクから来た人数 |
 | `first_match` | その日に始めた人のうち、ランク戦を1回終えた人数 |
 | `d1` `d7` `d30` | その日に始めた人のうち、1日後、7日後、30日後に来た人数。`d1 ÷ join` が翌日の継続率 |
 | `match:human` `match:cpu` `match:friend` `match:weekly` | 終わった試合の数(ランク戦の対人とCPU、友だち、週替わり) |

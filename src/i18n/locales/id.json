@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Kamu ditantang",
+"dareD":"Skor lawan {n}/5. Lima tendangan yang sama",
+"dareOldD":"Tantangan ini sudah berakhir. Coba lima tendangan hari ini",
+"dareAsk":"Bisa mengalahkannya?",
+"dareScore":"Lawan {n}/5",
+"dareWin":"Tantangan dimenangkan!",
+"dareDraw":"Seri!",
+"dareLose":"Nyaris. Coba lagi?",
 "inviteSend":"Kirim tautan undangan",
 "inviteText":"Adu penalti, kamu lawan aku? Buka tautan ini dalam 15 menit dan kita langsung mulai.",
 "inviteHow":"Pertandingan dimulai saat temanmu membuka tautan. Kamu bisa beralih aplikasi lalu kembali.",

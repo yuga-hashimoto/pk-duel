@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Dostajesz wyzwanie",
+"dareD":"Wynik rywala: {n}/5. Te same pięć strzałów",
+"dareOldD":"To wyzwanie się skończyło. Spróbuj dzisiejszej piątki",
+"dareAsk":"Dasz radę lepiej?",
+"dareScore":"Rywal {n}/5",
+"dareWin":"Wyzwanie wygrane!",
+"dareDraw":"Remis!",
+"dareLose":"Było blisko. Jeszcze raz?",
 "inviteSend":"Wyślij link z zaproszeniem",
 "inviteText":"Rzuty karne, ty kontra ja? Otwórz ten link w ciągu 15 minut i od razu zaczynamy.",
 "inviteHow":"Mecz zacznie się, gdy znajomy otworzy link. Możesz przejść do innej aplikacji i wrócić.",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Bạn được thách đấu",
+"dareD":"Đối thủ được {n}/5. Cùng năm cú sút",
+"dareOldD":"Thử thách này đã kết thúc. Thử năm cú hôm nay",
+"dareAsk":"Bạn vượt qua được không?",
+"dareScore":"Đối thủ {n}/5",
+"dareWin":"Thắng thử thách!",
+"dareDraw":"Hòa!",
+"dareLose":"Suýt nữa. Thử lại nhé?",
 "inviteSend":"Gửi liên kết mời",
 "inviteText":"Đấu luân lưu một trận nhé? Mở liên kết này trong vòng 15 phút là chúng ta bắt đầu ngay.",
 "inviteHow":"Trận đấu bắt đầu khi bạn của bạn mở liên kết. Bạn có thể chuyển sang ứng dụng khác rồi quay lại.",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Du er utfordret",
+"dareD":"De fikk {n}/5. De samme fem sparkene",
+"dareOldD":"Utfordringen er over. Prøv dagens fem",
+"dareAsk":"Klarer du bedre?",
+"dareScore":"Motstander {n}/5",
+"dareWin":"Du vant utfordringen!",
+"dareDraw":"Uavgjort!",
+"dareLose":"Så nære. Prøve igjen?",
 "inviteSend":"Send invitasjonslenke",
 "inviteText":"Straffekonkurranse, du og jeg? Åpne lenken innen 15 minutter, så starter vi med en gang.",
 "inviteHow":"Kampen starter når vennen din åpner lenken. Du kan bytte app og komme tilbake.",

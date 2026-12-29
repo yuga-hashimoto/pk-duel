@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Kihívtak",
+"dareD":"Az ő eredménye {n}/5. Ugyanaz az öt rúgás",
+"dareOldD":"Ez a kihívás lejárt. Próbáld ki a mai ötöt",
+"dareAsk":"Túl tudod szárnyalni?",
+"dareScore":"Ellenfél {n}/5",
+"dareWin":"Megnyerted a kihívást!",
+"dareDraw":"Döntetlen!",
+"dareLose":"Majdnem. Újra?",
 "inviteSend":"Meghívó link küldése",
 "inviteText":"Tizenegyespárbaj, te meg én? Nyisd meg ezt a linket 15 percen belül, és rögtön kezdünk.",
 "inviteHow":"A meccs akkor indul, amikor a barátod megnyitja a linket. Közben válthatsz másik alkalmazásra, majd visszatérhetsz.",

@@ -1,5 +1,13 @@
 {
 "ui":{
+"dareT":"Du wurdest herausgefordert",
+"dareD":"Vorgabe: {n}/5. Dieselben fünf Schüsse",
+"dareOldD":"Diese Herausforderung ist vorbei. Versuch die fünf von heute",
+"dareAsk":"Schaffst du mehr?",
+"dareScore":"Gegner {n}/5",
+"dareWin":"Herausforderung gewonnen!",
+"dareDraw":"Gleichstand!",
+"dareLose":"Knapp daneben. Noch mal?",
 "inviteSend":"Einladungslink senden",
 "inviteText":"Elfmeterschießen, du gegen mich? Öffne diesen Link innerhalb von 15 Minuten und es geht sofort los.",
 "inviteHow":"Das Spiel beginnt, sobald dein Freund den Link öffnet. Du kannst die App wechseln und zurückkommen.",
