@@ -31,7 +31,7 @@
 "cardTrial":"Játékos kipróbálása",
 "cardTrialD":"Öt gyakorlórúgás ezen a szinten. A keret, statisztikák és jutalmak nem változnak.",
 "cardTrialMax":"MAX szint kipróbálása",
-"cardTrialMaxD":"Öt rúgás MAX szinten. A birtokolt szint, keret, statisztikák és jutalmak nem változnak.",
+"cardTrialMaxD":"Öt rúgás MAX szinten. A birtokolt szint, keret, statisztikák és jutalmak nem változnak. Azonos kezdőhelyzetek a normál próbával azonos ellenfél és nehézség esetén.",
 "dailyArchive":"Korábbi büntetők (gyakorlás)",
 "dailyArchiveD":"Ismételd meg a korábbi napok azonos öt rúgását. A legjobb eredmények, sorozatok és statisztikák nem változnak.",
 "practiceUnlimited":"Korlátlan",

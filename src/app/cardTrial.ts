@@ -3,6 +3,15 @@ import {cpuPool} from '../core/cpu';
 import type {Difficulty} from '../core/types';
 import type {Scenario} from './scenarios';
 
+/** Fixed, unranked starting conditions for a five-kick comparison. Level,
+ * account, time and earlier play do not enter the seed. Opponents and human
+ * input can still respond differently to the actual card abilities. */
+function cardTrialSeeds(id:string,rival:string,difficulty:Difficulty):number[]{
+  let hash=0x811c9dc5;
+  for(const ch of `card-trial:${id}:${rival}:${difficulty}`)hash=Math.imul(hash^ch.charCodeAt(0),0x01000193);
+  return Array.from({length:5},(_,i)=>(hash^Math.imul(i+1,0x85ebca6b))>>>0);
+}
+
 /** Test the owned level, a temporary MAX preview of an owned card, or an unowned Lv1 loan. */
 export function cardTrialScenario(id:string,profile:{owned:Owned;squad:Squad},difficulty:Difficulty,slot?:number,origin?:'shop',maxPreview?:true):Scenario|null {
   const card=cardOf(id),owned=Object.hasOwn(profile.owned,id),level=owned?profile.owned[id]:1;
@@ -15,7 +24,7 @@ export function cardTrialScenario(id:string,profile:{owned:Owned;squad:Squad},di
   // The original slot is navigation context only, never a squad edit or skill input.
   const compatibleSlot=slot!==undefined&&Number.isInteger(slot)&&(card.kind==='keeper'?slot===-1:slot>=0&&slot<profile.squad.takers.length);
   return {human:role,view:role,shooter:role==='shooter'?id:rival,keeper:role==='keeper'?id:rival,
-    difficulty,patch:{},scale:1,marks:null,gaze:false,choose:true,limit:5,trialCard:{id,level:trialLevel,...(maxPreview?{maxPreview:true as const}:{}),...(!owned?{preview:true as const}:{}),...(origin==='shop'?{origin}:compatibleSlot?{slot}:{})}};
+    difficulty,patch:{},scale:1,marks:null,gaze:false,choose:true,limit:5,seeds:cardTrialSeeds(id,rival,difficulty),trialCard:{id,level:trialLevel,...(maxPreview?{maxPreview:true as const}:{}),...(!owned?{preview:true as const}:{}),...(origin==='shop'?{origin}:compatibleSlot?{slot}:{})}};
 }
 
 /** Same ability mapping as a real CPU match, but on an unrecorded practice kick. */

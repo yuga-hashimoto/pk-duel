@@ -47,6 +47,25 @@ it('uses actual MAX skill only in an explicit owned-card preview, never changing
   expect(cardTrialScenario('aoi',{...profile,owned:{...profile.owned,aoi:MAX_LEVEL}},'pro',undefined,undefined,true)).toBeNull();
   expect(cardTrialScenario('aoi',profile,'pro',undefined,'shop',true)).toBeNull();
 });
+it('matches all five fresh starting seeds across owned and MAX trial levels for the same card, opponent and difficulty',()=>{
+  for(const id of ['aoi','silva'] as const){
+    for(const difficulty of ['beginner','amateur','pro','world','legend'] as const){
+      const normal=cardTrialScenario(id,profile,difficulty)!;
+      const max=cardTrialScenario(id,profile,difficulty,undefined,undefined,true)!;
+      expect(normal.seeds).toHaveLength(5);
+      expect(new Set(normal.seeds).size).toBe(5);
+      expect(normal.seeds!.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)).toBe(true);
+      expect(max.seeds).toEqual(normal.seeds);
+      expect(cardTrialScenario(id,{...profile,owned:{...profile.owned,[id]:MAX_LEVEL}},difficulty)!.seeds).toEqual(normal.seeds);
+      expect(cardTrialScenario(id,profile,difficulty)!.seeds).toEqual(normal.seeds);
+      const rival=id==='aoi'?normal.keeper:normal.shooter;
+      const changedSquad=id==='aoi'?{...profile.squad,keeper:rival}:{...profile.squad,takers:[rival,...profile.squad.takers.slice(1)]};
+      const changed=cardTrialScenario(id,{...profile,squad:changedSquad},difficulty)!;
+      expect(changed.seeds).not.toEqual(normal.seeds);
+    }
+    expect(cardTrialScenario(id,profile,'beginner')!.seeds).not.toEqual(cardTrialScenario(id,profile,'legend')!.seeds);
+  }
+});
 it('opens a MAX preview from the team without mutating the visible account, preferences or ownership',()=>{
   useClub.getState().set({profile:{...useClub.getState().profile,...profile}});
   useGame.getState().set({screen:'team',settings:{...DEFAULTS,difficulty:'pro'}});
