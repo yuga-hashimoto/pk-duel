@@ -19,3 +19,11 @@
 .fk-timing i{position:absolute;top:-2px;width:3px;height:20px;background:white;transform:translateX(-50%)}
 @media (max-width:380px){.free-kick-practice>header{grid-template-columns:auto minmax(0,1fr)}.free-kick-practice header strong{grid-column:2}.fk-target button,.fk-curve button{min-height:44px}}
 @media (max-height:420px) and (min-width:500px){.free-kick-practice footer{grid-template-columns:1fr 1fr;width:min(640px,100%);align-items:center}.free-kick-practice footer p,.free-kick-practice footer>.big,.fk-timing{grid-column:1/-1}.fk-target{grid-row:2/4}.fk-power{grid-column:2}.fk-curve{grid-column:2}}
+.fk-ready-actions,.fk-review-actions{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.fk-ready-actions[data-review=true]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fk-ready-actions button,.fk-review-actions button{min-height:44px;padding:5px;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.fk-ready-actions>.big b{font-size:17px}
+.fk-review-button,.fk-review-actions button{background:#19263c;border:1px solid var(--line)}
+.fk-review-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fk-review-actions[data-input=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-height:420px) and (min-width:500px){.fk-ready-actions,.fk-review-actions,.free-kick-practice .replay-scrubber{grid-column:1/-1}.fk-review-actions[data-input=true]{grid-template-columns:repeat(4,minmax(0,1fr))}}

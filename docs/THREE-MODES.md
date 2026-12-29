@@ -8,7 +8,7 @@ Maya Torpedo (three stars) is a fictional specialist who dives forward and strik
 
 ## Free kick
 
-Choose a high/low left/centre/right target, power and curl, start the run-up, then release during the timing window. The ball starts 20 metres from goal. Three training mannequins form a real collision wall; the goalkeeper reacts to the observed trajectory after the strike, not the selected input. The crossing, wall contact, goalkeeper save and goal are determined by the simulated physical ball. The score is session-only. This initial practice mode uses a fixed distance and neutral shooting ability; free-kick multiplayer, per-card abilities and replays are not implemented.
+Choose a high/low left/centre/right target, power and curl, start the run-up, then release during the timing window. The ball starts 20 metres from goal. Three training mannequins form a real collision wall; the goalkeeper reacts to the observed trajectory after the strike, not the selected input. The crossing, wall contact, goalkeeper save and goal are determined by the simulated physical ball. The score is session-only. This initial practice mode uses a fixed distance and neutral shooting ability; After a judged attempt, review the recorded ball and both players at 50% speed. Pause, scrub from the run-up start, jump to the accepted release (if any) or physical strike, and return to the same score. Review never simulates another shot or changes the result. Free-kick multiplayer and per-card abilities are not implemented.
 
 ## Cross finishing
 

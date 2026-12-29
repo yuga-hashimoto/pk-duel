@@ -1,3 +1,4 @@
+import {FreeKickReplay} from './freeKickReplay';
 import {FreeKickDrill,FREE_KICK_WALL,type FreeKickSelection} from '../core/freeKickDrill';
 import {createFreeKickWall} from '../render/freeKickWall';
 import type {AlbumBrowsing} from './album';
@@ -139,10 +140,13 @@ export class GameController {
   private freeKickWall:ReturnType<typeof createFreeKickWall>|null=null;
   private freeKickAcc=0;
   private freeKickDirty=false;
+  private freeKickTape:FreeKickReplay|null=null;
+  private freeKickPlayback:number|null=null;
+  private freeKickReplayDirty=false;
   private readonly freeKickVisibility=()=>{if(document.hidden)this.interruptFreeKickPractice();};
   startFreeKickPractice():void{
     const g=useGame.getState();if(g.screen!=='solo'||g.duel||g.graphicsLost)return;
-    this.disposeFreeKick();this.flow=null;this.stage='menu';this.freeKickDrill=new FreeKickDrill();
+    this.disposeFreeKick();this.flow=null;this.stage='menu';this.freeKickDrill=new FreeKickDrill();this.freeKickTape=new FreeKickReplay();
     this.freeKickWall=createFreeKickWall(FREE_KICK_WALL);this.view.scene.add(this.freeKickWall.root);
     if(typeof document!=='undefined')document.addEventListener('visibilitychange',this.freeKickVisibility);
     const squad=useClub.getState().profile.squad;
@@ -151,42 +155,46 @@ export class GameController {
     this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
     this.freeKickDirty=true;
-    g.set({screen:'freeKickPractice',freeKickHud:{phase:'ready',time:this.freeKickDrill.time,armed:false,released:false,attempts:0,goals:0,result:null},paused:false,pauseReason:null});
+    g.set({screen:'freeKickPractice',freeKickHud:{phase:'ready',time:this.freeKickDrill.time,armed:false,released:false,attempts:0,goals:0,result:null,replaying:false,replayPaused:false},freeKickTimeline:null,paused:false,pauseReason:null});
   }
   beginFreeKick(selection:FreeKickSelection):void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
-    if(g.screen!=='freeKickPractice'||g.graphicsLost||!d||!h||!['ready','result'].includes(h.phase))return;
+    if(g.screen!=='freeKickPractice'||g.graphicsLost||!d||!h||h.replaying||!['ready','result'].includes(h.phase))return;
     if(d.phase==='result')d.reset();
     if(!d.start(selection))return;
-    this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
+    this.freeKickTape?.begin(d);this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({freeKickHud:{...h,phase:'runup',time:d.time,armed:false,released:false,result:null}});
   }
   releaseFreeKick():void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
-    if(g.screen==='freeKickPractice'&&!g.graphicsLost&&d&&h&&d.release())g.set({freeKickHud:{...h,released:true,armed:false}});
+    if(g.screen==='freeKickPractice'&&!g.graphicsLost&&d&&h&&!h.replaying&&d.release()){this.freeKickTape?.markRelease(d);g.set({freeKickHud:{...h,released:true,armed:false}});}
   }
   interruptFreeKickPractice():void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
-    if(g.screen!=='freeKickPractice'||!d||!h||!['runup','flight'].includes(h.phase))return;
-    d.reset();this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
+    if(g.screen!=='freeKickPractice'||!d||!h)return;
+    if(h.replaying){this.stopFreeKickReplay();return;}
+    if(!['runup','flight'].includes(h.phase))return;
+    this.freeKickTape?.clear();d.reset();this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({freeKickHud:{...h,phase:'ready',time:d.time,armed:false,released:false,result:null}});
   }
   private disposeFreeKick():void{
     if(typeof document!=='undefined')document.removeEventListener('visibilitychange',this.freeKickVisibility);
     this.freeKickWall?.dispose();this.freeKickWall=null;this.freeKickDrill?.dispose();this.freeKickDrill=null;
-    this.freeKickAcc=0;this.freeKickDirty=false;
+    this.freeKickAcc=0;this.freeKickDirty=false;this.freeKickTape=null;this.freeKickPlayback=null;this.freeKickReplayDirty=false;
   }
   exitFreeKickPractice():void{
     if(useGame.getState().screen!=='freeKickPractice')return;
-    this.disposeFreeKick();this.demo();useGame.getState().set({screen:'solo',freeKickHud:null});
+    this.disposeFreeKick();this.demo();useGame.getState().set({screen:'solo',freeKickHud:null,freeKickTimeline:null});
   }
   private freeKickFrame(real:number):void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
     if(!d||!h||g.graphicsLost||(typeof document!=='undefined'&&document.hidden))return;
+    if(h.replaying){this.freeKickReplayFrame(real);return;}
     if(d.phase==='runup'||d.phase==='flight'||d.tailActive){
       this.freeKickAcc+=real;
       while(this.freeKickAcc>=DT&&(d.phase==='runup'||d.phase==='flight'||d.tailActive)){
         const was=d.phase;d.step();this.freeKickAcc-=DT;
+        if(was!=='result')this.freeKickTape?.record(d,was!==d.phase);
         if(was==='runup'&&d.phase==='flight')this.audio.play('kick',.8);
         for(const hit of d.world.hits){if(hit.speed>1)this.audio.play(hit.kind,Math.min(1,hit.speed/15));}
       }
@@ -199,6 +207,55 @@ export class GameController {
     this.freeKickDirty=false;
     this.view.pose(d.shooterPose,d.keeper.pose,d.ball);
     this.view.frame({pos:{x:4.2,y:4.9,z:31},look:{x:0,y:1.2,z:11},fov:fit(33,31,this.view.aspect)},d.ball,real,{netTouch:d.phase==='flight'||d.phase==='result',hand:0,real});
+  }
+
+  get canReviewFreeKick():boolean{
+    const g=useGame.getState();return g.screen==='freeKickPractice'&&g.freeKickHud?.phase==='result'&&!g.freeKickHud.replaying&&!!this.freeKickTape?.ready;
+  }
+  startFreeKickReplay():void{
+    const g=useGame.getState(),h=g.freeKickHud,tape=this.freeKickTape;
+    if(!this.canReviewFreeKick||g.graphicsLost||!h||!tape)return;
+    this.freeKickPlayback=tape.start;this.freeKickReplayDirty=true;this.view.resetBall();this.view.cheer(null);
+    g.set({freeKickHud:{...h,replaying:true,replayPaused:false},freeKickTimeline:{start:tape.start,end:tape.end,current:tape.start}});
+  }
+  stopFreeKickReplay():void{
+    const g=useGame.getState(),h=g.freeKickHud;
+    if(g.screen!=='freeKickPractice'||!h?.replaying)return;
+    this.freeKickPlayback=null;this.freeKickReplayDirty=false;this.freeKickDirty=true;this.view.resetBall();
+    g.set({freeKickHud:{...h,replaying:false,replayPaused:false},freeKickTimeline:null});
+  }
+  get canJumpFreeKickInput():boolean{return !!useGame.getState().freeKickHud?.replaying&&this.freeKickTape?.inputTime!=null;}
+  get canJumpFreeKickStrike():boolean{return !!useGame.getState().freeKickHud?.replaying&&this.freeKickTape?.contactTime!=null;}
+  jumpFreeKickInput():void{const at=this.freeKickTape?.inputTime;if(at!=null)this.seekFreeKickReplay(at);}
+  jumpFreeKickStrike():void{const at=this.freeKickTape?.contactTime;if(at!=null)this.seekFreeKickReplay(at);}
+  seekFreeKickReplay(time:number):void{
+    const g=useGame.getState(),h=g.freeKickHud,tape=this.freeKickTape;
+    if(g.screen!=='freeKickPractice'||!h?.replaying||g.graphicsLost||!tape?.ready||!Number.isFinite(time))return;
+    const at=Math.max(tape.start,Math.min(tape.end,time));
+    this.freeKickPlayback=at;this.freeKickReplayDirty=true;this.view.resetBall();
+    g.set({freeKickHud:{...h,replayPaused:true},freeKickTimeline:{start:tape.start,end:tape.end,current:at}});
+  }
+  toggleFreeKickReplayPause():void{
+    const g=useGame.getState(),h=g.freeKickHud;
+    if(g.screen!=='freeKickPractice'||g.graphicsLost||!h?.replaying)return;
+    this.freeKickReplayDirty=true;g.set({freeKickHud:{...h,replayPaused:!h.replayPaused}});
+  }
+  /** Read the two rigs and ball from the recorded shot without stepping
+   * physics, the result tail, score or account state. */
+  private freeKickReplayFrame(real:number):void{
+    const tape=this.freeKickTape,at=this.freeKickPlayback;
+    if(!tape||at===null){this.stopFreeKickReplay();return;}
+    const paused=!!useGame.getState().freeKickHud?.replayPaused;
+    if(paused&&!this.freeKickReplayDirty&&!this.view.needsDraw)return;
+    const next=paused?at:Math.min(tape.end,at+Math.max(0,real)*HEADER_REPLAY_RATE);
+    const frame=tape.sample(next,this.outS,this.ball,this.outK);
+    if(!frame){this.stopFreeKickReplay();return;}
+    this.freeKickPlayback=next;this.freeKickReplayDirty=false;
+    this.view.pose(this.outS,this.outK,this.ball);
+    this.view.frame({pos:{x:4.2,y:4.9,z:31},look:{x:0,y:1.2,z:11},fov:fit(33,31,this.view.aspect)},this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
+    if(!paused&&next>=tape.end){this.stopFreeKickReplay();return;}
+    const g=useGame.getState(),timeline=g.freeKickTimeline;
+    if(!timeline||Math.abs(next-timeline.current)>=.05)g.set({freeKickTimeline:{start:tape.start,end:tape.end,current:next}});
   }
 
   private headerDrill:HeaderDrill|null=null;
@@ -851,7 +908,7 @@ export class GameController {
     const elapsed=now-this.last,real=Math.min(0.1,Math.max(0,elapsed/1000));this.last=now;
     const {paused,screen,graphicsLost}=useGame.getState(),reduced=this.reducedMotion?.matches??false;
     if(screen==='freeKickPractice'){this.freeKickFrame(real);return;}
-    if(this.freeKickDrill){this.disposeFreeKick();useGame.getState().set({freeKickHud:null});}
+    if(this.freeKickDrill){this.disposeFreeKick();useGame.getState().set({freeKickHud:null,freeKickTimeline:null});}
     const decorative=this.stage==='menu'&&screen!=='title'&&screen!=='boot'&&screen!=='play'&&screen!=='error'&&screen!=='headerPractice'&&!paused&&!graphicsLost&&!reduced&&this.view.tier!=='low';
     if(!decorative){this.menuDrawScreen=null;this.menuDrawDt=this.menuDrawReal=this.menuDrawCredit=0;}
     if(screen==='headerPractice'){this.headerFrame(real);return;}
