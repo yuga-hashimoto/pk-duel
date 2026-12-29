@@ -84,6 +84,33 @@ describe('lineup comparison before confirming a card replacement', () => {
     pickCard('nyberg');
     expect(host.querySelector('.card-share-button')).toBeNull();
   });
+  it('offers a stronger owned lineup as an explicit preview, never by browsing or canceling',()=>{
+    const p=useClub.getState().profile;
+    act(()=>useClub.getState().set({profile:{...p,owned:{...p.owned,sofia_vale:10,silva:10}}}));
+    const button=()=>host.querySelector('.squad-suggest-toggle')!;
+    expect(button()).not.toBeNull();expect(squad).not.toHaveBeenCalled();
+    click(button());expect(host.querySelector('.squad-suggest-plan')).not.toBeNull();
+    expect(host.querySelector('.squad-suggest-plan')?.textContent).toContain(cardOf('sofia_vale')!.profile.name.ja);
+    expect(squad).not.toHaveBeenCalled();
+    click(button());expect(host.querySelector('.squad-suggest-plan')).toBeNull();
+    expect(squad).not.toHaveBeenCalled();
+    click(button());click(host.querySelector('.squad-suggest-apply')!);
+    expect(squad).toHaveBeenCalledTimes(1);
+    const result=squad.mock.lastCall![0];
+    expect(result.takers.includes('sofia_vale')).toBe(true);expect(result.keeper).toBe('silva');
+    expect(host.querySelector('.squad-suggest-toggle')).toBeNull();
+  });
+  it('invalidates a displayed suggestion when the account or proposed levels change',()=>{
+    const p=useClub.getState().profile;
+    act(()=>useClub.getState().set({profile:{...p,owned:{...p.owned,sofia_vale:10,silva:10}}}));
+    click(host.querySelector('.squad-suggest-toggle')!);
+    expect(host.querySelector('.squad-suggest-apply')).not.toBeNull();
+    act(()=>{const q=useClub.getState().profile;useClub.getState().set({profile:{...q,id:'another-account'}});});
+    expect(host.querySelector('.squad-suggest-apply')).toBeNull();
+    click(host.querySelector('.squad-suggest-toggle')!);
+    act(()=>{const q=useClub.getState().profile;useClub.getState().set({profile:{...q,owned:{...q.owned,sofia_vale:9}}});});
+    expect(host.querySelector('.squad-suggest-apply')).toBeNull();expect(squad).not.toHaveBeenCalled();
+  });
   it('previews current and candidate card strengths/figures, and commits the selected slot only on confirmation', () => {
     pickSlot(1); pickCard('aoi');
     expect(squad).not.toHaveBeenCalled();
