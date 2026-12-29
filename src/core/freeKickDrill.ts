@@ -1,5 +1,5 @@
 import {Quaternion,Vector3} from 'three';
-import {predictCrossing,solveLaunch} from './ball';
+import {predictCrossing,solveLaunch,type Wobble} from './ball';
 import {BALL_R,DT,SPOT_Z} from './constants';
 import {clamp,lerp} from './mathx';
 import {FREE_KICK_ARM_BEFORE,freeKickTimingError,freeKickTimingGrade,type FreeKickTimingGrade} from './freeKickTiming';
@@ -25,12 +25,12 @@ export const FREE_KICK_POSITIONS:Readonly<Record<FreeKickPosition,FreeKickSetup>
   center:{spot:{x:0,y:BALL_R,z:FREE_KICK_Z},distance:20,wall:FREE_KICK_WALL,yaw:0},
   left:flank(-1),right:flank(1),
 };
-export interface FreeKickSelection {lane:-1|0|1;height:'low'|'high';power:number;curve:-1|0|1}
+export interface FreeKickSelection {lane:-1|0|1;height:'low'|'high';power:number;curve:-1|0|1|'knuckle'}
 export interface FreeKickResult {outcome:Outcome;wall:boolean;timingMs:number|null;timingGrade:FreeKickTimingGrade;speed:number}
 export const FREE_KICK_DEFAULT:FreeKickSelection={lane:1,height:'high',power:.55,curve:0};
 const targetOf=(s:FreeKickSelection):Vec2=>({x:s.lane*3.05,y:s.height==='high'?2.05:.55});
-const valid=(s:FreeKickSelection)=>[-1,0,1].includes(s.lane)&&['low','high'].includes(s.height)&&Number.isFinite(s.power)&&s.power>=0&&s.power<=1&&[-1,0,1].includes(s.curve);
-const techniqueOf=(s:FreeKickSelection):Technique=>s.curve===0?'instep':s.curve===-1?'curl':'outside';
+const valid=(s:FreeKickSelection)=>[-1,0,1].includes(s.lane)&&['low','high'].includes(s.height)&&Number.isFinite(s.power)&&s.power>=0&&s.power<=1&&([-1,0,1,'knuckle'] as const).includes(s.curve);
+const techniqueOf=(s:FreeKickSelection):Technique=>s.curve==='knuckle'?'knuckle':s.curve===0?'instep':s.curve===-1?'curl':'outside';
 
 /** Solve the intended unobstructed arc. The actual wall, keeper, post and
  * whole-ball crossing are left to Rapier. No goal is granted by aim alone. */
@@ -43,8 +43,15 @@ export function freeKickLaunch(s:FreeKickSelection,releaseAt:number|null,setup:F
   // powers. Choose a real wide trajectory, never override the verdict.
   if(releaseAt===null){target.x=setup.spot.x<=0?16:-16;target.y=4.5;}
   const speed=lerp(19,30,power)*(1-Math.min(.12,error*.14));
-  const spin={x:0,y:-s.curve*32,z:0},velocity=solveLaunch(setup.spot,target,speed,spin);
-  return {target,spin,velocity};
+  const knuckle=s.curve==='knuckle';
+  const spin={x:0,y:s.curve==='knuckle'?0:-s.curve*32,z:0};
+  // Commit the air perturbation at launch; the keeper sees only observed
+  // flight. The same input/spot gives the same shot, and a missed input
+  // remains an ordinary wide mishit rather than a successful special kick.
+  const side=setup.spot.x===0?(s.lane<0?-1:1):Math.sign(setup.spot.x);
+  const wobble:Wobble|null=knuckle&&releaseAt!==null?{ax:side*16,ay:7,freq:2,phase:.25}:null;
+  const velocity=solveLaunch(setup.spot,target,speed,spin,wobble);
+  return {target,spin,velocity,wobble};
 }
 
 /** Isolated set-piece session. Only fixed-step physics decides the result;
@@ -110,7 +117,7 @@ export class FreeKickDrill {
     if(this.phase==='runup'&&this.time>=-1e-6){
       const launch=freeKickLaunch(this.selection,this.releaseAt,this.setup);
       this.kickSpeed=Math.hypot(launch.velocity.x,launch.velocity.y,launch.velocity.z);
-      this.world.kick(launch.velocity,launch.spin);this.phase='flight';
+      this.world.kick(launch.velocity,launch.spin,{wobble:launch.wobble});this.phase='flight';
     }
     this.world.step();if(this.world.held)this.keeper.holding=true;
     if(this.phase==='flight'&&this.world.outcome){

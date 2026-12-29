@@ -67,10 +67,24 @@ it('each new spot allows genuine goals and wall hits while unattended attempts c
 });
 it.each((['center','left','right'] as const).flatMap(position=>([-1,0,1] as const).map(lane=>({position,lane}))))('no-input cannot score at $position for lane $lane over every power step',({position,lane})=>{
     const d=make(position);
-    for(const height of ['low','high'] as const)for(let n=0;n<=20;n++)for(const curve of [-1,0,1] as const){
+    for(const height of ['low','high'] as const)for(let n=0;n<=20;n++)for(const curve of [-1,0,1,'knuckle'] as const){
       d.reset();d.start({lane,height,power:n/20,curve});
       for(let step=0;step<800&&d.phase!=='result';step++)d.step();
       expect(d.result?.outcome,[position,lane,height,n,curve].join(' ')).not.toBe('goal');
       expect(d.result).not.toBeNull();
     }
 },30000);
+
+it.each(['center','left','right'] as const)('knuckle shots produce physical goals and blocked attempts from %s',position=>{
+  const d=make(position);let goals=0,walls=0;
+  for(const lane of [-1,0,1] as const)for(const height of ['low','high'] as const)for(const power of [.35,.65,1]){
+    d.reset();expect(d.start({lane,height,power,curve:'knuckle'})).toBe(true);
+    for(let step=0;step<1000&&d.phase!=='result';step++){
+      if(d.phase==='runup'&&d.time>=-.12&&!d.released)d.release();
+      d.step();
+    }
+    expect(d.result).not.toBeNull();expect(d.result?.outcome).toBe(d.world.outcome);
+    goals+=Number(d.result?.outcome==='goal');walls+=Number(d.result?.wall);
+  }
+  expect(goals).toBeGreaterThan(0);expect(walls).toBeGreaterThan(0);
+});

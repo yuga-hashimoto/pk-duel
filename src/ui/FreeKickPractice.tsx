@@ -59,7 +59,7 @@ export function FreeKickPractice(){
         </div>
         <label className="fk-power">{t('freeKickPower')} <output aria-hidden="true">{Math.round(selection.power*100)}%</output><input aria-label={t('freeKickPower')} type="range" min="0" max="100" step="5" value={Math.round(selection.power*100)} disabled={lost} onChange={e=>{const power=Number(e.currentTarget.value)/100;setSelection(s=>({...s,power}));}}/></label>
         <div className="fk-curve" role="group" aria-label={t('freeKickCurve')} dir="ltr">
-          {([-1,0,1] as const).map(curve=><button key={curve} aria-pressed={selection.curve===curve} disabled={lost} onClick={()=>setSelection(s=>({...s,curve}))}>{curve===0?t('g_inside'):(curve===-1?'↶ ':'↷ ')+t(curve===-1?'left':'right')}</button>)}
+          {([-1,0,1,'knuckle'] as const).map(curve=><button key={curve} aria-pressed={selection.curve===curve} disabled={lost} onClick={()=>setSelection(s=>({...s,curve}))}>{curve==='knuckle'?t('k_knuckle'):curve===0?t('g_inside'):(curve===-1?'↶ ':'↷ ')+t(curve===-1?'left':'right')}</button>)}
         </div></>}
         <div className="fk-ready-actions" data-review={review||undefined}>
           {review&&<button className="fk-review-button" disabled={lost} onClick={()=>ctl.startFreeKickReplay()}>{t('rvReview')} · {Math.round(100*HEADER_REPLAY_RATE)}%</button>}

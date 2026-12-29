@@ -147,7 +147,7 @@ export class PkWorld {
     Object.assign(this.prev, pos);
     const before = Math.hypot(vel.x, vel.y, vel.z), bv = { ...vel };
     const rolling = pos.y < BALL_R + 0.012 && Math.abs(vel.y) < 0.5;
-    if (rolling) { const run = Math.hypot(vel.x, vel.z), k = run > 0 ? Math.max(0, 1 - ((GRASS + run * 0.14) * DT) / run) : 0; vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT, this.touchedKeeper || this.touchedPost ? null : this.wobble, this.time - DT);
+    if (rolling) { const run = Math.hypot(vel.x, vel.z), k = run > 0 ? Math.max(0, 1 - ((GRASS + run * 0.14) * DT) / run) : 0; vel.x *= k; vel.z *= k; vel.y -= 9.81 * DT; } else flightVelocity(vel, spin, DT, this.touchedKeeper || this.touchedPost || this.touchedWall ? null : this.wobble, this.time - DT);
     body.setLinvel(vel, true); body.setAngvel(spin, true);
     this.world.step(this.queue);
     const p = body.translation(), v = body.linvel(), w = body.angvel(), r = body.rotation();

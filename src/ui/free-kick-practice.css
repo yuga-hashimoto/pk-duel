@@ -11,7 +11,7 @@
 .fk-target button[aria-pressed=true],.fk-curve button[aria-pressed=true]{background:var(--lime);color:#121926}
 .fk-power{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:5px;font-size:12px;min-height:38px}
 .fk-power input{width:100%;margin:0;min-width:0}
-.fk-curve{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.fk-curve{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .free-kick-practice footer>.big{min-height:44px;padding:5px}
 .free-kick-practice footer>.big b{font-size:17px}
 .fk-timing{height:18px;position:relative;background:#19263c;border:1px solid #9aa7b8;direction:ltr}
