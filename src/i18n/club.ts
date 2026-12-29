@@ -52,7 +52,7 @@ export const CLUB = {
   crossFinishT:['クロスからのゴール','Cross finishing'],crossFinishD:['キーパーを見て空いたコースへヘディング・報酬なし','Read the keeper and head into the open lane · No rewards'],
   headerDiveEarlier:['次はもっと早く飛び込もう','Try diving earlier next time.'],headerDiveLater:['次はもっと遅く飛び込もう','Try diving later next time.'],
   headerCue:['クロスを見て、頭が届く少し前に方向を押す','Watch the cross and choose a direction just before it reaches your head.'],headerServe:['クロスを上げる','Serve cross'],headerNoContact:['頭に当たらなかった','No forehead contact'],headerContact:['ヘディング！','Header!'],headerCenter:['中央','Centre'],headerInterrupted:['中断しました。クロスを上げ直してください。','Cross interrupted. Serve again.'],
-  headerChallengeT:['5本コースチャレンジ','5-cross challenge'],headerChallengeComplete:['チャレンジ完了！','Challenge complete!'],
+  headerChallengeT:['5本チャレンジ','5-cross challenge'],headerChallengeComplete:['チャレンジ完了！','Challenge complete!'],
   // ranking
   aiCandidates: ['未対戦のAIチーム ({n})', 'Unranked AI teams ({n})'], aiInitialRating: ['初期レート', 'Starting rating'],
   tier_bronze: ['ブロンズ', 'Bronze'], tier_silver: ['シルバー', 'Silver'], tier_gold: ['ゴールド', 'Gold'], tier_platinum: ['プラチナ', 'Platinum'], tier_diamond: ['ダイヤ', 'Diamond'], tier_legend: ['レジェンド', 'Legend'],

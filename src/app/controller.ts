@@ -1,3 +1,4 @@
+import {beginGuardedCrossChallenge,nextGuardedCross,recordGuardedCross,GUARDED_CROSSES} from '../core/guardedCrossChallenge';
 import {FreeKickReplay} from './freeKickReplay';
 import {FreeKickDrill,FREE_KICK_POSITIONS,type FreeKickPosition,type FreeKickSelection} from '../core/freeKickDrill';
 import {createFreeKickWall} from '../render/freeKickWall';
@@ -299,10 +300,10 @@ export class GameController {
   }
   /** Switching only between judged/idle crosses preserves the independent free
    * practice and five-cross scores, with no change to saved PK state. */
-  selectHeaderMode(mode:'free'|'target'):void{
+  selectHeaderMode(mode:'free'|'target'|'guardedSet'):void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.guarded||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,mode,pace:mode==='target'?HEADER_PRACTICE_PACE:h.freePace,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge}});
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase)||(h.guarded?mode==='target':mode==='guardedSet'))return;
+    this.resetHeaderPicture();g.set({headerHud:{...h,mode,pace:mode==='target'?HEADER_PRACTICE_PACE:mode==='guardedSet'?1:h.freePace,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge,...(mode==='guardedSet'?{guardedChallenge:h.guardedChallenge??beginGuardedCrossChallenge(()=>this.rand())}:{})}});
   }
   /** Select the next free cross's playback pace, never alter a live or
    * recorded cross, a target challenge, or persisted practice settings. */
@@ -313,8 +314,12 @@ export class GameController {
   }
   restartHeaderChallenge():void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||!h||!this.headerDrill||h.replaying||h.mode!=='target'||!h.challenge||h.challenge.attempts<HEADER_TARGET_CROSSES||!['ready','result'].includes(h.phase))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,challenge:beginHeaderTarget(()=>this.rand())}});
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!this.headerDrill||h.replaying||!['ready','result'].includes(h.phase))return;
+    if(h.mode==='target'&&h.challenge&&h.challenge.attempts>=HEADER_TARGET_CROSSES){
+      this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,challenge:beginHeaderTarget(()=>this.rand())}});
+    }else if(h.mode==='guardedSet'&&h.guardedChallenge&&h.guardedChallenge.attempts>=GUARDED_CROSSES){
+      this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,guardedChallenge:beginGuardedCrossChallenge(()=>this.rand())}});
+    }
   }
   serveHeader():void{this.beginHeaderCross(false);}
   /** The completed free attempt can be repeated with the identical side
@@ -325,10 +330,12 @@ export class GameController {
     if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||h.replaying||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
     if(h.mode==='target'&&(!h.challenge||h.challenge.attempts>=HEADER_TARGET_CROSSES))return;
     if(retry&&(h.mode!=='free'||h.phase!=='result'||!d.result))return;
-    if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4,...(h.guarded?{guard:([-1,0,1] as const)[Math.min(2,Math.floor(this.rand()*3))]!}:{})});
+    if(h.mode==='guardedSet'){
+      const feed=h.guardedChallenge&&nextGuardedCross(h.guardedChallenge);if(!feed)return;d.serve(feed);
+    }else if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4,...(h.guarded?{guard:([-1,0,1] as const)[Math.min(2,Math.floor(this.rand()*3))]!}:{})});
     this.headerTape?.clear();this.headerTape?.record(d.time,d.pose,d.ball,false,true,d.guarded?d.keeperPose:undefined);this.headerPlayback=null;
     this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
+    g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'?1:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
   }
   diveHeader(aim:HeaderAim):void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
@@ -423,7 +430,7 @@ export class GameController {
     const g=useGame.getState(),d=this.headerDrill,h=g.headerHud;
     if(!d||!h||g.graphicsLost||(typeof document!=='undefined'&&document.hidden))return;
     if(h.replaying){this.headerReplayFrame(real,d);return;}
-    const pace=h.mode==='target'?HEADER_PRACTICE_PACE:h.pace;
+    const pace=h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'?1:h.pace;
     if((h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result')||d.tailActive){
       this.headerAcc+=real*pace;
       while(this.headerAcc>=DT&&(!d.result||d.tailActive)){
@@ -431,11 +438,12 @@ export class GameController {
         if(!judged)this.headerTape?.record(d.time,d.pose,d.ball,!!d.contact,(!contact&&!!d.contact)||!!d.result,d.guarded?d.keeperPose:undefined);
       }
       if(d.result&&h.phase!=='result'){
-        const free=h.mode==='free',full=free&&h.pace===1,teaching=free&&!full,goal=d.result==='goal',challenge=!free&&h.challenge?recordHeaderTarget(h.challenge,d.result,this.world.crossing):h.challenge;
-        g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(teaching),goals:h.goals+Number(teaching&&goal),fastAttempts:h.fastAttempts+Number(full),fastGoals:h.fastGoals+Number(full&&goal),result:d.result,timingHint:free?d.timingHint:null,contactLeadMs:d.contactLeadMs??null,goalLane:gradeHeaderTarget(0,d.result,this.world.crossing).actual,challenge}});
+        const free=h.mode==='free',full=free&&h.pace===1,teaching=free&&!full,goal=d.result==='goal',challenge=h.mode==='target'&&h.challenge?recordHeaderTarget(h.challenge,d.result,this.world.crossing):h.challenge;
+        const guardedChallenge=h.mode==='guardedSet'&&h.guardedChallenge?recordGuardedCross(h.guardedChallenge,d.result):h.guardedChallenge;
+        g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(teaching),goals:h.goals+Number(teaching&&goal),fastAttempts:h.fastAttempts+Number(full),fastGoals:h.fastGoals+Number(full&&goal),result:d.result,timingHint:free?d.timingHint:null,contactLeadMs:d.contactLeadMs??null,goalLane:gradeHeaderTarget(0,d.result,this.world.crossing).actual,challenge,...(guardedChallenge?{guardedChallenge}:{})}});
         // Only a fully adjudicated target set can create or improve the local best.
         // Free crosses, interruptions and incomplete sets never change it.
-        if(!free&&challenge?.attempts===HEADER_TARGET_CROSSES&&(g.settings.headerTargetBest===null||challenge.hits>g.settings.headerTargetBest))this.saveSettings({headerTargetBest:challenge.hits});
+        if(h.mode==='target'&&challenge?.attempts===HEADER_TARGET_CROSSES&&(g.settings.headerTargetBest===null||challenge.hits>g.settings.headerTargetBest))this.saveSettings({headerTargetBest:challenge.hits});
         if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}
         else if(d.result==='saved')this.view.cheer('keeper');
       }
