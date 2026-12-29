@@ -1,5 +1,5 @@
 import {FreeKickReplay} from './freeKickReplay';
-import {FreeKickDrill,FREE_KICK_WALL,type FreeKickSelection} from '../core/freeKickDrill';
+import {FreeKickDrill,FREE_KICK_POSITIONS,type FreeKickPosition,type FreeKickSelection} from '../core/freeKickDrill';
 import {createFreeKickWall} from '../render/freeKickWall';
 import type {AlbumBrowsing} from './album';
 import {tutorialProgressAfter} from './tutorialProgress';
@@ -147,7 +147,7 @@ export class GameController {
   startFreeKickPractice():void{
     const g=useGame.getState();if(g.screen!=='solo'||g.duel||g.graphicsLost)return;
     this.disposeFreeKick();this.flow=null;this.stage='menu';this.freeKickDrill=new FreeKickDrill();this.freeKickTape=new FreeKickReplay();
-    this.freeKickWall=createFreeKickWall(FREE_KICK_WALL);this.view.scene.add(this.freeKickWall.root);
+    this.freeKickWall=createFreeKickWall(this.freeKickDrill.setup.wall);this.view.scene.add(this.freeKickWall.root);
     if(typeof document!=='undefined')document.addEventListener('visibilitychange',this.freeKickVisibility);
     const squad=useClub.getState().profile.squad;
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
@@ -155,7 +155,27 @@ export class GameController {
     this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
     this.freeKickDirty=true;
-    g.set({screen:'freeKickPractice',freeKickHud:{phase:'ready',time:this.freeKickDrill.time,armed:false,released:false,attempts:0,goals:0,result:null,replaying:false,replayPaused:false},freeKickTimeline:null,paused:false,pauseReason:null});
+    g.set({screen:'freeKickPractice',freeKickHud:{position:'center',phase:'ready',time:this.freeKickDrill.time,armed:false,released:false,attempts:0,goals:0,result:null,replaying:false,replayPaused:false},freeKickTimeline:null,paused:false,pauseReason:null});
+  }
+  /** Position switching replaces the real collision world and rendering wall.
+   * It is allowed only between attempts; a recording belongs to its original
+   * position and must never be replayed against a different wall. */
+  selectFreeKickPosition(position:FreeKickPosition):void{
+    const g=useGame.getState(),h=g.freeKickHud,d=this.freeKickDrill;
+    if(g.screen!=='freeKickPractice'||g.graphicsLost||!h||!d||h.replaying||!['ready','result'].includes(h.phase)||h.position===position||!Object.hasOwn(FREE_KICK_POSITIONS,position))return;
+    const next=new FreeKickDrill(position),wall=createFreeKickWall(next.setup.wall);
+    this.freeKickWall?.dispose();d.dispose();
+    this.freeKickDrill=next;this.freeKickWall=wall;this.view.scene.add(wall.root);
+    this.freeKickTape?.clear();this.freeKickPlayback=null;this.freeKickReplayDirty=false;
+    this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
+    g.set({freeKickHud:{...h,position,phase:'ready',time:next.time,armed:false,released:false,result:null},freeKickTimeline:null});
+  }
+  private freeKickCamera(d:FreeKickDrill){
+    const {yaw,distance}=d.setup,cs=Math.cos(yaw),sn=Math.sin(yaw),z=distance+11;
+    // Landscape's shorter play area must frame the ball above the timing
+    // controls. The narrow portrait camera retains the higher view.
+    const wide=clamp01((this.view.aspect-.85)/.45),lookZ=distance*lerp(.55,.72,wide);
+    return {pos:{x:4.2*cs+z*sn,y:lerp(4.9,3.4,wide),z:z*cs-4.2*sn},look:{x:lookZ*sn,y:lerp(1.2,.8,wide),z:lookZ*cs},fov:fit(lerp(33,42,wide),yaw===0?31:35,this.view.aspect)};
   }
   beginFreeKick(selection:FreeKickSelection):void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
@@ -206,7 +226,7 @@ export class GameController {
     }else if(!this.freeKickDirty&&!this.view.needsDraw)return;
     this.freeKickDirty=false;
     this.view.pose(d.shooterPose,d.keeper.pose,d.ball);
-    this.view.frame({pos:{x:4.2,y:4.9,z:31},look:{x:0,y:1.2,z:11},fov:fit(33,31,this.view.aspect)},d.ball,real,{netTouch:d.phase==='flight'||d.phase==='result',hand:0,real});
+    this.view.frame(this.freeKickCamera(d),d.ball,real,{netTouch:d.phase==='flight'||d.phase==='result',hand:0,real});
   }
 
   get canReviewFreeKick():boolean{
@@ -243,8 +263,8 @@ export class GameController {
   /** Read the two rigs and ball from the recorded shot without stepping
    * physics, the result tail, score or account state. */
   private freeKickReplayFrame(real:number):void{
-    const tape=this.freeKickTape,at=this.freeKickPlayback;
-    if(!tape||at===null){this.stopFreeKickReplay();return;}
+    const tape=this.freeKickTape,at=this.freeKickPlayback,d=this.freeKickDrill;
+    if(!tape||at===null||!d){this.stopFreeKickReplay();return;}
     const paused=!!useGame.getState().freeKickHud?.replayPaused;
     if(paused&&!this.freeKickReplayDirty&&!this.view.needsDraw)return;
     const next=paused?at:Math.min(tape.end,at+Math.max(0,real)*HEADER_REPLAY_RATE);
@@ -252,7 +272,7 @@ export class GameController {
     if(!frame){this.stopFreeKickReplay();return;}
     this.freeKickPlayback=next;this.freeKickReplayDirty=false;
     this.view.pose(this.outS,this.outK,this.ball);
-    this.view.frame({pos:{x:4.2,y:4.9,z:31},look:{x:0,y:1.2,z:11},fov:fit(33,31,this.view.aspect)},this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
+    this.view.frame(this.freeKickCamera(d),this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
     if(!paused&&next>=tape.end){this.stopFreeKickReplay();return;}
     const g=useGame.getState(),timeline=g.freeKickTimeline;
     if(!timeline||Math.abs(next-timeline.current)>=.05)g.set({freeKickTimeline:{start:tape.start,end:tape.end,current:next}});

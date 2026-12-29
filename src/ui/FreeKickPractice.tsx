@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {FREE_KICK_DEFAULT,type FreeKickSelection} from '../core/freeKickDrill';
+import {FREE_KICK_DEFAULT,FREE_KICK_POSITIONS,type FreeKickSelection} from '../core/freeKickDrill';
 import {useGame} from '../app/store';
 import {useCtl,useMenuNav,useT} from './hooks';
 import {ReplayScrubber} from './ReplayScrubber';
@@ -23,10 +23,15 @@ export function FreeKickPractice(){
   useEffect(()=>{const key=(e:KeyboardEvent)=>{if((e.code==='Space'||e.code==='Enter')&&useGame.getState().freeKickHud?.phase==='runup'){e.preventDefault();if(!e.repeat)ctl.releaseFreeKick();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[ctl]);
   if(!h)return null;
   const ready=h.phase==='ready'||h.phase==='result',review=ready&&ctl.canReviewFreeKick;
+  const setup=FREE_KICK_POSITIONS[h.position];
   const label=(side:-1|0|1)=>t(side===-1?'left':side===1?'right':'headerCenter');
   const progress=Math.max(0,Math.min(1,1+h.time/.85));
   return <main className="free-kick-practice" data-menu ref={ref}>
-    <header><button className="back" onClick={back}>{t('back')}</button><div><h2>{t('freeKickT')}</h2><small>20 m · {t('practice')}</small></div><strong>{t('goals')} {h.goals}/{h.attempts}</strong></header>
+    <header><button className="back" onClick={back}>{t('back')}</button><div><h2>{t('freeKickT')}</h2><small>{setup.distance} m · {t(h.position==='center'?'headerCenter':h.position)} · {t('practice')}</small></div><strong>{t('goals')} {h.goals}/{h.attempts}</strong>
+      {ready&&!replaying&&<div className="fk-positions" role="group" aria-label={t('freeKickT')} dir="ltr">
+        {(['left','center','right'] as const).map(position=><button key={position} aria-pressed={h.position===position} disabled={lost} onClick={()=>ctl.selectFreeKickPosition(position)}>{FREE_KICK_POSITIONS[position].distance} m {t(position==='center'?'headerCenter':position)}</button>)}
+      </div>}
+    </header>
     <footer>
       {replaying?<><p role="status">{t('rvReview')} · {t('gameSpeed')} {Math.round(100*HEADER_REPLAY_RATE)}%{h.replayPaused&&<> · {t('rvStop')}</>}{timeline&&<> · {t('rvTime',{n:`${Math.round(timeline.current*1000)} ms`})}</>}</p>
         {timeline&&<ReplayScrubber timeline={timeline} compact label={t('rvTime',{n:'(ms)'})} seek={v=>ctl.seekFreeKickReplay(v)}/>}
