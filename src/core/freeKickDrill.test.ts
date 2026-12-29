@@ -83,3 +83,9 @@ it('an unattended run cannot yield a goal for any offered target, power or bend'
     expect(drill.result?.outcome,`${lane} ${height} ${power} ${curve}`).not.toBe('goal');
   }
 });
+
+it('reports the actual timing error separately from a physical goal or miss',()=>{
+  play(selection,-.6);expect(drill.result?.timingGrade).toBe('penalty');
+  play(selection,-.12);expect(drill.result?.timingGrade).toBe('within');
+  play(selection,null);expect(drill.result?.timingGrade).toBe('none');
+});

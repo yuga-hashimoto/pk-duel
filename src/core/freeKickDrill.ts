@@ -1,7 +1,8 @@
 import {Quaternion,Vector3} from 'three';
 import {predictCrossing,solveLaunch} from './ball';
-import {BALL_R,DT,IDEAL_RELEASE,SPOT_Z} from './constants';
+import {BALL_R,DT,SPOT_Z} from './constants';
 import {clamp,lerp} from './mathx';
+import {FREE_KICK_ARM_BEFORE,freeKickTimingError,freeKickTimingGrade,type FreeKickTimingGrade} from './freeKickTiming';
 import {KeeperMotion,HANDS_Z} from './motion/keeperMotion';
 import {ShooterMotion} from './motion/shooterMotion';
 import {copyPose,createPose} from './pose';
@@ -25,7 +26,7 @@ export const FREE_KICK_POSITIONS:Readonly<Record<FreeKickPosition,FreeKickSetup>
   left:flank(-1),right:flank(1),
 };
 export interface FreeKickSelection {lane:-1|0|1;height:'low'|'high';power:number;curve:-1|0|1}
-export interface FreeKickResult {outcome:Outcome;wall:boolean;timingMs:number|null;speed:number}
+export interface FreeKickResult {outcome:Outcome;wall:boolean;timingMs:number|null;timingGrade:FreeKickTimingGrade;speed:number}
 export const FREE_KICK_DEFAULT:FreeKickSelection={lane:1,height:'high',power:.55,curve:0};
 const targetOf=(s:FreeKickSelection):Vec2=>({x:s.lane*3.05,y:s.height==='high'?2.05:.55});
 const valid=(s:FreeKickSelection)=>[-1,0,1].includes(s.lane)&&['low','high'].includes(s.height)&&Number.isFinite(s.power)&&s.power>=0&&s.power<=1&&[-1,0,1].includes(s.curve);
@@ -35,7 +36,7 @@ const techniqueOf=(s:FreeKickSelection):Technique=>s.curve===0?'instep':s.curve=
  * whole-ball crossing are left to Rapier. No goal is granted by aim alone. */
 export function freeKickLaunch(s:FreeKickSelection,releaseAt:number|null,setup:FreeKickSetup=FREE_KICK_POSITIONS.center){
   const target=targetOf(s),power=clamp(s.power,0,1);
-  const error=releaseAt===null?1:Math.max(0,Math.abs(releaseAt-IDEAL_RELEASE)-.12);
+  const error=freeKickTimingError(releaseAt);
   target.y+=Math.min(3.8,6.2*error);
   // An unattended run-up shanks the ball toward the open side. A high
   // mishit can otherwise deflect off a wall and score at particular low
@@ -72,7 +73,7 @@ export class FreeKickDrill {
   get time(){return this.shooter.t;}
   get released(){return this.releaseAt!==null;}
   get tailActive(){return this.phase==='result'&&this.tail<.65;}
-  get armed(){return this.phase==='runup'&&!this.released&&this.time>=-.85;}
+  get armed(){return this.phase==='runup'&&!this.released&&this.time>=-FREE_KICK_ARM_BEFORE;}
   reset(){
     this.phase='ready';this.result=null;this.releaseAt=null;this.kickSpeed=0;this.tail=0;this.read=false;
     this.shooter=new ShooterMotion(this.shooter.plan,'instep');this.keeper=new KeeperMotion();
@@ -113,7 +114,7 @@ export class FreeKickDrill {
     }
     this.world.step();if(this.world.held)this.keeper.holding=true;
     if(this.phase==='flight'&&this.world.outcome){
-      this.result={outcome:this.world.outcome,wall:this.world.touchedWall,timingMs:this.releaseAt===null?null:Math.round(-this.releaseAt*1000),speed:Math.round(this.kickSpeed*3.6)};
+      this.result={outcome:this.world.outcome,wall:this.world.touchedWall,timingMs:this.releaseAt===null?null:Math.round(-this.releaseAt*1000),timingGrade:freeKickTimingGrade(this.releaseAt),speed:Math.round(this.kickSpeed*3.6)};
       this.phase='result';this.shooter.setMood(this.result.outcome==='goal'?'celebrate':'dejected');this.keeper.mood=this.result.outcome==='goal'?'dejected':'celebrate';
     }else if(this.phase==='result')this.tail+=DT;
   }

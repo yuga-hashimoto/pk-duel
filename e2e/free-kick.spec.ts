@@ -33,12 +33,12 @@ test('free kicks use the actual 20m ball, physical wall and keeper; score and re
   await freezeInput();await run.click();await page.waitForFunction(()=>{const d=((window.__pk as unknown as Pk).controller as unknown as {freeKickDrill:FreeKickDrill}).freeKickDrill;return d.phase==='runup'&&d.time>=-.12;});
   expect(await state()).toMatchObject({phase:'runup',keeperDive:false});
   if(isMobile)await shoot.tap();else await page.keyboard.press('Space');
-  await expect(screen.locator('header')).toContainText('Goals 1/1',{timeout:35000});expect(await state()).toMatchObject({phase:'result',result:{outcome:'goal',timingMs:expect.any(Number)},crossing:{x:expect.any(Number)}});
+  await expect(screen.locator('header')).toContainText('Goals 1/1',{timeout:35000});await expect(screen.locator('.fk-timing-feedback')).toContainText('No timing accuracy penalty');await expect(screen.locator('.fk-timing-feedback')).toContainText('Ideal: 100 ms before contact');expect(await state()).toMatchObject({phase:'result',result:{outcome:'goal',timingMs:expect.any(Number)},crossing:{x:expect.any(Number)}});
   await screen.getByRole('button',{name:'Low Left',exact:true}).click();
   await freezeInput();await run.click();await page.waitForFunction(()=>{const d=((window.__pk as unknown as Pk).controller as unknown as {freeKickDrill:FreeKickDrill}).freeKickDrill;return d.phase==='runup'&&d.time>=-.12;});
   if(isMobile)await shoot.tap();else await page.keyboard.press('Space');
   await expect(screen.locator('header')).toContainText('/2',{timeout:35000});expect((await state()).result?.wall).toBe(true);await expect(screen).toContainText('Hit the wall');
-  await run.click();await expect(screen.locator('.fk-timing')).toBeVisible();
+  await run.click();await expect(screen.locator('.fk-timing')).toBeVisible();await expect(screen.locator('.fk-ideal-mark')).toBeVisible();
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.interruptFreeKickPractice());
   await expect(run).toBeVisible();await expect(screen.locator('header')).toContainText('/2');
   await screen.getByRole('button',{name:'Back',exact:true}).click();await expect(page.getByRole('button',{name:/Free kick/})).toBeVisible();
