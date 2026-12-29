@@ -97,3 +97,42 @@ test('free diving headers coach early and late actions only after the actual mis
   await expect(hint).toHaveCount(0);
   await expect(screen.locator('.header-score')).toContainText('0/2');
 });
+
+test('free headers can progress to real-time speed while target challenges retain their original pace',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
+  await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
+  await page.evaluate(()=>{window.__pk.controller.saveSettings({language:'en',tutorialDone:true});window.__pk.store.getState().set({screen:'solo'});});
+  const snapshot=()=>page.evaluate(()=>{const {store,club}=window.__pk as unknown as Pk;const g=store.getState();return {settings:g.settings,records:g.records,profile:club.getState().profile};});
+  const before=await snapshot();
+  await page.getByRole('button',{name:/Diving header/}).click();
+  const screen=page.locator('.header-practice'),pace=screen.locator('.header-pace-toggle'),header=screen.locator('header'),score=screen.locator('.header-score');
+  const serve=screen.getByRole('button',{name:'Serve cross',exact:true}),retry=screen.getByRole('button',{name:'Retry same setup',exact:true});
+  const challenge=screen.getByRole('button',{name:'5-cross challenge',exact:true}),free=screen.getByRole('button',{name:'Free shooting',exact:true});
+  type HeaderClock={headerDrill:{time:number;feed:HeaderServe;inputAt:number|null};headerFrame(real:number):void;testFrame(real:number):void};
+  // Freeze automatic elapsed time only; advance the real frame/physics method
+  // in controlled steps so software-rendering latency cannot affect the test.
+  await page.evaluate(()=>{const c=window.__pk.controller as unknown as HeaderClock;c.testFrame=c.headerFrame.bind(c);c.headerFrame=()=>{};});
+  const step=(n:number)=>page.evaluate(n=>{const c=window.__pk.controller as unknown as HeaderClock;c.testFrame(n);return {time:c.headerDrill.time,feed:c.headerDrill.feed};},n);
+  const bounds=()=>screen.evaluate(el=>{const h=el.querySelector('header')!.getBoundingClientRect(),f=el.querySelector('footer')!.getBoundingClientRect();return h.bottom<f.top&&[...el.querySelectorAll('footer button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.height>=44;});});
+  await expect(header).toContainText('Speed 75%');await expect(pace).toContainText('75%');expect(await bounds()).toBe(true);
+  await serve.click();await expect(pace).toHaveCount(0);
+  const slow=await step(.4);expect(Math.abs(slow.time-.3)).toBeLessThan(.01);
+  await step(5);await expect(score).toContainText('0/1');
+  await pace.click();await expect(pace).toContainText('100%');await expect(header).toContainText('Speed 75%');await expect(score).toContainText('0/1');
+  // The old result stays at its real speed; retry preserves the cross geometry.
+  await retry.click();await expect(header).toContainText('Speed 100%');await expect(pace).toHaveCount(0);
+  const fast=await step(.4);expect(Math.abs(fast.time-.4)).toBeLessThan(.01);expect(fast.feed).toEqual(slow.feed);
+  await step(fast.feed.arrival-HEADER_DIVE_CONTACT-.05-fast.time+.005);
+  if(isMobile)await screen.getByRole('button',{name:'Right',exact:true}).tap();else await page.keyboard.press('3');
+  await step(5);await expect(score).toContainText('1/2');await expect(header).toContainText('Speed 100%');
+  expect(await bounds()).toBe(true);
+  await challenge.click();await expect(pace).toHaveCount(0);await expect(header).toContainText('Speed 75%');
+  await serve.click();expect(Math.abs((await step(.4)).time-.3)).toBeLessThan(.01);
+  await page.evaluate(()=>(window.__pk as unknown as Pk).controller.interruptHeaderPractice());
+  await expect(score).toContainText('0/0');
+  await free.click();await expect(header).toContainText('Speed 100%');await expect(pace).toContainText('100%');await expect(score).toContainText('1/2');
+  // A new visit starts in familiar 75% free mode; no PK or target best mutation.
+  await screen.getByRole('button',{name:'Back',exact:true}).click();
+  expect(await snapshot()).toEqual(before);
+  await page.getByRole('button',{name:/Diving header/}).click();await expect(header).toContainText('Speed 75%');
+});
