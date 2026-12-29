@@ -5,7 +5,8 @@
 .practice-summary-score b { font-size:clamp(38px,12vw,68px);line-height:1;font-variant-numeric:tabular-nums;color:var(--lime); }
 .practice-summary-score strong { font-size:22px;font-variant-numeric:tabular-nums; }
 .practice-summary .stats { margin:0; }
-.practice-summary-back { min-height:44px; }
+.practice-summary-back,.practice-trial-switch { min-height:44px; }
+.practice-trial-switch { min-width:0;overflow-wrap:anywhere;white-space:normal; }
 
 .practice-pace-breakdown { min-width:0; }
 .practice-pace-breakdown h4 { color:var(--dim); margin:0 0 6px; font-size:13px; }

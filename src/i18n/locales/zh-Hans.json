@@ -34,7 +34,7 @@
 "cardTrial":"试用这名球员",
 "cardTrialD":"使用当前等级进行五次练习。阵容、战绩和奖励不变。",
 "cardTrialMax":"MAX等级试玩",
-"cardTrialMaxD":"以MAX能力练习5次。拥有等级、阵容、战绩及奖励不变。",
+"cardTrialMaxD":"以MAX能力练习5次。拥有等级、阵容、战绩及奖励不变。对手和难度相同时，初始条件与普通试用相同。",
 "dailyArchive":"往日点球（练习）",
 "dailyArchiveD":"练习往日相同的五次点球。最高分、连续天数和战绩不会改变。",
 "practiceUnlimited":"不限次数",

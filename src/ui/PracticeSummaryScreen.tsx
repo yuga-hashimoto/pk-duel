@@ -8,6 +8,7 @@ import {practiceScoreModel,practiceScoreText} from '../app/shareScore';
 import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {useId,useMemo,useState} from 'react';
 import {useClub} from '../app/club';
+import {alternateCardTrial} from '../app/cardTrial';
 import {useGame} from '../app/store';
 import {commonPracticeFailure,practiceKeeperOutcomes,trialTechniqueBreakdown,type PracticeResult} from '../app/practiceProgress';
 import {practiceObjectiveKey,focusedRunUpScenario,focusedOpponentScenario,recommendPracticeFollowUp} from '../app/practiceSummary';
@@ -20,14 +21,14 @@ import {Panel} from './Menus';
 import './practice-summary.css';
 
 export function PracticeSummaryScreen(){
-  const persistent=useGame(s=>s.persistent),squad=useClub(s=>s.profile.squad);
+  const persistent=useGame(s=>s.persistent),profile=useClub(s=>s.profile),squad=profile.squad;
   const t=useT(),ctl=useCtl(),summary=useGame(s=>s.practiceSummary),lang=useGame(s=>s.lang);
   const [shared,setShared]=useState<typeof summary>(null);
   const share=useMemo(()=>summary?practiceScoreModel(summary.progress,summary.recentResults,t(summary.scenario.trialCard?.maxPreview?'cardTrialMax':'practiceSummaryT'),t(summary.scenario.view),t(practiceObjectiveKey(summary.scenario)),t(summary.scenario.difficulty),t('gameSpeed')):null,[summary,t]);
   if(!summary)return null;
   const {scenario:s,progress:p,tour,byPace,byRunUp,byOpponent,recentResults}=summary,opponent=s.mixedOpponent?null:cardOf(s.view==='shooter'?s.keeper:s.shooter);
   const back=()=>{if(s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary){ctl.returnToPracticeSummary();return;}if(s.returnToResult&&ctl.canReturnToResult){ctl.returnToResult();return;}if(s.trialCard&&ctl.canReturnToShop){ctl.returnToShop();return;}if(s.trialCard&&ctl.canReturnToTeam){ctl.returnToTeam();return;}useGame.getState().set({screen:s.trialCard?.origin==='shop'?'shop':s.trialCard?'team':s.returnToSetup?'setup':s.returnToStats?'stats':'solo',...(s.returnToStats?{statsRole:s.view}:{}),practiceSummary:null});}
-  const followUp=recommendPracticeFollowUp(summary);
+  const followUp=recommendPracticeFollowUp(summary),alternate=alternateCardTrial(summary,profile)?.trialCard;
   const rate=Math.round(100*p.successes/p.attempts),keeperOutcomes=s.human==='keeper'?practiceKeeperOutcomes(byPace):null;
   const techniques=s.human==='shooter'&&s.trialCard?trialTechniqueBreakdown(recentResults,p.attempts):[];
   const backText=s.returnToPracticeSummary&&ctl.canReturnToPracticeSummary?`${t('back')} · ${t('practiceSummaryT')}`:s.returnToResult&&ctl.canReturnToResult?`${t('back')} · ${t('finished')}`:s.trialCard?`${t('back')} · ${t(s.trialCard.origin==='shop'?'shop':'cards')}`:s.returnToStats?`${t('back')} · ${t('stats')}`:t(s.returnToSetup?'scoutReturn':'practice');
@@ -42,6 +43,7 @@ export function PracticeSummaryScreen(){
       <div className="practice-summary-score">
         <span>{t(practiceObjectiveKey(s))}</span><b>{p.successes}/{p.attempts}</b><strong>{rate}%</strong>
       </div>
+      {alternate&&<button type="button" className="line practice-trial-switch" onClick={()=>ctl.switchCardTrialLevel()}><b>{t(alternate.maxPreview?'cardTrialMax':'cardTrial')} · {t('levelN',{n:alternate.level})}</b></button>}
       {keeperOutcomes&&keeperOutcomes.saves+keeperOutcomes.goals+keeperOutcomes.offTarget===p.attempts&&<KeeperOutcomeReport outcomes={keeperOutcomes}/>}
       {summary.recordImproved&&<p className="practice-new-best" role="status">{t('survivalNewBest')}</p>}
       {summary.previous&&<p className="res-rematch-comparison practice-set-comparison">{t('rematchPrevious',{n:summary.previous.successes,m:summary.previous.attempts})} → {p.successes}/{p.attempts}</p>}

@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 import type {GameController} from '../src/app/controller';
 import type {useClub} from '../src/app/club';
 import type {Profile} from '../src/core/account';
-import {cardOf,MAX_LEVEL,strengthOf} from '../src/core/cards';
+import {cardOf,figuresOf,MAX_LEVEL,strengthOf} from '../src/core/cards';
 import {trainPrice,trainPriceToMax} from '../src/core/economy';
 
 interface PK {controller:Pick<GameController,'saveSettings'>;club:typeof useClub}
@@ -103,6 +103,14 @@ test('remaining MAX training cost is informational offline and fits on a small c
   // on nearest-edge scroll rounding at fractional mobile CSS pixels.
   await plan.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest'}));
   expect(await plan.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth;})).toBe(true);
+  const projection=plan.locator('.training-projection'),toggle=projection.locator('summary'),rows=projection.locator('li');
+  await expect(projection).not.toHaveAttribute('open','');
+  if(isMobile)await toggle.tap();else {await toggle.focus();await toggle.press('Enter');}
+  await expect(projection).toHaveAttribute('open','');
+  await expect(rows.locator('strong')).toHaveText(figuresOf(card,3).map((v,i)=>`${v} → ${figuresOf(card,MAX_LEVEL)[i]}`));
+  await expect(page.locator('.figures li strong')).toHaveText(figuresOf(card,3).map(String));
+  expect(await projection.evaluate(e=>e.scrollWidth<=e.clientWidth&&[...e.querySelectorAll('li')].every(row=>row.scrollWidth<=row.clientWidth))).toBe(true);
+  await toggle.click();await expect(projection).not.toHaveAttribute('open','');
   expect(await page.evaluate(()=>(window.__pk as unknown as PK).club.getState().profile)).toEqual(before);
   expect(posted).toEqual([]);
   await page.locator('.detail .back').click();await page.locator('.album button:has(.card.dark)').first().click();

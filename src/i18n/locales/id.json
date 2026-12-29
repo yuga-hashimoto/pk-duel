@@ -34,7 +34,7 @@
 "cardTrial":"Coba pemain ini",
 "cardTrialD":"Lima tendangan latihan pada level ini. Skuad, catatan, dan hadiah tidak berubah.",
 "cardTrialMax":"Coba level MAX",
-"cardTrialMaxD":"Lima tendangan di MAX. Level milikmu, skuad, catatan, dan hadiah tidak berubah.",
+"cardTrialMaxD":"Lima tendangan di MAX. Level milikmu, skuad, catatan, dan hadiah tidak berubah. Kondisi awal sama dengan uji coba biasa jika lawan dan tingkat kesulitan sama.",
 "dailyArchive":"Penalti sebelumnya (latihan)",
 "dailyArchiveD":"Ulangi lima tendangan yang sama dari hari sebelumnya untuk latihan. Skor terbaik, rentetan, dan catatan tidak berubah.",
 "practiceUnlimited":"Tanpa batas",

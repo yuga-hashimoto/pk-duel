@@ -10,7 +10,7 @@ const T = {
   rivalCoachScope:['同じ難易度の直近60本のCPU戦で、5本以上対戦した相手を集計。','Based on at least five attempts against this rival within the last 60 CPU kicks at this difficulty.'],
   signatureT:['得意キック','Signature kick'],
   cardTrial:['この選手で試す','Test this player'],cardTrialD:['現在のレベルで5本練習。編成・戦績・報酬は変わりません。','Five practice kicks at this level. No changes to squad, records or rewards.'],
-  cardTrialMax:['MAXレベル試遊','MAX level preview'],cardTrialMaxD:['MAXの能力で5本練習。所持レベル・編成・戦績・報酬は変わりません。','Five kicks at MAX. No changes to owned level, squad, records or rewards.'],
+  cardTrialMax:['MAXレベル試遊','MAX level preview'],cardTrialMaxD:['MAXの能力で5本練習。相手・難易度が同じなら通常試遊と同じ開始条件。所持レベル・編成・戦績・報酬は変わりません。','Five kicks at MAX. Same starting setups as the normal trial with the same opponent and difficulty. No changes to owned level, squad, records or rewards.'],
   dailyArchive:['過去のPK（練習）','Past PK (practice)'],dailyArchiveD:['過去の日付は同じ5本を練習できます。ベスト・連続日数・戦績は変わりません。','Past dates replay the same five kicks for practice. Best scores, streaks and records stay unchanged.'],
   practiceUnlimited:['無制限','Unlimited'],practiceSetComplete:['練習セット完了！','Practice set complete!'],
   baitDrillD:['誘いに反応しやすいCPUで練習。セーブではなく、相手が誘いに反応した回数を評価します。','Practice with a deliberately susceptible CPU. Count reactions to the feint, not saves.'],
