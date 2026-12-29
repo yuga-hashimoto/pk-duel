@@ -46,3 +46,11 @@
 .free-kick-practice .fk-timing-feedback{display:block;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
 .free-kick-practice .fk-timing-feedback[data-timing=within]{color:var(--lime)}
 .free-kick-practice .fk-timing-feedback[data-timing=penalty]{color:#ffc1c1}
+
+/* One additional replay landmark, with a full-width return action in portrait. */
+.fk-review-actions .fk-replay-stop{grid-column:1/-1}
+@media (max-height:420px) and (min-width:500px){
+  .fk-review-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fk-review-actions[data-input=true]{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .fk-review-actions .fk-replay-stop{grid-column:auto}
+}
