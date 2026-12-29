@@ -1,0 +1,426 @@
+{
+ "ja": {
+  "ui": "ja-JP",
+  "name": "ピケスタ - 読み合いPK対戦サッカー",
+  "subtitle": "相手の体を読んで、蹴る・止める",
+  "keywords": "ペナルティキック,PK戦,ゴールキーパー,キーパー,フットボール,シュート,フリーキック,オンライン,友達,カード,育成,暇つぶし,3D,駆け引き,心理戦",
+  "promo": "腰と軸足は嘘をつけない。相手の体を読んで勝つ、1対1の3D PK対戦。世界の誰かや友だちと、蹴って止めて勝負しよう。",
+  "desc": [
+   "ピケスタ（PK Stars）は、相手の体を読んで勝負する3DのPKゲームです。蹴る側と守る側の両方を、指ひとつで操作します。",
+   "■ 体に答えが出ている\n視線、肩、助走の緩急はフェイントに使えます。けれど、着地した軸足のつま先と腰の向きは、蹴る方向を正直に示します。蹴る側は嘘を混ぜ、止める側はそれを見破る。反射神経だけでは勝てない駆け引きです。",
+   "■ スワイプ1回で蹴る、止める\nボールからゴールへなぞれば、そこへシュート。なぞる速さと形で、強打、巻くキック、無回転、チップなどを蹴り分けます。守るときは、蹴る瞬間に飛びたい方向へスワイプします。",
+   "■ 世界の誰かと1対1\nオンライン対戦と毎月のランキングで腕を競えます。4桁の番号で友だちとも対戦できます。",
+   "■ 260人の架空の選手から6人のチームを\n体格も助走も得意なキックも違う選手を、カードとして集めて育てます。",
+   "■ ひとりでも遊べる\nCPU戦、PKカップ、1日1回のデイリーチャレンジ、キッカーとキーパーの練習、リプレイでの振り返り、ダイビングヘッドの練習。",
+   "■ 料金\n基本プレイは無料です。任意で見る動画広告、ジェムの購入、シーズンパス（その月限り・自動更新なし）があります。ジェムは対戦の賭け金には使えません。スカウトはランダムで、提供割合はゲーム内に表示しています。全画面広告とバナー広告は出ません。",
+   "登場する選手、クラブ、スタジアムはすべて架空のものです。"
+  ],
+  "terms": "利用規約",
+  "privacy": "プライバシーポリシー",
+  "pass": [
+   "シーズンパス",
+   "今月の各段に星3以上の選手カードを追加"
+  ],
+  "gems": [
+   "ジェム{n}",
+   "スカウトと今日の選手、選手の強化に使えます"
+  ],
+  "captions": [
+   [
+    "サッカーPK",
+    "1対1の読み合い"
+   ],
+   [
+    "腰と軸足は",
+    "嘘をつけない"
+   ],
+   [
+    "止めるのも",
+    "あなた"
+   ],
+   [
+    "世界の誰かと",
+    "友だちと対戦"
+   ],
+   [
+    "260人から選ぶ",
+    "自分だけの6人"
+   ],
+   [
+    "毎日の挑戦で",
+    "腕を磨け"
+   ]
+  ]
+ },
+ "zh-Hans": {
+  "ui": "zh-CN",
+  "name": "PK Stars - 点球大战足球对决",
+  "subtitle": "读懂对手的身体，射门与扑救",
+  "keywords": "守门员,门将,射门,任意球,罚球,世界杯,在线对战,好友,球星卡,球员收集,心理战,3D,单机,休闲,球类,踢球",
+  "promo": "支撑脚和胯部不会说谎。读懂对手的身体，赢下1对1的3D点球对决。和全球玩家或好友一较高下。",
+  "desc": [
+   "PK Stars 是一款靠读懂对手身体取胜的3D点球游戏。射门和扑救都由你亲自操作。",
+   "■ 答案写在身体上\n眼神、肩膀和助跑节奏都可以用来做假动作，但落地支撑脚的脚尖和胯部朝向，会如实暴露射门方向。射手真假掺杂，门将见招拆招。",
+   "■ 一划即射，一划即扑\n从皮球划向球门，球就飞向那里。划动的速度和形状决定大力抽射、弧线球、电梯球、勺子点球等踢法。守门时，在起脚瞬间朝想扑的方向滑动。",
+   "■ 1对1在线对决\n在线对战并角逐月度排行榜。用4位房间号还能和好友对战。",
+   "■ 从260名虚构球员中组建6人阵容\n每位球员的身材、助跑和招牌射门各不相同，收集卡牌并培养他们。",
+   "■ 单人也好玩\nCPU对战、点球杯、每日挑战、射手与门将练习、回放复盘、鱼跃冲顶练习。",
+   "■ 费用\n免费游玩。包含可自愿观看的激励视频广告、钻石购买和赛季通行证（仅限当月，不自动续订）。钻石不能用作对战赌注。球探签约为随机结果，概率在游戏内公示。没有插屏和横幅广告。",
+   "游戏中的球员、俱乐部和球场均为虚构。"
+  ],
+  "terms": "使用条款",
+  "privacy": "隐私政策",
+  "pass": [
+   "赛季通行证",
+   "本月每一阶段追加一张3星以上球员卡"
+  ],
+  "gems": [
+   "{n}钻石",
+   "用于球探签约、每日球员和球员培养"
+  ],
+  "captions": [
+   [
+    "足球点球",
+    "1对1心理战"
+   ],
+   [
+    "胯部和支撑脚",
+    "不会说谎"
+   ],
+   [
+    "扑救也由",
+    "你来完成"
+   ],
+   [
+    "对战全球玩家",
+    "或你的好友"
+   ],
+   [
+    "260名球员",
+    "组建你的6人"
+   ],
+   [
+    "每天一个",
+    "新挑战"
+   ]
+  ]
+ },
+ "zh-Hant": {
+  "ui": "zh-TW",
+  "name": "PK Stars - PK大戰足球對決",
+  "subtitle": "看穿對手身體，射門與撲救",
+  "keywords": "十二碼,點球,守門員,射門,罰球,自由球,世界盃,線上對戰,好友,球員卡,收集,心理戰,3D,單機,休閒,踢球",
+  "promo": "支撐腳和腰胯不會說謊。看穿對手的身體，贏下1對1的3D PK大戰。和全球玩家或好友一決勝負。",
+  "desc": [
+   "PK Stars 是靠看穿對手身體取勝的3D十二碼遊戲。射門和撲救都由你親自操作。",
+   "■ 答案寫在身體上\n眼神、肩膀和助跑節奏都能做假動作，但落地支撐腳的腳尖和腰胯朝向，會老實透露射門方向。射手虛實交錯，守門員見招拆招。",
+   "■ 一滑就射，一滑就撲\n從球滑向球門，球就飛向那裡。滑動的速度和軌跡決定重射、弧線球、無旋球、挑射等踢法。守門時，在起腳瞬間往想撲的方向滑動。",
+   "■ 1對1線上對決\n線上對戰並角逐每月排行榜。用4位數房號就能和好友對戰。",
+   "■ 從260名虛構球員中組成6人陣容\n每位球員的體型、助跑和招牌射門都不同，收集球員卡並培養他們。",
+   "■ 一個人也好玩\nCPU對戰、PK盃、每日挑戰、射手與守門員練習、重播檢討、魚躍衝頂練習。",
+   "■ 費用\n免費遊玩。包含可自由選擇觀看的獎勵影片廣告、鑽石購買和賽季通行證（限當月，不自動續訂）。鑽石不能當作對戰賭注。球探簽約為隨機結果，機率在遊戲內公告。沒有插頁和橫幅廣告。",
+   "遊戲中的球員、球會和球場均為虛構。"
+  ],
+  "terms": "使用條款",
+  "privacy": "隱私權政策",
+  "pass": [
+   "賽季通行證",
+   "本月每一階段追加一張3星以上球員卡"
+  ],
+  "gems": [
+   "{n}鑽石",
+   "用於球探簽約、每日球員和球員培養"
+  ],
+  "captions": [
+   [
+    "足球PK大戰",
+    "1對1心理戰"
+   ],
+   [
+    "腰胯和支撐腳",
+    "不會說謊"
+   ],
+   [
+    "撲救也由",
+    "你來完成"
+   ],
+   [
+    "對戰全球玩家",
+    "或你的好友"
+   ],
+   [
+    "260名球員",
+    "組出你的6人"
+   ],
+   [
+    "每天一個",
+    "新挑戰"
+   ]
+  ]
+ },
+ "ko": {
+  "ui": "ko-KR",
+  "name": "PK Stars - 승부차기 축구 대결",
+  "subtitle": "상대의 몸을 읽고 차고 막아라",
+  "keywords": "페널티킥,골키퍼,키커,슛,프리킥,월드컵,온라인,친구대전,1대1,선수카드,수집,육성,심리전,3D,풋볼,골",
+  "promo": "디딤발과 골반은 거짓말을 못 합니다. 상대의 몸을 읽고 이기는 1대1 3D 승부차기. 전 세계 플레이어나 친구와 차고 막으며 겨뤄 보세요.",
+  "desc": [
+   "PK Stars는 상대의 몸을 읽어 승부하는 3D 승부차기 게임입니다. 차는 것도 막는 것도 직접 조작합니다.",
+   "■ 답은 몸에 드러난다\n시선, 어깨, 도움닫기의 완급은 속임수가 될 수 있습니다. 하지만 디딤발 끝과 골반의 방향은 공이 갈 곳을 그대로 보여 줍니다. 키커는 거짓을 섞고, 골키퍼는 간파합니다.",
+   "■ 스와이프 한 번으로 차고 막기\n공에서 골대로 그으면 그곳으로 슛. 속도와 모양에 따라 강슛, 감아차기, 무회전, 칩샷 등을 구사합니다. 막을 때는 차는 순간 몸을 날릴 방향으로 스와이프합니다.",
+   "■ 전 세계와 1대1\n온라인 대전과 월간 랭킹에서 실력을 겨루세요. 4자리 번호로 친구와도 대결할 수 있습니다.",
+   "■ 가상 선수 260명 중 나만의 6명\n체격, 도움닫기, 특기 킥이 저마다 다른 선수를 카드로 모으고 키웁니다.",
+   "■ 혼자서도 즐겁게\nCPU전, PK컵, 하루 한 번의 데일리 챌린지, 키커·골키퍼 연습, 리플레이 복기, 다이빙 헤더 연습.",
+   "■ 요금\n기본 플레이는 무료입니다. 원할 때만 보는 보상형 동영상 광고, 젬 구매, 시즌 패스(해당 월 한정, 자동 갱신 없음)가 있습니다. 젬은 대전에 걸 수 없습니다. 스카우트 결과는 무작위이며 확률은 게임 안에 표시됩니다. 전면 광고와 배너 광고는 없습니다.",
+   "등장하는 선수, 클럽, 경기장은 모두 가상입니다."
+  ],
+  "terms": "이용약관",
+  "privacy": "개인정보 처리방침",
+  "pass": [
+   "시즌 패스",
+   "이번 달 모든 단계에 3성 이상 선수 카드 추가"
+  ],
+  "gems": [
+   "젬 {n}개",
+   "스카우트, 오늘의 선수, 선수 강화에 사용"
+  ],
+  "captions": [
+   [
+    "축구 승부차기",
+    "1대1 심리전"
+   ],
+   [
+    "골반과 디딤발은",
+    "거짓말 못 한다"
+   ],
+   [
+    "막는 것도",
+    "바로 당신"
+   ],
+   [
+    "전 세계 누구와도",
+    "친구와도 대결"
+   ],
+   [
+    "선수 260명 중",
+    "나만의 6명"
+   ],
+   [
+    "매일 새로운",
+    "챌린지"
+   ]
+  ]
+ },
+ "th": {
+  "ui": "th-TH",
+  "name": "PK Stars - ดวลจุดโทษ",
+  "subtitle": "อ่านร่างกายคู่แข่ง ยิงและเซฟ",
+  "keywords": "ฟุตบอล,เตะจุดโทษ,ผู้รักษาประตู,โกล,ยิงประตู,ฟรีคิก,บอลโลก,ออนไลน์,เล่นกับเพื่อน,การ์ดนักเตะ,3D",
+  "promo": "ขาหลักและสะโพกโกหกไม่ได้ อ่านร่างกายคู่แข่งให้ออกแล้วคว้าชัยในดวลจุดโทษ 3D แบบ 1 ต่อ 1 กับผู้เล่นทั่วโลกหรือเพื่อนของคุณ",
+  "desc": [
+   "PK Stars คือเกมยิงจุดโทษ 3D ที่ตัดสินกันด้วยการอ่านร่างกายคู่แข่ง คุณเป็นทั้งคนยิงและผู้รักษาประตู",
+   "■ คำตอบอยู่ที่ร่างกาย\nสายตา หัวไหล่ และจังหวะวิ่งเข้าหาบอลใช้หลอกได้ แต่ปลายเท้าของขาหลักและทิศของสะโพกจะบอกทิศทางลูกยิงอย่างตรงไปตรงมา",
+   "■ ปัดครั้งเดียว ยิงหรือเซฟ\nปัดจากลูกบอลไปยังประตูเพื่อยิง ความเร็วและรูปแบบการปัดกำหนดลูกยิงแรง ลูกโค้ง ลูกไม่หมุน หรือลูกชิพ ตอนเป็นผู้รักษาประตู ให้ปัดไปทางที่ต้องการพุ่งในจังหวะเตะ",
+   "■ ดวล 1 ต่อ 1\nแข่งออนไลน์และไต่อันดับประจำเดือน หรือเล่นกับเพื่อนด้วยรหัส 4 หลัก",
+   "■ เลือก 6 คนจากนักเตะสมมติ 260 คน\nนักเตะแต่ละคนมีรูปร่าง ท่าวิ่ง และลูกยิงถนัดต่างกัน สะสมการ์ดและฝึกฝนพวกเขา",
+   "■ เล่นคนเดียวก็สนุก\nแข่งกับ CPU ถ้วยจุดโทษ ชาเลนจ์ประจำวัน ฝึกยิงและเซฟ ดูรีเพลย์ และฝึกพุ่งโหม่ง",
+   "■ ค่าใช้จ่าย\nเล่นฟรี มีโฆษณาวิดีโอแลกรางวัลที่เลือกดูเอง การซื้อเพชร และซีซันพาส (เฉพาะเดือนนั้น ไม่ต่ออายุอัตโนมัติ) ใช้เพชรเดิมพันในแมตช์ไม่ได้ การซื้อตัวเป็นแบบสุ่มและแสดงอัตราการออกในเกม ไม่มีโฆษณาเต็มจอหรือแบนเนอร์",
+   "นักเตะ สโมสร และสนามทั้งหมดเป็นเรื่องสมมติ"
+  ],
+  "terms": "ข้อกำหนดการใช้งาน",
+  "privacy": "นโยบายความเป็นส่วนตัว",
+  "pass": [
+   "ซีซันพาส",
+   "เพิ่มการ์ด 3 ดาวขึ้นไปทุกขั้นของเดือนนี้"
+  ],
+  "gems": [
+   "เพชร {n}",
+   "ใช้ซื้อตัว นักเตะประจำวัน และฝึกนักเตะ"
+  ],
+  "captions": [
+   [
+    "ฟุตบอลจุดโทษ",
+    "ดวล 1 ต่อ 1"
+   ],
+   [
+    "สะโพกและขาหลัก",
+    "โกหกไม่ได้"
+   ],
+   [
+    "คุณคือ",
+    "ผู้รักษาประตูด้วย"
+   ],
+   [
+    "ดวลคนทั่วโลก",
+    "หรือเพื่อนของคุณ"
+   ],
+   [
+    "นักเตะ 260 คน",
+    "จัดทีม 6 คน"
+   ],
+   [
+    "ชาเลนจ์ใหม่",
+    "ทุกวัน"
+   ]
+  ]
+ },
+ "vi": {
+  "ui": "vi-VN",
+  "name": "PK Stars: Đá Luân Lưu 11m",
+  "subtitle": "Đọc cơ thể, sút và bắt bóng",
+  "keywords": "bóng đá,penalty,phạt đền,thủ môn,sút bóng,đá phạt,trực tuyến,đối kháng,bạn bè,thẻ cầu thủ,3D,1vs1",
+  "promo": "Chân trụ và hông không biết nói dối. Đọc cơ thể đối thủ để thắng loạt luân lưu 3D 1 đấu 1 với người chơi khắp nơi hoặc bạn bè.",
+  "desc": [
+   "PK Stars là game đá penalty 3D, nơi thắng thua quyết định bởi việc đọc cơ thể đối thủ. Bạn vừa là người sút, vừa là thủ môn.",
+   "■ Câu trả lời nằm ở cơ thể\nÁnh mắt, vai và nhịp chạy đà đều có thể giả. Nhưng mũi chân trụ và hướng hông luôn cho biết bóng sẽ đi đâu.",
+   "■ Một lần vuốt để sút hoặc bay người\nVuốt từ bóng về khung thành để sút. Tốc độ và hình dạng đường vuốt tạo ra cú sút căng, sút xoáy, không xoáy hay bấm bóng. Khi bắt gôn, vuốt về hướng muốn bay đúng lúc đối thủ sút.",
+   "■ Đối đầu 1 chọi 1\nĐấu trực tuyến, leo bảng xếp hạng hằng tháng, hoặc chơi với bạn bằng mã 4 số.",
+   "■ Chọn đội 6 người từ 260 cầu thủ hư cấu\nMỗi cầu thủ có vóc dáng, kiểu chạy đà và cú sút sở trường riêng. Sưu tập thẻ và huấn luyện.",
+   "■ Chơi một mình\nĐấu CPU, cúp luân lưu, thử thách mỗi ngày, luyện sút và bắt bóng, xem lại pha quay chậm, tập đánh đầu bay người.",
+   "■ Chi phí\nChơi miễn phí. Có quảng cáo video nhận thưởng tự chọn xem, mua Ngọc và Vé mùa (chỉ trong tháng, không tự gia hạn). Không thể dùng Ngọc để cược trận. Chiêu mộ là ngẫu nhiên, tỉ lệ được hiển thị trong game. Không có quảng cáo toàn màn hình hay banner.",
+   "Mọi cầu thủ, câu lạc bộ và sân vận động đều là hư cấu."
+  ],
+  "terms": "Điều khoản sử dụng",
+  "privacy": "Chính sách quyền riêng tư",
+  "pass": [
+   "Vé mùa",
+   "Thêm thẻ 3 sao trở lên ở mỗi bậc tháng này"
+  ],
+  "gems": [
+   "{n} Ngọc",
+   "Dùng để chiêu mộ và huấn luyện cầu thủ"
+  ],
+  "captions": [
+   [
+    "Đá luân lưu",
+    "1 đấu 1"
+   ],
+   [
+    "Hông và chân trụ",
+    "không nói dối"
+   ],
+   [
+    "Rồi bạn",
+    "làm thủ môn"
+   ],
+   [
+    "Đấu người thật",
+    "hoặc bạn bè"
+   ],
+   [
+    "260 cầu thủ",
+    "chọn đội 6 người"
+   ],
+   [
+    "Thử thách mới",
+    "mỗi ngày"
+   ]
+  ]
+ },
+ "id": {
+  "ui": "id-ID",
+  "name": "PK Stars: Adu Penalti Bola",
+  "subtitle": "Baca gerak lawan, tahan bola",
+  "keywords": "sepak bola,tendangan penalti,gawang,tendangan bebas,online,duel,teman,kartu pemain,futsal,3D,gol",
+  "promo": "Kaki tumpu dan pinggul tak bisa bohong. Baca tubuh lawan dan menangkan adu penalti 3D satu lawan satu, melawan pemain lain atau temanmu.",
+  "desc": [
+   "PK Stars adalah gim penalti 3D yang dimenangkan dengan membaca tubuh lawan. Kamu jadi penendang sekaligus kiper.",
+   "■ Jawabannya ada di tubuh\nTatapan, bahu, dan irama ancang-ancang bisa dipalsukan. Tapi ujung kaki tumpu dan arah pinggul selalu menunjukkan arah bola.",
+   "■ Sekali usap untuk menendang atau menepis\nUsap dari bola ke gawang untuk menembak. Kecepatan dan bentuk usapan menentukan tendangan keras, melengkung, tanpa putaran, atau cungkil. Saat jadi kiper, usap ke arah loncatan tepat saat bola ditendang.",
+   "■ Duel 1 lawan 1\nTanding online, naik peringkat bulanan, atau main bareng teman dengan kode 4 angka.",
+   "■ Pilih 6 dari 260 pemain fiktif\nTiap pemain punya postur, ancang-ancang, dan tendangan khas sendiri. Kumpulkan dan latih kartunya.",
+   "■ Seru dimainkan sendiri\nLawan CPU, piala penalti, tantangan harian, latihan menendang dan menjaga gawang, tayangan ulang, dan latihan sundulan terbang.",
+   "■ Biaya\nGratis dimainkan. Ada iklan video berhadiah yang ditonton hanya jika kamu mau, pembelian Permata, dan Tiket musim (hanya bulan itu, tanpa perpanjangan otomatis). Permata tidak bisa dipertaruhkan. Rekrutmen bersifat acak dan peluangnya ditampilkan di gim. Tanpa iklan layar penuh atau banner.",
+   "Semua pemain, klub, dan stadion bersifat fiktif."
+  ],
+  "terms": "Ketentuan penggunaan",
+  "privacy": "Kebijakan privasi",
+  "pass": [
+   "Tiket musim",
+   "Kartu bintang 3+ di tiap tahap bulan ini"
+  ],
+  "gems": [
+   "{n} Permata",
+   "Untuk rekrut, pemain harian, dan latihan"
+  ],
+  "captions": [
+   [
+    "Adu penalti",
+    "satu lawan satu"
+   ],
+   [
+    "Pinggul & kaki tumpu",
+    "tak bisa bohong"
+   ],
+   [
+    "Kamu juga",
+    "jadi kiper"
+   ],
+   [
+    "Lawan pemain lain",
+    "atau temanmu"
+   ],
+   [
+    "260 pemain",
+    "pilih 6 andalan"
+   ],
+   [
+    "Tantangan baru",
+    "setiap hari"
+   ]
+  ]
+ },
+ "ms": {
+  "ui": "ms-MY",
+  "name": "PK Stars: Sepakan Penalti",
+  "subtitle": "Baca badan, sepak dan tahan",
+  "keywords": "bola sepak,penjaga gol,gol,sepakan percuma,dalam talian,duel,rakan,kad pemain,futsal,3D,penaltis",
+  "promo": "Kaki tumpu dan pinggul tidak boleh menipu. Baca badan lawan dan menangi penentuan penalti 3D satu lawan satu dengan pemain lain atau rakan.",
+  "desc": [
+   "PK Stars ialah permainan penalti 3D yang dimenangi dengan membaca badan lawan. Anda menjadi penyepak dan juga penjaga gol.",
+   "■ Jawapannya pada badan\nPandangan, bahu dan rentak larian boleh dipalsukan. Tetapi hujung kaki tumpu dan arah pinggul sentiasa menunjukkan arah bola.",
+   "■ Sekali leret untuk menyepak atau menepis\nLeret dari bola ke gawang untuk merembat. Kelajuan dan bentuk leretan menentukan sepakan kuat, melengkung, tanpa putaran atau cip. Sebagai penjaga gol, leret ke arah terjunan ketika bola disepak.",
+   "■ Duel 1 lawan 1\nBertanding dalam talian, naik kedudukan bulanan, atau bermain dengan rakan menggunakan kod 4 angka.",
+   "■ Pilih 6 daripada 260 pemain rekaan\nSetiap pemain ada susuk, larian dan sepakan khas sendiri. Kumpul dan latih kad mereka.",
+   "■ Main seorang pun seronok\nLawan CPU, piala penalti, cabaran harian, latihan menyepak dan menjaga gol, ulang tayang, serta latihan tandukan terbang.",
+   "■ Bayaran\nPercuma dimainkan. Ada iklan video berganjaran yang ditonton hanya jika anda mahu, pembelian Permata dan Pas musim (untuk bulan itu sahaja, tanpa pembaharuan automatik). Permata tidak boleh dipertaruhkan. Rekrut adalah rawak dan peluangnya dipaparkan dalam permainan. Tiada iklan skrin penuh atau sepanduk.",
+   "Semua pemain, kelab dan stadium adalah rekaan."
+  ],
+  "terms": "Terma penggunaan",
+  "privacy": "Dasar privasi",
+  "pass": [
+   "Pas musim",
+   "Kad 3 bintang+ pada setiap tahap bulan ini"
+  ],
+  "gems": [
+   "{n} Permata",
+   "Untuk rekrut, pemain harian dan latihan"
+  ],
+  "captions": [
+   [
+    "Sepakan penalti",
+    "satu lawan satu"
+   ],
+   [
+    "Pinggul & kaki tumpu",
+    "tak boleh tipu"
+   ],
+   [
+    "Anda juga",
+    "penjaga gol"
+   ],
+   [
+    "Lawan pemain lain",
+    "atau rakan"
+   ],
+   [
+    "260 pemain",
+    "pilih 6 anda"
+   ],
+   [
+    "Cabaran baharu",
+    "setiap hari"
+   ]
+  ]
+ }
+}

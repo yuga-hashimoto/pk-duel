@@ -1,0 +1,426 @@
+{
+ "sv": {
+  "ui": "sv-SE",
+  "name": "PK Stars: Straffläggning",
+  "subtitle": "Läs kroppen, skjut och rädda",
+  "keywords": "fotboll,straff,straffspark,målvakt,mål,frispark,online,multiplayer,vänner,kort,3D,1mot1,duell",
+  "promo": "Höften och stödfoten ljuger inte. Läs motståndaren och vinn straffdueller i 3D, både som skytt och målvakt, mot spelare i hela världen.",
+  "desc": [
+   "PK Stars är ett straffspel i 3D som vinns genom att läsa motståndarens kropp. Du skjuter och du räddar.",
+   "■ SVARET FINNS I KROPPEN\nBlicken, axlarna och ansatsens rytm kan vara finter. Stödfotens tå och höftens riktning ljuger inte.",
+   "■ ETT SVEP FÖR ATT SKJUTA ELLER KASTA DIG\nSvep från bollen mot målet så går den dit. Fart och form ger kanoner, skruvar, flaxbollar och chippar. I mål sveper du åt det håll du vill kasta dig i skottögonblicket.",
+   "■ 1 MOT 1\nSpela online och klättra på månadens topplista, eller utmana en vän med en fyrsiffrig kod.",
+   "■ DINA 6 AV 260 SPELARE\nPåhittade spelare med egen kroppsbyggnad, ansats och signaturspark. Samla korten och träna dem.",
+   "■ SPELA SJÄLV\nMatcher mot datorn, straffcup, daglig utmaning, skytt- och målvaktsträning, repriser och flygande nickar.",
+   "■ PRIS\nGratis att spela, med frivilliga belöningsvideor, ädelstenar och Säsongspass (endast innevarande månad, ingen automatisk förnyelse). Ädelstenar kan inte satsas. Värvningar är slumpmässiga och chanserna visas i spelet. Inga helskärmsannonser eller banners.",
+   "Alla spelare, klubbar och arenor är påhittade."
+  ],
+  "terms": "Användarvillkor",
+  "privacy": "Integritetspolicy",
+  "pass": [
+   "Säsongspass",
+   "Kort med 3+ stjärnor på varje steg i månaden"
+  ],
+  "gems": [
+   "{n} ädelstenar",
+   "För värvningar, dagens spelare och träning"
+  ],
+  "captions": [
+   [
+    "Straffduell",
+    "1 mot 1"
+   ],
+   [
+    "Höften och foten",
+    "ljuger inte"
+   ],
+   [
+    "Sen står du",
+    "i mål"
+   ],
+   [
+    "Möt världen",
+    "eller en vän"
+   ],
+   [
+    "260 spelare.",
+    "Välj dina 6."
+   ],
+   [
+    "En ny utmaning",
+    "varje dag"
+   ]
+  ]
+ },
+ "da": {
+  "ui": "da-DK",
+  "name": "PK Stars: Straffespark",
+  "subtitle": "Læs kroppen, scor og red",
+  "keywords": "fodbold,straffe,straffesparkskonkurrence,målmand,mål,frispark,online,multiplayer,venner,kort,3D,1v1",
+  "promo": "Hoften og støttefoden lyver ikke. Læs din modstander og vind straffesparksdueller i 3D, både som skytte og målmand, mod spillere i hele verden.",
+  "desc": [
+   "PK Stars er et straffesparksspil i 3D, som vindes ved at læse modstanderens krop. Du sparker, og du redder.",
+   "■ SVARET LIGGER I KROPPEN\nBlikket, skuldrene og tilløbets rytme kan være finter. Støttefodens tå og hoftens retning lyver ikke.",
+   "■ ÉT SWIPE TIL SKUD ELLER REDNING\nSwipe fra bolden mod målet, så går den derhen. Fart og form giver kanoner, skruebolde, flagrebolde og chips. På mål swiper du i den retning, du vil kaste dig, i sparkøjeblikket.",
+   "■ 1 MOD 1\nSpil online og kravl op ad månedens rangliste, eller udfordr en ven med en 4-cifret kode.",
+   "■ DINE 6 UD AF 260 SPILLERE\nOpdigtede spillere med egen kropsbygning, tilløb og signaturspark. Saml kortene og træn dem.",
+   "■ SPIL ALENE\nKampe mod computeren, straffesparkspokal, daglig udfordring, skytte- og målmandstræning, gentagelser og flyvende hovedstød.",
+   "■ PRIS\nGratis at spille med valgfrie belønningsvideoer, ædelsten og Sæsonpas (kun indeværende måned, ingen automatisk fornyelse). Ædelsten kan ikke satses. Scouting er tilfældig, og chancerne vises i spillet. Ingen fuldskærms- eller bannerreklamer.",
+   "Alle spillere, klubber og stadioner er opdigtede."
+  ],
+  "terms": "Brugsvilkår",
+  "privacy": "Privatlivspolitik",
+  "pass": [
+   "Sæsonpas",
+   "Kort med 3+ stjerner på hvert trin i måneden"
+  ],
+  "gems": [
+   "{n} ædelsten",
+   "Til scouting, dagens spiller og træning"
+  ],
+  "captions": [
+   [
+    "Straffeduel",
+    "1 mod 1"
+   ],
+   [
+    "Hoften og foden",
+    "lyver ikke"
+   ],
+   [
+    "Så står du",
+    "på mål"
+   ],
+   [
+    "Mød verden",
+    "eller en ven"
+   ],
+   [
+    "260 spillere.",
+    "Vælg dine 6."
+   ],
+   [
+    "En ny udfordring",
+    "hver dag"
+   ]
+  ]
+ },
+ "no": {
+  "ui": "nb-NO",
+  "name": "PK Stars: Straffesparkduell",
+  "subtitle": "Les kroppen, scor og redd",
+  "keywords": "fotball,straffe,straffespark,keeper,målvakt,mål,frispark,online,flerspiller,venner,kort,3D,1v1",
+  "promo": "Hofta og standfoten lyver ikke. Les motstanderen og vinn straffedueller i 3D, både som skytter og keeper, mot spillere over hele verden.",
+  "desc": [
+   "PK Stars er et straffesparkspill i 3D som vinnes ved å lese motstanderens kropp. Du skyter, og du redder.",
+   "■ SVARET LIGGER I KROPPEN\nBlikket, skuldrene og rytmen i tilløpet kan være finter. Tåa på standfoten og retningen på hofta lyver ikke.",
+   "■ ETT SVEIP FOR Å SKYTE ELLER KASTE DEG\nSveip fra ballen mot målet, så går den dit. Fart og form gir kanoner, skruer, flagreballer og chip. I mål sveiper du dit du vil kaste deg i det ballen sparkes.",
+   "■ 1 MOT 1\nSpill på nett og klatre på månedens toppliste, eller utfordre en venn med en firesifret kode.",
+   "■ DINE 6 AV 260 SPILLERE\nOppdiktede spillere med egen kroppsbygning, tilløp og signaturspark. Samle kortene og tren dem.",
+   "■ SPILL ALENE\nKamper mot datamaskinen, straffecup, daglig utfordring, skytter- og keepertrening, repriser og stupheading.",
+   "■ PRIS\nGratis å spille, med frivillige belønningsvideoer, edelstener og Sesongpass (kun inneværende måned, ingen automatisk fornyelse). Edelstener kan ikke satses. Signeringer er tilfeldige, og sjansene vises i spillet. Ingen fullskjerms- eller bannerannonser.",
+   "Alle spillere, klubber og stadioner er oppdiktet."
+  ],
+  "terms": "Bruksvilkår",
+  "privacy": "Personvernerklæring",
+  "pass": [
+   "Sesongpass",
+   "Kort med 3+ stjerner på hvert trinn i måneden"
+  ],
+  "gems": [
+   "{n} edelstener",
+   "Til signering, dagens spiller og trening"
+  ],
+  "captions": [
+   [
+    "Straffeduell",
+    "1 mot 1"
+   ],
+   [
+    "Hofta og foten",
+    "lyver ikke"
+   ],
+   [
+    "Så står du",
+    "i mål"
+   ],
+   [
+    "Møt verden",
+    "eller en venn"
+   ],
+   [
+    "260 spillere.",
+    "Velg dine 6."
+   ],
+   [
+    "En ny utfordring",
+    "hver dag"
+   ]
+  ]
+ },
+ "fi": {
+  "ui": "fi-FI",
+  "name": "PK Stars: Rangaistuspotkut",
+  "subtitle": "Lue keho, laukaise ja torju",
+  "keywords": "jalkapallo,rankkari,pilkku,maalivahti,maali,vapaapotku,verkossa,moninpeli,kaverit,kortit,3D,1v1",
+  "promo": "Lantio ja tukijalka eivät valehtele. Lue vastustajaa ja voita 3D-rankkarikaksinkamppailut niin laukojana kuin maalivahtina.",
+  "desc": [
+   "PK Stars on 3D-rangaistuspotkupeli, joka voitetaan lukemalla vastustajan kehoa. Sinä laukaiset ja sinä torjut.",
+   "■ VASTAUS NÄKYY KEHOSSA\nKatse, hartiat ja vauhdinoton rytmi voivat harhauttaa. Tukijalan kärki ja lantion suunta eivät.",
+   "■ YKSI PYYHKÄISY LAUKOO TAI HEITTÄYTYY\nPyyhkäise pallosta maalia kohti, ja pallo menee sinne. Nopeus ja muoto tuottavat tykit, kierrepotkut, lepattavat pallot ja chipit. Maalissa pyyhkäise heittäytymissuuntaan potkun hetkellä.",
+   "■ 1 VASTAAN 1\nPelaa verkossa ja nouse kuukauden rankingissa, tai haasta kaveri nelinumeroisella koodilla.",
+   "■ KUUSIKKOSI 260 PELAAJASTA\nKuvitteellisilla pelaajilla on oma ruumiinrakenne, vauhdinotto ja erikoispotku. Kerää kortit ja treenaa.",
+   "■ YKSINKIN\nOttelut tietokonetta vastaan, rankkaricup, päivän haaste, laukoja- ja maalivahtiharjoitus, uusinnat ja syöksypuskut.",
+   "■ HINTA\nIlmainen pelata. Mukana vapaaehtoiset palkintovideot, jalokivet ja Kausipassi (vain kuluva kuukausi, ei uusiudu automaattisesti). Jalokiviä ei voi panostaa. Hankinnat ovat satunnaisia, ja todennäköisyydet näkyvät pelissä. Ei koko näytön mainoksia eikä bannereita.",
+   "Kaikki pelaajat, seurat ja stadionit ovat kuvitteellisia."
+  ],
+  "terms": "Käyttöehdot",
+  "privacy": "Tietosuojakäytäntö",
+  "pass": [
+   "Kausipassi",
+   "3+ tähden kortti kuun jokaisella portaalla"
+  ],
+  "gems": [
+   "{n} jalokiveä",
+   "Hankintoihin, päivän pelaajiin ja treeniin"
+  ],
+  "captions": [
+   [
+    "Rankkarikisa",
+    "1 vastaan 1"
+   ],
+   [
+    "Lantio ja jalka",
+    "eivät valehtele"
+   ],
+   [
+    "Sitten sinä",
+    "olet maalissa"
+   ],
+   [
+    "Haasta maailma",
+    "tai kaveri"
+   ],
+   [
+    "260 pelaajaa.",
+    "Valitse 6."
+   ],
+   [
+    "Uusi haaste",
+    "joka päivä"
+   ]
+  ]
+ },
+ "pl": {
+  "ui": "pl-PL",
+  "name": "PK Stars: Rzuty Karne",
+  "subtitle": "Czytaj ciało, strzelaj i broń",
+  "keywords": "piłka nożna,karny,bramkarz,gol,wolny,online,multiplayer,znajomi,karty,3D,1v1,pojedynek,jedenastka",
+  "promo": "Biodra i noga postawna nie kłamią. Czytaj rywala i wygrywaj pojedynki na karne w 3D, jako strzelec i bramkarz, z graczami z całego świata.",
+  "desc": [
+   "PK Stars to gra w rzuty karne 3D, którą wygrywa się, czytając ciało przeciwnika. Ty strzelasz i ty bronisz.",
+   "■ ODPOWIEDŹ JEST W CIELE\nWzrok, barki i rytm rozbiegu mogą zwodzić. Czubek nogi postawnej i ustawienie bioder – nie.",
+   "■ JEDNO PRZESUNIĘCIE: STRZAŁ LUB PARADA\nPrzesuń palcem od piłki do bramki, a tam poleci. Szybkość i kształt dają bomby, rogale, piłki bez rotacji i podcinki. W bramce przesuń w stronę rzutu w chwili strzału.",
+   "■ 1 NA 1\nGraj online i pnij się w miesięcznym rankingu albo wyzwij znajomego 4-cyfrowym kodem.",
+   "■ TWOJA SZÓSTKA Z 260 ZAWODNIKÓW\nFikcyjni gracze o własnej budowie, rozbiegu i popisowym strzale. Zbieraj karty i trenuj ich.",
+   "■ TAKŻE SOLO\nMecze z CPU, puchar karnych, codzienne wyzwanie, trening strzelca i bramkarza, powtórki i szczupaki.",
+   "■ CENA\nGra jest darmowa. Są dobrowolne filmy z nagrodą, klejnoty i Karnet sezonowy (tylko bieżący miesiąc, bez automatycznego odnowienia). Klejnotów nie można stawiać. Transfery są losowe, a szanse widać w grze. Bez reklam pełnoekranowych i banerów.",
+   "Wszyscy zawodnicy, kluby i stadiony są fikcyjni."
+  ],
+  "terms": "Regulamin",
+  "privacy": "Polityka prywatności",
+  "pass": [
+   "Karnet sezonowy",
+   "Karta 3+ gwiazdek na każdym progu miesiąca"
+  ],
+  "gems": [
+   "{n} klejnotów",
+   "Na transfery, gracza dnia i treningi"
+  ],
+  "captions": [
+   [
+    "Rzuty karne",
+    "1 na 1"
+   ],
+   [
+    "Biodra i noga",
+    "nie kłamią"
+   ],
+   [
+    "Potem ty",
+    "stajesz w bramce"
+   ],
+   [
+    "Graj ze światem",
+    "lub ze znajomym"
+   ],
+   [
+    "260 graczy.",
+    "Wybierz 6."
+   ],
+   [
+    "Nowe wyzwanie",
+    "każdego dnia"
+   ]
+  ]
+ },
+ "cs": {
+  "ui": "cs-CZ",
+  "name": "PK Stars: Penaltový rozstřel",
+  "subtitle": "Čti tělo, střílej a chytej",
+  "keywords": "fotbal,penalty,penalta,brankář,gól,přímý kop,online,multiplayer,přátelé,karty,3D,1v1,souboj",
+  "promo": "Boky a stojná noha nelžou. Přečti soupeře a vyhrávej penaltové souboje ve 3D jako střelec i brankář proti hráčům z celého světa.",
+  "desc": [
+   "PK Stars je 3D penaltová hra, kterou vyhraješ čtením soupeřova těla. Ty střílíš a ty chytáš.",
+   "■ ODPOVĚĎ JE V TĚLE\nPohled, ramena a rytmus rozběhu můžou klamat. Špička stojné nohy a natočení boků ne.",
+   "■ JEDNO PŘEJETÍ: STŘELA NEBO SKOK\nPřejeď od míče k brance a poletí tam. Rychlost a tvar tahu dají bombu, obloučkovou střelu, míč bez rotace i dloubák. V bráně přejeď tam, kam chceš skočit, ve chvíli kopu.",
+   "■ JEDEN NA JEDNOHO\nHraj online a stoupej v měsíčním žebříčku, nebo vyzvi kamaráda čtyřmístným kódem.",
+   "■ TVOJE ŠESTKA ZE 260 HRÁČŮ\nSmyšlení hráči s vlastní postavou, rozběhem a speciálním kopem. Sbírej karty a trénuj je.",
+   "■ I SÓLO\nZápasy proti počítači, penaltový pohár, denní výzva, trénink střelce i brankáře, opakované záběry a rybičky.",
+   "■ CENA\nHraje se zdarma. Jsou tu dobrovolná videa s odměnou, drahokamy a Sezónní pas (jen aktuální měsíc, bez automatického obnovení). Drahokamy nelze vsadit. Přestupy jsou náhodné a pravděpodobnosti jsou ve hře vidět. Žádné celoobrazovkové reklamy ani bannery.",
+   "Všichni hráči, kluby i stadiony jsou smyšlení."
+  ],
+  "terms": "Podmínky používání",
+  "privacy": "Zásady ochrany soukromí",
+  "pass": [
+   "Sezónní pas",
+   "Karta 3+ hvězd na každém stupni tento měsíc"
+  ],
+  "gems": [
+   "{n} drahokamů",
+   "Na přestupy, hráče dne a trénink"
+  ],
+  "captions": [
+   [
+    "Penalty",
+    "jeden na jednoho"
+   ],
+   [
+    "Boky a noha",
+    "nelžou"
+   ],
+   [
+    "Pak jdeš",
+    "do brány"
+   ],
+   [
+    "Vyzvi svět",
+    "nebo kamaráda"
+   ],
+   [
+    "260 hráčů.",
+    "Vyber si 6."
+   ],
+   [
+    "Nová výzva",
+    "každý den"
+   ]
+  ]
+ },
+ "hu": {
+  "ui": "hu-HU",
+  "name": "PK Stars: Tizenegyespárbaj",
+  "subtitle": "Olvasd a testet, lőj és védj",
+  "keywords": "foci,labdarúgás,büntető,tizenegyes,kapus,gól,szabadrúgás,online,többjátékos,barátok,kártyák,3D",
+  "promo": "A csípő és a támaszláb nem hazudik. Olvasd ki az ellenfél szándékát, és nyerj 3D-s tizenegyespárbajokat lövőként és kapusként is.",
+  "desc": [
+   "A PK Stars egy 3D-s tizenegyesjáték, amelyet az ellenfél testének olvasásával lehet megnyerni. Te lősz, és te védesz.",
+   "■ A VÁLASZ A TESTBEN VAN\nA tekintet, a váll és a nekifutás ritmusa megtéveszthet. A támaszláb orra és a csípő iránya nem.",
+   "■ EGY SUHINTÁS: LÖVÉS VAGY VETŐDÉS\nHúzd az ujjad a labdától a kapu felé, és oda repül. A tempó és az alak adja a bombát, a csavart, a lebegő labdát vagy az átemelést. Kapusként a rúgás pillanatában arra húzd, amerre vetődnél.",
+   "■ EGY AZ EGY ELLEN\nJátssz online, és mássz fel a havi ranglistán, vagy hívd ki a barátod négyjegyű kóddal.",
+   "■ A TE HATOSOD 260 JÁTÉKOSBÓL\nKitalált játékosok saját testalkattal, nekifutással és jellegzetes lövéssel. Gyűjtsd a kártyáikat, és eddzd őket.",
+   "■ EGYEDÜL IS\nMeccsek a gép ellen, tizenegyeskupa, napi kihívás, lövő- és kapusedzés, visszajátszás és vetődő fejesek.",
+   "■ ÁR\nIngyenesen játszható, választható jutalomvideókkal, drágakövekkel és Szezonbérlettel (csak az adott hónapra, automatikus megújítás nélkül). A drágakő nem tehető fel tétként. Az igazolás véletlenszerű, az esélyek a játékban láthatók. Nincs teljes képernyős vagy szalaghirdetés.",
+   "Minden játékos, klub és stadion kitalált."
+  ],
+  "terms": "Felhasználási feltételek",
+  "privacy": "Adatvédelmi irányelvek",
+  "pass": [
+   "Szezonbérlet",
+   "3+ csillagos kártya a hónap minden fokozatán"
+  ],
+  "gems": [
+   "{n} drágakő",
+   "Igazolásra, napi játékosra és edzésre"
+  ],
+  "captions": [
+   [
+    "Tizenegyesek",
+    "egy az egy ellen"
+   ],
+   [
+    "A csípő és a láb",
+    "nem hazudik"
+   ],
+   [
+    "Aztán te",
+    "állsz a kapuba"
+   ],
+   [
+    "Játssz bárkivel",
+    "vagy a barátoddal"
+   ],
+   [
+    "260 játékos.",
+    "Válassz hatot."
+   ],
+   [
+    "Minden nap",
+    "új kihívás"
+   ]
+  ]
+ },
+ "ro": {
+  "ui": "ro-RO",
+  "name": "PK Stars: Lovituri de la 11m",
+  "subtitle": "Citește corpul, șutează, apără",
+  "keywords": "fotbal,penalty,penaltiuri,portar,gol,lovitură liberă,online,multiplayer,prieteni,cărți,3D,1v1",
+  "promo": "Șoldurile și piciorul de sprijin nu mint. Citește adversarul și câștigă dueluri de penalty în 3D, ca executant și ca portar.",
+  "desc": [
+   "PK Stars este un joc de penalty 3D pe care îl câștigi citind corpul adversarului. Tu șutezi și tu aperi.",
+   "■ RĂSPUNSUL E ÎN CORP\nPrivirea, umerii și ritmul elanului pot păcăli. Vârful piciorului de sprijin și direcția șoldurilor, nu.",
+   "■ O GLISARE: ȘUT SAU PLONJON\nGlisează de la minge spre poartă și acolo ajunge. Viteza și forma gestului dau bombe, șuturi cu efect, mingi fără rotație și scărițe. În poartă, glisează spre direcția plonjonului în clipa șutului.",
+   "■ 1 LA 1\nJoacă online și urcă în clasamentul lunar sau provoacă un prieten cu un cod de 4 cifre.",
+   "■ ECHIPA TA DE 6 DIN 260 DE JUCĂTORI\nJucători fictivi cu constituție, elan și lovitură specială proprii. Colecționează cărțile și antrenează-i.",
+   "■ ȘI DE UNUL SINGUR\nMeciuri cu calculatorul, cupa penaltyurilor, provocarea zilei, antrenament de executant și portar, reluări și lovituri de cap în plonjon.",
+   "■ PREȚ\nSe joacă gratuit, cu videoclipuri cu recompensă opționale, geme și Permis de sezon (doar luna curentă, fără reînnoire automată). Gemele nu pot fi mizate. Transferurile sunt aleatorii, iar șansele sunt afișate în joc. Fără reclame pe tot ecranul sau bannere.",
+   "Toți jucătorii, cluburile și stadioanele sunt fictive."
+  ],
+  "terms": "Termeni de utilizare",
+  "privacy": "Politica de confidențialitate",
+  "pass": [
+   "Permis de sezon",
+   "Carte de 3+ stele pe fiecare treaptă din lună"
+  ],
+  "gems": [
+   "{n} geme",
+   "Pentru transferuri și antrenament"
+  ],
+  "captions": [
+   [
+    "Penaltyuri",
+    "1 la 1"
+   ],
+   [
+    "Șoldul și piciorul",
+    "nu mint"
+   ],
+   [
+    "Apoi ești",
+    "tu în poartă"
+   ],
+   [
+    "Provoacă lumea",
+    "sau un prieten"
+   ],
+   [
+    "260 de jucători.",
+    "Alege 6."
+   ],
+   [
+    "O nouă provocare",
+    "în fiecare zi"
+   ]
+  ]
+ }
+}
