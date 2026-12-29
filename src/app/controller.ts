@@ -185,8 +185,9 @@ export class GameController {
     g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
   }
   diveHeader(aim:HeaderAim):void{
-    const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||g.graphicsLost||!h||h.replaying||h.phase!=='cross'||!this.headerDrill?.dive(aim))return;
+    const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||h.replaying||h.phase!=='cross'||!d?.dive(aim))return;
+    this.headerTape?.markInput(d.time,d.pose,d.ball);
     g.set({headerHud:{...h,phase:'dive'}});
   }
   /** Backgrounding or lost graphics cancels an unjudged cross, never a score. */
@@ -217,6 +218,16 @@ export class GameController {
     if(g.screen!=='headerPractice'||!h?.replaying)return;
     this.headerPlayback=null;this.headerReplayDirty=false;this.headerContactView=false;this.headerDirty=true;this.view.resetBall();
     g.set({headerHud:{...h,replaying:false,replayPaused:false}});
+  }
+  get canJumpHeaderInput():boolean{
+    const g=useGame.getState();
+    return g.screen==='headerPractice'&&!!g.headerHud?.replaying&&this.headerTape?.inputTime!=null;
+  }
+  jumpHeaderInput():void{
+    const g=useGame.getState(),h=g.headerHud,at=this.headerTape?.inputTime;
+    if(g.screen!=='headerPractice'||!h?.replaying||g.graphicsLost||at==null)return;
+    this.headerPlayback=at;this.headerContactView=false;this.headerReplayDirty=true;
+    this.view.resetBall();g.set({headerHud:{...h,replayPaused:true}});
   }
   get canJumpHeaderContact():boolean{
     const g=useGame.getState();
