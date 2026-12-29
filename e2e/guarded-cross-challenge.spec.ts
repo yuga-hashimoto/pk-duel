@@ -25,9 +25,9 @@ test('five guarded crosses use committed varied feeds, count actual goals, suppo
   await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptHeaderPractice());
   let goals=0;
   for(let i=0;i<5;i++){
-    await serve.click();await step(feeds[i]!.arrival-.47);
+    await serve.click();await expect(screen.locator('.header-guard-review')).toHaveCount(0);await step(feeds[i]!.arrival-.47);
     if(i!==1){const aim=feeds[i]!.guard===1?'Left':'Right';if(isMobile)await screen.getByRole('button',{name:new RegExp(aim)}).tap();else await page.keyboard.press(aim==='Left'?'1':'3');}
-    const actual=await step(6);expect(actual.result).not.toBeNull();goals+=Number(actual.result==='goal');
+    const actual=await step(6);expect(actual.result).not.toBeNull();const compare=screen.locator('.header-guard-review');await expect(compare).toHaveAttribute('data-keeper',String(feeds[i]!.guard));await expect(compare).toHaveAttribute('data-aim',i===1?'none':String(feeds[i]!.guard===1?-1:1));goals+=Number(actual.result==='goal');
     await expect(screen.locator('.header-score')).toContainText('Goals '+goals+'/'+(i+1));await expect(screen.locator('.header-retry')).toHaveCount(0);
     expect(await screen.locator('.header-target-progress > span').count()).toBe(5);
   }

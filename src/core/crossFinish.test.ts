@@ -63,3 +63,21 @@ it('open lanes remain playable across both sides and feed speeds, and guarded go
   expect(contacts).toBeGreaterThanOrEqual(24);
   expect(saves).toBeGreaterThanOrEqual(18);
 });
+
+it('reveals the committed keeper command and actual accepted aim only after the verdict',()=>{
+  const d=new HeaderDrill(world,{side:-1,arrival:1.4,guard:0});
+  expect(d.guardedReview).toBeNull();d.serve();
+  expect(d.guardedReview).toBeNull();
+  for(let i=0;i<700&&!d.result;i++){
+    if(d.time>=1.4-HEADER_DIVE_CONTACT-.05&&d.inputAt===null)d.dive(1);
+    if(!d.result)expect(d.guardedReview).toBeNull();
+    d.step();
+  }
+  expect(d.result).toBe('goal');expect(d.guardedReview).toEqual({keeper:0,aim:1});
+  d.interrupt();expect(d.guardedReview).toBeNull();
+  const missing=cross(-1,null);expect(missing.result).toBe('noContact');expect(missing.guardedReview).toEqual({keeper:-1,aim:null});
+  const centre=cross(1,0);expect(centre.contact).not.toBeNull();expect(centre.guardedReview).toEqual({keeper:1,aim:0});
+  const plain=new HeaderDrill(world,{side:1,arrival:1.4});plain.serve();
+  for(let i=0;i<700&&!plain.result;i++)plain.step();
+  expect(plain.result).toBe('noContact');expect(plain.guardedReview).toBeNull();
+});

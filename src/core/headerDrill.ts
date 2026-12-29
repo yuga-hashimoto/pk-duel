@@ -11,6 +11,7 @@ export type HeaderAim=-1|0|1;
 /** The guarded mode selects a visible, committed lane before serving, never from the player's aim. */
 export interface HeaderServe{side:-1|1;arrival:number;guard?:HeaderAim}
 export type HeaderResult='goal'|'saved'|'miss'|'noContact';
+export interface HeaderGuardedReview{keeper:HeaderAim;aim:HeaderAim|null}
 export type HeaderTimingHint='earlier'|'later'|'noInput';
 export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number}
 export const HEADER_DIVE_CONTACT=.42;
@@ -62,6 +63,12 @@ export class HeaderMotion{
 export class HeaderDrill{
   time=0;inputAt:number|null=null;contact:HeaderContact|null=null;result:HeaderResult|null=null;
   active=false;aim:HeaderAim=0;private resultAt:number|null=null;
+  /** The keeper command and player's accepted input become reviewable only
+   * after the physical verdict. A default centre aim is not an input. */
+  get guardedReview():HeaderGuardedReview|null{
+    if(!this.result||this.feed.guard===undefined)return null;
+    return {keeper:this.feed.guard,aim:this.inputAt===null?null:this.aim};
+  }
   /** Post-verdict guidance towards a tested contact timing, never a hit
    * guarantee or a live cue. Contact and scoring remain spatial/physical. */
   get timingHint():HeaderTimingHint|null{
