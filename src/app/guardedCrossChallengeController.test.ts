@@ -29,11 +29,12 @@ it.each([{prior:null,shoot:true},{prior:5,shoot:true},{prior:null,shoot:false}])
   let goals=0;
   for(let i=0;i<5;i++){
     const feed=expected.feeds[i]!;
-    ctl.serveHeader();expect(useGame.getState().headerHud?.guardedReview).toBeNull();frame(feed.arrival-.47);
+    ctl.serveHeader();expect(useGame.getState().headerHud?.guardedReview).toBeNull();expect(useGame.getState().headerHud?.timingHint).toBeNull();frame(feed.arrival-.47);
     if(shoot&&i!==1)ctl.diveHeader(feed.guard===1?-1:1);
     frame(6);
     expect(drill.result).not.toBeNull();goals+=Number(drill.result==='goal');
     expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:2,goals:1,fastAttempts:3,fastGoals:2,guardedChallenge:{attempts:i+1,goals},guardedReview:{keeper:feed.guard,aim:shoot&&i!==1?(feed.guard===1?-1:1):null}});
+    expect(useGame.getState().headerHud?.timingHint).toBe(drill.timingHint);
     expect(useGame.getState().settings.guardedCrossBest).toBe(i===4?Math.max(prior??0,goals):prior);
     expect(storage.saveSettings).toHaveBeenCalledTimes(i===4&&(prior===null||goals>prior)?1:0);
     frame(0);expect(useGame.getState().headerHud?.guardedChallenge?.attempts).toBe(i+1);

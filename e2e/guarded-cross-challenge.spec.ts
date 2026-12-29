@@ -25,9 +25,10 @@ test('five guarded crosses use committed varied feeds, count actual goals, suppo
   await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptHeaderPractice());
   let goals=0;
   for(let i=0;i<5;i++){
-    await serve.click();await expect(screen.locator('.header-guard-review')).toHaveCount(0);await step(feeds[i]!.arrival-.47);
+    await serve.click();await expect(screen.locator('.header-guard-review')).toHaveCount(0);await expect(screen.locator('.header-timing-hint')).toHaveCount(0);await step(feeds[i]!.arrival-.47);
     if(i!==1){const aim=feeds[i]!.guard===1?'Left':'Right';if(isMobile)await screen.getByRole('button',{name:new RegExp(aim)}).tap();else await page.keyboard.press(aim==='Left'?'1':'3');}
     const actual=await step(6);expect(actual.result).not.toBeNull();const compare=screen.locator('.header-guard-review');await expect(compare).toHaveAttribute('data-keeper',String(feeds[i]!.guard));await expect(compare).toHaveAttribute('data-aim',i===1?'none':String(feeds[i]!.guard===1?-1:1));goals+=Number(actual.result==='goal');
+    if(i===1)await expect(screen.locator('.header-timing-hint')).toContainText('No input');else if(actual.result!=='noContact')await expect(screen.locator('.header-timing-hint')).toHaveCount(0);
     await expect(screen.locator('.header-score')).toContainText('Goals '+goals+'/'+(i+1));await expect(screen.locator('.header-retry')).toHaveCount(0);
     expect(await screen.locator('.header-target-progress > span').count()).toBe(5);
   }
@@ -44,4 +45,26 @@ test('five guarded crosses use committed varied feeds, count actual goals, suppo
   await page.locator('.cross-finish-entry').click();await challenge.click();
   await expect(screen.locator('.header-personal-best')).toContainText('Best score: '+goals+'/5');
   expect(await snapshot()).toEqual({...before,settings:{...before.settings,guardedCrossBest:goals}});
+});
+
+test('guarded cross challenge coaches mistimed attempts only after the verdict and clears feedback on restart or interruption',async({page,isMobile})=>{
+  await page.setViewportSize(isMobile?{width:320,height:568}:{width:640,height:360});
+  await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
+  await page.evaluate(()=>{window.__pk.controller.saveSettings({language:'en',tutorialDone:true});window.__pk.store.getState().set({screen:'solo'});});
+  await page.locator('.cross-finish-entry').click();const screen=page.locator('.header-practice'),hint=screen.locator('.header-timing-hint');
+  await page.evaluate(()=>{const c=window.__pk.controller as unknown as C;c.rand=()=>.5;c.testFrame=c.headerFrame.bind(c);c.headerFrame=()=>{};});
+  const step=(n:number)=>page.evaluate(n=>{const c=window.__pk.controller as unknown as C;c.testFrame(n);return c.headerDrill.result;},n);
+  await screen.getByRole('button',{name:'5-cross challenge',exact:true}).click();
+  const serve=screen.getByRole('button',{name:'Serve cross',exact:true});
+  const feeds=await page.evaluate(()=>(window.__pk as unknown as PK).store.getState().headerHud!.guardedChallenge!.feeds);
+  for(const [i,lead,feedback] of [[0,.97,'Try diving later next time.'],[1,.12,'Try diving earlier next time.']] as const){
+    await serve.click();await expect(hint).toHaveCount(0);await step(feeds[i]!.arrival-lead);
+    if(isMobile)await screen.getByRole('button',{name:'Right',exact:true}).tap();else await page.keyboard.press('3');
+    await expect(hint).toHaveCount(0);expect(await step(6)).toBe('noContact');
+    await expect(hint).toHaveText(feedback);await expect(screen.locator('.header-score')).toContainText('Goals 0/'+(i+1));
+    expect(await screen.evaluate(el=>el.querySelector('header')!.getBoundingClientRect().bottom<el.querySelector('footer')!.getBoundingClientRect().top)).toBe(true);
+    await screen.locator('.header-replay-button').click();await expect(hint).toHaveCount(0);await screen.locator('.header-replay-stop').click();await expect(hint).toHaveText(feedback);
+  }
+  await serve.click();await expect(hint).toHaveCount(0);await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptHeaderPractice());
+  await expect(hint).toHaveCount(0);await expect(screen.locator('.header-score')).toContainText('Goals 0/2');
 });

@@ -65,7 +65,7 @@ test('five real header crosses judge the visible lane, keep separate scores, and
   await expect.poll(grades).toEqual(['hit','wrongLane','pending','pending','pending']);
   await free.click();await expect(score).toContainText('Goals 0/1');await expect(progress).toHaveCount(0);await challenge.click();
   await expect(score).toContainText('Target hits 1/2');await expect(marked).toContainText(label(third));
-  for(let n=3;n<=5;n++){await serve.click();await advance(page);await expect(score).toContainText('Target hits 1/'+n);}
+  for(let n=3;n<=5;n++){await serve.click();await expect(screen.locator('.header-timing-hint')).toHaveCount(0);await advance(page);await expect(score).toContainText('Target hits 1/'+n);await expect(screen.locator('.header-timing-hint')).toContainText('No input');}
   await expect(screen.locator('footer [role=status]')).toContainText('Challenge complete!');
   await expect.poll(grades).toEqual(['hit','wrongLane','miss','miss','miss']);
   await expect(cells.nth(4)).toHaveAttribute('aria-label','Kick 5 · Target missed');
