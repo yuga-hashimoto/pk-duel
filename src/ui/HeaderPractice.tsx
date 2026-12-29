@@ -50,7 +50,7 @@ export function HeaderPractice(){
         const verdict=run.history[i],grade=verdict?.grade??'pending';
         const description=grade==='hit'?t('targetDrillHit'):grade==='wrongLane'?t('goal')+' · '+t('targetDrillMiss'):grade==='miss'?t('targetDrillMiss'):t('kickPending');
         return <span key={i} data-grade={grade} role="img" aria-label={t('kickN',{n:i+1})+' · '+description} title={description}>{grade==='hit'?'✓':grade==='wrongLane'?'↔':grade==='miss'?'×':'–'}</span>;
-      })}</span></>:<>{t('goals')} {hud.goals}/{hud.attempts}</>}</strong>
+      })}</span></>:<>{t('goals')} {hud.pace===1?hud.fastGoals:hud.goals}/{hud.pace===1?hud.fastAttempts:hud.attempts}</>}</strong>
       {lane!==undefined&&<div className="header-target" role="status"><b>{t('targetDrillAim',{z:label(lane)})}</b><div className="header-target-lanes" dir="ltr" aria-hidden="true">{([-1,0,1] as const).map(a=><span key={a} data-target={a===lane}>{a===lane?'◎ ':''}{label(a)}</span>)}</div></div>}
     </header>
     <footer>{replaying?<><p role="status">{t('rvReview')} · {t('gameSpeed')} {Math.round(100*HEADER_REPLAY_RATE)}%{hud.replayPaused&&<> · {t('rvStop')}</>}</p><div className="header-review-actions" data-contact={ctl.canJumpHeaderContact||undefined}>

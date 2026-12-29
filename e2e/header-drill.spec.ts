@@ -98,7 +98,7 @@ test('free diving headers coach early and late actions only after the actual mis
   await expect(screen.locator('.header-score')).toContainText('0/2');
 });
 
-test('free headers can progress to real-time speed while target challenges retain their original pace',async({page,isMobile})=>{
+test('free headers keep separate scores by pace while target challenges retain their original pace',async({page,isMobile})=>{
   await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
   await page.goto('/?offline&quality=low&seed=7');await page.waitForSelector('.title');
   await page.evaluate(()=>{window.__pk.controller.saveSettings({language:'en',tutorialDone:true});window.__pk.store.getState().set({screen:'solo'});});
@@ -120,19 +120,21 @@ test('free headers can progress to real-time speed while target challenges retai
   await step(5);await expect(score).toContainText('0/1');
   await pace.click();await expect(pace).toContainText('100%');await expect(header).toContainText('Speed 75%');await expect(score).toContainText('0/1');
   // The old result stays at its real speed; retry preserves the cross geometry.
-  await retry.click();await expect(header).toContainText('Speed 100%');await expect(pace).toHaveCount(0);
+  await retry.click();await expect(header).toContainText('Speed 100%');await expect(pace).toHaveCount(0);await expect(score).toContainText('0/0');
   const fast=await step(.4);expect(Math.abs(fast.time-.4)).toBeLessThan(.01);expect(fast.feed).toEqual(slow.feed);
   await step(fast.feed.arrival-HEADER_DIVE_CONTACT-.05-fast.time+.005);
   if(isMobile)await screen.getByRole('button',{name:'Right',exact:true}).tap();else await page.keyboard.press('3');
-  await step(5);await expect(score).toContainText('1/2');await expect(header).toContainText('Speed 100%');
+  await step(5);await expect(score).toContainText('1/1');await expect(header).toContainText('Speed 100%');
   expect(await bounds()).toBe(true);
   await challenge.click();await expect(pace).toHaveCount(0);await expect(header).toContainText('Speed 75%');
   await serve.click();expect(Math.abs((await step(.4)).time-.3)).toBeLessThan(.01);
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.interruptHeaderPractice());
   await expect(score).toContainText('0/0');
-  await free.click();await expect(header).toContainText('Speed 100%');await expect(pace).toContainText('100%');await expect(score).toContainText('1/2');
+  await free.click();await expect(header).toContainText('Speed 100%');await expect(pace).toContainText('100%');await expect(score).toContainText('1/1');
+  await pace.click();await expect(header).toContainText('Speed 75%');await expect(score).toContainText('0/1');
+  await pace.click();await expect(header).toContainText('Speed 100%');await expect(score).toContainText('1/1');
   // A new visit starts in familiar 75% free mode; no PK or target best mutation.
   await screen.getByRole('button',{name:'Back',exact:true}).click();
   expect(await snapshot()).toEqual(before);
-  await page.getByRole('button',{name:/Diving header/}).click();await expect(header).toContainText('Speed 75%');
+  await page.getByRole('button',{name:/Diving header/}).click();await expect(header).toContainText('Speed 75%');await expect(score).toContainText('0/0');
 });
