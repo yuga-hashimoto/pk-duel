@@ -37,10 +37,14 @@ test('five free kicks prepare all physical positions, preserve a fixed sequence 
     if(i===0){await screen.getByRole('button',{name:/Review/}).click();await step(.4);await screen.locator('header .back').click();expect((await hud()).challenge?.attempts).toBe(1);}
     if(i<4)await screen.getByRole('button',{name:/Next/}).click();
   }
-  expect(goals).toBeGreaterThan(0);await expect(screen.locator('footer p')).toContainText('Challenge complete!');
+  expect(goals).toBeGreaterThan(0);await expect(screen.locator('.fk-personal-best')).toContainText('Best score: '+goals+'/5');await expect(screen.locator('footer p')).toContainText('Challenge complete!');
   await free.click();await expect(screen.locator('header')).toContainText('Goals 0/0');await challenge.click();await expect(screen.locator('header')).toContainText('Goals '+goals+'/5');
   await screen.getByRole('button',{name:'Play again',exact:true}).click();await expect(screen.locator('header')).toContainText('Goals 0/0');
   await expect(screen.locator('.fk-challenge-progress > [data-grade=pending]')).toHaveCount(5);
   expect(await screen.evaluate(el=>{const h=el.querySelector('header')!.getBoundingClientRect(),f=el.querySelector('footer')!.getBoundingClientRect();return h.bottom<f.top&&[...el.querySelectorAll('button,input')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5&&r.bottom<=innerHeight+.5;});})).toBe(true);
-  await screen.locator('header .back').click();expect(await snapshot()).toEqual(before);
+  await screen.locator('header .back').click();expect(await snapshot()).toEqual({...before,settings:{...before.settings,freeKickBest:goals}});
+  await page.reload();await page.waitForSelector('.title');await page.evaluate(()=>window.__pk.store.getState().set({screen:'solo'}));
+  await page.locator('.free-kick-entry').click();await challenge.click();
+  await expect(screen.locator('.fk-personal-best')).toContainText('Best score: '+goals+'/5');
+  expect(await snapshot()).toEqual({...before,settings:{...before.settings,freeKickBest:goals}});
 });

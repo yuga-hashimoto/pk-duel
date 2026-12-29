@@ -8,7 +8,7 @@ import {HEADER_REPLAY_RATE} from '../app/headerReplay';
 import './free-kick-practice.css';
 
 export function FreeKickPractice(){
-  const t=useT(),ctl=useCtl(),h=useGame(s=>s.freeKickHud),timeline=useGame(s=>s.freeKickTimeline),lost=useGame(s=>s.graphicsLost),ref=useRef<HTMLElement>(null);
+  const t=useT(),ctl=useCtl(),h=useGame(s=>s.freeKickHud),timeline=useGame(s=>s.freeKickTimeline),lost=useGame(s=>s.graphicsLost),best=useGame(s=>s.settings.freeKickBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
   const [selection,setSelection]=useState<FreeKickSelection>({...FREE_KICK_DEFAULT});
   const back=useCallback(()=>{if(useGame.getState().freeKickHud?.replaying)ctl.stopFreeKickReplay();else ctl.exitFreeKickPractice();},[ctl]);
   const padConfirm=useCallback(()=>{const phase=useGame.getState().freeKickHud?.phase;if(phase==='runup'){ctl.releaseFreeKick();return true;}return phase==='flight';},[ctl]);
@@ -50,7 +50,7 @@ export function FreeKickPractice(){
           {ctl.canJumpFreeKickInput&&<button onClick={()=>ctl.jumpFreeKickInput()}>{t('rvOwnDecision')}</button>}
           {ctl.canJumpFreeKickStrike&&<button onClick={()=>ctl.jumpFreeKickStrike()}>{t('rvStrike')}</button>}
           <button data-primary onClick={()=>ctl.stopFreeKickReplay()}>{t('back')} · {t('finished')}</button>
-        </div></>:ready?<><p>{complete&&<><b>{t('headerChallengeComplete')} · {run!.goals}/{FREE_KICK_CHALLENGE_KICKS}</b><br/></>}{h.result?<><b>{t(h.result.outcome)}</b>{h.result.wall&&<> · {t('freeKickWall')}</>}{<> · {t('speed',{n:h.result.speed})}</>}{h.result.timingMs===null?<> · {t('releaseNoInput')}</>:<> · {t('releaseBefore',{n:h.result.timingMs})}</>}</>:complete?null:t('freeKickD')}</p>
+        </div></>:ready?<><p>{complete&&<><b>{t('headerChallengeComplete')} · {run!.goals}/{FREE_KICK_CHALLENGE_KICKS}</b><br/></>}{h.result?<><b>{t(h.result.outcome)}</b>{h.result.wall&&<> · {t('freeKickWall')}</>}{<> · {t('speed',{n:h.result.speed})}</>}{h.result.timingMs===null?<> · {t('releaseNoInput')}</>:<> · {t('releaseBefore',{n:h.result.timingMs})}</>}</>:complete?null:t('freeKickD')}{run&&best!==null&&<small className="fk-personal-best">{t('dailyBest',{n:best})}</small>}{run&&best!==null&&!persistent&&<small className="warn" role="alert">{t('notSaved')}</small>}</p>
         {!advancing&&<><div className="fk-target" role="group" aria-label={t('courseAim')} dir="ltr">
           {(['high','low'] as const).flatMap(height=>([-1,0,1] as const).map(lane=><button key={height+lane} aria-label={t(height)+' '+label(lane)} aria-pressed={selection.lane===lane&&selection.height===height} disabled={lost} onClick={()=>setSelection(s=>({...s,lane,height}))}><span>{t(height)}</span> {label(lane)}</button>))}
         </div>

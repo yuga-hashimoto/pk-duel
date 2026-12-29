@@ -12,6 +12,8 @@ import { EMPTY_DAILY_STREAK, sanitizeDailyStreak, type DailyStreak } from '../co
 import type { CameraShakePreference } from '../render/motionPreference';
 import {sanitizeTutorialProgress,type TutorialProgress} from '../app/tutorialProgress';
 import { sanitizeSurvivalBest } from '../core/survival';
+import { FREE_KICK_CHALLENGE_KICKS } from '../core/freeKickChallenge';
+import { GUARDED_CROSSES } from '../core/guardedCrossChallenge';
 import { HEADER_TARGET_CROSSES } from '../core/headerTarget';
 import { sanitizePracticeRecords, type PracticeRecords } from '../app/practiceRecord';
 import { DEFAULT_PRACTICE, EMPTY_PRACTICE_PRESETS, sanitizePractice, sanitizePracticePresets, isExactPractice, type PracticeSetup, type PracticePresets } from './practiceSetup';
@@ -28,6 +30,9 @@ export interface Settings {
   survivalKeeperBest: number;
   /** Best completed five-cross header challenge; null means not yet completed. */
   headerTargetBest: number|null;
+  /** Local bests from completed sets only; null means never completed. */
+  freeKickBest: number|null;
+  guardedCrossBest: number|null;
   cup: CupProgress; ballStyle: 'classic'|'ocean'|'sunset'; kitStyle: 'original'|'ice'|'ember';
   language: 'auto' | Lang; master: number; crowd: number; sfx: number;
   quality: 'auto' | 'low' | 'medium' | 'high'; foot: 'right' | 'left'; haptics: boolean; shake: CameraShakePreference;
@@ -44,11 +49,12 @@ export interface Settings {
   /** where ranked matches are played, and so for how much */
   venue: VenueId;
 }
-export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, survivalKeeperBest:0, headerTargetBest:null, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false,tutorialProgress:[], soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
+export const DEFAULTS: Settings = { daily: EMPTY_DAILY, dailyHistory: EMPTY_DAILY_HISTORY, dailyStreak: EMPTY_DAILY_STREAK, survivalBest: 0, survivalKeeperBest:0, headerTargetBest:null, freeKickBest:null, guardedCrossBest:null, cup: {stage:0,best:0,medals:0}, ballStyle:'classic', kitStyle:'original', language: 'auto', master: 0.8, crowd: 0.7, sfx: 0.9, quality: 'auto', foot: 'right', haptics: true, shake: 'auto', aid: 'auto', sensitivity: 1, replay: 'highlights', difficulty: 'amateur', tutorialDone: false,tutorialProgress:[], soloLength: 10, technique: 'inside', ambience: 'auto', venue: 'street', practice: DEFAULT_PRACTICE, practiceStarted:false, practicePresets: EMPTY_PRACTICE_PRESETS, practiceRecords: [] };
 
 const oneOf = <T extends string>(v: unknown, all: readonly T[], d: T): T => (all.includes(v as T) ? (v as T) : d);
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+const setBest=(v:unknown,max:number):number|null=>typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=max?v:null;
 /** Whatever was stored, the result is a complete, valid Settings object. */
 export function sanitize(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, d = DEFAULTS;
@@ -57,7 +63,8 @@ export function sanitize(raw: unknown): Settings {
   const daily = sanitizeDailyBest(r.daily), dailyHistory=sanitizeDailyHistory(r.dailyHistory,daily),practice=sanitizePractice(r.practice,difficulty);
   return {
     daily, dailyHistory, dailyStreak:sanitizeDailyStreak(r.dailyStreak,daily,dailyHistory), survivalBest: sanitizeSurvivalBest(r.survivalBest),survivalKeeperBest:sanitizeSurvivalBest(r.survivalKeeperBest),
-    headerTargetBest:typeof r.headerTargetBest==='number'&&Number.isInteger(r.headerTargetBest)&&r.headerTargetBest>=0&&r.headerTargetBest<=HEADER_TARGET_CROSSES?r.headerTargetBest:null,
+    headerTargetBest:setBest(r.headerTargetBest,HEADER_TARGET_CROSSES),
+    freeKickBest:setBest(r.freeKickBest,FREE_KICK_CHALLENGE_KICKS),guardedCrossBest:setBest(r.guardedCrossBest,GUARDED_CROSSES),
     practice,practiceStarted:r.practiceStarted===true&&isExactPractice(r.practice,practice),
     practicePresets: sanitizePracticePresets(r.practicePresets,difficulty),
     practiceRecords: sanitizePracticeRecords(r.practiceRecords),
