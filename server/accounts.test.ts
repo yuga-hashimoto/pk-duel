@@ -2,7 +2,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cardOf, MAX_LEVEL, STARTER_CARDS, STARTERS } from '../src/core/cards';
 import type { MatchReport } from '../src/core/duel/room';
-import { dayOf, PIGGY, POINTS, PRICE, REFILL, REWARD, ROAD, ROOKIE, rookieCoins, shelfOf, START, streakBonus } from '../src/core/economy';
+import { dayOf, weekOf, PIGGY, POINTS, PRICE, REFILL, REWARD, ROAD, ROOKIE, rookieCoins, shelfOf, START, streakBonus } from '../src/core/economy';
 import { table } from '../src/i18n';
 import { validSquad } from '../src/core/cards';
 import { Accounts } from './accounts';
@@ -23,6 +23,34 @@ beforeEach(() => { t = NOON; db = storage(); a = new Accounts(db, () => t); });
 const report = (p: Partial<MatchReport> = {}): MatchReport => ({ winner: 0, reason: 'score', score: [4, 2], kicks: 9, tally: [{ goals: 4, saves: 2, signature: 1 }, { goals: 2, saves: 1, signature: 0 }], ...p });
 
 describe('accounts', () => {
+  it('never show a name that others should not have to read', async () => {
+    const { token, profile: p } = await a.join('fuck'); expect(p.name).toMatch(/^PLAYER \d{4}$/);
+    const me = id(token); expect(a.rename(me, 'ちんこ')).toBe(false); expect(a.profile(me)!.name).toBe(p.name); expect(a.rename(me, 'ねこ')).toBe(true);
+  });
+  it('masks previously stored disallowed names on all player-facing reads without erasing identity, photo or account progress', async () => {
+    const bad=id((await a.join('old')).token), viewer=id((await a.join('viewer')).token), benign=id((await a.join('Matsushita')).token);
+    const original=a.profile(bad)!;
+    // A player created before the filter existed must be protected on
+    // reads, not just the next time they choose to rename.
+    db.exec('UPDATE players SET name=?,avatar=?,season_duels=1 WHERE id=?','F.u.c.k','legacy-photo',bad);
+    db.exec('UPDATE players SET season_duels=1 WHERE id=?',benign);
+    db.exec('INSERT INTO friends VALUES (?,?,?)',viewer,bad,'friend');
+    db.exec('INSERT INTO weekly_best VALUES (?,?,?)',weekOf(t),bad,5);
+    const placeholder=a.profile(bad)!.name;
+    expect(placeholder).toMatch(/^PLAYER \d{4}$/);
+    expect(a.info(bad)).toMatchObject({id:bad,name:placeholder,avatar:'legacy-photo'});
+    expect(a.ranking(viewer).rows.find(r=>r.id===bad)).toMatchObject({id:bad,name:placeholder,avatar:'legacy-photo'});
+    expect(a.friends(viewer).rows.find(r=>r.id===bad)).toMatchObject({name:placeholder,state:'friend'});
+    expect(a.weekly(viewer).rows).toContainEqual({name:placeholder,score:5});
+    expect(a.profile(benign)!.name).toBe('Matsushita');
+    expect(a.profile(bad)).toMatchObject({id:bad,coins:original.coins,owned:original.owned,squad:original.squad,avatar:'legacy-photo'});
+    expect(db.exec<{name:string;flagged:number}>('SELECT name,flagged FROM players WHERE id=?',bad).one()).toEqual({name:'F.u.c.k',flagged:0});
+    a.takedown(bad);expect(a.info(bad)).toMatchObject({name:placeholder,avatar:''});expect(a.rename(bad,'safe')).toBe(false);
+    a.restore(bad);expect(a.info(bad)).toMatchObject({name:placeholder,avatar:'legacy-photo'});
+    expect(a.rename(bad,'safe')).toBe(true);
+    expect(a.info(bad)).toMatchObject({id:bad,name:'safe',avatar:'legacy-photo'});
+    expect(a.friends(viewer).rows.find(r=>r.id===bad)?.name).toBe('safe');
+  });
   it('start with a team, coins, a free ten and pay for the visit once a day', async () => {
     const { token, profile: p } = await a.join('  ねこ\u0000  太郎 '); expect(p.name).toBe('ねこ 太郎'); expect(p.squad).toEqual(STARTERS); expect(p.owned).toEqual(STARTER_CARDS); expect(p.tickets).toBe(START.tickets);
     expect(p.coins).toBe(START.coins + REWARD.visit); expect(p.news.visit).toBe(REWARD.visit); expect(p.goals).toHaveLength(3);
