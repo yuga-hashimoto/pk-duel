@@ -10,7 +10,7 @@ function setUp(mode:HeaderHud['mode']='free',phase:HeaderHud['phase']='result',g
     headerDrill:{serve,result:phase==='result'?'noContact':null},headerAcc:2,headerDirty:false,rand,
     view:{resetBall:vi.fn(),cheer:vi.fn()},
   }) as GameController;
-  const hud:HeaderHud={phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false};
+  const hud:HeaderHud={pace:.75,freePace:.75,phase,mode,challenge:run,attempts:2,goals:1,result:phase==='result'?'noContact':null,timingHint:phase==='result'?'later':null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false};
   useGame.getState().set({screen:'headerPractice',graphicsLost,headerHud:hud});
   return {controller,serve,rand,hud};
 }
@@ -50,5 +50,28 @@ it('clears the previous judged contact report on a fresh or repeated cross',()=>
     useGame.getState().set({headerHud:{...hud,result:'goal',timingHint:null,contactLeadMs:450,goalLane:1}});
     controller[action]();
     expect(useGame.getState().headerHud).toMatchObject({phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,attempts:2,goals:1});
+  }
+});
+
+it('sets the pace for the next free cross without changing the judged result or retry feed',()=>{
+  const {controller,serve,rand,hud}=setUp();
+  controller.selectHeaderPace(1);
+  expect(useGame.getState().headerHud).toEqual({...hud,freePace:1});
+  expect(serve).not.toHaveBeenCalled();
+  controller.retryHeader();
+  expect(serve).toHaveBeenCalledExactlyOnceWith();expect(rand).not.toHaveBeenCalled();
+  expect(useGame.getState().headerHud).toMatchObject({phase:'cross',pace:1,freePace:1,attempts:2,goals:1});
+  controller.selectHeaderPace(.75);
+  expect(useGame.getState().headerHud).toMatchObject({pace:1,freePace:1,phase:'cross'});
+});
+
+it('never changes the selected pace during a challenge, replay or unjudged cross',()=>{
+  for(const [mode,phase,lost,replaying] of [
+    ['target','ready',false,false],['free','cross',false,false],['free','dive',false,false],['free','contact',false,false],['free','result',false,true],['free','ready',true,false],
+  ] as const){
+    const {controller,hud}=setUp(mode,phase,lost);
+    const before={...hud,replaying};useGame.getState().set({headerHud:before});
+    controller.selectHeaderPace(1);
+    expect(useGame.getState().headerHud).toBe(before);
   }
 });

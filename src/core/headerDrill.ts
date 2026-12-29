@@ -14,6 +14,7 @@ export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number}
 export const HEADER_DIVE_CONTACT=.42;
 /** A fixed teaching pace allows a readable 130ms real-time contact window. */
 export const HEADER_PRACTICE_PACE=.75;
+export type HeaderPace=typeof HEADER_PRACTICE_PACE|1;
 /** Radius of the small frontal surface patch on the existing humanoid head. */
 export const HEADER_CONTACT_REACH=.045;
 const Y=new Vector3(0,1,0),X=new Vector3(1,0,0),ZERO={x:0,y:0,z:0};
