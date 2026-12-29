@@ -3,6 +3,7 @@ import {solveLaunch} from './ball';
 import {BALL_R,DT,GRAVITY} from './constants';
 import {clamp,lerp,smooth} from './mathx';
 import {KeeperMotion} from './motion/keeperMotion';
+import {VolleyMotion,VOLLEY_CONTACT_AGE,volleySurface} from './motion/volleyMotion';
 import {createPose,copyPose,Fk,PoseBuilder} from './pose';
 import type {Pose,Vec3} from './types';
 import type {PkWorld} from './world';
@@ -13,7 +14,8 @@ export interface HeaderServe{side:-1|1;arrival:number;guard?:HeaderAim}
 export type HeaderResult='goal'|'saved'|'miss'|'noContact';
 export interface HeaderGuardedReview{keeper:HeaderAim;aim:HeaderAim|null}
 export type HeaderTimingHint='earlier'|'later'|'noInput';
-export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number}
+export type CrossTechnique='header'|'volley';
+export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number;boot?:Vec3}
 export const HEADER_DIVE_CONTACT=.42;
 /** A fixed teaching pace allows a readable 130ms real-time contact window. */
 export const HEADER_PRACTICE_PACE=.75;
@@ -58,7 +60,7 @@ export class HeaderMotion{
 }
 
 /** Offline arcade-only session. Not a PK technique, practice-record key or duel.
- * Incoming cross follows a gravity arc; a real spatial forehead overlap is
+ * Incoming cross follows a gravity arc; a real spatial forehead or instep overlap is
  * required to transfer it to the existing Rapier ball/goal simulation. */
 export class HeaderDrill{
   time=0;inputAt:number|null=null;contact:HeaderContact|null=null;result:HeaderResult|null=null;
@@ -74,11 +76,11 @@ export class HeaderDrill{
   get timingHint():HeaderTimingHint|null{
     if(this.result!=='noContact')return null;
     if(this.inputAt===null)return 'noInput';
-    const reference=clamp(this.feed.arrival,1.15,1.7)-HEADER_DIVE_CONTACT-.05;
+    const reference=clamp(this.feed.arrival,1.15,1.7)-(this.technique==='volley'?VOLLEY_CONTACT_AGE+.03:HEADER_DIVE_CONTACT+.05);
     const difference=this.inputAt-reference;
     return difference>DT?'earlier':difference<-DT?'later':null;
   }
-  /** Actual accepted input relative to first physical forehead contact, in
+  /** Actual accepted input relative to first physical strike contact, in
    * simulation milliseconds. Only a finished attempt may reveal this value. */
   get contactLeadMs():number|null{
     if(!this.result||!this.contact||this.inputAt===null)return null;
@@ -86,12 +88,12 @@ export class HeaderDrill{
     return Number.isFinite(lead)&&lead>=0?Math.round(lead*1000):null;
   }
   get tailActive():boolean{return !!this.contact&&this.resultAt!==null&&this.time-this.resultAt<.65;}
-  readonly motion=new HeaderMotion();
+  readonly motion:HeaderMotion|VolleyMotion;
   readonly incoming={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:3,z:0},quat:[0,0,0,1] as [number,number,number,number]};
   readonly offPitch=createPose();
   private from:Vec3={...ZERO};private launch:Vec3={...ZERO};
   private keeper:KeeperMotion|null=null;
-  constructor(private readonly world:PkWorld,private feed:HeaderServe){this.offPitch.root=[50,.95,25];this.prepare();this.resetKeeper();}
+  constructor(private readonly world:PkWorld,private feed:HeaderServe,readonly technique:CrossTechnique='header'){this.motion=technique==='volley'?new VolleyMotion(feed.side):new HeaderMotion();this.offPitch.root=[50,.95,25];this.prepare();this.resetKeeper();}
   get ball(){return this.contact?this.world.ball:this.incoming;}
   get pose(){return this.motion.pose;}
   get keeperPose(){return this.keeper?.pose??this.offPitch;}
@@ -110,10 +112,14 @@ export class HeaderDrill{
     k.holding=this.world.held;k.step(DT,this.time,null);this.world.setKeeper(k.pose,!this.contact);
   }
   private prepare():void{
-    const arrival=clamp(this.feed.arrival,1.15,1.7),ideal=this.motion.update(HEADER_DIVE_CONTACT),head=headerForehead(ideal),normal=headNormal(ideal);
-    // Cross passes against the front surface, not through the skull or feet.
+    const arrival=clamp(this.feed.arrival,1.15,1.7);
+    if(this.motion instanceof VolleyMotion)this.motion.side=this.feed.side;
+    const ideal=this.motion.update(this.technique==='volley'?VOLLEY_CONTACT_AGE:HEADER_DIVE_CONTACT);
+    const surface=this.technique==='volley'?volleySurface(ideal,this.feed.side,fk):{point:headerForehead(ideal),normal:headNormal(ideal)};
+    const head=surface.point,normal=surface.normal;
+    // Cross approaches the selected contact surface without tracking the live pose.
     const target={x:head.x+normal.x*.12,y:head.y+normal.y*.12,z:head.z+normal.z*.12};
-    this.from={x:this.feed.side*4.3,y:1.0,z:target.z-.27};
+    this.from={x:this.feed.side*4.3,y:this.technique==='volley'?.5:1.0,z:target.z-.27};
     this.launch={x:(target.x-this.from.x)/arrival,y:(target.y-this.from.y+.5*GRAVITY*arrival*arrival)/arrival,z:(target.z-this.from.z)/arrival};
     this.motion.update(null);this.cross(0);
   }
@@ -136,15 +142,16 @@ export class HeaderDrill{
     this.motion.update(age,this.aim);this.stepKeeper();
     if(this.contact){this.world.step();if(this.result===null){if(this.world.outcome)this.result=this.world.outcome==='goal'?'goal':this.world.outcome==='saved'?'saved':'miss';else if(this.time>(this.guarded?this.contact.time+3.7:4))this.result='miss';if(this.result)this.resultAt=this.time;}return;}
     this.cross(this.time);
-    if(age!==null&&age>=.21&&age<=.51){
-      const forehead=headerForehead(this.pose),p=this.incoming.pos,n=headNormal(this.pose),dx=p.x-forehead.x,dy=p.y-forehead.y,dz=p.z-forehead.z;
+    if(age!==null&&age>=(this.technique==='volley'?.17:.21)&&age<=(this.technique==='volley'?.49:.51)){
+      const forehead=headerForehead(this.pose),surface=this.technique==='volley'?volleySurface(this.pose,this.feed.side,fk):{point:forehead,normal:headNormal(this.pose)};
+      const point=surface.point,p=this.incoming.pos,n=surface.normal,dx=p.x-point.x,dy=p.y-point.y,dz=p.z-point.z;
       if(Math.hypot(dx,dy,dz)<=BALL_R+HEADER_CONTACT_REACH&&dx*n.x+dy*n.y+dz*n.z>=-.015){
-        this.contact={pose:copyPose(this.pose,createPose()),ball:{...p},forehead,time:this.time};
+        this.contact={pose:copyPose(this.pose,createPose()),ball:{...p},forehead,time:this.time,...(this.technique==='volley'?{boot:point}:{})};
         // The ball continues from the actual collision point. No repositioning
         // to a predetermined spot or result based solely on input direction.
         this.world.placeBall(p,this.incoming.quat);
         const spin={x:0,y:2,z:0};
-        this.world.kick(solveLaunch(p,{x:2.35*this.aim,y:1.02},14,spin),spin);return;
+        this.world.kick(solveLaunch(p,{x:2.35*this.aim,y:1.02},this.technique==='volley'?17:14,spin),spin);return;
       }
     }
     if(this.time>=Math.min(2.4,Math.max(1.15,this.feed.arrival)+.6)&&(age===null||age>=.93))this.result='noContact';

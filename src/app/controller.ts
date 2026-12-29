@@ -328,10 +328,11 @@ export class GameController {
   }
   /** Switching only between judged/idle crosses preserves the independent free
    * practice and five-cross scores, with no change to saved PK state. */
-  selectHeaderMode(mode:'free'|'target'|'guardedSet'):void{
+  selectHeaderMode(mode:'free'|'target'|'guardedSet'|'volley'):void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase)||(h.guarded?mode==='target':mode==='guardedSet'))return;
-    this.resetHeaderPicture();g.set({headerHud:{...h,mode,pace:mode==='target'?HEADER_PRACTICE_PACE:mode==='guardedSet'?1:h.freePace,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge,...(mode==='guardedSet'?{guardedChallenge:h.guardedChallenge??beginGuardedCrossChallenge(()=>this.rand())}:{})}});
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase)||(h.guarded?mode==='target':mode==='guardedSet'||mode==='volley'))return;
+    if((mode==='volley')!==(h.mode==='volley'))this.headerDrill=new HeaderDrill(this.world,{side:1,arrival:1.4,guard:0},mode==='volley'?'volley':'header');
+    this.resetHeaderPicture();g.set({headerHud:{...h,mode,pace:mode==='target'?HEADER_PRACTICE_PACE:mode==='guardedSet'||mode==='volley'?1:h.freePace,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge,...(mode==='guardedSet'?{guardedChallenge:h.guardedChallenge??beginGuardedCrossChallenge(()=>this.rand())}:{})}});
   }
   /** Select the next free cross's playback pace, never alter a live or
    * recorded cross, a target challenge, or persisted practice settings. */
@@ -357,13 +358,13 @@ export class GameController {
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
     if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||h.replaying||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
     if(h.mode==='target'&&(!h.challenge||h.challenge.attempts>=HEADER_TARGET_CROSSES))return;
-    if(retry&&(h.mode!=='free'||h.phase!=='result'||!d.result))return;
+    if(retry&&((h.mode!=='free'&&h.mode!=='volley')||h.phase!=='result'||!d.result))return;
     if(h.mode==='guardedSet'){
       const feed=h.guardedChallenge&&nextGuardedCross(h.guardedChallenge);if(!feed)return;d.serve(feed);
     }else if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4,...(h.guarded?{guard:([-1,0,1] as const)[Math.min(2,Math.floor(this.rand()*3))]!}:{})});
     this.headerTape?.clear();this.headerTape?.record(d.time,d.pose,d.ball,false,true,d.guarded?d.keeperPose:undefined);this.headerPlayback=null;
     this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'?1:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false}});
+    g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'||h.mode==='volley'?1:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false}});
   }
   diveHeader(aim:HeaderAim):void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
@@ -443,10 +444,10 @@ export class GameController {
     this.headerPlayback=next;this.headerReplayDirty=false;
     this.view.pose(this.outS,d.guarded?this.outK:d.offPitch,this.ball);
     const p=this.ball.pos;
-    // The side close-up is anchored at the real forehead/ball contact
+    // The side close-up is anchored at the real strike/ball contact
     // sample, not at a fabricated ideal point. Resume returns to wide view.
     const camera=this.headerContactView&&paused
-      ?{pos:{x:p.x+3.45,y:p.y+.65,z:p.z+.8},look:{x:p.x,y:p.y-(this.view.aspect>=1?.27:.05),z:p.z+.55},fov:fit(38,55,this.view.aspect)}
+      ?{pos:{x:p.x+(d.technique==='volley'&&p.x<0?-3.45:3.45),y:p.y+.65,z:p.z+.8},look:{x:p.x,y:p.y+(d.technique==='volley'?(this.view.aspect>=1?-.37:-.10):this.view.aspect>=1?-.27:-.05),z:p.z+.55},fov:fit(38,55,this.view.aspect)}
       :{pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)};
     this.view.frame(camera,this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
     if(!paused&&next>=tape.end){this.stopHeaderReplay();return;}
@@ -458,7 +459,7 @@ export class GameController {
     const g=useGame.getState(),d=this.headerDrill,h=g.headerHud;
     if(!d||!h||g.graphicsLost||(typeof document!=='undefined'&&document.hidden))return;
     if(h.replaying){this.headerReplayFrame(real,d);return;}
-    const pace=h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'?1:h.pace;
+    const pace=h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'||h.mode==='volley'?1:h.pace;
     if((h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result')||d.tailActive){
       this.headerAcc+=real*pace;
       while(this.headerAcc>=DT&&(!d.result||d.tailActive)){
@@ -468,7 +469,7 @@ export class GameController {
       if(d.result&&h.phase!=='result'){
         const free=h.mode==='free',full=free&&h.pace===1,teaching=free&&!full,goal=d.result==='goal',challenge=h.mode==='target'&&h.challenge?recordHeaderTarget(h.challenge,d.result,this.world.crossing):h.challenge;
         const guardedChallenge=h.mode==='guardedSet'&&h.guardedChallenge?recordGuardedCross(h.guardedChallenge,d.result):h.guardedChallenge;
-        g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(teaching),goals:h.goals+Number(teaching&&goal),fastAttempts:h.fastAttempts+Number(full),fastGoals:h.fastGoals+Number(full&&goal),result:d.result,timingHint:free?d.timingHint:null,contactLeadMs:d.contactLeadMs??null,goalLane:gradeHeaderTarget(0,d.result,this.world.crossing).actual,guardedReview:d.guardedReview??null,challenge,...(guardedChallenge?{guardedChallenge}:{})}});
+        g.set({headerHud:{...h,phase:'result',attempts:h.attempts+Number(teaching),goals:h.goals+Number(teaching&&goal),fastAttempts:h.fastAttempts+Number(full),fastGoals:h.fastGoals+Number(full&&goal),result:d.result,timingHint:free||h.mode==='volley'?d.timingHint:null,...(h.mode==='volley'?{volleyAttempts:(h.volleyAttempts??0)+1,volleyGoals:(h.volleyGoals??0)+Number(goal)}:{}),contactLeadMs:d.contactLeadMs??null,goalLane:gradeHeaderTarget(0,d.result,this.world.crossing).actual,guardedReview:d.guardedReview??null,challenge,...(guardedChallenge?{guardedChallenge}:{})}});
         // Only a fully adjudicated target set can create or improve the local best.
         // Free crosses, interruptions and incomplete sets never change it.
         if(h.mode==='target'&&challenge?.attempts===HEADER_TARGET_CROSSES&&(g.settings.headerTargetBest===null||challenge.hits>g.settings.headerTargetBest))this.saveSettings({headerTargetBest:challenge.hits});

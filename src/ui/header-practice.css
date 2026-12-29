@@ -57,3 +57,8 @@
 .header-review-actions .header-replay-stop b{font-size:14px;line-height:1.2;}
 
 .header-practice .header-guard-review{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 10px;font-size:11px;color:var(--dim);line-height:1.2}
+
+/* Guarded finishing offers two distinct techniques; keep buttons touch-sized. */
+.header-mode[data-guarded=true]{grid-template-columns:repeat(3,minmax(0,1fr));}
+.header-mode[data-guarded=true][data-pace=true]{grid-template-columns:repeat(4,minmax(0,1fr));}
+@media(max-width:420px){.header-mode[data-guarded=true][data-pace=true]{grid-template-columns:repeat(2,minmax(0,1fr));}}

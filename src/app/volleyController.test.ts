@@ -1,0 +1,45 @@
+import {afterAll,afterEach,beforeAll,expect,it,vi} from 'vitest';
+import {HeaderDrill} from '../core/headerDrill';
+import {PkWorld,initPhysics} from '../core/world';
+import {GameController} from './controller';
+import {HeaderReplayBuffer} from './headerReplay';
+import {useGame,type HeaderHud} from './store';
+import {DEFAULTS} from '../storage/db';
+import {createPose} from '../core/pose';
+let world:PkWorld;
+beforeAll(async()=>{await initPhysics();world=new PkWorld();});
+afterAll(()=>world.dispose());
+afterEach(()=>useGame.getState().set({screen:'title',headerHud:null,headerTimeline:null,settings:DEFAULTS,graphicsLost:false}));
+it('keeps volley scores, interrupted feeds and replays separate from guarded headers and PK state',()=>{
+  const drill=new HeaderDrill(world,{side:1,arrival:1.4,guard:0});
+  const view={aspect:1.6,pose:vi.fn(),frame:vi.fn(),resetBall:vi.fn(),cheer:vi.fn(),needsDraw:false};
+  const h:HeaderHud={guarded:true,pace:.75,freePace:.75,phase:'ready',mode:'free',challenge:null,attempts:2,goals:1,fastAttempts:3,fastGoals:2,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false};
+  const storage={saveSettings:vi.fn()};
+  const ctl=Object.assign(Object.create(GameController.prototype),{headerDrill:drill,headerTape:new HeaderReplayBuffer(true),headerPlayback:null,headerAcc:0,headerDirty:true,rand:()=>.5,view,audio:{play:vi.fn(),volumes:vi.fn()},hub:{},world,storage,outS:createPose(),outK:createPose(),ball:structuredClone(world.ball)}) as GameController;
+  const manual=ctl as unknown as {headerDrill:HeaderDrill;headerFrame(n:number):void};
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,headerHud:h,settings:DEFAULTS});
+  ctl.selectHeaderMode('volley');
+  expect(useGame.getState().headerHud).toMatchObject({mode:'volley',pace:1,attempts:2,fastAttempts:3});
+  expect(manual.headerDrill.technique).toBe('volley');
+  ctl.serveHeader();manual.headerFrame(.5);ctl.selectHeaderMode('free');
+  expect(useGame.getState().headerHud?.mode).toBe('volley');
+  ctl.interruptHeaderPractice();expect(useGame.getState().headerHud?.volleyAttempts??0).toBe(0);
+  ctl.serveHeader();manual.headerFrame(1.10);ctl.diveHeader(1);manual.headerFrame(6);
+  expect(manual.headerDrill.contact?.boot).toBeDefined();expect(manual.headerDrill.result).toBe('goal');
+  expect(useGame.getState().headerHud).toMatchObject({phase:'result',volleyAttempts:1,volleyGoals:1,attempts:2,goals:1,fastAttempts:3,fastGoals:2});
+  ctl.startHeaderReplay();ctl.jumpHeaderContact();expect(useGame.getState().headerHud?.replaying).toBe(true);
+  ctl.stopHeaderReplay();expect(useGame.getState().headerHud?.volleyAttempts).toBe(1);
+  ctl.retryHeader();manual.headerFrame(1.10);ctl.diveHeader(0);manual.headerFrame(6);
+  expect(manual.headerDrill.result).toBe('saved');expect(useGame.getState().headerHud).toMatchObject({volleyAttempts:2,volleyGoals:1});
+  ctl.selectHeaderMode('guardedSet');expect(manual.headerDrill.technique).toBe('header');
+  expect(useGame.getState().headerHud?.guardedChallenge?.attempts).toBe(0);
+  ctl.selectHeaderMode('free');expect(useGame.getState().headerHud).toMatchObject({mode:'free',pace:.75,attempts:2,fastAttempts:3});
+  ctl.selectHeaderMode('volley');expect(useGame.getState().headerHud).toMatchObject({mode:'volley',volleyAttempts:2,volleyGoals:1});
+  expect(storage.saveSettings).not.toHaveBeenCalled();expect(useGame.getState().settings).toBe(DEFAULTS);
+});
+
+it('does not add volley to the unguarded header target practice',()=>{
+  const d=new HeaderDrill(world,{side:1,arrival:1.4}),ctl=Object.assign(Object.create(GameController.prototype),{headerDrill:d,world,view:{resetBall:vi.fn(),cheer:vi.fn()}}) as GameController;
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,headerHud:{pace:.75,freePace:.75,phase:'ready',mode:'free',challenge:null,attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
+  ctl.selectHeaderMode('volley');expect(useGame.getState().headerHud?.mode).toBe('free');expect(d.technique).toBe('header');
+});
