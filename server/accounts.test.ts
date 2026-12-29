@@ -23,6 +23,10 @@ beforeEach(() => { t = NOON; db = storage(); a = new Accounts(db, () => t); });
 const report = (p: Partial<MatchReport> = {}): MatchReport => ({ winner: 0, reason: 'score', score: [4, 2], kicks: 9, tally: [{ goals: 4, saves: 2, signature: 1 }, { goals: 2, saves: 1, signature: 0 }], ...p });
 
 describe('accounts', () => {
+  it('never show a name that others should not have to read', async () => {
+    const { token, profile: p } = await a.join('fuck'); expect(p.name).toMatch(/^PLAYER \d{4}$/);
+    const me = id(token); expect(a.rename(me, 'ちんこ')).toBe(false); expect(a.profile(me)!.name).toBe(p.name); expect(a.rename(me, 'ねこ')).toBe(true);
+  });
   it('start with a team, coins, a free ten and pay for the visit once a day', async () => {
     const { token, profile: p } = await a.join('  ねこ\u0000  太郎 '); expect(p.name).toBe('ねこ 太郎'); expect(p.squad).toEqual(STARTERS); expect(p.owned).toEqual(STARTER_CARDS); expect(p.tickets).toBe(START.tickets);
     expect(p.coins).toBe(START.coins + REWARD.visit); expect(p.news.visit).toBe(REWARD.visit); expect(p.goals).toHaveLength(3);

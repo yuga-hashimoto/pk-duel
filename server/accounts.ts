@@ -9,6 +9,7 @@ import { viaOf } from '../src/core/arrival';
 import { BOTS,isBot } from './bots';
 import { Invites } from './invites';
 import { Metrics } from './metrics';
+import { objectionable } from './names';
 import { Social } from './social';
 
 import { AD, adKind, nextSeason, PASS, PASS_PRODUCT, prevSeason, productOf, type Age, type Pay } from '../src/core/shop';
@@ -26,6 +27,8 @@ const LATER = { born: 'INTEGER NOT NULL DEFAULT 0', refill: 'INTEGER NOT NULL DE
 const payOf = (v: unknown): Pay | null => (v === undefined || v === 'coins' ? 'coins' : v === 'gems' ? 'gems' : null);
 /** Whatever a full card gives back goes to the purse that paid. */
 const paidBy = (cards: readonly Drawn[], pay: Pay): Drawn[] => cards.map((c) => (pay === 'gems' && c.coins ? { ...c, inGems: true } : c));
+/** A name as others may see it; null = nothing to show, or something they should not have to read. */
+const shownName = (v: unknown): string | null => { const n = cleanName(v); return n && !objectionable(n) ? n : null; };
 const fallbackName = (): string => `PLAYER ${1000 + Math.floor(random() * 9000)}`;
 /** What others see: name and picture are hidden while a player is flagged, and come back as they were. */
 const shown = (r: Pick<Row, 'id' | 'name' | 'avatar' | 'flagged'>): { name: string; avatar: string } => (r.flagged ? { name: `PLAYER ${1000 + (parseInt(r.id.slice(0, 8), 16) % 9000)}`, avatar: '' } : { name: r.name, avatar: r.avatar });
@@ -55,7 +58,7 @@ export class Accounts {
   }
 
   async join(name: unknown, via?: unknown): Promise<{ token: string; profile: Profile }> {
-    const id = hex(8), secret = hex(24), h = await hash(secret), t = this.now(), called = cleanName(name) ?? fallbackName();
+    const id = hex(8), secret = hex(24), h = await hash(secret), t = this.now(), called = shownName(name) ?? fallbackName();
     // `day` is yesterday, so that the first look at the profile counts as today's visit.
     const row: Partial<Row> = { id, secret: h, name: called, coins: START.coins, tickets: START.tickets, pity: 0, owned: JSON.stringify(STARTER_CARDS), squad: JSON.stringify(STARTERS), rating: START_RATING, peak: START_RATING, season: seasonOf(t), season_duels: 0, wins: 0, losses: 0, streak: 0, duels: 0, day: dayOf(t) - 1, goals: '[]', cpu: 0, key: '', reply: '', refill: 0, points: 0, taken: 0, piggy: 0, bought: '', avatar: '', flagged: 0, born: dayOf(t) }, k = Object.keys(row);
     this.sql.exec(`INSERT INTO players (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`, ...k.map((x) => row[x]!)); this.metrics.joined(dayOf(t), viaOf(via));
@@ -280,7 +283,7 @@ export class Accounts {
   }
 
   squad(id: string, v: unknown): boolean { const r = this.row(id)!; if (!validSquad(v, JSON.parse(r.owned) as Owned)) return false; this.set(id, { squad: JSON.stringify({ keeper: v.keeper, takers: v.takers }) }); return true; }
-  rename(id: string, v: unknown): boolean { const n = cleanName(v); if (!n || this.row(id)!.flagged) return false; this.set(id, { name: n }); return true; }
+  rename(id: string, v: unknown): boolean { const n = shownName(v); if (!n || this.row(id)!.flagged) return false; this.set(id, { name: n }); return true; }
   /** A finished match against the CPU on the device. It cannot be checked, so it pays little and only a few times a day. */
   cpuMatch(id: string): void { const { row } = this.fresh(id)!; if (row.cpu < REWARD.cpuMatches) this.set(id, { cpu: row.cpu + 1, coins: row.coins + REWARD.cpuMatch }); }
 
