@@ -45,11 +45,14 @@ test('review the actual free kick at release, strike and verdict without countin
   const slider=screen.locator('.replay-scrubber input');const inputMs=Number((await slider.getAttribute('aria-valuetext'))!.split(' ')[0]);
   await strike.click();const strikeMs=Number((await slider.getAttribute('aria-valuetext'))!.split(' ')[0]);expect(strikeMs).toBeGreaterThan(inputMs);
   await slider.press('Home');await expect(slider).toHaveAttribute('aria-valuetext','0 ms');
-  await slider.press('End');const endMs=Number((await slider.getAttribute('aria-valuetext'))!.split(' ')[0]);expect(endMs).toBeGreaterThan(strikeMs);
+  const keyMoment=screen.locator('.fk-key-moment');await expect(keyMoment).toHaveAttribute('data-kind','verdict');await keyMoment.click();
+  const momentMs=Number((await slider.getAttribute('aria-valuetext'))!.split(' ')[0]);
+  await slider.press('End');const endMs=Number((await slider.getAttribute('aria-valuetext'))!.split(' ')[0]);expect(endMs).toBeGreaterThan(strikeMs);expect(momentMs).toBe(endMs);
   await expect.poll(async()=>(await playback()).drawn.z).toBeLessThan(0);
   await page.waitForTimeout(200);expect(await snapshot()).toEqual(before);
   expect(await playback()).toMatchObject({judged:physical.judged,time:physical.time});
-  expect(await screen.evaluate(el=>{const h=el.querySelector('header')!.getBoundingClientRect(),f=el.querySelector('footer')!.getBoundingClientRect();return h.bottom<f.top&&Array.from(el.querySelectorAll('button,input')).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5;});})).toBe(true);
+  const fits=()=>screen.evaluate(el=>{const h=el.querySelector('header')!.getBoundingClientRect(),f=el.querySelector('footer')!.getBoundingClientRect();return h.bottom<f.top&&Array.from(el.querySelectorAll('button,input')).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5;});});
+  expect(await fits()).toBe(true);await page.setViewportSize({width:640,height:360});expect(await fits()).toBe(true);await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
   await screen.locator('header .back').click();await expect(review).toBeVisible();expect(await snapshot()).toEqual(before);
   // An unattended attempt has a real recording but no accepted input to jump to.
   await run.click();await expect(screen.locator('header')).toContainText('/2',{timeout:35000});

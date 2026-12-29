@@ -38,6 +38,12 @@ test('free kicks use the actual 20m ball, physical wall and keeper; score and re
   await freezeInput();await run.click();await page.waitForFunction(()=>{const d=((window.__pk as unknown as Pk).controller as unknown as {freeKickDrill:FreeKickDrill}).freeKickDrill;return d.phase==='runup'&&d.time>=-.12;});
   if(isMobile)await shoot.tap();else await page.keyboard.press('Space');
   await expect(screen.locator('header')).toContainText('/2',{timeout:35000});expect((await state()).result?.wall).toBe(true);await expect(screen).toContainText('Hit the wall');
+  await screen.getByRole('button',{name:/Review/}).click();
+  const moment=screen.locator('.fk-key-moment');
+  await expect(moment).toHaveAttribute('data-kind','wall');await moment.click();
+  const shown=await page.evaluate(()=>{const c=window.__pk.controller as unknown as {freeKickTape:{keyMoment:{at:number}}};return Math.round(c.freeKickTape.keyMoment.at*1000);});
+  await expect(screen.locator('.replay-scrubber input')).toHaveAttribute('aria-valuetext',shown+' ms');
+  await screen.locator('header .back').click();await expect(screen.locator('header')).toContainText('/2');
   await run.click();await expect(screen.locator('.fk-timing')).toBeVisible();await expect(screen.locator('.fk-ideal-mark')).toBeVisible();
   await page.evaluate(()=>(window.__pk as unknown as Pk).controller.interruptFreeKickPractice());
   await expect(run).toBeVisible();await expect(screen.locator('header')).toContainText('/2');

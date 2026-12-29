@@ -273,6 +273,8 @@ export class GameController {
   }
   get canJumpFreeKickInput():boolean{return !!useGame.getState().freeKickHud?.replaying&&this.freeKickTape?.inputTime!=null;}
   get canJumpFreeKickStrike():boolean{return !!useGame.getState().freeKickHud?.replaying&&this.freeKickTape?.contactTime!=null;}
+  get freeKickReviewMoment(){return useGame.getState().freeKickHud?.replaying?this.freeKickTape?.keyMoment??null:null;}
+  jumpFreeKickMoment():void{const moment=this.freeKickReviewMoment;if(moment)this.seekFreeKickReplay(moment.at);}
   jumpFreeKickInput():void{const at=this.freeKickTape?.inputTime;if(at!=null)this.seekFreeKickReplay(at);}
   jumpFreeKickStrike():void{const at=this.freeKickTape?.contactTime;if(at!=null)this.seekFreeKickReplay(at);}
   seekFreeKickReplay(time:number):void{
