@@ -20,6 +20,12 @@ describe('replay scrubber',()=>{
     render(-1.234);expect(buttons()[0]!.disabled).toBe(true);
     render(.55);act(()=>buttons()[1]!.click());expect(seek).toHaveBeenLastCalledWith(.567);
   });
+  it('can show just a compact time slider with a cross-relative label instead of the kick-contact clock',()=>{
+    act(()=>root.render(<ReplayScrubber timeline={{start:0,end:2,current:.5}} seek={seek} compact label="Time (ms)"/>));
+    expect(buttons()).toHaveLength(0);
+    const range=host.querySelector('input')!;expect(range.max).toBe('100');expect(range.value).toBe('25');
+    expect(range.getAttribute('aria-label')).toBe('Time (ms)');expect(range.getAttribute('aria-valuetext')).toBe('500 ms');
+  });
   it('uses the whole real buffer and describes the current simulation time',()=>{
     render(-1.234);const slider=host.querySelector('input')!;expect(slider.value).toBe('0');expect(slider.getAttribute('aria-valuetext')).toBe('-1234 ms');
     render(.567);expect(slider.value).toBe('1000');expect(slider.getAttribute('aria-valuetext')).toBe('567 ms');

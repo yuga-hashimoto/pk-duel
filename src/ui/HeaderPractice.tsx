@@ -4,9 +4,10 @@ import {HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
 import {HEADER_REPLAY_RATE} from '../app/headerReplay';
 import {HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import {useCtl,useMenuNav,useT} from './hooks';
+import {ReplayScrubber} from './ReplayScrubber';
 import './header-practice.css';
 export function HeaderPractice(){
-  const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),lost=useGame(s=>s.graphicsLost),best=useGame(s=>s.settings.headerTargetBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
+  const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),timeline=useGame(s=>s.headerTimeline),lost=useGame(s=>s.graphicsLost),best=useGame(s=>s.settings.headerTargetBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
   const [padConnected,setPadConnected]=useState(false);
   useEffect(()=>{
     const refresh=()=>{try{setPadConnected(!!navigator.getGamepads?.().some(p=>p?.connected));}catch{setPadConnected(false);}};
@@ -53,10 +54,10 @@ export function HeaderPractice(){
       })}</span></>:<>{t('goals')} {hud.pace===1?hud.fastGoals:hud.goals}/{hud.pace===1?hud.fastAttempts:hud.attempts}</>}</strong>
       {lane!==undefined&&<div className="header-target" role="status"><b>{t('targetDrillAim',{z:label(lane)})}</b><div className="header-target-lanes" dir="ltr" aria-hidden="true">{([-1,0,1] as const).map(a=><span key={a} data-target={a===lane}>{a===lane?'◎ ':''}{label(a)}</span>)}</div></div>}
     </header>
-    <footer>{replaying?<><p role="status">{t('rvReview')} · {t('gameSpeed')} {Math.round(100*HEADER_REPLAY_RATE)}%{hud.replayPaused&&<> · {t('rvStop')}</>}</p><div className="header-review-actions" data-jumps={Number(ctl.canJumpHeaderContact)+Number(ctl.canJumpHeaderInput)}>
+    <footer>{replaying?<><p role="status">{t('rvReview')} · {t('gameSpeed')} {Math.round(100*HEADER_REPLAY_RATE)}%{hud.replayPaused&&<> · {t('rvStop')}</>}{timeline&&<small aria-hidden="true">{t('rvTime',{n:`${Math.round(timeline.current*1000)} ms`})}</small>}</p>{timeline&&<ReplayScrubber timeline={timeline} compact label={t('rvTime',{n:'(ms)'})} seek={time=>ctl.seekHeaderReplay(time)}/>}<div className="header-review-actions" data-jumps={Number(ctl.canJumpHeaderContact)+Number(ctl.canJumpHeaderInput)}>
       <button type="button" className="header-replay-toggle" onClick={()=>ctl.toggleHeaderReplayPause()}>{t(hud.replayPaused?'rvPlay':'rvStop')}</button>
       {ctl.canJumpHeaderInput&&<button type="button" className="header-replay-input" onClick={()=>ctl.jumpHeaderInput()}>{t('rvOwnDecision')}</button>}
-      {ctl.canJumpHeaderContact&&<button type="button" className="header-replay-contact" onClick={()=>ctl.jumpHeaderContact()}>{t('headerContact')} · 0 ms</button>}
+      {ctl.canJumpHeaderContact&&<button type="button" className="header-replay-contact" onClick={()=>ctl.jumpHeaderContact()}>{t('headerContact')}</button>}
       <button className="line header-replay-stop" data-primary onClick={()=>ctl.stopHeaderReplay()}><b>{t('back')} · {t('finished')}</b></button>
     </div></>:<><p role="status">{complete?<>{t('headerChallengeComplete')} · {run!.hits}/{HEADER_TARGET_CROSSES}{hud.phase==='result'&&<><br/>{outcome}</>}</>:outcome}{hint&&<small className="header-timing-hint">{hint}</small>}{actualLane!==null&&<small className="header-crossed-lane"> · {label(actualLane)}</small>}{contactLead!==null&&<small className="header-contact-timing">{t('rvInput',{n:`-${contactLead} ms`})} · {t('rvClock')}</small>}{ready&&run&&best!==null&&<small className="header-personal-best">{t('dailyBest',{n:best})}</small>}{ready&&run&&best!==null&&!persistent&&<small className="warn" role="alert">{t('notSaved')}</small>}</p>
       {ready&&<div className="header-mode" data-pace={hud.mode==='free'||undefined} role="group" aria-label={t('readDrillObjective')}><button aria-pressed={hud.mode==='free'} onClick={()=>ctl.selectHeaderMode('free')}>{t('targetDrillFree')}</button><button aria-pressed={hud.mode==='target'} onClick={()=>ctl.selectHeaderMode('target')}>{t('headerChallengeT')}</button>{hud.mode==='free'&&<button type="button" className="header-pace-toggle" disabled={lost} aria-pressed={hud.freePace===1} onClick={()=>ctl.selectHeaderPace(hud.freePace===1?HEADER_PRACTICE_PACE:1)}><small>{t('next')} · {t('gameSpeed')}</small>{Math.round(100*hud.freePace)}% ↔</button>}</div>}

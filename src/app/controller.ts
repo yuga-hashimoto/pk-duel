@@ -146,7 +146,7 @@ export class GameController {
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
     this.hub.reset('none');this.hub.enabled=false;this.view.only(null);if(this.view.keeper)this.view.keeper.root.visible=false;this.view.own.show=0;this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
-    g.set({screen:'headerPractice',headerHud:{pace:HEADER_PRACTICE_PACE,freePace:HEADER_PRACTICE_PACE,phase:'ready',attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,mode:'free',challenge:null},paused:false,pauseReason:null});
+    g.set({screen:'headerPractice',headerTimeline:null,headerHud:{pace:HEADER_PRACTICE_PACE,freePace:HEADER_PRACTICE_PACE,phase:'ready',attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false,mode:'free',challenge:null},paused:false,pauseReason:null});
   }
   private resetHeaderPicture():void{
     this.headerDrill?.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
@@ -201,7 +201,7 @@ export class GameController {
   }
   exitHeaderPractice():void{
     if(useGame.getState().screen!=='headerPractice')return;
-    this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null});
+    this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null,headerTimeline:null});
   }
   get canReviewHeader():boolean{
     const g=useGame.getState();
@@ -211,40 +211,43 @@ export class GameController {
     const g=useGame.getState(),h=g.headerHud,tape=this.headerTape;
     if(!this.canReviewHeader||g.graphicsLost||!h||!tape)return;
     this.headerPlayback=tape.start;this.headerReplayDirty=true;this.headerContactView=false;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,replaying:true,replayPaused:false}});
+    g.set({headerHud:{...h,replaying:true,replayPaused:false},headerTimeline:{start:tape.start,end:tape.end,current:tape.start}});
   }
   stopHeaderReplay():void{
     const g=useGame.getState(),h=g.headerHud;
     if(g.screen!=='headerPractice'||!h?.replaying)return;
     this.headerPlayback=null;this.headerReplayDirty=false;this.headerContactView=false;this.headerDirty=true;this.view.resetBall();
-    g.set({headerHud:{...h,replaying:false,replayPaused:false}});
+    g.set({headerHud:{...h,replaying:false,replayPaused:false},headerTimeline:null});
   }
   get canJumpHeaderInput():boolean{
     const g=useGame.getState();
     return g.screen==='headerPractice'&&!!g.headerHud?.replaying&&this.headerTape?.inputTime!=null;
   }
   jumpHeaderInput():void{
-    const g=useGame.getState(),h=g.headerHud,at=this.headerTape?.inputTime;
-    if(g.screen!=='headerPractice'||!h?.replaying||g.graphicsLost||at==null)return;
-    this.headerPlayback=at;this.headerContactView=false;this.headerReplayDirty=true;
-    this.view.resetBall();g.set({headerHud:{...h,replayPaused:true}});
+    const at=this.headerTape?.inputTime;if(at!=null)this.setHeaderReplayCursor(at,false);
   }
   get canJumpHeaderContact():boolean{
     const g=useGame.getState();
     return g.screen==='headerPractice'&&!!g.headerHud?.replaying&&this.headerTape?.contactTime!=null;
   }
   jumpHeaderContact():void{
-    const g=useGame.getState(),h=g.headerHud,at=this.headerTape?.contactTime;
-    if(g.screen!=='headerPractice'||!h?.replaying||g.graphicsLost||at==null)return;
-    this.headerPlayback=at;this.headerContactView=true;this.headerReplayDirty=true;
-    this.view.resetBall();g.set({headerHud:{...h,replayPaused:true}});
+    const at=this.headerTape?.contactTime;if(at!=null)this.setHeaderReplayCursor(at,true);
+  }
+  /** Seeking never advances the judged physics; it pauses on a recorded frame. */
+  seekHeaderReplay(time:number):void{this.setHeaderReplayCursor(time,false);}
+  private setHeaderReplayCursor(time:number,contactView:boolean):void{
+    const g=useGame.getState(),h=g.headerHud,tape=this.headerTape;
+    if(g.screen!=='headerPractice'||!h?.replaying||g.graphicsLost||!tape?.ready||!Number.isFinite(time))return;
+    const at=Math.max(tape.start,Math.min(tape.end,time));
+    this.headerPlayback=at;this.headerContactView=contactView;this.headerReplayDirty=true;
+    this.view.resetBall();g.set({headerHud:{...h,replayPaused:true},headerTimeline:{start:tape.start,end:tape.end,current:at}});
   }
   toggleHeaderReplayPause():void{
     const g=useGame.getState(),h=g.headerHud;
     if(g.screen!=='headerPractice'||g.graphicsLost||!h?.replaying)return;
     const paused=!h.replayPaused;
     if(!paused)this.headerContactView=false;
-    this.headerReplayDirty=true;g.set({headerHud:{...h,replayPaused:paused}});
+    this.headerReplayDirty=true;g.set({headerHud:{...h,replayPaused:paused},...(this.headerTape&&this.headerPlayback!==null?{headerTimeline:{start:this.headerTape.start,end:this.headerTape.end,current:this.headerPlayback}}:{})});
   }
   /** Draw only immutable recorded poses and ball states; the judged physical
    * world, tail animation, attempts and challenge best are not stepped here. */
@@ -265,7 +268,10 @@ export class GameController {
       ?{pos:{x:p.x+3.45,y:p.y+.65,z:p.z+.8},look:{x:p.x,y:p.y-(this.view.aspect>=1?.27:.05),z:p.z+.55},fov:fit(38,55,this.view.aspect)}
       :{pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)};
     this.view.frame(camera,this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
-    if(!paused&&next>=tape.end)this.stopHeaderReplay();
+    if(!paused&&next>=tape.end){this.stopHeaderReplay();return;}
+    // Keep the slider responsive without a React render at every 120 Hz pose.
+    const g=useGame.getState(),timeline=g.headerTimeline;
+    if(!timeline||Math.abs(next-timeline.current)>=.05)g.set({headerTimeline:{start:tape.start,end:tape.end,current:next}});
   }
   private headerFrame(real:number):void{
     const g=useGame.getState(),d=this.headerDrill,h=g.headerHud;
@@ -600,7 +606,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,teamReturn:null,shopReturn:null }); this.demo(); }
+  quit(): void { this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,headerTimeline:null,teamReturn:null,shopReturn:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.

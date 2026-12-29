@@ -72,7 +72,7 @@ test('slow motion replays the recorded winning header without advancing the adju
   expect(sample.active).toBe(true);expect(sample.after.t).toBe(sample.old.t);expect(sample.after.ball).toEqual(sample.old.ball);
   expect(sample.after.cursor!).toBeCloseTo(sample.old.cursor+.2);
   expect(sample.seen).not.toBeNull();expect(sample.seen!.ball).not.toEqual(sample.old.ball);
-  const contact=screen.locator('.header-replay-contact'),toggle=screen.locator('.header-replay-toggle');
+  const contact=screen.locator('.header-replay-contact'),toggle=screen.locator('.header-replay-toggle'),slider=screen.locator('input[type=range]');
   const input=screen.locator('.header-replay-input');
   await expect(input).toBeVisible();await input.click();await expect(toggle).toHaveText('Play');
   const inputFrame=await page.evaluate(()=>{
@@ -81,6 +81,24 @@ test('slow motion replays the recorded winning header without advancing the adju
   });
   expect(inputFrame.cursor).toBe(inputFrame.accepted);expect(inputFrame.recorded).toBe(inputFrame.accepted);
   expect(inputFrame.viewX).toBeCloseTo(6.3);
+  await expect(slider).toHaveAttribute('aria-label','Time (ms)');
+  await slider.press('Home');
+  await expect(slider).toHaveValue('0');
+  await slider.press('End');await expect(slider).toHaveValue('100');
+  const end=await page.evaluate(()=>{
+    const {controller,store}=window.__pk as unknown as PK,c=controller as unknown as HeaderController;
+    c.headerFrame(.2);
+    const expected=structuredClone(c.ball);c.headerTape.sample(c.headerTape.end,structuredClone(c.headerDrill.pose),expected);
+    return {cursor:c.headerPlayback,end:c.headerTape.end,drawn:{...c.ball.pos},expected:expected.pos,paused:store.getState().headerHud?.replayPaused};
+  });
+  expect(end.cursor).toBe(end.end);expect(end.paused).toBe(true);expect(end.drawn).toEqual(end.expected);
+  if(isMobile){
+    const rect=(await slider.boundingBox())!;await slider.tap({position:{x:rect.width/2,y:rect.height/2}});
+    const middle=await page.evaluate(()=>{const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;return c.headerPlayback!/c.headerTape.end;});
+    expect(middle).toBeGreaterThan(.35);expect(middle).toBeLessThan(.65);
+  }else{
+    await slider.press('ArrowLeft');await expect(slider).toHaveValue('99');
+  }
   await expect(contact).toBeVisible();await contact.click();await expect(toggle).toHaveText('Play');
   await page.waitForFunction(()=>{
     const c=(window.__pk as unknown as PK).controller as unknown as HeaderController,p=c.headerDrill.contact?.ball;
@@ -100,7 +118,8 @@ test('slow motion replays the recorded winning header without advancing the adju
     await page.setViewportSize(size);
     expect(await screen.locator('.header-review-actions').evaluate(el=>{
       const r=el.getBoundingClientRect();
-      return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
+      const header=el.closest('main')!.querySelector('header')!.getBoundingClientRect(),footer=el.closest('footer')!.getBoundingClientRect(),slider=el.closest('footer')!.querySelector('input')!.getBoundingClientRect();
+      return header.bottom<footer.top&&slider.height>=44&&slider.left>=0&&slider.right<=innerWidth&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
     })).toBe(true);
   }
   await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});
@@ -110,7 +129,7 @@ test('slow motion replays the recorded winning header without advancing the adju
     return c.headerPlayback!==null&&c.headerPlayback>c.headerDrill.contact!.time;
   });
   await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(20));
-  await expect(stop).toHaveCount(0);await expect(review).toBeFocused();
+  await expect(stop).toHaveCount(0);await expect(slider).toHaveCount(0);await expect(review).toBeFocused();
   expect((await judged(page)).hud).toEqual(initial.hud);
   for(const size of [page.viewportSize()!,{width:568,height:320}]){
     await page.setViewportSize(size);
@@ -193,6 +212,13 @@ test('an early accepted but missed dive can freeze at the exact input and never 
   });
   expect(snapshot.before).toBe(snapshot.actual);expect(snapshot.after).toBe(snapshot.actual);expect(snapshot.input).toBe(snapshot.actual);
   expect(snapshot.ball).not.toEqual(initial.ball);
+  const slider=screen.locator('input[type=range]');
+  await slider.press('Home');await expect(slider).toHaveValue('0');
+  const first=await page.evaluate(()=>{const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;c.headerFrame(.2);return {cursor:c.headerPlayback,drawn:{...c.ball.pos},start:c.headerTape.start};});
+  expect(first.cursor).toBe(first.start);expect(first.drawn).not.toEqual(snapshot.ball);
+  await slider.press('End');await expect(slider).toHaveValue('100');
+  const last=await page.evaluate(()=>{const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;c.headerFrame(.2);return {cursor:c.headerPlayback,end:c.headerTape.end};});
+  expect(last.cursor).toBe(last.end);
   await screen.locator('.header-replay-stop').click();await expect(review).toBeFocused();
   expect((await judged(page)).hud).toEqual(initial.hud);expect(await persistent(page)).toEqual(before);
 });
