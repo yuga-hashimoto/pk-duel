@@ -1,8 +1,9 @@
 import {beginFreeKickChallenge,nextFreeKickPosition,recordFreeKickChallenge,FREE_KICK_CHALLENGE_KICKS} from '../core/freeKickChallenge';
 import {beginGuardedCrossChallenge,nextGuardedCross,recordGuardedCross,GUARDED_CROSSES} from '../core/guardedCrossChallenge';
 import {FreeKickReplay} from './freeKickReplay';
-import {FreeKickDrill,FREE_KICK_POSITIONS,type FreeKickPosition,type FreeKickSelection} from '../core/freeKickDrill';
+import {FreeKickDrill,FREE_KICK_POSITIONS,freeKickAimTarget,type FreeKickPosition,type FreeKickSelection} from '../core/freeKickDrill';
 import {createFreeKickWall} from '../render/freeKickWall';
+import {createFreeKickAim} from '../render/freeKickAim';
 import type {AlbumBrowsing} from './album';
 import {tutorialProgressAfter} from './tutorialProgress';
 import { GameplayFrameMeter } from '../render/frameMeter';
@@ -140,6 +141,7 @@ export class GameController {
 
   private freeKickDrill:FreeKickDrill|null=null;
   private freeKickWall:ReturnType<typeof createFreeKickWall>|null=null;
+  private freeKickAim:ReturnType<typeof createFreeKickAim>|null=null;
   private freeKickAcc=0;
   private freeKickDirty=false;
   private freeKickTape:FreeKickReplay|null=null;
@@ -149,7 +151,7 @@ export class GameController {
   startFreeKickPractice():void{
     const g=useGame.getState();if(g.screen!=='solo'||g.duel||g.graphicsLost)return;
     this.disposeFreeKick();this.flow=null;this.stage='menu';this.freeKickDrill=new FreeKickDrill();this.freeKickTape=new FreeKickReplay();
-    this.freeKickWall=createFreeKickWall(this.freeKickDrill.setup.wall);this.view.scene.add(this.freeKickWall.root);
+    this.freeKickWall=createFreeKickWall(this.freeKickDrill.setup.wall);this.freeKickAim=createFreeKickAim();this.view.scene.add(this.freeKickWall.root,this.freeKickAim.root);
     if(typeof document!=='undefined')document.addEventListener('visibilitychange',this.freeKickVisibility);
     const squad=useClub.getState().profile.squad;
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
@@ -194,12 +196,21 @@ export class GameController {
     this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({freeKickHud:{...h,position,phase:'ready',time:next.time,armed:false,released:false,result:null},freeKickTimeline:null});
   }
-  private freeKickCamera(d:FreeKickDrill){
+  private freeKickCamera(d:FreeKickDrill,aiming=false){
     const {yaw,distance}=d.setup,cs=Math.cos(yaw),sn=Math.sin(yaw),z=distance+11;
     // Landscape's shorter play area must frame the ball above the timing
     // controls. The narrow portrait camera retains the higher view.
     const wide=clamp01((this.view.aspect-.85)/.45),lookZ=distance*lerp(.55,.72,wide);
-    return {pos:{x:4.2*cs+z*sn,y:lerp(4.9,3.4,wide),z:z*cs-4.2*sn},look:{x:lookZ*sn,y:lerp(1.2,.8,wide),z:lookZ*cs},fov:fit(lerp(33,42,wide),yaw===0?31:35,this.view.aspect)};
+    return {pos:{x:4.2*cs+z*sn,y:lerp(4.9,3.4,wide),z:z*cs-4.2*sn},look:{x:lookZ*sn,y:lerp(1.2,.8,wide)-(aiming&&this.view.aspect<.85?.45:0),z:lookZ*cs},fov:fit(lerp(33,42,wide),yaw===0?31:35,this.view.aspect)};
+  }
+  previewFreeKickAim(selection:Pick<FreeKickSelection,'lane'|'height'>|null):void{
+    const g=useGame.getState(),h=g.freeKickHud,marker=this.freeKickAim;
+    if(!marker)return;
+    const ready=g.screen==='freeKickPractice'&&!g.graphicsLost&&h&&!h.replaying
+      &&(h.phase==='ready'||h.phase==='result'&&h.mode==='free');
+    const complete=h?.mode==='challenge'&&(h.challenge?.attempts??0)>=FREE_KICK_CHALLENGE_KICKS;
+    marker.setTarget(selection&&ready&&!complete&&[-1,0,1].includes(selection.lane)&&['low','high'].includes(selection.height)?freeKickAimTarget(selection):null);
+    this.freeKickDirty=true;
   }
   beginFreeKick(selection:FreeKickSelection):void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
@@ -207,6 +218,7 @@ export class GameController {
     if(h.mode==='challenge'&&(h.phase!=='ready'||!h.challenge||nextFreeKickPosition(h.challenge)!==h.position))return;
     if(d.phase==='result')d.reset();
     if(!d.start(selection))return;
+    this.previewFreeKickAim(null);
     this.freeKickTape?.begin(d);this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({freeKickHud:{...h,phase:'runup',time:d.time,armed:false,released:false,result:null}});
   }
@@ -224,7 +236,7 @@ export class GameController {
   }
   private disposeFreeKick():void{
     if(typeof document!=='undefined')document.removeEventListener('visibilitychange',this.freeKickVisibility);
-    this.freeKickWall?.dispose();this.freeKickWall=null;this.freeKickDrill?.dispose();this.freeKickDrill=null;
+    this.freeKickWall?.dispose();this.freeKickWall=null;this.freeKickAim?.dispose();this.freeKickAim=null;this.freeKickDrill?.dispose();this.freeKickDrill=null;
     this.freeKickAcc=0;this.freeKickDirty=false;this.freeKickTape=null;this.freeKickPlayback=null;this.freeKickReplayDirty=false;
   }
   exitFreeKickPractice():void{
@@ -253,7 +265,7 @@ export class GameController {
     }else if(!this.freeKickDirty&&!this.view.needsDraw)return;
     this.freeKickDirty=false;
     this.view.pose(d.shooterPose,d.keeper.pose,d.ball);
-    this.view.frame(this.freeKickCamera(d),d.ball,real,{netTouch:d.phase==='flight'||d.phase==='result',hand:0,real});
+    this.view.frame(this.freeKickCamera(d,!!this.freeKickAim?.root.visible),d.ball,real,{netTouch:d.phase==='flight'||d.phase==='result',hand:0,real});
   }
 
   get canReviewFreeKick():boolean{
@@ -262,6 +274,7 @@ export class GameController {
   startFreeKickReplay():void{
     const g=useGame.getState(),h=g.freeKickHud,tape=this.freeKickTape;
     if(!this.canReviewFreeKick||g.graphicsLost||!h||!tape)return;
+    this.previewFreeKickAim(null);
     this.freeKickPlayback=tape.start;this.freeKickReplayDirty=true;this.view.resetBall();this.view.cheer(null);
     g.set({freeKickHud:{...h,replaying:true,replayPaused:false},freeKickTimeline:{start:tape.start,end:tape.end,current:tape.start}});
   }
