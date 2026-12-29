@@ -46,3 +46,20 @@ it('exposes only a retained exact contact transition, never a miss or clipped co
   expect(tape.contactTime).toBeNull();
   tape.clear();expect(tape.contactTime).toBeNull();
 });
+
+it('retains the exact first accepted input sample, including time zero, and clears it between crosses',()=>{
+  const tape=new HeaderReplayBuffer(),p=createPose(),b=ball(),out=createPose(),bo=ball();
+  tape.record(0,p,b,false,true);expect(tape.inputTime).toBeNull();
+  b.pos.x=1;tape.markInput(1/120,p,b);
+  b.pos.x=20;tape.markInput(2/120,p,b); // a later input cannot replace it
+  tape.record(3/120,p,b,false,true);
+  expect(tape.inputTime).toBe(1/120);
+  tape.sample(tape.inputTime!,out,bo);expect(bo.pos.x).toBe(1);
+  for(let i=20;i<400;i++)tape.record(i/60,p,b,false,true);
+  expect(tape.inputTime).toBeNull();
+  tape.clear();expect(tape.inputTime).toBeNull();
+  b.pos.x=0;tape.record(0,p,b,false,true);tape.markInput(0,p,b);
+  b.pos.x=3;tape.record(1/60,p,b,false,true);
+  expect(tape.inputTime).toBe(0);
+  tape.sample(0,out,bo);expect(bo.pos.x).toBe(0);
+});

@@ -73,6 +73,14 @@ test('slow motion replays the recorded winning header without advancing the adju
   expect(sample.after.cursor!).toBeCloseTo(sample.old.cursor+.2);
   expect(sample.seen).not.toBeNull();expect(sample.seen!.ball).not.toEqual(sample.old.ball);
   const contact=screen.locator('.header-replay-contact'),toggle=screen.locator('.header-replay-toggle');
+  const input=screen.locator('.header-replay-input');
+  await expect(input).toBeVisible();await input.click();await expect(toggle).toHaveText('Play');
+  const inputFrame=await page.evaluate(()=>{
+    const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;
+    c.headerFrame(.2);return {cursor:c.headerPlayback,recorded:c.headerTape.inputTime,accepted:c.headerDrill.inputAt,viewX:c.view.camera.position.x};
+  });
+  expect(inputFrame.cursor).toBe(inputFrame.accepted);expect(inputFrame.recorded).toBe(inputFrame.accepted);
+  expect(inputFrame.viewX).toBeCloseTo(6.3);
   await expect(contact).toBeVisible();await contact.click();await expect(toggle).toHaveText('Play');
   await page.waitForFunction(()=>{
     const c=(window.__pk as unknown as PK).controller as unknown as HeaderController,p=c.headerDrill.contact?.ball;
@@ -124,6 +132,7 @@ test('a missed cross and a judged challenge cross can be reviewed without reusin
   await expect(screen.locator('.header-score')).toContainText('Goals 0/1');
   await review.click();await expect(stop).toBeVisible();
   await expect(screen.locator('.header-replay-contact')).toHaveCount(0);
+  await expect(screen.locator('.header-replay-input')).toHaveCount(0);
   await screen.locator('.header-replay-toggle').click();await expect(screen.locator('.header-replay-toggle')).toHaveText('Play');
   await stop.click();await expect(review).toBeFocused();
   // The old tape must be discarded on the actual retry click. Park the new
@@ -153,5 +162,37 @@ test('a missed cross and a judged challenge cross can be reviewed without reusin
   await review.click();await expect(stop).toBeVisible();
   await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(20));
   await expect(review).toBeFocused();
+  expect((await judged(page)).hud).toEqual(initial.hud);expect(await persistent(page)).toEqual(before);
+});
+
+
+test('an early accepted but missed dive can freeze at the exact input and never exposes an invented contact',async({page,isMobile})=>{
+  const before=await boot(page,isMobile);
+  const screen=page.locator('.header-practice'),review=screen.locator('.header-replay-button');
+  // Keep the physical cross running only until an intentionally early cue.
+  await page.evaluate(()=>{
+    const c=(window.__pk as unknown as PK).controller as unknown as HeaderController,frame=c.headerFrame.bind(c);
+    c.headerFrame=(real:number)=>{
+      const d=c.headerDrill;
+      if(d.inputAt!==null||d.result||!d.active){frame(real);return;}
+      if(d.time<.16)frame(Math.min(real,.012));
+    };
+  });
+  await screen.getByRole('button',{name:'Serve cross',exact:true}).click();
+  await page.waitForFunction(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerDrill.time>=.16);
+  if(isMobile)await screen.locator('.header-directions').getByRole('button',{name:'Centre',exact:true}).tap();
+  else await page.keyboard.press('2');
+  await finish(page);await expect(screen.locator('.header-score')).toContainText('Goals 0/1');
+  const initial=await judged(page);expect(initial.input).not.toBeNull();expect(initial.result).toBe('noContact');expect(initial.contact).toBeUndefined();
+  await review.click();await expect(screen.locator('.header-replay-contact')).toHaveCount(0);
+  await screen.locator('.header-replay-input').click();await expect(screen.locator('.header-replay-toggle')).toHaveText('Play');
+  const snapshot=await page.evaluate(()=>{
+    const c=(window.__pk as unknown as PK).controller as unknown as HeaderController;
+    const before=c.headerPlayback;c.headerFrame(.4);c.headerFrame(.4);
+    return {before,after:c.headerPlayback,input:c.headerTape.inputTime,actual:c.headerDrill.inputAt,ball:{...c.ball.pos}};
+  });
+  expect(snapshot.before).toBe(snapshot.actual);expect(snapshot.after).toBe(snapshot.actual);expect(snapshot.input).toBe(snapshot.actual);
+  expect(snapshot.ball).not.toEqual(initial.ball);
+  await screen.locator('.header-replay-stop').click();await expect(review).toBeFocused();
   expect((await judged(page)).hud).toEqual(initial.hud);expect(await persistent(page)).toEqual(before);
 });
