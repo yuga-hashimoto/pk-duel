@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Je bent uitgedaagd",
+"dareD":"Hun score: {n}/5. Dezelfde vijf schoten",
+"dareOldD":"Deze uitdaging is voorbij. Probeer de vijf van vandaag",
+"dareAsk":"Kun jij het beter?",
+"dareScore":"Tegenstander {n}/5",
+"dareWin":"Uitdaging gewonnen!",
+"dareDraw":"Gelijk!",
+"dareLose":"Net niet. Nog eens?",
+"inviteSend":"Uitnodigingslink sturen",
+"inviteText":"Strafschoppen, jij tegen mij? Open deze link binnen 15 minuten en we beginnen meteen.",
+"inviteHow":"De wedstrijd begint zodra je vriend de link opent. Je kunt van app wisselen en terugkomen.",
 "headerChallengeT":"Uitdaging van 5 voorzetten",
 "headerChallengeComplete":"Uitdaging voltooid!",
 "headerT":"Duikkopbal",

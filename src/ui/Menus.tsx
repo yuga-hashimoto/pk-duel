@@ -1,3 +1,5 @@
+import type { Dare } from '../core/arrival';
+import { isDailyArchiveDay } from '../core/daily';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { useClub } from '../app/club';
@@ -8,7 +10,7 @@ import { useGame, type Screen } from '../app/store';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/difficulty';
 import { SOLO_LENGTHS } from '../core/soloSeries';
 import { TARGET_ZONES, type TargetZone } from '../core/targetDrill';
-import { affordable, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn, type VenueId } from '../core/economy';
+import { affordable, dayOf, REFILL, REWARD, ROAD, STREAK, streakBonus, VENUES, type Drawn, type VenueId } from '../core/economy';
 import { RUN_UP_ORDER, TECHNIQUE_ORDER } from '../core/kick';
 import { cardOf, GOALIES, kitOf, membersOf, takerProfile, TAKERS, type Card } from '../core/cards';
 import type { Difficulty, Technique } from '../core/types';
@@ -68,10 +70,10 @@ function SeasonBar() {
 }
 
 /** The stake, and the one button that matters. Without coins it becomes the quickest way to get some. */
-function Stage({ onVenue }: { onVenue: (id: VenueId) => void }) {
+function Stage({ onVenue, quiet }: { onVenue: (id: VenueId) => void; /** a challenge above holds the main button */ quiet: boolean }) {
   const t = useT(), ctl = useCtl(), done = useGame((s) => s.settings.tutorialDone), venue = useGame((s) => s.settings.venue), why = useGame((s) => (s.duel?.phase === 'failed' ? s.duel.why : null)), net = useClub((s) => s.net), p = useClub((s) => s.profile), now = useServerNow();
   const ads = useMoney((s) => s.money.ads), video = useVideo(), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
-  const big = (title: string, sub: string | null, f: () => void) => <button className="big" data-primary onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
+  const big = (title: string, sub: string | null, f: () => void) => <button className={quiet ? 'big quiet' : 'big'} data-primary={quiet ? undefined : true} onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
   if (net === 'offline'||net==='old') return <>{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
   // The cached team is already playable: a slow sign-in must not block a local match.
@@ -87,6 +89,15 @@ function Stage({ onVenue }: { onVenue: (id: VenueId) => void }) {
       <Streak n={p.streak} />
     </section>
   );
+}
+
+/** The challenge that brought the player here, above everything else on the home screen. */
+function DareCard({ dare }: { dare: Dare }) {
+  const t = useT(), ctl = useCtl(), today = dayOf(Date.now());
+  return <section className="dare-card">
+    <button className="big" data-primary onClick={() => ctl.acceptDare()}><b>{t('dareT')}</b><span>{dare.day === today || isDailyArchiveDay(dare.day, today) ? t('dareD', { n: dare.score }) : t('dareOldD')}</span></button>
+    <button className="dare-close" aria-label={t('close')} onClick={() => useGame.getState().set({ dare: null })}>×</button>
+  </section>;
 }
 
 /** The first taker of the team stands on the pitch behind the home screen, where a phone held upright has room for them. */
@@ -114,7 +125,7 @@ function useAce(on: boolean): void {
 }
 export function Title() {
   const t = useT(), done = useGame((s) => s.settings.tutorialDone), persistent = useGame((s) => s.persistent), net = useClub((s) => s.net), p = useClub((s) => s.profile), [card, setCard] = useState<Drawn | null>(null), [venue, setVenue] = useState<VenueId | null>(null);
-  const ctl = useCtl(), closeVenue = useCallback(() => setVenue(null), []);
+  const dare = useGame((s) => s.dare), ctl = useCtl(), closeVenue = useCallback(() => setVenue(null), []);
   const picking = venue !== null && done && net === 'online' && p.rookie === 0;
   useMenuNav(!card, picking ? closeVenue : undefined); useAce(done && !card && !picking);
   // An expired connection or a reset rookie state must not revive an old selection.
@@ -148,10 +159,11 @@ export function Title() {
   return (
     <main className={done ? 'title home' : 'title'} data-menu>
       <header><div className="title-name"><h1>{t('appName')}</h1></div><button className="back" onClick={() => go('settings')}>{t('settings')}</button></header>
+      {dare && <DareCard dare={dare} />}
       <News />
       {net === 'online' ? <button className="me" onClick={() => go('profile')} title={t('profileT')}><Avatar avatar={p.avatar} fallback={p.squad.takers[0]!} /><b>{p.name}</b><TierBadge rating={p.rating} /><Purse /></button> : net==='old'&&ctl.club.token ? <button className="me" onClick={()=>go('profile')} aria-label={t('profileT')+' · '+t('e_old')}><span>{t('e_old')} · {t('profileT')}</span></button> : <div className="me"><span>{t(net === 'old' ? 'e_old' : net === 'offline' ? 'offlineShort' : 'connecting')}</span></div>}
       <nav>
-        <Stage onVenue={setVenue} />
+        <Stage onVenue={setVenue} quiet={!!dare} />
         <div className="home-activities">
           <button className="line solo-line" onClick={toSolo}><b>{t('practice')}</b></button>
           {done && <DailyQuickEntry />}

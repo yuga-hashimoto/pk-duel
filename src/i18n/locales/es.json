@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Te han retado",
+"dareD":"Hizo {n}/5. Los mismos cinco tiros",
+"dareOldD":"Este reto ha terminado. Prueba los cinco de hoy",
+"dareAsk":"¿Puedes superarlo?",
+"dareScore":"Rival {n}/5",
+"dareWin":"¡Has ganado el reto!",
+"dareDraw":"¡Empate!",
+"dareLose":"Por poco. ¿Otra vez?",
+"inviteSend":"Enviar enlace de invitación",
+"inviteText":"¿Una tanda de penaltis, tú y yo? Abre este enlace en 15 minutos y empezamos al momento.",
+"inviteHow":"El partido empieza cuando tu amigo abre el enlace. Puedes cambiar de aplicación y volver.",
 "headerChallengeT":"Reto de 5 centros",
 "headerChallengeComplete":"¡Reto completado!",
 "headerT":"Remate de cabeza en plancha",

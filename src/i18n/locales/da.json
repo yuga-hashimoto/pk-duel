@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Du er blevet udfordret",
+"dareD":"De fik {n}/5. Samme fem spark",
+"dareOldD":"Udfordringen er slut. Prøv dagens fem",
+"dareAsk":"Kan du slå det?",
+"dareScore":"Modstander {n}/5",
+"dareWin":"Du vandt udfordringen!",
+"dareDraw":"Uafgjort!",
+"dareLose":"Så tæt på. Prøv igen?",
+"inviteSend":"Send invitationslink",
+"inviteText":"Straffesparkskonkurrence, dig og mig? Åbn linket inden for 15 minutter, så går vi i gang med det samme.",
+"inviteHow":"Kampen starter, når din ven åbner linket. Du kan skifte app og komme tilbage.",
 "headerChallengeT":"Udfordring med 5 indlæg",
 "headerChallengeComplete":"Udfordring fuldført!",
 "headerT":"Dykkende hovedstød",

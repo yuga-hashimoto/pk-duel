@@ -23,7 +23,7 @@ test('a completed shootout creates a real anonymous 1080px PNG with correct goal
   });
   await expect(page.locator('.res-title')).toHaveText('優勝');
   await page.getByRole('button',{name:'結果を共有'}).first().click();
-  await expect(page.locator('.res-preview textarea')).toHaveValue('ピケスタ  3–0\nあなた  ●●●\nAI  ○○○');
+  await expect(page.locator('.res-preview textarea')).toHaveValue(`ピケスタ  3–0\nあなた  ●●●\nAI  ○○○\n${new URL(page.url()).origin}/?via=share&hl=ja`);
   const preview=page.locator('.score-image img');
   await expect(preview).toBeVisible();
   const info=await preview.evaluate(async(el:HTMLImageElement)=>{
@@ -67,7 +67,7 @@ test('a normal three-kick keeper result shares the actual saves and played diffi
   });
   await page.getByRole('button',{name:'Share score'}).first().click();
   const text=page.locator('.res-preview textarea');
-  await expect(text).toHaveValue(/Goalkeeper · Legend\nSaves 1\/3\n●○○$/);
+  await expect(text).toHaveValue(/Goalkeeper · Legend\nSaves 1\/3\n●○○\nhttp:\/\/localhost:\d+\/\?via=share$/);
   const expectedText=await text.inputValue();
   await page.locator('.res-preview > button').click();
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {__sharedScore:ShareData[]}).__sharedScore)).toEqual([{text:expectedText}]);

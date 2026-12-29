@@ -150,11 +150,17 @@ export function Stats() {
   );
 }
 
+/** The score in the link that was opened, against this attempt. It is only ever shown. */
+function DareResult({ mine, theirs }: { mine: number; theirs: number }) {
+  const t = useT(), verdict = mine > theirs ? 'dareWin' : mine === theirs ? 'dareDraw' : 'dareLose';
+  return <p className="res-dare" data-dare={verdict}><span>{t('dareScore', { n: theirs })}</span> <b>{t(verdict)}</b></p>;
+}
+
 export function Result() {
   const t = useT(), ctl = useCtl(), r = useGame((s) => s.result), me = useClub((s) => s.profile); useMenuNav(true);
   const persistent=useGame(s=>s.persistent);
   const medals = useGame((s) => s.settings.cup.medals), dailyStreak=useGame(s=>s.settings.dailyStreak);
-  const dailyShare=useMemo(()=>r?.daily&&!r.daily.archive&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
+  const dailyShare=useMemo(()=>r?.daily&&(r.mode==='shooter'||r.mode==='keeper')?dailyScoreModel(r.you,dailyDate(r.daily.day),t('dailyChallenge'),t(r.mode),t(scoreMetric(r.mode,true))):null,[r,t]);
   const survivalShare=useMemo(()=>r?.survival&&(r.mode==='shooter'||r.mode==='keeper')?survivalScoreModel(r.you,t(r.mode==='keeper'?'survivalKeeperT':'survivalT'),t(r.mode),t(scoreMetric(r.mode,true)),t('pro'),t('kicks')):null,[r,t]);
   const soloShare=useMemo(()=>{
     if(!r||r.won!==null||r.daily||r.survival||r.suddenOnly||r.cupStage!==undefined||(r.mode!=='shooter'&&r.mode!=='keeper'))return null;
@@ -178,7 +184,7 @@ export function Result() {
           {r.daily && <p className="res-stage">{t(r.daily.archive?'dailyArchive':'dailyChallenge')} · {dailyDate(r.daily.day)}</p>}
           {r.cupStage !== undefined && <p className="res-stage">{t('cupT')} · {r.cupStage + 1}/{CUP.length}</p>}
           <Headline text={cup === 'champion' ? t('cupWon') : r.won === null ? t('finished') : r.won ? 'WIN' : 'LOSE'} />
-          {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><p className="res-score-unit">{t(metric)}</p><KickRow kicks={r.you} metric={metric} />{r.rematchPrevious!==undefined&&<p className="res-rematch-comparison">{t('rematchPrevious',{n:r.rematchPrevious,m:r.you.length})} → {n(r.you)}/{r.you.length}</p>}</div>
+          {r.won === null ? <div className="res-solo"><p className="tally"><b data-lead>{n(r.you)}</b><i>/</i><b>{r.you.length}</b></p><p className="res-score-unit">{t(metric)}</p><KickRow kicks={r.you} metric={metric} />{r.rematchPrevious!==undefined&&<p className="res-rematch-comparison">{t('rematchPrevious',{n:r.rematchPrevious,m:r.you.length})} → {n(r.you)}/{r.you.length}</p>}{r.dare!==undefined&&<DareResult mine={n(r.you)} theirs={r.dare}/>}</div>
             : <Board sides={[{ name: t('you'), face: <Avatar avatar={me.avatar} fallback={me.squad.takers[0]!} />, kicks: r.you }, { name: t('opponent'), face: <OfflineRivalFaces kicks={r.kicks}/>, kicks: r.cpu, ai:true }]} />}
         </div>
         <div className="res-mid">
@@ -206,7 +212,7 @@ export function Result() {
             </dl>}
           </div>
           {ctl.canRematchSolo&&<button className="line res-rematch" onClick={()=>ctl.rematchSolo()}><b>{t('rematchSame')}</b></button>}
-          <ResultActions kicks={r.kicks} daily={dailyShare} survival={survivalShare} solo={soloShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
+          <ResultActions kicks={r.kicks} daily={dailyShare} dare={r.daily?{day:r.daily.day,score:n(r.you)}:undefined} survival={survivalShare} solo={soloShare} score={r.won === null ? undefined : { you: r.you, them: r.cpu, cpu: true }} />
         </div>
       </div>
       <footer className="res-foot">

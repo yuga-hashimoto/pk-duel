@@ -5,7 +5,10 @@ import { other, type PlayerInfo, type Reward, type Seat } from '../src/core/duel
 import { advanceGoals, cardDue, dayOf, draw, gain, goalsOf, PIGGY, POINTS, PRICE, REFILL, REWARD, ROAD, rookieCoins, rookieLeft, seasonEnd, shelfOf, seasonOf, START, stepsAt, STREAK, streakBonus, trainPrice, weekOf, type DailyGoal, type Drawn, type GoalKind } from '../src/core/economy';
 import { change, newSeason, START_RATING, tierOf } from '../src/core/rating';
 import { avatarCard, jpegSize, PHOTO, type Provider } from '../src/core/social';
+import { viaOf } from '../src/core/arrival';
 import { BOTS,isBot } from './bots';
+import { Invites } from './invites';
+import { Metrics } from './metrics';
 import { Social } from './social';
 
 import { AD, adKind, nextSeason, PASS, PASS_PRODUCT, prevSeason, productOf, type Age, type Pay } from '../src/core/shop';
@@ -13,12 +16,12 @@ import { AD, adKind, nextSeason, PASS, PASS_PRODUCT, prevSeason, productOf, type
 interface Row extends Record<string, SqlStorageValue> {
   id: string; secret: string; name: string; coins: number; tickets: number; pity: number; owned: string; squad: string; rating: number; peak: number; season: string; season_duels: number;
   wins: number; losses: number; streak: number; duels: number; day: number; goals: string; cpu: number; key: string; reply: string; refill: number; points: number; taken: number; piggy: number; bought: string; avatar: string; /** 1 = reported so often that name and photo are fixed */ flagged: number;
-  gems: number; /** the last season a pass covers */ pass: string; pass_taken: number; singles: number; ads: number; ad_draws: number; age: string; spent: number; spent_month: string;
+  gems: number; /** the last season a pass covers */ pass: string; pass_taken: number; singles: number; ads: number; ad_draws: number; age: string; spent: number; spent_month: string; /** the day the account was made, 0 = before that was kept */ born: number;
 }
 /** ms after which a stake whose match never came to an end goes back */
 const LOST = 30 * 60_000;
 /** Columns that came later, for tables that already exist. */
-const LATER = { refill: 'INTEGER NOT NULL DEFAULT 0', points: 'INTEGER NOT NULL DEFAULT 0', taken: 'INTEGER NOT NULL DEFAULT 0', piggy: 'INTEGER NOT NULL DEFAULT 0', bought: "TEXT NOT NULL DEFAULT ''", avatar: "TEXT NOT NULL DEFAULT ''", flagged: 'INTEGER NOT NULL DEFAULT 0', gems: 'INTEGER NOT NULL DEFAULT 0', pass: "TEXT NOT NULL DEFAULT ''", pass_taken: 'INTEGER NOT NULL DEFAULT 0', singles: 'INTEGER NOT NULL DEFAULT 0', ads: 'INTEGER NOT NULL DEFAULT 0', ad_draws: 'INTEGER NOT NULL DEFAULT 0', age: "TEXT NOT NULL DEFAULT ''", spent: 'INTEGER NOT NULL DEFAULT 0', spent_month: "TEXT NOT NULL DEFAULT ''" } as const;
+const LATER = { born: 'INTEGER NOT NULL DEFAULT 0', refill: 'INTEGER NOT NULL DEFAULT 0', points: 'INTEGER NOT NULL DEFAULT 0', taken: 'INTEGER NOT NULL DEFAULT 0', piggy: 'INTEGER NOT NULL DEFAULT 0', bought: "TEXT NOT NULL DEFAULT ''", avatar: "TEXT NOT NULL DEFAULT ''", flagged: 'INTEGER NOT NULL DEFAULT 0', gems: 'INTEGER NOT NULL DEFAULT 0', pass: "TEXT NOT NULL DEFAULT ''", pass_taken: 'INTEGER NOT NULL DEFAULT 0', singles: 'INTEGER NOT NULL DEFAULT 0', ads: 'INTEGER NOT NULL DEFAULT 0', ad_draws: 'INTEGER NOT NULL DEFAULT 0', age: "TEXT NOT NULL DEFAULT ''", spent: 'INTEGER NOT NULL DEFAULT 0', spent_month: "TEXT NOT NULL DEFAULT ''" } as const;
 /** A level more, a card or a draw can be paid with coins or with gems. */
 const payOf = (v: unknown): Pay | null => (v === undefined || v === 'coins' ? 'coins' : v === 'gems' ? 'gems' : null);
 /** Whatever a full card gives back goes to the purse that paid. */
@@ -32,7 +35,7 @@ const hash = async (s: string): Promise<string> => [...new Uint8Array(await cryp
 
 /** Accounts in SQLite. Every method that changes something is synchronous, so two requests can never interleave inside it. */
 export class Accounts {
-  readonly social: Social;
+  readonly social: Social; readonly metrics: Metrics; readonly invites: Invites;
   constructor(private readonly sql: SqlStorage, private readonly now: () => number = Date.now) {
     sql.exec(`CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, secret TEXT NOT NULL, name TEXT NOT NULL, coins INTEGER NOT NULL, tickets INTEGER NOT NULL, pity INTEGER NOT NULL, owned TEXT NOT NULL, squad TEXT NOT NULL,
       rating INTEGER NOT NULL, peak INTEGER NOT NULL, season TEXT NOT NULL, season_duels INTEGER NOT NULL, wins INTEGER NOT NULL, losses INTEGER NOT NULL, streak INTEGER NOT NULL, duels INTEGER NOT NULL, day INTEGER NOT NULL, goals TEXT NOT NULL, cpu INTEGER NOT NULL, key TEXT NOT NULL, reply TEXT NOT NULL);
@@ -48,14 +51,14 @@ export class Accounts {
       CREATE INDEX IF NOT EXISTS receipt_player ON receipts(player,at DESC);
       CREATE TABLE IF NOT EXISTS cpu_ladder (season TEXT NOT NULL,bot TEXT NOT NULL,rating INTEGER NOT NULL,wins INTEGER NOT NULL,losses INTEGER NOT NULL,PRIMARY KEY(season,bot));`);
     const has = new Set(sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', 'players').toArray().map((c) => c.name)); for (const [k, type] of Object.entries(LATER)) if (!has.has(k)) sql.exec(`ALTER TABLE players ADD COLUMN ${k} ${type}`);
-    this.social = new Social(sql, now);
+    this.social = new Social(sql, now); this.metrics = new Metrics(sql); this.invites = new Invites(sql, now);
   }
 
-  async join(name: unknown): Promise<{ token: string; profile: Profile }> {
+  async join(name: unknown, via?: unknown): Promise<{ token: string; profile: Profile }> {
     const id = hex(8), secret = hex(24), h = await hash(secret), t = this.now(), called = cleanName(name) ?? fallbackName();
     // `day` is yesterday, so that the first look at the profile counts as today's visit.
-    const row: Partial<Row> = { id, secret: h, name: called, coins: START.coins, tickets: START.tickets, pity: 0, owned: JSON.stringify(STARTER_CARDS), squad: JSON.stringify(STARTERS), rating: START_RATING, peak: START_RATING, season: seasonOf(t), season_duels: 0, wins: 0, losses: 0, streak: 0, duels: 0, day: dayOf(t) - 1, goals: '[]', cpu: 0, key: '', reply: '', refill: 0, points: 0, taken: 0, piggy: 0, bought: '', avatar: '', flagged: 0 }, k = Object.keys(row);
-    this.sql.exec(`INSERT INTO players (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`, ...k.map((x) => row[x]!));
+    const row: Partial<Row> = { id, secret: h, name: called, coins: START.coins, tickets: START.tickets, pity: 0, owned: JSON.stringify(STARTER_CARDS), squad: JSON.stringify(STARTERS), rating: START_RATING, peak: START_RATING, season: seasonOf(t), season_duels: 0, wins: 0, losses: 0, streak: 0, duels: 0, day: dayOf(t) - 1, goals: '[]', cpu: 0, key: '', reply: '', refill: 0, points: 0, taken: 0, piggy: 0, bought: '', avatar: '', flagged: 0, born: dayOf(t) }, k = Object.keys(row);
+    this.sql.exec(`INSERT INTO players (${k.join(', ')}) VALUES (${k.map(() => '?').join(', ')})`, ...k.map((x) => row[x]!)); this.metrics.joined(dayOf(t), viaOf(via));
     return { token: `${id}.${secret}`, profile: this.profile(id)! };
   }
   async auth(token: unknown): Promise<string | null> {
@@ -102,7 +105,7 @@ export class Accounts {
   async signOut(token: string): Promise<void> { const [id, secret] = token.split('.'); if (id && secret) this.social.dropSession(id, await hash(secret)); }
   /** Everything about a player, for good. */
   erase(id: string): void {
-    this.social.erase(id);
+    this.social.erase(id); this.invites.forget(id);
     // Purchases stay on record, so that none can count a second time.
     for (const t of ['stakes', 'adviews', 'receipts', 'presence', 'weekly_best']) this.sql.exec(`DELETE FROM ${t} WHERE player = ?`, id);
     for (const t of ['encounters', 'friends']) this.sql.exec(`DELETE FROM ${t} WHERE a = ? OR b = ?`, id, id);
@@ -152,7 +155,7 @@ export class Accounts {
       if (row.season_duels > 0) { const tier = tierOf(row.rating); news.season = { id: row.season, tier: tier.id, prize: tier.prize, left: { coins: g.coins, cards: g.cards.length + g.tickets * 10 } }; up.coins = (up.coins ?? row.coins) + tier.prize; }
       up.rating = newSeason(row.rating); up.peak = up.rating; up.season = season; up.season_duels = 0; up.points = 0; up.taken = 0; up.pass_taken = 0;
     }
-    if (row.day !== day) { news.visit = REWARD.visit; up.coins = (up.coins ?? row.coins) + REWARD.visit; up.day = day; up.goals = JSON.stringify(goalsOf(day)); up.cpu = 0; up.bought = ''; up.ads = 0; up.ad_draws = 0; }
+    if (row.day !== day) { this.metrics.visited(day, row.born); news.visit = REWARD.visit; up.coins = (up.coins ?? row.coins) + REWARD.visit; up.day = day; up.goals = JSON.stringify(goalsOf(day)); up.cpu = 0; up.bought = ''; up.ads = 0; up.ad_draws = 0; }
     // Expire the whole match, not just one participant; a late result cannot charge again.
     const back = this.sql.exec<{ game: string }>("SELECT game FROM receipts WHERE player = ? AND state = 'pending' AND at < ? UNION SELECT game FROM stakes WHERE player = ? AND at < ?", id, t - LOST, id, t - LOST).toArray();
     for (const { game } of back) this.refund(game, 'timeout');
@@ -218,6 +221,8 @@ export class Accounts {
       const p = productOf(product), f = p && this.fresh(id); if (!p || !f) continue;
       if (this.sql.exec('SELECT tx FROM purchases WHERE tx = ?', tx).toArray().length) continue;
       const { row } = f, covers = p.id !== PASS_PRODUCT ? row.pass : row.pass >= row.season ? nextSeason(row.pass) : row.season;
+      const day = dayOf(this.now()); if (!this.sql.exec('SELECT tx FROM purchases WHERE player = ? LIMIT 1', id).toArray().length) this.metrics.add(day, 'payers');
+      this.metrics.add(day, `buy:${p.id}`); this.metrics.add(day, 'yen', p.yen);
       this.sql.exec('INSERT INTO purchases VALUES (?,?,?,?,0)', tx, id, p.id, this.now());
       this.set(id, { gems: row.gems + p.gems, pass: covers, spent: (row.spent_month === row.season ? row.spent : 0) + p.yen, spent_month: row.season });
     }
@@ -228,14 +233,14 @@ export class Accounts {
     const known = this.sql.exec<{ player: string; product: string; refunded: number }>('SELECT player, product, refunded FROM purchases WHERE tx = ?', tx).toArray()[0];
     if (!known) { this.sql.exec('INSERT INTO purchases VALUES (?,?,?,?,1)', tx, '', '', this.now()); return; }
     if (known.refunded) return; this.sql.exec('UPDATE purchases SET refunded = 1 WHERE tx = ?', tx);
-    const p = productOf(known.product), row = this.row(known.player); if (!p || !row) return;
+    const p = productOf(known.product), row = this.row(known.player); if (p) this.metrics.add(dayOf(this.now()), 'refund_yen', p.yen); if (!p || !row) return;
     this.set(row.id, { gems: row.gems - p.gems, ...(p.id === PASS_PRODUCT && row.pass ? { pass: prevSeason(row.pass) } : {}) });
   }
   /** A video that AdMob says was watched to the end. */
   adReward(id: string, kind: unknown, tx: string): boolean {
     const k = adKind(kind), f = k && this.fresh(id); if (!k || !f || this.sql.exec('SELECT tx FROM adviews WHERE tx = ?', tx).toArray().length) return false;
     this.sql.exec('INSERT INTO adviews VALUES (?,?,?)', tx, id, this.now()); this.sql.exec('DELETE FROM adviews WHERE at < ?', this.now() - 7 * 86_400_000);
-    const { row } = f; if ((k === 'coins' ? row.ads : row.ad_draws) >= AD[k].perDay) return false;
+    const { row } = f; if ((k === 'coins' ? row.ads : row.ad_draws) >= AD[k].perDay) return false; this.metrics.add(dayOf(this.now()), `ad:${k}`);
     this.set(id, k === 'coins' ? { coins: row.coins + AD.coins.value, ads: row.ads + 1 } : { singles: row.singles + AD.draw.value, ad_draws: row.ad_draws + 1 }); return true;
   }
   /** Once: whoever could change it at will would not have a limit. */
@@ -312,6 +317,7 @@ export class Accounts {
     const receipt = this.sql.exec<{ state: string; at: number }>('SELECT state,at FROM receipts WHERE game=? LIMIT 1',match).toArray()[0];
     if (receipt?.state === 'returned' || (receipt?.state === 'pending' && receipt.at < this.now() - LOST)) { this.refund(match, 'timeout'); return out; }
     if (report.reason === 'absent') this.refund(match, 'absent');
+    else this.metrics.add(dayOf(this.now()), `match:${o.weekly !== undefined ? 'weekly' : o.friendly ? 'friend' : o.cpu !== null ? 'cpu' : 'human'}`);
     if (o.weekly !== undefined && o.weekly === weekOf(this.now()) && o.cpu === 1 && report.reason === 'score' && report.kicks === 10) {
       const score = report.tally[0].goals + report.tally[0].saves;
       this.sql.exec('INSERT INTO weekly_best VALUES (?,?,?) ON CONFLICT(week,player) DO UPDATE SET score=MAX(score,excluded.score)',o.weekly,players[0].id,score);
@@ -322,6 +328,7 @@ export class Accounts {
       if (s === o.cpu) continue;
       // Pending stakes are the only amount that may be settled.
       const f = this.fresh(players[s].id), paid = this.sql.exec<{ coins: number }>('SELECT coins FROM stakes WHERE game = ? AND player = ?', match, players[s].id).toArray()[0]?.coins ?? 0; if (!f) continue;
+      if (!f.row.duels && f.row.born) this.metrics.add(f.row.born, 'first_match');
       const { row } = f, won = report.winner === s, mine = report.tally[s], played = report.kicks > 0 || won, /** walking out ends a match, but earns nothing */ stayed = played && (won || report.reason === 'score'), streak = won ? Math.max(0, row.streak) + 1 : 0, bonus = won ? streakBonus(o.stake, streak) : 0;
       const g = advanceGoals(JSON.parse(row.goals) as DailyGoal[], { duels: played ? 1 : 0, wins: won ? 1 : 0, goals: mine.goals, saves: mine.saves, signature: mine.signature } satisfies Partial<Record<GoalKind, number>>);
       const deal = won && cardDue(streak) ? draw({ pity: row.pity, owned: JSON.parse(row.owned) as Owned }, 1, weekOf(this.now()), random, STREAK.stars) : null, left = rookieLeft(row.duels), rookie = left > 0 ? { coins: stayed ? rookieCoins(mine.goals) : 0, left: left - 1 } : null;

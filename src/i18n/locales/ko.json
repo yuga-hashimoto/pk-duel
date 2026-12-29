@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"도전장이 도착했어요",
+"dareD":"상대는 {n}/5. 같은 5번으로 승부",
+"dareOldD":"이 도전은 끝났어요. 오늘의 5번에 도전하세요",
+"dareAsk":"넘을 수 있나요?",
+"dareScore":"상대 {n}/5",
+"dareWin":"도전 성공!",
+"dareDraw":"동점!",
+"dareLose":"아까워요. 다시 해볼까요?",
+"inviteSend":"초대 링크 보내기",
+"inviteText":"승부차기 한판 어때? 15분 안에 이 링크를 열면 바로 대결할 수 있어요.",
+"inviteHow":"친구가 링크를 열면 시작됩니다. 다른 앱으로 전환했다가 돌아와도 계속됩니다.",
 "headerChallengeT":"5회 크로스 챌린지",
 "headerChallengeComplete":"챌린지 완료!",
 "headerT":"다이빙 헤더",

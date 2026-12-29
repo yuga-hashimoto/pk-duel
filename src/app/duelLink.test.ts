@@ -46,7 +46,26 @@ describe('looking for an opponent', () => {
   });
   it('never swaps a code that may already be with a friend', () => {
     link.seek({ mode: 'friend' }); line().open(); line().say({ k: 'waiting', code: '7777' }); expect(last()).toEqual({ at: 'seeking', code: '7777' });
-    line().close(); expect(last()).toEqual({ at: 'failed', why: 'offline' }); vi.advanceTimersByTime(5000); expect(Line.all.length).toBe(1);
+    line().close(); expect(last()).toEqual({ at: 'seeking', code: '7777' }); vi.advanceTimersByTime(2600); expect(Line.all.length).toBe(2);
+    line().open(); expect(line().sent[0]).toMatchObject({ mode: 'friend', code: '7777' }); expect(told.some((s) => s.at === 'failed')).toBe(false);
+    line().say({ k: 'room', id: 'r', ticket: 't' }); expect(line().url).toContain('/api/room/r');
+  });
+  it('gives the line up while another app is shown, and finds the friend on coming back', () => {
+    link.seek({ mode: 'friend' }); line().open(); line().say({ k: 'waiting', code: '7777' });
+    link.setAway(true); expect(line().readyState).toBe(3); vi.advanceTimersByTime(60_000); expect(Line.all.length).toBe(1); expect(last()).toEqual({ at: 'seeking', code: '7777' });
+    link.setAway(false); expect(Line.all.length).toBe(2); line().open(); expect(line().sent[0]).toMatchObject({ mode: 'friend', code: '7777' });
+  });
+  it('ends an invitation that has run out', () => {
+    link.seek({ mode: 'friend' }); line().open(); line().say({ k: 'waiting', code: '7777' }); link.setAway(true);
+    vi.advanceTimersByTime(16 * 60_000); link.setAway(false); expect(last()).toEqual({ at: 'failed', why: 'code' }); expect(Line.all.length).toBe(1);
+  });
+  it('calls an invitation off when the host gives up, but not a search or a match', () => {
+    link.seek({ mode: 'friend' }); line().open(); line().say({ k: 'waiting', code: '7777' }); link.close(); expect(line().sent[1]).toEqual({ k: 'cancel' });
+    const other = new DuelLink({} as PkWorld, 'me', () => undefined); other.seek({ mode: 'ranked', venue: 'street' }); line().open(); line().say({ k: 'waiting' }); other.close(); expect(line().sent).toHaveLength(1);
+  });
+  it('leaves a named invitation and a guest as they were: a lost line is said at once', () => {
+    link.seek({ mode: 'friend', target: 'pal' }); line().open(); line().say({ k: 'waiting', code: '7777' }); link.setAway(true); expect(line().readyState).toBe(1);
+    line().close(); expect(last()).toEqual({ at: 'failed', why: 'offline' });
   });
   it('ends a matchmaking connection that never opens after 30 seconds', () => {
     link.seek({mode:'ranked',venue:'street'});
