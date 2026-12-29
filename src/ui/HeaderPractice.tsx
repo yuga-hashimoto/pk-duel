@@ -49,7 +49,12 @@ export function HeaderPractice(){
   const contactLead=hud.phase==='result'?hud.contactLeadMs??null:null;
   const guardReview=hud.phase==='result'&&hud.guarded?hud.guardedReview:null;
   const actualLane=hud.phase==='result'?(run?run.last?.actual??null:hud.goalLane??null):null;
-  const hint=retry&&hud.timingHint?t(hud.timingHint==='earlier'?(volley?'volleyEarlier':'headerDiveEarlier'):hud.timingHint==='later'?(volley?'volleyLater':'headerDiveLater'):volley?'volleyCue':'headerCue'):null;
+  // Every completed attempt can teach the player something. Never reveal
+  // timing guidance during the live cross or while the replay is playing.
+  const hint=ready&&hud.phase==='result'&&hud.timingHint
+    ?hud.timingHint==='noInput'?t('courseNone')+' · '+t(volley?'volleyCue':'headerCue')
+      :t(hud.timingHint==='earlier'?(volley?'volleyEarlier':'headerDiveEarlier'):(volley?'volleyLater':'headerDiveLater'))
+    :null;
   const serve=<button className="big" data-primary disabled={lost} onClick={()=>complete?ctl.restartHeaderChallenge():ctl.serveHeader()}><b>{t(complete?'again':'headerServe')}</b></button>;
   return <main className="header-practice" data-menu ref={ref}>
     <header><button className="back" onClick={back}>{t('back')}</button><div><h2>{t(hud.guarded?'crossFinishT':'headerT')}</h2><small>{t(volley?'volleyT':hud.guarded?'crossFinishD':'headerD')} · {t('gameSpeed')} {Math.round(100*hud.pace)}%</small></div>

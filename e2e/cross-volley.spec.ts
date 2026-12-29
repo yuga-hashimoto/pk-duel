@@ -37,7 +37,7 @@ test('volley cross mode judges actual boot contact, saves, misses and replay wit
   await page.setViewportSize(isMobile?{width:320,height:568}:{width:800,height:450});await step(0);await screen.locator('.header-replay-stop').click();await expect(score).toContainText('1/1');
   await screen.getByRole('button',{name:'Retry same setup',exact:true}).click();await step(1.10);await aim('Centre');const saved=await step(6);
   expect(saved.result).toBe('saved');expect(saved.touch).toBe(true);await expect(score).toContainText('1/2');
-  await serve.click();const missed=await step(6);expect(missed.result).toBe('noContact');expect(missed.contact).toBeNull();await expect(screen.locator('footer p')).toContainText('No boot contact');await expect(score).toContainText('1/3');
+  await serve.click();const missed=await step(6);expect(missed.result).toBe('noContact');expect(missed.contact).toBeNull();await expect(screen.locator('footer p')).toContainText('No boot contact');await expect(screen.locator('.header-timing-hint')).toContainText('No input');await expect(score).toContainText('1/3');
   expect(await bounds()).toBe(true);await page.setViewportSize({width:640,height:360});expect(await bounds()).toBe(true);
   await header.click();await expect(score).toContainText('0/0');await volley.click();await expect(score).toContainText('1/3');
   await screen.getByRole('button',{name:'5-cross challenge',exact:true}).click();await expect(score).toContainText('0/0');

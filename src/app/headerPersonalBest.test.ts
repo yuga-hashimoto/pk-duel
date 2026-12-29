@@ -37,12 +37,12 @@ it('leaves the best untouched in free practice even with a suspended target run'
   expect(useGame.getState().headerHud?.goals).toBe(1);expect(free.storage.saveSettings).not.toHaveBeenCalled();
 });
 
-it('shows post-miss timing guidance only in free practice and never updates scores for the hint',()=>{
+it('shows post-miss timing guidance in free and target practice without changing scores',()=>{
   const free=setUp(null,0,0,'free','noContact');free.finish();
   expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:1,goals:0,timingHint:'later'});
   expect(free.storage.saveSettings).not.toHaveBeenCalled();
   const target=setUp(null,0,0,'target','noContact');target.finish();
-  expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:0,goals:0,timingHint:null});
+  expect(useGame.getState().headerHud).toMatchObject({phase:'result',attempts:0,goals:0,timingHint:'later'});
   expect(useGame.getState().headerHud?.challenge?.attempts).toBe(1);
   expect(target.storage.saveSettings).not.toHaveBeenCalled();
 });
