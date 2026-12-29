@@ -89,3 +89,32 @@ it('reports the actual timing error separately from a physical goal or miss',()=
   play(selection,-.12);expect(drill.result?.timingGrade).toBe('within');
   play(selection,null);expect(drill.result?.timingGrade).toBe('none');
 });
+
+it('knuckle free kicks use a real deterministic zero-spin wobble rather than a cosmetic label',()=>{
+  const selected:FreeKickSelection={lane:-1,height:'high',power:.65,curve:'knuckle'};
+  const launch=freeKickLaunch(selected,-.12);
+  expect(launch.spin).toEqual({x:0,y:0,z:0});expect(launch.wobble).not.toBeNull();
+  expect(freeKickLaunch(selected,-.12)).toEqual(launch);
+  const start={x:0,y:BALL_R,z:FREE_KICK_Z};
+  const atWall=predictCrossing(start,launch.velocity,launch.spin,FREE_KICK_Z-9.15,false,launch.wobble)!;
+  const still=predictCrossing(start,launch.velocity,launch.spin,FREE_KICK_Z-9.15,false,null)!;
+  expect(Math.hypot(atWall.x-still.x,atWall.y-still.y)).toBeGreaterThan(.05);
+  const crossing=predictCrossing(start,launch.velocity,launch.spin,0,false,launch.wobble)!;
+  expect(crossing.x).toBeCloseTo(launch.target.x,1);expect(crossing.y).toBeCloseTo(launch.target.y,1);
+  expect(freeKickLaunch(selected,null).wobble).toBeNull();
+  drill.reset();expect(drill.start(selected)).toBe(true);
+  for(let i=0;i<800&&drill.phase==='runup';i++){if(drill.time>=-.12&&!drill.released)drill.release();drill.step();}
+  expect(drill.phase).toBe('flight');expect(drill.ball.spin).toEqual({x:0,y:0,z:0});finish();
+  expect(drill.result).not.toBeNull();expect(drill.result?.outcome).toBe(drill.world.outcome);
+});
+
+it('uses the existing knuckle swing on the actual shooter rig',()=>{
+  function pose(curve:FreeKickSelection['curve']){
+    drill.reset();drill.start({...selection,curve});
+    for(let i=0;i<400&&drill.time<.12;i++){
+      if(drill.time>=-.12&&!drill.released)drill.release();drill.step();
+    }
+    return structuredClone(drill.shooterPose);
+  }
+  expect(pose('knuckle')).not.toEqual(pose(0));
+});
