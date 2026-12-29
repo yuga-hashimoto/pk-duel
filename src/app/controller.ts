@@ -1,3 +1,4 @@
+import {beginFreeKickChallenge,nextFreeKickPosition,recordFreeKickChallenge,FREE_KICK_CHALLENGE_KICKS} from '../core/freeKickChallenge';
 import {beginGuardedCrossChallenge,nextGuardedCross,recordGuardedCross,GUARDED_CROSSES} from '../core/guardedCrossChallenge';
 import {FreeKickReplay} from './freeKickReplay';
 import {FreeKickDrill,FREE_KICK_POSITIONS,type FreeKickPosition,type FreeKickSelection} from '../core/freeKickDrill';
@@ -64,7 +65,7 @@ import { beginTargetTour,nextTargetTour,recordTargetTour,targetTourDone,targetTo
 import {baitDrillVerdict} from '../core/baitDrill';
 import { readDrillVerdict } from '../core/readDrill';
 import { gradeRelease } from '../core/releaseReport';
-import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud, type Screen,type MatchResult } from './store';
+import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud, type Screen,type MatchResult,type FreeKickHud } from './store';
 
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
@@ -156,14 +157,36 @@ export class GameController {
     this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
     this.freeKickDirty=true;
-    g.set({screen:'freeKickPractice',freeKickHud:{position:'center',phase:'ready',time:this.freeKickDrill.time,armed:false,released:false,attempts:0,goals:0,result:null,replaying:false,replayPaused:false},freeKickTimeline:null,paused:false,pauseReason:null});
+    g.set({screen:'freeKickPractice',freeKickHud:{mode:'free',challenge:null,freePosition:'center',position:'center',phase:'ready',time:this.freeKickDrill.time,armed:false,released:false,attempts:0,goals:0,result:null,replaying:false,replayPaused:false},freeKickTimeline:null,paused:false,pauseReason:null});
   }
   /** Position switching replaces the real collision world and rendering wall.
    * It is allowed only between attempts; a recording belongs to its original
    * position and must never be replayed against a different wall. */
+  selectFreeKickMode(mode:'free'|'challenge'):void{
+    const g=useGame.getState(),h=g.freeKickHud;
+    if(g.screen!=='freeKickPractice'||g.graphicsLost||!h||!this.freeKickDrill||h.replaying||h.mode===mode||!['ready','result'].includes(h.phase))return;
+    if(mode==='free'){this.replaceFreeKickSpot(h.freePosition,{...h,mode});return;}
+    const challenge=h.challenge??beginFreeKickChallenge(()=>this.rand());
+    const position=nextFreeKickPosition(challenge)??challenge.positions.at(-1)!;
+    this.replaceFreeKickSpot(position,{...h,mode,challenge});
+  }
+  /** Prepare the next visible, committed spot before the player aims; keep
+   * the last result and replay until they explicitly advance. */
+  advanceFreeKickChallenge():void{
+    const g=useGame.getState(),h=g.freeKickHud,run=h?.challenge;
+    if(g.screen!=='freeKickPractice'||g.graphicsLost||!h||!run||!this.freeKickDrill||h.replaying||h.mode!=='challenge')return;
+    const complete=run.attempts>=FREE_KICK_CHALLENGE_KICKS;
+    if(h.phase!=='result'&&!(complete&&h.phase==='ready'))return;
+    const challenge=complete?beginFreeKickChallenge(()=>this.rand()):run;
+    const position=nextFreeKickPosition(challenge);if(position)this.replaceFreeKickSpot(position,{...h,challenge});
+  }
   selectFreeKickPosition(position:FreeKickPosition):void{
-    const g=useGame.getState(),h=g.freeKickHud,d=this.freeKickDrill;
-    if(g.screen!=='freeKickPractice'||g.graphicsLost||!h||!d||h.replaying||!['ready','result'].includes(h.phase)||h.position===position||!Object.hasOwn(FREE_KICK_POSITIONS,position))return;
+    const g=useGame.getState(),h=g.freeKickHud;
+    if(g.screen!=='freeKickPractice'||g.graphicsLost||!h||!this.freeKickDrill||h.replaying||h.mode!=='free'||!['ready','result'].includes(h.phase)||h.position===position||!Object.hasOwn(FREE_KICK_POSITIONS,position))return;
+    this.replaceFreeKickSpot(position,{...h,freePosition:position});
+  }
+  private replaceFreeKickSpot(position:FreeKickPosition,h:FreeKickHud):void{
+    const g=useGame.getState(),d=this.freeKickDrill;if(!d)return;
     const next=new FreeKickDrill(position),wall=createFreeKickWall(next.setup.wall);
     this.freeKickWall?.dispose();d.dispose();
     this.freeKickDrill=next;this.freeKickWall=wall;this.view.scene.add(wall.root);
@@ -181,6 +204,7 @@ export class GameController {
   beginFreeKick(selection:FreeKickSelection):void{
     const g=useGame.getState(),d=this.freeKickDrill,h=g.freeKickHud;
     if(g.screen!=='freeKickPractice'||g.graphicsLost||!d||!h||h.replaying||!['ready','result'].includes(h.phase))return;
+    if(h.mode==='challenge'&&(h.phase!=='ready'||!h.challenge||nextFreeKickPosition(h.challenge)!==h.position))return;
     if(d.phase==='result')d.reset();
     if(!d.start(selection))return;
     this.freeKickTape?.begin(d);this.freeKickAcc=0;this.freeKickDirty=true;this.view.resetBall();this.view.cheer(null);
@@ -222,7 +246,8 @@ export class GameController {
       const done=d.result!==null&&h.phase!=='result',time=Math.round(d.time*30)/30;
       if(done&&d.result?.outcome==='goal'){this.audio.play('confirm');this.view.cheer('taker');}
       if(time!==h.time||done||d.phase!==h.phase||d.armed!==h.armed||d.released!==h.released){
-        g.set({freeKickHud:{...h,phase:d.phase,time,armed:d.armed,released:d.released,result:d.result,attempts:h.attempts+Number(done),goals:h.goals+Number(done&&d.result?.outcome==='goal')}});
+        const free=h.mode==='free',challenge=done&&!free&&h.challenge?recordFreeKickChallenge(h.challenge,d.position,d.result?.outcome??null):h.challenge;
+        g.set({freeKickHud:{...h,phase:d.phase,time,armed:d.armed,released:d.released,result:d.result,attempts:h.attempts+Number(done&&free),goals:h.goals+Number(done&&free&&d.result?.outcome==='goal'),challenge}});
       }
     }else if(!this.freeKickDirty&&!this.view.needsDraw)return;
     this.freeKickDirty=false;

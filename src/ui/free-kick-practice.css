@@ -30,3 +30,12 @@
 .fk-positions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;pointer-events:auto}
 .fk-positions button{min-height:44px;font-size:12px;font-weight:700;padding:4px;border:1px solid var(--line);background:#19263c;overflow-wrap:anywhere}
 .fk-positions button[aria-pressed=true]{background:var(--lime);color:#121926}
+.fk-mode-row{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:4px;pointer-events:auto}
+.fk-mode-row[data-challenge=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fk-mode-row .fk-positions{grid-column:auto;min-width:0}
+.fk-mode-button{min-height:44px;min-width:0;padding:4px;border:1px solid var(--line);background:#19263c;font-size:12px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.fk-mode-button[aria-pressed=true]{background:var(--lime);color:#121926}
+.fk-challenge-progress{display:flex;gap:2px;justify-content:flex-end;margin-top:3px;line-height:1}
+.fk-challenge-progress>span{width:14px;height:14px;display:grid;place-items:center;border:1px solid #66778b;border-radius:3px;background:#19263c;color:#aeb9cc;font-size:11px;font-weight:800}
+.fk-challenge-progress>[data-grade=hit]{background:var(--lime);border-color:var(--lime);color:#101a26}
+.fk-challenge-progress>[data-grade=miss]{border-color:#c98787;color:#ffc1c1}
