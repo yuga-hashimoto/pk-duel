@@ -1,6 +1,7 @@
 import { CATALOG_HEADER } from '../src/core/catalog';
 import { Hub } from './hub';
 import type { Judge } from './moderation';
+import { dress, isPage, robots, sitemap } from './page';
 import { Room } from './room';
 
 export { Hub, Room };
@@ -20,7 +21,9 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 export default {
   async fetch(req, env): Promise<Response> {
     const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (url.pathname === '/robots.txt') return robots(url.origin);
+    if (url.pathname === '/sitemap.xml') return sitemap(url.origin);
+    if (!url.pathname.startsWith('/api/')) { const res = await env.ASSETS.fetch(req); return isPage(url.pathname) ? dress(res, url, req.headers.get('accept-language')) : res; }
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const room = /^\/api\/room\/([0-9a-f]{64})$/.exec(url.pathname);
     const res = room ? await env.ROOM.get(env.ROOM.idFromString(room[1]!)).fetch(req) : await env.HUB.get(env.HUB.idFromName('hub')).fetch(req);

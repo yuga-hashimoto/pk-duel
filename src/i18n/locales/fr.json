@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"On te lance un défi",
+"dareD":"Score à battre : {n}/5. Les cinq mêmes tirs",
+"dareOldD":"Ce défi est terminé. Essaie les cinq du jour",
+"dareAsk":"Tu peux faire mieux ?",
+"dareScore":"Adversaire {n}/5",
+"dareWin":"Défi remporté !",
+"dareDraw":"Égalité !",
+"dareLose":"Presque. On réessaie ?",
+"inviteSend":"Envoyer un lien d’invitation",
+"inviteText":"Une séance de tirs au but, toi et moi ? Ouvre ce lien dans les 15 minutes et on commence tout de suite.",
+"inviteHow":"Le match commence quand ton ami ouvre le lien. Tu peux changer d’application et revenir.",
 "headerChallengeT":"Défi 5 centres",
 "headerChallengeComplete":"Défi terminé !",
 "headerT":"Tête plongeante",

@@ -41,6 +41,13 @@ export function Videos({ onDraw }: { onDraw: () => void }) {
   );
 }
 
+/** After a match: coins for the next one, for whoever wants to watch. Not there without videos, or once today's are used up. */
+export function CoinVideo() {
+  const t = useT(), ctl = useCtl(), ads = useMoney((s) => s.money.ads), left = useClub((s) => s.profile.adsLeft.coins), { watch, busy, said } = useVideo();
+  if (!ads || (!left && !said)) return null;
+  return <div className="res-video">{left > 0 && <button className="line" disabled={busy} onClick={() => void watch('coins').then((ok) => ok && ctl.sound('cheer'))}><b>{t('videoCoins', { n: AD.coins.value })}</b><span>{t('videoLeft', { n: left })}</span></button>}{said && <p className="note" role="status">{t(said)}</p>}</div>;
+}
+
 /** The stores' price tags; until they arrive, the yen they were set at. */
 function usePrices(): (id: ProductId) => string {
   const money = useMoney((s) => s.money), account = useClub((s) => s.profile.id), [tags, setTags] = useState<Partial<Record<ProductId, string>>>({});

@@ -249,3 +249,7 @@
 .training-plan span { min-width:0; overflow-wrap:anywhere; }
 .training-plan strong { color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .training-plan .coin { color:#ffcf3d; }
+.seek .send-invite { max-width:min(100%,22em);border-color:var(--lime);background:var(--lime);color:#07110a;text-align:center; }
+.seek .invite-how { margin:0;font-size:13px; }
+@media(max-height:520px) { .seek .invite-how { display:none; } }
+.res-video { display:grid;gap:6px; } .res-video .line { width:100%; }

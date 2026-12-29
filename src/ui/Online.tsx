@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FriendList } from '../core/account';
+import { Capacitor } from '@capacitor/core';
 import { useClub } from '../app/club';
+import { linkTo } from '../app/playLink';
+import { shareNativeScore, shareScore } from '../app/shareScore';
+import { withLink } from '../core/arrival';
+import { CoinVideo } from './Store';
 import { useGame,type Duel } from '../app/store';
 import {duelRematchState,duelTableAvailable} from '../app/duelAvailability';
 import { cardOf, squadStrength } from '../core/cards';
@@ -73,10 +78,20 @@ function InviteCode({code}:{code:string}){
     }catch{/* Clipboard may be denied on a non-secure or native WebView. */}
     input.current?.focus();input.current?.select();
   };
+  const link=linkTo('invite',code),pending=useRef(false);
+  const send=async()=>{
+    if(pending.current)return;pending.current=true;setCopied(false);
+    try{
+      const text=withLink(t('inviteText'),link),said=await (Capacitor.isNativePlatform()?shareNativeScore(text):shareScore(navigator,text));
+      if(said==='copied')setCopied(true);else if(said==='manual')await copy();
+    }finally{pending.current=false;}
+  };
   return <>
+    {link&&<button className="big send-invite" data-primary onClick={()=>void send()}><b>{t('inviteSend')}</b></button>}
     <input className="code" ref={input} aria-label={t('yourCode')} value={code} readOnly inputMode="none" dir="ltr" onFocus={e=>e.currentTarget.select()}/>
-    <button className="copy-invite-code" data-primary onClick={()=>void copy()}>{t('copy')}</button>
+    <button className="copy-invite-code" data-primary={link?undefined:''} onClick={()=>void copy()}>{t('copy')}</button>
     <p className="invite-code-status" role="status">{copied?t('copied'):''}</p>
+    {link&&<p className="invite-how">{t('inviteHow')}</p>}
   </>;
 }
 function Seeking({duel,stake,cancel}:{duel:Duel;stake?:number;cancel:()=>void}){
@@ -196,6 +211,7 @@ export function DuelResult() {
             {!card && <p className="res-row"><span className="res-pips">{Array.from({ length: STREAK.card }, (_, i) => <i key={i} data-on={i < into} />)}</span><span className="res-rest">{t('streakCard', { n: STREAK.card - into, s: STREAK.stars })}</span></p>}
             <p className="res-row"><b>{t('piggyT')}</b><i><u style={{ width: `${(reward.piggy / PIGGY.matches) * 100}%` }} /></i><span>{reward.piggy} / {PIGGY.matches}</span></p>
           </div>}
+          {d.mode==='ranked' && <CoinVideo />}
         </div>
       </div>
       <footer className="res-foot">

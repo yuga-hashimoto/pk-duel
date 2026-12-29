@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Sinut on haastettu",
+"dareD":"Vastustaja sai {n}/5. Samat viisi potkua",
+"dareOldD":"Haaste on päättynyt. Kokeile päivän viittä",
+"dareAsk":"Pystytkö parempaan?",
+"dareScore":"Vastustaja {n}/5",
+"dareWin":"Voitit haasteen!",
+"dareDraw":"Tasapeli!",
+"dareLose":"Läheltä liippasi. Uudestaan?",
+"inviteSend":"Lähetä kutsulinkki",
+"inviteText":"Rangaistuspotkukisa, sinä ja minä? Avaa tämä linkki 15 minuutin kuluessa, niin aloitamme heti.",
+"inviteHow":"Ottelu alkaa, kun ystäväsi avaa linkin. Voit vaihtaa sovellusta ja palata takaisin.",
 "headerChallengeT":"5 keskityksen haaste",
 "headerChallengeComplete":"Haaste suoritettu!",
 "headerT":"Sukelluspuskeminen",

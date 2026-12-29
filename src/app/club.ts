@@ -2,6 +2,7 @@ import { CATALOG_HEADER, CATALOG_REVISION } from '../core/catalog';
 import { create } from 'zustand';
 import type { ApiError, CardReply, DrawReply, Profile, FriendList, Receipt, Ranking, RoadReply } from '../core/account';
 import { STARTER_CARDS, STARTERS, validSquad, type Squad } from '../core/cards';
+import type { Via } from '../core/arrival';
 import { ODDS_SHOWN, ROOKIE } from '../core/economy';
 import { START_RATING } from '../core/rating';
 import type { AdKind, Age, Pay } from '../core/shop';
@@ -35,6 +36,8 @@ export class Club {
   private joining: Promise<boolean> | null = null;
   /** something is sold on this device: purchases are read at every sign-in, so none gets lost */
   sells = false;
+  /** the kind of link that brought this visitor; said once, when the account is made */
+  via: Via | null = null;
   constructor(private readonly vault: Vault, private readonly fetcher: typeof fetch = (...a) => fetch(...a)) {}
 
   async open(): Promise<void> {
@@ -85,7 +88,7 @@ export class Club {
     const g = useClub.getState(); if (g.net !== 'online') g.set({ net: 'connecting' });
     try {
       if (this.token) { await this.keep(await this.call<Profile>('me')); await this.flushSquad(); return true; }
-      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name }); this.token = r.token;
+      const r = await this.call<{ token: string; profile: Profile }>('join', { name: g.profile.name, ...(this.via ? { via: this.via } : {}) }); this.token = r.token;
       // Queue the token write first, then display the successful server profile
       // without waiting for the local transaction. Connect still awaits both writes.
       const tokenWrite=this.vault.save('token',r.token);

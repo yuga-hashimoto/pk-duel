@@ -4,7 +4,7 @@
   "main": "server/index.ts",
   "compatibility_date": "2026-12-01",
   "alias": { "@dimforge/rapier3d-compat": "./server/rapier.ts" },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/", "/about", "/ja", "/robots.txt", "/sitemap.xml"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }, { "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub", "Room"] }],
   "observability": { "enabled": true },

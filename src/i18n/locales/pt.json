@@ -1,5 +1,16 @@
 {
 "ui":{
+"dareT":"Você foi desafiado",
+"dareD":"Fez {n}/5. As mesmas cinco cobranças",
+"dareOldD":"Este desafio acabou. Tente as cinco de hoje",
+"dareAsk":"Consegue superar?",
+"dareScore":"Rival {n}/5",
+"dareWin":"Desafio vencido!",
+"dareDraw":"Empate!",
+"dareLose":"Foi por pouco. De novo?",
+"inviteSend":"Enviar link de convite",
+"inviteText":"Uma disputa de pênaltis, eu e você? Abra este link em até 15 minutos e começamos na hora.",
+"inviteHow":"A partida começa quando seu amigo abre o link. Você pode trocar de aplicativo e voltar.",
 "headerChallengeT":"Desafio de 5 cruzamentos",
 "headerChallengeComplete":"Desafio concluído!",
 "headerT":"Cabeceamento de mergulho",

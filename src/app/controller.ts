@@ -65,7 +65,7 @@ import { useGame, type Duel, type ReviewedKick, type Stamp, type Hud, type Scree
 import { CUP, cupResult } from '../core/cup';
 import type { KickOptions } from '../core/session';
 
-export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; dailyArchive?:true; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
+export interface MatchConfig { mode: 'shootout' | 'shooter' | 'keeper'; difficulty: Difficulty; opponent: string | null; cup?: number; daily?: number; dailyArchive?:true; /** score to beat from a challenge link: shown, never saved or rewarded */ dare?: number; soloLength?: SoloLength; survival?: boolean; suddenOnly?: boolean }
 type Stage = 'menu' | 'intro' | 'live' | 'after' | 'replay' | 'show';
 type Flow = { kind: 'match'; cfg: MatchConfig; shootout: Shootout | null; kicks: ReviewedKick[]; setups: KickOptions[]; rematch?:SoloRematch;playerCard?:{id:string;level:number}; playerLineup:{squad:Squad;owned:Owned}; keepers: readonly string[]; takers: readonly string[] } | { kind: 'tutorial'; course: Course; step: number; single?:true; retry?: KickOptions } | { kind: 'practice'; s: Scenario; chosenTechnique?:Technique; progress: PracticeProgress; byPace:readonly PaceProgress[]; byRunUp:readonly RunUpProgress[]; byOpponent:readonly OpponentProgress[]; recentResults:readonly PracticeResult[]; paceStreak: number; recordImproved:boolean; tour:TargetTour|null; recordKey:string|null; previousRecordKey:string|null; recordStreak:number; tourLap:TourLap|null;setTrack?:SetComparison|null;priorSet?:SetReference } | { kind: 'duel'; link: DuelLink; judged: number; corrections: number; n: number } | null;
 
@@ -367,15 +367,24 @@ export class GameController {
     this.angle = 'strike'; this.follow = 0; this.audio.setSlow(true, 2600); this.view.resetBall();
     useGame.getState().patchHud({ replay: true });
   }
-  startDaily(): void {
+  startDaily(dare?:number): void {
     const c = dailyChallenge(dayOf(Date.now()));
-    this.startMatch({ mode:c.role, difficulty:'pro', opponent:null, daily:c.day });
+    this.startMatch({ mode:c.role, difficulty:'pro', opponent:null, daily:c.day, ...(dare===undefined?{}:{dare}) });
   }
   /** A past deterministic challenge is always practice; no streak, best or match record mutation. */
-  startDailyArchive(day:number):void {
+  startDailyArchive(day:number,dare?:number):void {
     if(!isDailyArchiveDay(day,dayOf(Date.now())))return;
     const c=dailyChallenge(day);
-    this.startMatch({mode:c.role,difficulty:'pro',opponent:null,daily:day,dailyArchive:true});
+    this.startMatch({mode:c.role,difficulty:'pro',opponent:null,daily:day,dailyArchive:true,...(dare===undefined?{}:{dare})});
+  }
+  /** The home card of a challenge: the same five kicks, or today's without a comparison once they are over a week old. */
+  acceptDare():void {
+    const {dare,set}=useGame.getState();if(!dare)return;
+    set({dare:null});
+    const today=dayOf(Date.now());
+    if(dare.day===today)this.startDaily(dare.score);
+    else if(isDailyArchiveDay(dare.day,today))this.startDailyArchive(dare.day,dare.score);
+    else this.startDaily();
   }
   /** Fixed Pro, level-one card in either role: separate from rewards and the regular series. */
   startSurvival(role:Role='shooter'): void { this.startMatch({mode:role,difficulty:'pro',opponent:null,survival:true}); }
@@ -1052,7 +1061,7 @@ export class GameController {
           survival = {score:survivalScore(streak),best,newBest:best>g.settings[key]};
           this.saveSettings({[key]:best});
         }
-        g.set({ screen: 'result', result: { daily, survival, ...(f.rematch?{rematchPrevious:f.rematch.previous}:{}), suddenOnly:f.cfg.suddenOnly, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) void this.club.cpuMatch();
+        g.set({ screen: 'result', result: { daily, survival, ...(f.cfg.dare===undefined?{}:{dare:f.cfg.dare}), ...(f.rematch?{rematchPrevious:f.rematch.previous}:{}), suddenOnly:f.cfg.suddenOnly, cupStage: f.cfg.cup, mode: f.cfg.mode, won: f.shootout ? winner === 'you' : null, kicks: f.kicks, you: f.shootout ? kicksOf(f.shootout, 'you') : f.kicks.map((k) => k.success), cpu: f.shootout ? kicksOf(f.shootout, 'cpu') : [] } }); if (f.shootout && f.cfg.cup === undefined && f.cfg.daily === undefined && !f.cfg.survival && !f.cfg.suddenOnly) void this.club.cpuMatch();
         this.finalWhistle(winner === 'cpu'); this.demo(); return;
       }
     }
@@ -1092,6 +1101,8 @@ export class GameController {
   }
   /** Said where the match was asked for: at home, or on the page for friends. */
   private failed(why: ApiError): void { if(why==='old')useClub.getState().set({net:'old'});this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
+  /** The page is hidden or back: an open invitation has to know. */
+  setAway(away: boolean): void { if (this.flow?.kind === 'duel') this.flow.link.setAway(away); }
   toLobby(): void { this.cancelSeek(); useGame.getState().set({ screen: 'lobby' }); if (useClub.getState().net !== 'online') void this.club.connect(); }
   sound(name: Parameters<GameAudio['play']>[0]): void { this.audio.play(name); }
   cancelSeek(): void { this.seekRequest=null;if (this.flow?.kind === 'duel') { this.flow.link.close(); this.flow = null; } useGame.getState().set({ duel: null }); if (this.stage !== 'menu') this.demo(); }

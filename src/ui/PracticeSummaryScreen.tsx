@@ -2,6 +2,8 @@ import {RUN_UP_ORDER} from '../core/kick';
 import {kickKey,runKey} from './Kicks';
 import {PracticeScoreImage} from './ScoreImage';
 import {ScorePreview} from './ResultActions';
+import {linkTo} from '../app/playLink';
+import {withLink} from '../core/arrival';
 import {practiceScoreModel,practiceScoreText} from '../app/shareScore';
 import {KeeperOutcomeReport} from './KeeperOutcomeReport';
 import {useId,useMemo,useState} from 'react';
@@ -65,7 +67,7 @@ export function PracticeSummaryScreen(){
       {s.limit&&!tour&&p.attempts>=s.limit&&<p className="note practice-set-complete">{t('practiceSetComplete')}</p>}
       <p className="note">{t('practiceSummaryD')}</p>
       {share&&<section className="practice-share"><button type="button" className="line practice-share-toggle" aria-expanded={shared===summary} onClick={()=>setShared(v=>v===summary?null:summary)}>{t('shareScore')}</button>
-        {shared===summary&&<ScorePreview text={practiceScoreText(share,t('appName'))}><PracticeScoreImage model={share}/></ScorePreview>}</section>}
+        {shared===summary&&<ScorePreview text={withLink(practiceScoreText(share,t('appName')),linkTo('share'))}><PracticeScoreImage model={share}/></ScorePreview>}</section>}
       <button className="line practice-summary-back" onClick={back}><b>{backText}</b></button>
     </section>
   </Panel>;
