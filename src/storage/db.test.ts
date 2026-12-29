@@ -153,3 +153,11 @@ it('retains independent completed FK and guarded-cross bests without inventing o
   expect(await b.loadSettings()).toEqual({...DEFAULTS,headerTargetBest:3,freeKickBest:0,guardedCrossBest:5});
   expect(b.all()).toHaveLength(0);b.close();
 });
+
+it('keeps a separate validated best for completed volley challenges across old data and reload',async()=>{
+  expect(sanitize({guardedCrossBest:4})).toMatchObject({guardedCrossBest:4,volleyCrossBest:null});
+  for(const v of [undefined,null,NaN,Infinity,-1,1.5,6,'3',{}])expect(sanitize({volleyCrossBest:v}).volleyCrossBest).toBeNull();
+  expect(sanitize({volleyCrossBest:0}).volleyCrossBest).toBe(0);
+  const a=await Storage.open('volley-cross-best');await a.saveSettings({...DEFAULTS,guardedCrossBest:1,volleyCrossBest:5});a.close();
+  const b=await Storage.open('volley-cross-best');expect(await b.loadSettings()).toMatchObject({guardedCrossBest:1,volleyCrossBest:5});expect(b.all()).toHaveLength(0);b.close();
+});
