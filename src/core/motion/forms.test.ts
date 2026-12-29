@@ -52,13 +52,13 @@ function apart(a: readonly Frame[], b: readonly Frame[]): number {
 
 describe('forms', () => {
   it('are all there, in order, and a card always moves as big as before', () => {
-    expect([...FORM_ORDER].sort()).toEqual(Object.keys(FORMS).sort()); expect(new Set(FORM_ORDER).size).toBe(28);
+    expect([...FORM_ORDER].sort()).toEqual(Object.keys(FORMS).sort()); expect(new Set(FORM_ORDER).size).toBe(29);
     const flairs = ['draven', 'han', 'aoi', 'vega', 'sorel', 'nyberg', 'okoro', 'moreau'].map(flairOf);
     for (const f of flairs) { expect(f).toBeGreaterThanOrEqual(0.75); expect(f).toBeLessThanOrEqual(1.15); }
     expect(new Set(flairs).size).toBeGreaterThan(5); expect(flairOf('aoi')).toBe(flairOf('aoi'));
   });
 
-  describe.each(FORM_ORDER)('%s', (form) => {
+  describe.each(FORM_ORDER.filter(f=>!FORMS[f].headStrike))('%s', (form) => {
     it.each(FEET)('%s foot: solid on the grass, meets the ball where classic does, and tells the same truth', (foot) => {
       const mine = plan(form, foot), frames = kick(mine), classic = kick(plan(form, foot, { form: 'classic' })), K = foot === 'right' ? 'R' : 'L';
       for (const f of frames) {
@@ -99,7 +99,7 @@ describe('forms', () => {
   });
 
   it('keeps its feet with every kind of kick', () => {
-    for (const technique of ['instep', 'curl', 'outside', 'low', 'panenka'] as const) for (const form of FORM_ORDER.filter(f=>f!=='backheel'&&f!=='toePoke')) {
+    for (const technique of ['instep', 'curl', 'outside', 'low', 'panenka'] as const) for (const form of FORM_ORDER.filter(f=>f!=='backheel'&&f!=='toePoke'&&!FORMS[f].headStrike)) {
       const mine = contact(kick(plan(form, 'right'), 'none', technique)), classic = contact(kick(plan(form, 'right', { form: 'classic' }), 'none', technique));
       expect(mine.ankle.R.distanceTo(classic.ankle.R), `${form} ${technique}`).toBeLessThan(0.01);
     }

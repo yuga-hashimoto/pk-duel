@@ -6,7 +6,7 @@ const request = (method:string,path:string,revision?:string) => new Request('htt
 describe('catalog compatibility before account operations',()=>{
   it.each(['GET me','GET ranking','POST join','POST login','POST squad','POST refill','POST buy','POST train','POST draw','POST piggy','POST road','POST sync','POST age','POST photo','POST avatar','POST cpu','GET receipts','GET friends'])('requires the exact catalog for %s',async what=>{
     const [method,path]=what.split(' ') as [string,string];
-    for(const revision of [undefined,'1','3','2, 1']){
+    for(const revision of [undefined,'1','2','4','3, 2']){
       const rejected=catalogRejection(request(method,path,revision),path);
       expect(rejected?.status).toBe(409);expect(await rejected?.json()).toEqual({error:'old'});
     }

@@ -7,6 +7,8 @@ import type { BallState, BoneName, Outcome, Pose, Vec2, Vec3 } from './types';
 
 export type HitKind = 'glove' | 'body' | 'post' | 'ground' | 'net';
 export interface Hit { kind: HitKind; speed: number; pos: Vec3; bone?: BoneName }
+/** Fixed practice mannequins; only a dedicated set-piece world supplies these. */
+export interface WallObstacle {x:number;z:number;radius:number;height:number}
 
 /** Keeper collision capsules, laid on the rendered skeleton: [bone, from, to, radius]. Local coordinates of the bone. */
 type Cap = readonly [BoneName, readonly [number, number, number], readonly [number, number, number], number];
@@ -44,7 +46,7 @@ export class PkWorld {
   hits: Hit[] = [];
   outcome: Outcome | null = null;
   crossing: Vec2 | null = null;
-  touchedKeeper = false; touchedPost = false;
+  touchedKeeper = false; touchedPost = false; touchedWall = false;
   firstTouch: BoneName | null = null;
   /** ball held by the keeper */
   held = false;
@@ -56,6 +58,7 @@ export class PkWorld {
   private readonly body: RAPIER.RigidBody;
   private readonly collider: RAPIER.Collider;
   private readonly kinds = new Map<number, HitKind>();
+  private readonly wallParts = new Set<number>();
   private readonly bones = new Map<number, BoneName>();
   private readonly parts: Part[] = [];
   private readonly fk = new Fk();
@@ -64,7 +67,7 @@ export class PkWorld {
   private readonly prev: Vec3 = { x: 0, y: 0, z: 0 };
   private readonly q = new Quaternion(); private readonly v = new Vector3(); private readonly v2 = new Vector3();
 
-  constructor() {
+  constructor(wall:readonly WallObstacle[] = []) {
     const w = this.world; w.timestep = DT;
     w.integrationParameters.numSolverIterations = 6;
     const fixed = (d: RAPIER.ColliderDesc, kind: HitKind, e: number, f: number) =>
@@ -90,6 +93,10 @@ export class PkWorld {
     fixed(RAPIER.ColliderDesc.cuboid(BOARD_X, BOARD_H / 2, 0.05).setTranslation(0, BOARD_H / 2, BOARD_Z - 0.05), 'ground', 0.3, 0.5);
     fixed(RAPIER.ColliderDesc.cuboid(BOARD_X, BOARD_H / 2, 0.05).setTranslation(0, BOARD_H / 2, BOARD_FRONT_Z + 0.05), 'ground', 0.3, 0.5);
     for (const s of [-1, 1]) fixed(RAPIER.ColliderDesc.cuboid(0.05, BOARD_H / 2, 60).setTranslation(s * (BOARD_X + 0.05), BOARD_H / 2, 50), 'ground', 0.3, 0.5);
+    for(const d of wall){
+      const handle=w.createCollider(RAPIER.ColliderDesc.capsule(d.height/2-d.radius,d.radius).setTranslation(d.x,d.height/2,d.z).setRestitution(.25).setFriction(.5)).handle;
+      this.kinds.set(handle,'body');this.wallParts.add(handle);
+    }
     this.reset();
   }
 
@@ -97,7 +104,7 @@ export class PkWorld {
     Object.assign(this.ball.pos, { x: 0, y: BALL_R, z: SPOT_Z });
     Object.assign(this.ball.vel, { x: 0, y: 0, z: 0 }); Object.assign(this.ball.spin, { x: 0, y: 0, z: 0 });
     this.ball.quat = [0, 0, 0, 1];
-    this.outcome = null; this.crossing = null; this.firstTouch = null; this.touchedKeeper = this.touchedPost = this.held = this.dead = this.live = false;
+    this.outcome = null; this.crossing = null; this.firstTouch = null; this.touchedKeeper = this.touchedPost = this.touchedWall = this.held = this.dead = this.live = false;
     this.time = this.settled = 0; this.hits = []; this.netHit = this.inside = false; this.wobble = null;
     this.body.setTranslation(this.ball.pos, true); this.body.setLinvel(this.ball.vel, true); this.body.setAngvel(this.ball.spin, true);
     this.body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
@@ -162,6 +169,7 @@ export class PkWorld {
     const change = Math.hypot(vel.x - before.x, vel.y - before.y, vel.z - before.z);
     const bone = this.bones.get(handle);
     this.hits.push({ kind, speed: Math.min(speed, change), pos: { ...pos }, ...(bone ? { bone } : {}) });
+    if(this.wallParts.has(handle)){this.touchedWall=true;return;}
     if (kind === 'post') this.touchedPost = true;
     if (kind !== 'glove' && kind !== 'body') return;
     this.touchedKeeper = true; this.firstTouch ??= bone ?? null;

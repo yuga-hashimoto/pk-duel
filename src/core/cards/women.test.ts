@@ -11,9 +11,9 @@ describe('women athletes', () => {
   it('appends a woman at every rarity for both positions without rewriting existing cards', () => {
     expect(WOMEN_TAKERS.map(c=>c.rarity)).toEqual([1,2,3,4,5]);
     expect(WOMEN_KEEPERS.map(c=>c.rarity)).toEqual([1,2,3,4,5]);
-    expect(TAKERS.slice(-5)).toEqual(WOMEN_TAKERS);
+    expect(TAKERS.slice(-6,-1)).toEqual(WOMEN_TAKERS);
     expect(GOALIES.slice(-5)).toEqual(WOMEN_KEEPERS);
-    expect(CARDS.slice(-10)).toEqual(women);
+    expect(CARDS.slice(-11,-1)).toEqual(women);
     expect(validSquad(STARTERS,STARTER_CARDS)).toBe(true);
     for(const c of women){
       const existing=CARDS.filter(x=>x.kind===c.kind&&x.rarity===c.rarity&&x.profile.look.silhouette!=='woman').map(x=>strengthOf(x,1));

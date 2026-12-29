@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Utfordring fullført!",
 "headerT":"Stupeheading",
 "headerD":"Innleggstrening · Åpent mål · Ingen belønninger",
+"crossFinishT":"Avslutning på innlegg",
+"crossFinishD":"Les keeperen og head mot den åpne siden · Ingen belønninger",
 "headerDiveEarlier":"Prøv å stupe tidligere neste gang.",
 "headerDiveLater":"Prøv å stupe senere neste gang.",
 "headerCue":"Se innlegget og velg retning rett før ballen når hodet.",
@@ -763,6 +765,14 @@
 "form_iai":"Hurtigtrekk",
 "form_toePoke":"Tåstøt",
 "form_backheel":"Hælspark",
+"form_divingHeader":"Stupeheading",
+"freeKickT":"Frispark",
+"freeKickD":"Velg mål, kraft og skru. Ta tilløp og treff riktig tidspunkt.",
+"freeKickPower":"Kraft",
+"freeKickCurve":"Skru",
+"freeKickShoot":"Skyt",
+"freeKickRelease":"Skyt i det grønne feltet",
+"freeKickWall":"Traff muren",
 "form_rabona":"Rabona",
 "form_gunslinger":"Revolvermann"
 },
@@ -792,6 +802,7 @@
 "theyMissed":"Han sprakk under presset"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Flatt · Stupeheading","Kaster seg med hodet først mot den stillestående ballen.","Se på hoftene og hodet rett før kontakten."],
 "sato":["Ichiro Sato","Kontormann, hjemme klokka fem","Jobber aldri overtid og drøyer ikke en straffe.","Kort tilløp, lavt og trygt. Ingen overraskelser."],
 "manabu":["Pugghesten Manabu","Har regnet ut alt","Vinkler og vind er løst. Eksamensnervene ikke.","Sprer under press. Gjør ham nervøs."],
 "gen":["Bonden Gen","Bein som drar opp reddiker","Oppe klokka fire. Et åkerskudd langs bakken.","Nesten alltid lavt. Gå tidlig ned."],

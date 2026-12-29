@@ -5,6 +5,7 @@ import { ANKLE_H, LEG, PoseBuilder, createPose, mirrorPose, type Side } from '..
 import { scalePose } from '../pose';
 import type { Foot, Pose, ShooterCues, Technique, Vec2 } from '../types';
 import { FORMS, type Actor, type FormId, type KickForm, type Steps } from './forms';
+import {DivingPenaltyMotion} from './divingPenaltyMotion';
 
 export interface Deception {
   /** Aim x that the eyes and shoulders pretend to go for. */
@@ -149,12 +150,14 @@ export class ShooterMotion {
   private readonly pelvis: { x: Key[]; z: Key[] };
   private idle = 0;
   private readonly form: KickForm;
+  private readonly penaltyHeader:DivingPenaltyMotion|null;
   private readonly show: Show;
 
   constructor(readonly plan: ShooterPlan, technique: Technique = 'inside', readonly celebration: Celebration = 'jump') {
     this.k = plan.foot === 'right' ? 1 : -1;
     this.sw = { ...SWINGS[technique] };
     this.form = FORMS[plan.form ?? 'classic'];
+    this.penaltyHeader=this.form.headStrike?new DivingPenaltyMotion():null;
     this.show = new Show(plan.flair ?? 1);
     this.steps = planSteps(plan, this.form.steps, this.form.backHeel ? {x:0.26,z:0.36} : this.form.crossBehind ? {x:0.29,z:-0.035} : PLANT, this.form.backHeel);
     const at = (back: number) => this.steps[this.steps.length - 1 - back]?.t ?? 9;
@@ -299,6 +302,7 @@ export class ShooterMotion {
     b.build(k === 1 ? this.pose : this.raw);
     if (k === -1) mirrorPose(this.raw, this.pose);
     scalePose(this.pose, this.plan.scale ?? 1, SPOT_Z);
+    this.penaltyHeader?.apply(this.pose,t,cues,this.plan.scale??1);
   }
 
   private holdAmount(t: number): number { return this.plan.stutters.length ? smooth(this.holdFrom, this.holdFrom + 0.12, t) * (1 - smooth(this.holdTo - 0.12, this.holdTo, t)) : 0; }

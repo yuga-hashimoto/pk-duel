@@ -2,13 +2,15 @@ import {Quaternion,Vector3} from 'three';
 import {solveLaunch} from './ball';
 import {BALL_R,DT,GRAVITY} from './constants';
 import {clamp,lerp,smooth} from './mathx';
+import {KeeperMotion} from './motion/keeperMotion';
 import {createPose,copyPose,Fk,PoseBuilder} from './pose';
 import type {Pose,Vec3} from './types';
 import type {PkWorld} from './world';
 
 export type HeaderAim=-1|0|1;
-export interface HeaderServe{side:-1|1;arrival:number}
-export type HeaderResult='goal'|'miss'|'noContact';
+/** The guarded mode selects a visible, committed lane before serving, never from the player's aim. */
+export interface HeaderServe{side:-1|1;arrival:number;guard?:HeaderAim}
+export type HeaderResult='goal'|'saved'|'miss'|'noContact';
 export type HeaderTimingHint='earlier'|'later'|'noInput';
 export interface HeaderContact{pose:Pose;ball:Vec3;forehead:Vec3;time:number}
 export const HEADER_DIVE_CONTACT=.42;
@@ -81,9 +83,25 @@ export class HeaderDrill{
   readonly incoming={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:3,z:0},quat:[0,0,0,1] as [number,number,number,number]};
   readonly offPitch=createPose();
   private from:Vec3={...ZERO};private launch:Vec3={...ZERO};
-  constructor(private readonly world:PkWorld,private feed:HeaderServe){this.offPitch.root=[50,.95,25];this.prepare();}
+  private keeper:KeeperMotion|null=null;
+  constructor(private readonly world:PkWorld,private feed:HeaderServe){this.offPitch.root=[50,.95,25];this.prepare();this.resetKeeper();}
   get ball(){return this.contact?this.world.ball:this.incoming;}
   get pose(){return this.motion.pose;}
+  get keeperPose(){return this.keeper?.pose??this.offPitch;}
+  get guarded(){return !!this.keeper;}
+  private resetKeeper():void{
+    const guard=this.feed.guard;
+    this.keeper=guard===undefined?null:new KeeperMotion({offset:guard*.7});
+    if(this.keeper){this.keeper.step(0,0,null);this.world.setKeeper(this.keeper.pose,true);}
+  }
+  /** A lane is chosen before the cross. Its visible offset and dive never read
+   * the player's hidden direction, and only actual capsules can stop the ball. */
+  private stepKeeper():void{
+    const k=this.keeper,guard=this.feed.guard;if(!k||guard===undefined)return;
+    const arrival=clamp(this.feed.arrival,1.15,1.7);
+    if(!k.dive&&this.time>=arrival-.15)k.commit({x:2.35*guard,y:1.02},{load:.10,tell:1,arrive:arrival+.49,maxLoad:.2});
+    k.holding=this.world.held;k.step(DT,this.time,null);this.world.setKeeper(k.pose,!this.contact);
+  }
   private prepare():void{
     const arrival=clamp(this.feed.arrival,1.15,1.7),ideal=this.motion.update(HEADER_DIVE_CONTACT),head=headerForehead(ideal),normal=headNormal(ideal);
     // Cross passes against the front surface, not through the skull or feet.
@@ -93,7 +111,7 @@ export class HeaderDrill{
     this.motion.update(null);this.cross(0);
   }
   serve(feed:HeaderServe=this.feed):void{
-    this.feed=feed;this.time=0;this.inputAt=null;this.contact=null;this.result=null;this.resultAt=null;this.aim=0;this.active=true;this.world.reset();this.prepare();
+    this.feed=feed;this.time=0;this.inputAt=null;this.contact=null;this.result=null;this.resultAt=null;this.aim=0;this.active=true;this.world.reset();this.prepare();this.resetKeeper();
   }
   interrupt():void{
     this.serve();this.active=false;
@@ -108,8 +126,8 @@ export class HeaderDrill{
   step():void{
     if(!this.active||(this.result&&!this.tailActive))return;
     this.time+=DT;const age=this.inputAt===null?null:this.time-this.inputAt;
-    this.motion.update(age,this.aim);
-    if(this.contact){this.world.step();if(this.result===null){if(this.world.outcome)this.result=this.world.outcome==='goal'?'goal':'miss';else if(this.time>4)this.result='miss';if(this.result)this.resultAt=this.time;}return;}
+    this.motion.update(age,this.aim);this.stepKeeper();
+    if(this.contact){this.world.step();if(this.result===null){if(this.world.outcome)this.result=this.world.outcome==='goal'?'goal':this.world.outcome==='saved'?'saved':'miss';else if(this.time>(this.guarded?this.contact.time+3.7:4))this.result='miss';if(this.result)this.resultAt=this.time;}return;}
     this.cross(this.time);
     if(age!==null&&age>=.21&&age<=.51){
       const forehead=headerForehead(this.pose),p=this.incoming.pos,n=headNormal(this.pose),dx=p.x-forehead.x,dy=p.y-forehead.y,dz=p.z-forehead.z;

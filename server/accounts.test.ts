@@ -285,13 +285,13 @@ describe('receipts and social challenges',()=>{
 
 describe('catalog transition for a room still running older code',()=>{
   const options={cpu:null,friendly:false,stake:50} as const;
-  it('credits a booked legacy result once and keeps only its card preview away from the old room',async()=>{
+  it.each([undefined,5,6])('credits a booked legacy protocol %s result once and keeps its card preview away from the old room',async protocol=>{
     const x=id((await a.join('legacy-win')).token),y=id((await a.join('legacy-loss')).token);
     db.exec('UPDATE players SET streak=?,duels=? WHERE id=?',2,ROOKIE.matches,x);
     db.exec('UPDATE players SET duels=? WHERE id=?',ROOKIE.matches,y);
     const before=[a.profile(x)!,a.profile(y)!] as const,players=[a.info(x)!,a.info(y)!] as const;
     expect(a.stake('legacy-match',[x,y],50)).toEqual([]);
-    const received=settleCatalogRoom(a,undefined,'legacy-match',players,report(),options);
+    const received=settleCatalogRoom(a,protocol,'legacy-match',players,report(),options);
     expect(received[0]).toMatchObject({card:null});expect(received[0]!.coins).toBeGreaterThan(0);
     const stored=a.settle('legacy-match',players,report(),options);
     expect(stored[0]!.card).not.toBeNull();
@@ -299,6 +299,7 @@ describe('catalog transition for a room still running older code',()=>{
     expect(after[0].wins).toBe(before[0].wins+1);expect(after[1].losses).toBe(before[1].losses+1);
     expect(after[0].owned[stored[0]!.card!.id]).toBeGreaterThanOrEqual(1);
     expect(settleCatalogRoom(a,5,'legacy-match',players,report(),options)).toEqual(received);
+    expect(settleCatalogRoom(a,6,'legacy-match',players,report(),options)).toEqual(received);
     expect(a.profile(x)!.coins).toBe(after[0].coins);expect(a.profile(y)!.coins).toBe(after[1].coins);
     expect(a.receipts(x)[0]).toMatchObject({state:'settled'});
     // The retained receipt still blocks duplicate credit after old result
@@ -307,7 +308,7 @@ describe('catalog transition for a room still running older code',()=>{
     expect(settleCatalogRoom(a,undefined,'legacy-match',players,report(),options)).toEqual([null,null]);
     expect(a.profile(x)!.coins).toBe(after[0].coins);expect(a.profile(x)!.wins).toBe(after[0].wins);
   });
-  it('does not settle an unbooked legacy report, and safely returns an absent match once',async()=>{
+  it.each([5,6])('does not settle an unbooked protocol %s report, and safely returns an absent match once',async protocol=>{
     const x=id((await a.join('legacy-absent')).token),y=id((await a.join('legacy-other')).token);
     for(const p of [x,y])db.exec('UPDATE players SET duels=? WHERE id=?',ROOKIE.matches,p);
     const players=[a.info(x)!,a.info(y)!] as const,before=a.profile(x)!.coins;
@@ -316,13 +317,14 @@ describe('catalog transition for a room still running older code',()=>{
     expect(a.stake('legacy-absent',[x,y],50)).toEqual([]);expect(a.profile(x)!.coins).toBe(before-50);
     expect(settleCatalogRoom(a,PROTOCOL+1,'legacy-absent',players,report(),options)).toEqual([null,null]);expect(a.receipts(x)[0]?.state).toBe('pending');
     const absent=report({reason:'absent',kicks:0,score:[0,0]});
-    expect(settleCatalogRoom(a,5,'legacy-absent',players,absent,options)).toEqual([null,null]);
+    expect(settleCatalogRoom(a,protocol,'legacy-absent',players,absent,options)).toEqual([null,null]);
+    expect(a.profile(x)!.coins).toBe(before);expect(a.receipts(x)[0]?.state).toBe('returned');
     expect(settleCatalogRoom(a,undefined,'legacy-absent',players,absent,options)).toEqual([null,null]);
     expect(a.profile(x)!.coins).toBe(before);expect(a.receipts(x)[0]).toMatchObject({state:'returned'});
     expect(a.profile(x)!.wins).toBe(0);
   });
   it('retains full modern rewards and rejects all old renew/open versions',async()=>{
-    expect(currentRoomProtocol(undefined)).toBe(false);expect(currentRoomProtocol(5)).toBe(false);expect(currentRoomProtocol(PROTOCOL+1)).toBe(false);expect(currentRoomProtocol(PROTOCOL)).toBe(true);
+    expect(currentRoomProtocol(undefined)).toBe(false);expect(currentRoomProtocol(5)).toBe(false);expect(currentRoomProtocol(6)).toBe(false);expect(currentRoomProtocol(PROTOCOL+1)).toBe(false);expect(currentRoomProtocol(PROTOCOL)).toBe(true);
     const x=id((await a.join('modern-win')).token),y=id((await a.join('modern-loss')).token);
     db.exec('UPDATE players SET streak=? WHERE id=?',2,x);
     const players=[a.info(x)!,a.info(y)!] as const;
@@ -337,6 +339,7 @@ describe('catalog transition for a room still running older code',()=>{
     const before=a.profile(x)!.coins,renew=()=>a.stake('new-booking',[x,y],50);
     expect(renewCatalogRoom(undefined,renew)).toBe('coins');
     expect(renewCatalogRoom(5,renew)).toBe('coins');
+    expect(renewCatalogRoom(6,renew)).toBe('coins');
     expect(a.profile(x)!.coins).toBe(before);expect(a.receipts(x).some(r=>r.game==='new-booking')).toBe(false);
     expect(renewCatalogRoom(PROTOCOL,renew)).toEqual([]);expect(a.receipts(x).some(r=>r.game==='new-booking')).toBe(true);
   });

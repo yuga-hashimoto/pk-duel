@@ -45,17 +45,17 @@ describe('every kick is its own kick', () => {
       if (t === 'low') expect(c.y).toBeLessThan(0.35); else expect(Math.abs(c.y - 1), t).toBeLessThan(0.02);
     }
   });
-  it('rabona and backheel keep the chosen launch and timing rather than silently changing shot physics',()=>{
+  it('rabona, backheel and the arcade diving header keep the chosen launch and timing rather than silently changing shot physics',()=>{
     for(const playerFoot of ['left','right'] as const) {
       const base={...sim(5,'shooter').o,human:'both' as const,playerFoot};
       for(const technique of ['inside','curl','outside','instep','low','panenka','knuckle'] as const) {
-        const shoot=(form:'classic'|'rabona'|'backheel')=>{
+        const shoot=(form:'classic'|'rabona'|'backheel'|'divingHeader')=>{
           const s=new KickSim({...base,skill:{shooter:{...PLAIN_SHOOTER,form}}});
           const shot={technique,aim:{x:-2.4,y:1.2},power:0.7,curl:0.35};
           return play(s,x=>({...idleInput(),start:true,shot:x.t>LAST_RELEASE-0.04?shot:null}));
         };
         const ordinary=shoot('classic');
-        for(const form of ['rabona','backheel'] as const){
+        for(const form of ['rabona','backheel','divingHeader'] as const){
         const cross=shoot(form);
         expect(cross.technique).toBe(technique);
         expect(cross.speed).toBe(ordinary.speed);

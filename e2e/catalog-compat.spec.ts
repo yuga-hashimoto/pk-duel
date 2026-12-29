@@ -13,7 +13,7 @@ test('older catalog cannot read new cards or mutate coins and squad',async({requ
   const {token}=await fresh.json() as {token:string};
   const legacy={authorization:`Bearer ${token}`},current={...legacy,[CATALOG_HEADER]:CATALOG_REVISION};
   const before=await (await request.get('/api/me',{headers:current})).json() as Profile;
-  for(const headers of [legacy,{...legacy,[CATALOG_HEADER]:'1'}]){
+  for(const headers of [legacy,{...legacy,[CATALOG_HEADER]:'1'},{...legacy,[CATALOG_HEADER]:'2'}]){
     for(const path of ['me','ranking']){
       const r=await request.get('/api/'+path,{headers});expect(r.status()).toBe(409);expect(await r.json()).toEqual({error:'old'});
     }
