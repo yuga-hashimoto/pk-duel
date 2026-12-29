@@ -9,6 +9,7 @@ import { cardOf, CARDS, figuresOf, MAX_FIGURE, MAX_LEVEL, PER_LEVEL, squadStreng
 import { collected, trainPrice, trainPriceToMax } from '../core/economy';
 import { CardFace, figureKeys, Stars } from './Card';
 import { CardShare } from './CardShare';
+import { SquadSuggestion } from './SquadSuggestion';
 import { ALBUM_PAGE_SIZE, AlbumFilters, useAlbum } from './AlbumFilters';
 import { useCtl, useMenuNav, useT } from './hooks';
 import { formKey, KickIcon, kickKey } from './Kicks';
@@ -167,7 +168,7 @@ export function Team() {
   }
   return (
     <Panel wide docked title={t('cards')} aside={<span className="worth"><Purse /><span className="power"><small>{t('strength')}</small>{squadStrength(squad, owned)}</span></span>}>
-      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => openCard(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : null}</section>
+      <section><SquadRow squad={squad} owned={owned} slot={slot} onPick={(i) => { setSlot(slot === i ? null : i); setKind(i < 0 ? 'keeper' : 'taker'); }} />{chosen ? <button className="line" onClick={() => openCard(chosen)}><b>{t('trainWho', { name: cardText(lang, chosen.profile, 'name') })}</b></button> : <SquadSuggestion />}</section>
       <section ref={section}><div className="tabs">{(['taker', 'keeper'] as const).map((k) => <button key={k} aria-pressed={k === kind} onClick={() => { setKind(k); if (slot !== null && (slot < 0) !== (k === 'keeper')) setSlot(null); }}>{t(k === 'taker' ? 'takers' : 'keepers')}</button>)}<span>{t('collected', { n: collected(owned), m: CARDS.length })}</span></div><AlbumFilters album={album} />
         <div className="album">{list.map(c=>{
           const level=owned[c.id],using=mine.includes(c.id),name=level?cardText(lang,c.profile,'name'):null;
