@@ -1,0 +1,955 @@
+{
+  "desktop": {
+    "album-filters.spec.ts": {
+      "seconds": 11.3,
+      "tests": 1
+    },
+    "album-max.spec.ts": {
+      "seconds": 7.6,
+      "tests": 1
+    },
+    "album-player-labels.spec.ts": {
+      "seconds": 8.1,
+      "tests": 1
+    },
+    "album-styles.spec.ts": {
+      "seconds": 10.6,
+      "tests": 1
+    },
+    "boot-recovery.spec.ts": {
+      "seconds": 1.1,
+      "tests": 1
+    },
+    "boot-shell.spec.ts": {
+      "seconds": 3.6,
+      "tests": 1
+    },
+    "camera-motion.spec.ts": {
+      "seconds": 19.2,
+      "tests": 3
+    },
+    "card-form.spec.ts": {
+      "seconds": 23.3,
+      "tests": 1
+    },
+    "card-max-preview.spec.ts": {
+      "seconds": 72,
+      "tests": 3
+    },
+    "card-share.spec.ts": {
+      "seconds": 25.9,
+      "tests": 2
+    },
+    "card-training-feedback.spec.ts": {
+      "seconds": 33,
+      "tests": 3
+    },
+    "card-trial.spec.ts": {
+      "seconds": 97.4,
+      "tests": 3
+    },
+    "catalog-compat.spec.ts": {
+      "seconds": 0.5,
+      "tests": 1
+    },
+    "challenge-link.spec.ts": {
+      "seconds": 24.2,
+      "tests": 2
+    },
+    "clean-replay.spec.ts": {
+      "seconds": 12.1,
+      "tests": 2
+    },
+    "combined-journey.spec.ts": {
+      "seconds": 15.5,
+      "tests": 1
+    },
+    "course-map.spec.ts": {
+      "seconds": 14.6,
+      "tests": 1
+    },
+    "cross-finish.spec.ts": {
+      "seconds": 5.8,
+      "tests": 1
+    },
+    "daily.spec.ts": {
+      "seconds": 28.9,
+      "tests": 2
+    },
+    "decision-review.spec.ts": {
+      "seconds": 11.2,
+      "tests": 1
+    },
+    "difficulty-advice.spec.ts": {
+      "seconds": 6.4,
+      "tests": 1
+    },
+    "difficulty-preview.spec.ts": {
+      "seconds": 7.3,
+      "tests": 1
+    },
+    "diving-penalty.spec.ts": {
+      "seconds": 14.9,
+      "tests": 2
+    },
+    "duel-availability.spec.ts": {
+      "seconds": 9.9,
+      "tests": 2
+    },
+    "duel-result-layout.spec.ts": {
+      "seconds": 3.8,
+      "tests": 1
+    },
+    "engine-cache.spec.ts": {
+      "seconds": 6,
+      "tests": 1
+    },
+    "free-kick-challenge.spec.ts": {
+      "seconds": 11.7,
+      "tests": 1
+    },
+    "free-kick-positions.spec.ts": {
+      "seconds": 20.1,
+      "tests": 2
+    },
+    "free-kick-replay.spec.ts": {
+      "seconds": 16,
+      "tests": 1
+    },
+    "free-kick.spec.ts": {
+      "seconds": 14.9,
+      "tests": 1
+    },
+    "friends-refresh.spec.ts": {
+      "seconds": 3.8,
+      "tests": 1
+    },
+    "game.spec.ts": {
+      "seconds": 177.8,
+      "tests": 9
+    },
+    "gamepad-disconnect.spec.ts": {
+      "seconds": 9.3,
+      "tests": 1
+    },
+    "gamepad-rumble.spec.ts": {
+      "seconds": 10,
+      "tests": 2
+    },
+    "gameplay-fps.spec.ts": {
+      "seconds": 27.4,
+      "tests": 1
+    },
+    "graphics-recovery.spec.ts": {
+      "seconds": 9.8,
+      "tests": 1
+    },
+    "guarded-cross-challenge.spec.ts": {
+      "seconds": 10.3,
+      "tests": 1
+    },
+    "header-contact-report.spec.ts": {
+      "seconds": 6.2,
+      "tests": 1
+    },
+    "header-drill.spec.ts": {
+      "seconds": 33.1,
+      "tests": 3
+    },
+    "header-gamepad.spec.ts": {
+      "seconds": 11.4,
+      "tests": 1
+    },
+    "header-replay.spec.ts": {
+      "seconds": 25.8,
+      "tests": 3
+    },
+    "header-target.spec.ts": {
+      "seconds": 14.6,
+      "tests": 1
+    },
+    "home-ace-rotation.spec.ts": {
+      "seconds": 10.3,
+      "tests": 1
+    },
+    "home-connect.spec.ts": {
+      "seconds": 14,
+      "tests": 1
+    },
+    "home-title.spec.ts": {
+      "seconds": 132,
+      "tests": 1
+    },
+    "input-order.spec.ts": {
+      "seconds": 4.3,
+      "tests": 1
+    },
+    "interrupted-input.spec.ts": {
+      "seconds": 9.4,
+      "tests": 2
+    },
+    "invite.spec.ts": {
+      "seconds": 27.3,
+      "tests": 3
+    },
+    "keeper-coach.spec.ts": {
+      "seconds": 23.7,
+      "tests": 1
+    },
+    "keeper-outcomes.spec.ts": {
+      "seconds": 9,
+      "tests": 2
+    },
+    "keeper-read-form.spec.ts": {
+      "seconds": 20.9,
+      "tests": 1
+    },
+    "keeper-read.spec.ts": {
+      "seconds": 57,
+      "tests": 1
+    },
+    "keeper-zone-drill.spec.ts": {
+      "seconds": 22.8,
+      "tests": 1
+    },
+    "kick-guide-input.spec.ts": {
+      "seconds": 20.7,
+      "tests": 1
+    },
+    "last-practice.spec.ts": {
+      "seconds": 21.2,
+      "tests": 1
+    },
+    "lineup-compare.spec.ts": {
+      "seconds": 19.4,
+      "tests": 2
+    },
+    "match-coach.spec.ts": {
+      "seconds": 6.8,
+      "tests": 1
+    },
+    "max-card.spec.ts": {
+      "seconds": 5.8,
+      "tests": 1
+    },
+    "menu-rendering.spec.ts": {
+      "seconds": 41.8,
+      "tests": 4
+    },
+    "mixed-practice.spec.ts": {
+      "seconds": 22.7,
+      "tests": 1
+    },
+    "modes-integration.spec.ts": {
+      "seconds": 9,
+      "tests": 1
+    },
+    "motion-signs.spec.ts": {
+      "seconds": 32.8,
+      "tests": 1
+    },
+    "offline-lineup.spec.ts": {
+      "seconds": 18.5,
+      "tests": 1
+    },
+    "offline-readiness.spec.ts": {
+      "seconds": 10.6,
+      "tests": 1
+    },
+    "online.spec.ts": {
+      "seconds": 302,
+      "tests": 11
+    },
+    "opponent-scout.spec.ts": {
+      "seconds": 11.6,
+      "tests": 1
+    },
+    "opponent-search.spec.ts": {
+      "seconds": 9.2,
+      "tests": 1
+    },
+    "pause-focus.spec.ts": {
+      "seconds": 5.6,
+      "tests": 1
+    },
+    "pause-overflow.spec.ts": {
+      "seconds": 3.8,
+      "tests": 1
+    },
+    "paused-rendering.spec.ts": {
+      "seconds": 19.4,
+      "tests": 1
+    },
+    "paused-review-rendering.spec.ts": {
+      "seconds": 5.7,
+      "tests": 1
+    },
+    "paused-scout.spec.ts": {
+      "seconds": 6.9,
+      "tests": 1
+    },
+    "player-reuse.spec.ts": {
+      "seconds": 6.1,
+      "tests": 1
+    },
+    "practice-foot.spec.ts": {
+      "seconds": 9.9,
+      "tests": 1
+    },
+    "practice-gamepad.spec.ts": {
+      "seconds": 22.9,
+      "tests": 1
+    },
+    "practice-history.spec.ts": {
+      "seconds": 7.6,
+      "tests": 1
+    },
+    "practice-objectives.spec.ts": {
+      "seconds": 11.8,
+      "tests": 1
+    },
+    "practice-presets.spec.ts": {
+      "seconds": 11.5,
+      "tests": 1
+    },
+    "practice-progress.spec.ts": {
+      "seconds": 19.6,
+      "tests": 2
+    },
+    "practice-record.spec.ts": {
+      "seconds": 18.1,
+      "tests": 1
+    },
+    "practice-runup.spec.ts": {
+      "seconds": 29.5,
+      "tests": 2
+    },
+    "practice-setup.spec.ts": {
+      "seconds": 18.8,
+      "tests": 1
+    },
+    "practice-speed.spec.ts": {
+      "seconds": 45,
+      "tests": 2
+    },
+    "practice-summary.spec.ts": {
+      "seconds": 71.5,
+      "tests": 3
+    },
+    "practice-technique.spec.ts": {
+      "seconds": 29,
+      "tests": 2
+    },
+    "quality-settings.spec.ts": {
+      "seconds": 67.5,
+      "tests": 6
+    },
+    "ranking-cpu.spec.ts": {
+      "seconds": 7.2,
+      "tests": 1
+    },
+    "recent-form.spec.ts": {
+      "seconds": 4.8,
+      "tests": 1
+    },
+    "recent-kick-history.spec.ts": {
+      "seconds": 6.4,
+      "tests": 1
+    },
+    "record-clear.spec.ts": {
+      "seconds": 8.7,
+      "tests": 1
+    },
+    "record-export.spec.ts": {
+      "seconds": 10.6,
+      "tests": 2
+    },
+    "replay-still.spec.ts": {
+      "seconds": 5.1,
+      "tests": 1
+    },
+    "replay-tools.spec.ts": {
+      "seconds": 4.7,
+      "tests": 1
+    },
+    "result-exit.spec.ts": {
+      "seconds": 7.4,
+      "tests": 1
+    },
+    "result.spec.ts": {
+      "seconds": 12.8,
+      "tests": 1
+    },
+    "rival-coach.spec.ts": {
+      "seconds": 11.5,
+      "tests": 1
+    },
+    "score-image.spec.ts": {
+      "seconds": 10.8,
+      "tests": 2
+    },
+    "score-semantics.spec.ts": {
+      "seconds": 14.4,
+      "tests": 1
+    },
+    "scout-practice.spec.ts": {
+      "seconds": 17.3,
+      "tests": 1
+    },
+    "seek-race.spec.ts": {
+      "seconds": 17.3,
+      "tests": 4
+    },
+    "settings-cleanup.spec.ts": {
+      "seconds": 4.7,
+      "tests": 1
+    },
+    "shooter-coach.spec.ts": {
+      "seconds": 33.2,
+      "tests": 3
+    },
+    "shooter-release-form.spec.ts": {
+      "seconds": 15.2,
+      "tests": 1
+    },
+    "shop-card-trial.spec.ts": {
+      "seconds": 65.2,
+      "tests": 2
+    },
+    "short-series.spec.ts": {
+      "seconds": 14.6,
+      "tests": 1
+    },
+    "signature-no-release.spec.ts": {
+      "seconds": 12.7,
+      "tests": 2
+    },
+    "solo-rematch.spec.ts": {
+      "seconds": 9.3,
+      "tests": 1
+    },
+    "squad-suggestion.spec.ts": {
+      "seconds": 6.9,
+      "tests": 1
+    },
+    "sudden-challenge.spec.ts": {
+      "seconds": 20,
+      "tests": 1
+    },
+    "survival.spec.ts": {
+      "seconds": 43.2,
+      "tests": 2
+    },
+    "switch-role.spec.ts": {
+      "seconds": 12.1,
+      "tests": 1
+    },
+    "target-drill.spec.ts": {
+      "seconds": 27.6,
+      "tests": 1
+    },
+    "target-tour-best.spec.ts": {
+      "seconds": 7.6,
+      "tests": 1
+    },
+    "target-tour.spec.ts": {
+      "seconds": 38.4,
+      "tests": 1
+    },
+    "timing-drill.spec.ts": {
+      "seconds": 24.8,
+      "tests": 1
+    },
+    "trial-technique-report.spec.ts": {
+      "seconds": 9,
+      "tests": 1
+    },
+    "tutorial-feedback.spec.ts": {
+      "seconds": 20.6,
+      "tests": 1
+    },
+    "tutorial-input.spec.ts": {
+      "seconds": 25.5,
+      "tests": 1
+    },
+    "tutorial-lessons.spec.ts": {
+      "seconds": 37.3,
+      "tests": 2
+    }
+  },
+  "mobile": {
+    "album-filters.spec.ts": {
+      "seconds": 16.1,
+      "tests": 1
+    },
+    "album-max.spec.ts": {
+      "seconds": 9.2,
+      "tests": 1
+    },
+    "album-player-labels.spec.ts": {
+      "seconds": 12.1,
+      "tests": 1
+    },
+    "album-styles.spec.ts": {
+      "seconds": 11.9,
+      "tests": 1
+    },
+    "boot-recovery.spec.ts": {
+      "seconds": 1.2,
+      "tests": 1
+    },
+    "boot-shell.spec.ts": {
+      "seconds": 3.7,
+      "tests": 1
+    },
+    "camera-motion.spec.ts": {
+      "seconds": 25.2,
+      "tests": 3
+    },
+    "card-form.spec.ts": {
+      "seconds": 23.1,
+      "tests": 1
+    },
+    "card-max-preview.spec.ts": {
+      "seconds": 105,
+      "tests": 3
+    },
+    "card-share.spec.ts": {
+      "seconds": 30.1,
+      "tests": 2
+    },
+    "card-training-feedback.spec.ts": {
+      "seconds": 26.1,
+      "tests": 3
+    },
+    "card-trial.spec.ts": {
+      "seconds": 95,
+      "tests": 3
+    },
+    "challenge-link.spec.ts": {
+      "seconds": 27.5,
+      "tests": 2
+    },
+    "clean-replay.spec.ts": {
+      "seconds": 15.4,
+      "tests": 2
+    },
+    "combined-journey.spec.ts": {
+      "seconds": 22,
+      "tests": 1
+    },
+    "course-map.spec.ts": {
+      "seconds": 20.9,
+      "tests": 1
+    },
+    "cross-finish.spec.ts": {
+      "seconds": 8.5,
+      "tests": 1
+    },
+    "daily.spec.ts": {
+      "seconds": 37.6,
+      "tests": 2
+    },
+    "decision-review.spec.ts": {
+      "seconds": 17.5,
+      "tests": 1
+    },
+    "difficulty-advice.spec.ts": {
+      "seconds": 7.3,
+      "tests": 1
+    },
+    "difficulty-preview.spec.ts": {
+      "seconds": 9.1,
+      "tests": 1
+    },
+    "diving-penalty.spec.ts": {
+      "seconds": 22,
+      "tests": 2
+    },
+    "duel-availability.spec.ts": {
+      "seconds": 14.4,
+      "tests": 2
+    },
+    "duel-result-layout.spec.ts": {
+      "seconds": 5.5,
+      "tests": 1
+    },
+    "engine-cache.spec.ts": {
+      "seconds": 7.4,
+      "tests": 1
+    },
+    "free-kick-challenge.spec.ts": {
+      "seconds": 18,
+      "tests": 1
+    },
+    "free-kick-positions.spec.ts": {
+      "seconds": 29.4,
+      "tests": 2
+    },
+    "free-kick-replay.spec.ts": {
+      "seconds": 19.8,
+      "tests": 1
+    },
+    "free-kick.spec.ts": {
+      "seconds": 19.4,
+      "tests": 1
+    },
+    "friends-refresh.spec.ts": {
+      "seconds": 5.4,
+      "tests": 1
+    },
+    "game.spec.ts": {
+      "seconds": 173,
+      "tests": 11
+    },
+    "gamepad-disconnect.spec.ts": {
+      "seconds": 6.4,
+      "tests": 1
+    },
+    "gamepad-rumble.spec.ts": {
+      "seconds": 8.4,
+      "tests": 2
+    },
+    "gameplay-fps.spec.ts": {
+      "seconds": 16.6,
+      "tests": 1
+    },
+    "graphics-recovery.spec.ts": {
+      "seconds": 7.4,
+      "tests": 1
+    },
+    "guarded-cross-challenge.spec.ts": {
+      "seconds": 10.9,
+      "tests": 1
+    },
+    "header-contact-report.spec.ts": {
+      "seconds": 7.7,
+      "tests": 1
+    },
+    "header-drill.spec.ts": {
+      "seconds": 23.7,
+      "tests": 3
+    },
+    "header-gamepad.spec.ts": {
+      "seconds": 9.7,
+      "tests": 1
+    },
+    "header-replay.spec.ts": {
+      "seconds": 24.8,
+      "tests": 3
+    },
+    "header-target.spec.ts": {
+      "seconds": 10.9,
+      "tests": 1
+    },
+    "home-ace-rotation.spec.ts": {
+      "seconds": 12.1,
+      "tests": 1
+    },
+    "home-connect.spec.ts": {
+      "seconds": 11.2,
+      "tests": 1
+    },
+    "home-title.spec.ts": {
+      "seconds": 45.4,
+      "tests": 1
+    },
+    "input-order.spec.ts": {
+      "seconds": 3.9,
+      "tests": 1
+    },
+    "interrupted-input.spec.ts": {
+      "seconds": 8.6,
+      "tests": 2
+    },
+    "invite.spec.ts": {
+      "seconds": 24.2,
+      "tests": 3
+    },
+    "keeper-coach.spec.ts": {
+      "seconds": 15.5,
+      "tests": 1
+    },
+    "keeper-outcomes.spec.ts": {
+      "seconds": 7.2,
+      "tests": 2
+    },
+    "keeper-read-form.spec.ts": {
+      "seconds": 14.1,
+      "tests": 1
+    },
+    "keeper-read.spec.ts": {
+      "seconds": 30.8,
+      "tests": 1
+    },
+    "keeper-zone-drill.spec.ts": {
+      "seconds": 12.6,
+      "tests": 1
+    },
+    "kick-guide-input.spec.ts": {
+      "seconds": 11.9,
+      "tests": 1
+    },
+    "last-practice.spec.ts": {
+      "seconds": 15.3,
+      "tests": 1
+    },
+    "lineup-compare.spec.ts": {
+      "seconds": 18.3,
+      "tests": 2
+    },
+    "match-coach.spec.ts": {
+      "seconds": 6.6,
+      "tests": 1
+    },
+    "max-card.spec.ts": {
+      "seconds": 6.1,
+      "tests": 1
+    },
+    "menu-rendering.spec.ts": {
+      "seconds": 51.4,
+      "tests": 4
+    },
+    "mixed-practice.spec.ts": {
+      "seconds": 24,
+      "tests": 1
+    },
+    "modes-integration.spec.ts": {
+      "seconds": 12,
+      "tests": 1
+    },
+    "motion-signs.spec.ts": {
+      "seconds": 29.9,
+      "tests": 1
+    },
+    "offline-lineup.spec.ts": {
+      "seconds": 24.5,
+      "tests": 1
+    },
+    "offline-readiness.spec.ts": {
+      "seconds": 12.4,
+      "tests": 1
+    },
+    "online.spec.ts": {
+      "seconds": 254.1,
+      "tests": 10
+    },
+    "opponent-scout.spec.ts": {
+      "seconds": 12,
+      "tests": 1
+    },
+    "opponent-search.spec.ts": {
+      "seconds": 11.1,
+      "tests": 1
+    },
+    "pause-focus.spec.ts": {
+      "seconds": 10.1,
+      "tests": 1
+    },
+    "pause-overflow.spec.ts": {
+      "seconds": 6.4,
+      "tests": 1
+    },
+    "paused-rendering.spec.ts": {
+      "seconds": 22,
+      "tests": 1
+    },
+    "paused-review-rendering.spec.ts": {
+      "seconds": 8,
+      "tests": 1
+    },
+    "paused-scout.spec.ts": {
+      "seconds": 9.4,
+      "tests": 1
+    },
+    "player-reuse.spec.ts": {
+      "seconds": 8.3,
+      "tests": 1
+    },
+    "practice-foot.spec.ts": {
+      "seconds": 10.5,
+      "tests": 1
+    },
+    "practice-gamepad.spec.ts": {
+      "seconds": 27.5,
+      "tests": 1
+    },
+    "practice-history.spec.ts": {
+      "seconds": 8.3,
+      "tests": 1
+    },
+    "practice-objectives.spec.ts": {
+      "seconds": 11.8,
+      "tests": 1
+    },
+    "practice-presets.spec.ts": {
+      "seconds": 18.3,
+      "tests": 1
+    },
+    "practice-progress.spec.ts": {
+      "seconds": 29.3,
+      "tests": 2
+    },
+    "practice-record.spec.ts": {
+      "seconds": 16.3,
+      "tests": 1
+    },
+    "practice-runup.spec.ts": {
+      "seconds": 31.5,
+      "tests": 2
+    },
+    "practice-setup.spec.ts": {
+      "seconds": 21.8,
+      "tests": 1
+    },
+    "practice-speed.spec.ts": {
+      "seconds": 38.6,
+      "tests": 2
+    },
+    "practice-summary.spec.ts": {
+      "seconds": 69,
+      "tests": 3
+    },
+    "practice-technique.spec.ts": {
+      "seconds": 43.5,
+      "tests": 2
+    },
+    "quality-settings.spec.ts": {
+      "seconds": 117.4,
+      "tests": 6
+    },
+    "ranking-cpu.spec.ts": {
+      "seconds": 8.4,
+      "tests": 1
+    },
+    "recent-form.spec.ts": {
+      "seconds": 5.8,
+      "tests": 1
+    },
+    "recent-kick-history.spec.ts": {
+      "seconds": 8.1,
+      "tests": 1
+    },
+    "record-clear.spec.ts": {
+      "seconds": 10.4,
+      "tests": 1
+    },
+    "record-export.spec.ts": {
+      "seconds": 12.7,
+      "tests": 2
+    },
+    "replay-still.spec.ts": {
+      "seconds": 6.9,
+      "tests": 1
+    },
+    "replay-tools.spec.ts": {
+      "seconds": 7.4,
+      "tests": 1
+    },
+    "result-exit.spec.ts": {
+      "seconds": 8.9,
+      "tests": 1
+    },
+    "result.spec.ts": {
+      "seconds": 16.6,
+      "tests": 1
+    },
+    "rival-coach.spec.ts": {
+      "seconds": 11,
+      "tests": 1
+    },
+    "score-image.spec.ts": {
+      "seconds": 14.2,
+      "tests": 2
+    },
+    "score-semantics.spec.ts": {
+      "seconds": 15.2,
+      "tests": 1
+    },
+    "scout-practice.spec.ts": {
+      "seconds": 15.9,
+      "tests": 1
+    },
+    "seek-race.spec.ts": {
+      "seconds": 21.7,
+      "tests": 4
+    },
+    "settings-cleanup.spec.ts": {
+      "seconds": 6.2,
+      "tests": 1
+    },
+    "shooter-coach.spec.ts": {
+      "seconds": 30.6,
+      "tests": 3
+    },
+    "shooter-release-form.spec.ts": {
+      "seconds": 15.9,
+      "tests": 1
+    },
+    "shop-card-trial.spec.ts": {
+      "seconds": 54.3,
+      "tests": 2
+    },
+    "short-series.spec.ts": {
+      "seconds": 21.2,
+      "tests": 1
+    },
+    "signature-no-release.spec.ts": {
+      "seconds": 17.9,
+      "tests": 2
+    },
+    "solo-rematch.spec.ts": {
+      "seconds": 10.3,
+      "tests": 1
+    },
+    "squad-suggestion.spec.ts": {
+      "seconds": 10.2,
+      "tests": 1
+    },
+    "sudden-challenge.spec.ts": {
+      "seconds": 20.4,
+      "tests": 1
+    },
+    "survival.spec.ts": {
+      "seconds": 47.2,
+      "tests": 2
+    },
+    "switch-role.spec.ts": {
+      "seconds": 12.1,
+      "tests": 1
+    },
+    "target-drill.spec.ts": {
+      "seconds": 25.8,
+      "tests": 1
+    },
+    "target-tour-best.spec.ts": {
+      "seconds": 7.8,
+      "tests": 1
+    },
+    "target-tour.spec.ts": {
+      "seconds": 32.8,
+      "tests": 1
+    },
+    "timing-drill.spec.ts": {
+      "seconds": 23.4,
+      "tests": 1
+    },
+    "trial-technique-report.spec.ts": {
+      "seconds": 11.9,
+      "tests": 1
+    },
+    "tutorial-feedback.spec.ts": {
+      "seconds": 25.1,
+      "tests": 1
+    },
+    "tutorial-input.spec.ts": {
+      "seconds": 20.8,
+      "tests": 1
+    },
+    "tutorial-lessons.spec.ts": {
+      "seconds": 37.4,
+      "tests": 2
+    }
+  },
+  "source": "GitHub Actions run 52461448201, 2026-12-29; passing per-test durations grouped by file (seconds). Estimates only."
+}

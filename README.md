@@ -188,6 +188,8 @@ curl -H "x-admin-key: $ADMIN_KEY" "<アドレス>/api/admin/metrics?days=30"
 
 ### CIとリリース
 
+ブラウザCIは各端末4シャード・各1ワーカーです。現在の全テストをPlaywrightから取得し、過去の成功時の所要時間を参考にファイル単位で振り分け、実行前に選択されたテストIDが計画と一致することを確認します。新規テストも自動で含まれます。見積もりは実測結果に応じて更新し、ローカルでの `node scripts/e2e-balanced.mjs desktop 1 --list-only` は割り当ての確認だけを行います。
+
 `main` へのpushとプルリクエストごとに、GitHub Actionsが型、lint、テスト、実ブラウザの通しテスト、デバッグAPKのビルドを行います。リリースするときだけは、固定の鍵で署名したAPKを作ります。APKは実行結果の「Artifacts」に7日間残ります(GitHubの保存容量に空きがある場合)。
 
 リリースするときは、`package.json` のバージョンを上げて(`npm version minor --no-git-tag-version`)、`.github/release-notes.md` を書き直し、`main` に取り込みます。その番号のタグがまだなければ、すべての確認に通ったあと、タグを付けてAPKとWeb版をReleasesに並べ、続けてブラウザで遊ぶ版とサーバーを公開します。番号が同じままなら確認だけです。同じ番号のタグを自分でpushしても、同じようにリリースします。
