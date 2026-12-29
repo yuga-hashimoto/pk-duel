@@ -3,3 +3,5 @@
 .replay-scrubber button { min-height:44px; min-width:56px; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .replay-scrubber button:disabled { opacity:.5; }
 .drill-controls .replay-runup-loop[aria-pressed=true] { border-color:var(--lime); background:var(--lime);color:#0c1400;font-weight:700; }
+
+.replay-scrubber[data-compact=true] { grid-template-columns:minmax(0,1fr); padding:0 6px; }

@@ -92,6 +92,8 @@ export const emptyHud: Hud = { mode: 'shooter', daily: false, role: 'shooter', d
 
 interface State {
   headerHud: HeaderHud|null;
+  /** Recording-only cursor; never persisted or included in the judged result. */
+  headerTimeline:ReviewTimeline|null;
   /** One-shot navigation back to the tested card and original lineup position. Never persisted. */
   teamReturn:{id:string;slot:number|null;album?:AlbumBrowsing}|null;
   shopReturn:string|null;
@@ -108,5 +110,6 @@ interface State {
 export const useGame = create<State>()((set) => ({
   headerHud:null,teamReturn:null,shopReturn:null,bootFailure: null, pauseReason:null, graphicsLost:false, dare: null, screen: 'boot', statsRole:'shooter', tutorialPickerOpen:false, paused: false, lang: 'ja', settings: DEFAULTS, persistent: true, setupMode: 'shootout', opponent: null, hud: emptyHud, result: null, practiceSummary:null, records: [], canInstall: false, duel: null, emotes: [null, null],
   set: (p) => set(p), patchHud: (p) => set((s) => ({ hud: { ...s.hud, ...p } })),
+  headerTimeline:null,
 }));
 
