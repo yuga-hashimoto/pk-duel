@@ -68,19 +68,21 @@ test('an owned shooter can preview actual MAX ability for five kicks, including 
   await expect(page.locator('.lineup-compare')).toContainText('#2');
   expect(await snapshot(page)).toEqual(before);expect(posted).toEqual([]);
 });
-test('keeper MAX preview returns to the owned level and normal trial, with no duplicate MAX option at level ten',async({page,isMobile})=>{
+test('keeper MAX preview switches to the owned level from the result, with no duplicate MAX option at level ten',async({page,isMobile})=>{
   const {before,posted}=await boot(page,isMobile),card=cardOf('silva')!;if(card.kind!=='keeper')throw Error('Expected keeper');
   await pick(page,card.id,0);
   const skill=()=>page.evaluate(()=>{const s=(window.__pk as unknown as PK).controller.sim;return {id:s.o.keeper.id,skill:s.o.skill?.keeper,seed:s.o.seed,opponent:s.o.shooter.id,runUp:s.runUp,technique:s.technique};});
   const maximum=await skill();
   expect(maximum).toMatchObject({id:card.id,skill:goalieSkill(card,MAX_LEVEL)});
-  await page.locator('.pause').click();await page.locator('.team-return').click();
-  await expect(page.locator('.detail .lvl')).toContainText('Lv.2');await expect(page.locator('.lineup-compare')).toContainText('GK');
-  await page.locator('.detail .card-trial').click();
+  for(let i=0;i<5;i++){if(i)await page.evaluate(()=>(window.__pk as unknown as PK).controller.practiceNext());await finishKick(page);}
+  await page.locator('.drill-controls .practice-finish').click();
+  await expect(page.locator('.practice-trial-switch')).toHaveText('Test this player · Lv.2');
+  await page.locator('.practice-trial-switch').click();
   await expect(page.locator('.score .trial-card-label')).toContainText('Lv.2');
   await expect(page.locator('.score.solo b').first()).toHaveText('Test this player');
   expect(await skill()).toEqual({...maximum,skill:goalieSkill(card,2)});
   await page.locator('.pause').click();await page.locator('.team-return').click();
+  await expect(page.locator('.detail .lvl')).toContainText('Lv.2');await expect(page.locator('.lineup-compare')).toContainText('GK');
   expect(await snapshot(page)).toEqual(before);expect(posted).toEqual([]);
   // A confirmed later profile update, not the preview, removes the redundant option.
   await page.evaluate(()=>{const {club}=window.__pk as unknown as PK,p=club.getState().profile;club.getState().set({profile:{...p,owned:{...p.owned,silva:10}}});});
@@ -89,7 +91,7 @@ test('keeper MAX preview returns to the owned level and normal trial, with no du
   expect(posted).toEqual([]);
 });
 
-test('five fresh current and MAX shooter trials start with identical distinct seeds and rivals without affecting the account',async({page,isMobile})=>{
+test('the result switches directly between five fresh current and MAX trials with identical seeds and rivals',async({page,isMobile})=>{
   const {before,posted}=await boot(page,isMobile),card=cardOf('aoi')!;if(card.kind!=='taker')throw Error('Expected shooter');
   await pick(page,card.id,2);
   const collect=async(level:number)=>{
@@ -102,14 +104,24 @@ test('five fresh current and MAX shooter trials start with identical distinct se
     }
     await page.locator('.drill-controls .practice-finish').click();
     await expect(page.locator('.practice-summary .practice-summary-score b')).toContainText('/5');
-    await page.locator('.practice-summary-back').click();
-    await expect(page.locator('.detail h2')).toHaveText(card.profile.name.en);
     return setups;
   };
   const max=await collect(MAX_LEVEL);
   expect(new Set(max.map(s=>s.seed)).size).toBe(5);
-  await page.locator('.detail .card-trial').click();
+  const switchLevel=page.locator('.practice-trial-switch');
+  await expect(switchLevel).toHaveText('Test this player · Lv.3');
+  await switchLevel.evaluate(e=>e.scrollIntoView({block:'center'}));
+  expect(await switchLevel.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth&&r.height>=44;})).toBe(true);
+  await switchLevel.click();
   await expect(page.locator('.score .trial-card-label')).toContainText('Lv.3');
   expect(await collect(3)).toEqual(max);
+  await expect(switchLevel).toHaveText('MAX level preview · Lv.10');
+  await switchLevel.click();
+  expect(await page.evaluate(()=>{const s=(window.__pk as unknown as PK).controller.sim.o;return {seed:s.seed,rival:s.keeper.id,skill:s.skill?.shooter};})).toEqual({...max[0],skill:takerSkill(card,MAX_LEVEL)});
+  await expect(page.locator('.practice-set-progress')).toHaveText('Kicks 0/5');
+  await page.locator('.pause').click();await page.locator('.team-return').click();
+  await expect(page.locator('.detail h2')).toHaveText(card.profile.name.en);
+  await expect(page.locator('.detail .lvl')).toContainText('Lv.3');
+  await expect(page.locator('.lineup-compare')).toContainText('#2');
   expect(await snapshot(page)).toEqual(before);expect(posted).toEqual([]);
 });

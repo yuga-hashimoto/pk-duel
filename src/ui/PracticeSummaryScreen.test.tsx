@@ -3,7 +3,8 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {expect,it,vi} from 'vitest';
 import {NEWCOMER,useClub} from '../app/club';
-import {cardOf} from '../core/cards';
+import {cardOf,MAX_LEVEL} from '../core/cards';
+import {cardTrialScenario} from '../app/cardTrial';
 import {useGame} from '../app/store';
 import {createPracticeSummary} from '../app/practiceSummary';
 import type {Scenario} from '../app/scenarios';
@@ -239,4 +240,24 @@ it('shows actual card-trial goals per technique, and never calls a no-release fa
     render({...s,trialCard:undefined});
     expect(host.querySelector('.trial-technique-breakdown')).toBeNull();
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}
+});
+
+it('offers the other trial level immediately after a completed owned-card set, not a partial or nested trial',()=>{
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
+  const old=useClub.getState().profile,profile={...NEWCOMER,owned:{...NEWCOMER.owned,aoi:3}};
+  const switchCardTrialLevel=vi.fn(),c={switchCardTrialLevel} as unknown as GameController;
+  const normal=cardTrialScenario('aoi',profile,'pro')!,max=cardTrialScenario('aoi',profile,'pro',undefined,undefined,true)!;
+  const host=document.createElement('div');document.body.append(host);const root=createRoot(host);
+  const render=(s:Scenario,attempts=5)=>act(()=>{useGame.getState().set({lang:'en',screen:'practiceSummary',practiceSummary:createPracticeSummary(s,{attempts,successes:2,best:2,streak:0},null)});root.render(<Ctl.Provider value={c}><PracticeSummaryScreen/></Ctl.Provider>);});
+  const button=()=>host.querySelector<HTMLButtonElement>('.practice-trial-switch');
+  try{
+    useClub.getState().set({profile});
+    render(normal);expect(button()?.textContent).toContain('MAX level preview');
+    act(()=>button()!.click());expect(switchCardTrialLevel).toHaveBeenCalledOnce();
+    render(max);expect(button()?.textContent).toContain('Test this player');expect(button()?.textContent).toContain('Lv.3');expect(button()?.textContent).not.toContain('MAX level preview');
+    render(normal,4);expect(button()).toBeNull();
+    render({...max,returnToPracticeSummary:true});expect(button()).toBeNull();
+    act(()=>useClub.getState().set({profile:{...profile,owned:{...profile.owned,aoi:MAX_LEVEL}}}));
+    render(max);expect(button()).toBeNull();
+  }finally{act(()=>root.unmount());host.remove();useClub.getState().set({profile:old});vi.unstubAllGlobals();}
 });

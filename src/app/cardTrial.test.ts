@@ -159,3 +159,48 @@ it('carries a local album return point through both live and summary trials, not
   expect(startPractice.mock.lastCall?.[0].trialCard.album).toBeUndefined();
   useGame.getState().set({screen:'title',teamReturn:null,practiceSummary:null});
 });
+
+it('switches a completed owned-card trial to the other level under the same setup without leaving the result',()=>{
+  useClub.getState().set({profile:{...useClub.getState().profile,...profile}});
+  const c=Object.create(GameController.prototype) as GameController,startPractice=vi.fn();
+  Object.assign(c,{startPractice});
+  const album={options:{filter:'owned',order:'strength',query:'Aoi',rarity:2,signature:'any',form:'any'},limit:72,expanded:true,scrollTop:485} as const;
+  const normal=cardTrialScenario('aoi',profile,'pro',2)!;
+  normal.trialCard={...normal.trialCard!,album};
+  normal.scale=.75;
+  const progress={attempts:5,successes:2,best:2,streak:0};
+  const summary=createPracticeSummary(normal,progress,null)!;
+  useGame.getState().set({screen:'practiceSummary',practiceSummary:summary,settings:{...DEFAULTS,difficulty:'legend'}});
+  const before=useClub.getState().profile,settings=useGame.getState().settings;
+  c.switchCardTrialLevel();
+  const max=startPractice.mock.lastCall?.[0];
+  expect(max).toMatchObject({trialCard:{id:'aoi',level:MAX_LEVEL,maxPreview:true,slot:2,album},seeds:normal.seeds,shooter:normal.shooter,keeper:normal.keeper,difficulty:'pro',scale:.75,limit:5});
+  expect(max.trialCard.album).not.toBe(album);
+  expect(keyForPractice(max,max.shooter,max.keeper,'right','auto')).toBeNull();
+  useGame.getState().set({practiceSummary:createPracticeSummary(max,progress,null)});
+  c.switchCardTrialLevel();
+  expect(startPractice.mock.lastCall?.[0]).toEqual(normal);
+  expect(useClub.getState().profile).toBe(before);expect(useGame.getState().settings).toBe(settings);
+});
+
+it('never switches a non-complete, nested, unowned, shop, actual MAX, or stale rival card trial',()=>{
+  useClub.getState().set({profile:{...useClub.getState().profile,...profile}});
+  const c=Object.create(GameController.prototype) as GameController,startPractice=vi.fn();
+  Object.assign(c,{startPractice});
+  const normal=cardTrialScenario('aoi',profile,'pro')!,progress={attempts:5,successes:2,best:2,streak:0};
+  const max=cardTrialScenario('aoi',profile,'pro',undefined,undefined,true)!;
+  const shop=cardTrialScenario('aoi',profile,'pro',undefined,'shop')!;
+  for(const s of [{...normal,returnToPracticeSummary:true as const},shop,cardTrialScenario('nyberg',profile,'pro')!,{...normal,seeds:normal.seeds!.map(n=>n+1)},{...normal,trialCard:{id:'aoi',level:MAX_LEVEL}}]){
+    useGame.getState().set({screen:'practiceSummary',practiceSummary:createPracticeSummary(s,progress,null)});
+    c.switchCardTrialLevel();
+  }
+  useGame.getState().set({screen:'practiceSummary',practiceSummary:createPracticeSummary(normal,{...progress,attempts:4},null)});
+  c.switchCardTrialLevel();
+  const base=useClub.getState().profile;
+  useGame.getState().set({practiceSummary:createPracticeSummary(max,progress,null)});
+  useClub.getState().set({profile:{...base,owned:{...base.owned,aoi:MAX_LEVEL}}});c.switchCardTrialLevel();
+  useClub.getState().set({profile:{...base,squad:{...base.squad,keeper:normal.keeper}}});c.switchCardTrialLevel();
+  useClub.getState().set({profile:base});
+  useGame.getState().set({screen:'title'});c.switchCardTrialLevel();
+  expect(startPractice).not.toHaveBeenCalled();
+});

@@ -2,7 +2,7 @@ import type {AlbumBrowsing} from './album';
 import {tutorialProgressAfter} from './tutorialProgress';
 import { GameplayFrameMeter } from '../render/frameMeter';
 import type { GameAudio } from '../audio/audio';
-import {cardTrialScenario,trialSkill} from './cardTrial';
+import {alternateCardTrial,cardTrialScenario,trialSkill} from './cardTrial';
 import { createPracticeSummary,beginSetComparison,observeSetComparison,retryPracticeScenario,type PracticeSessionSummary,type SetComparison,type SetReference } from './practiceSummary';
 import { cuesFor, gladFor } from '../audio/cues';
 import {HeaderDrill,HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
@@ -480,6 +480,12 @@ export class GameController {
       if(origin!=='shop'&&album&&scenario.trialCard)scenario.trialCard={...scenario.trialCard,album:{...album,options:{...album.options}}};
       this.startPractice(scenario);
     }
+  }
+  switchCardTrialLevel():void{
+    const g=useGame.getState();
+    if(g.screen!=='practiceSummary'||!g.practiceSummary)return;
+    const next=alternateCardTrial(g.practiceSummary,useClub.getState().profile);
+    if(next)this.startPractice(next);
   }
   startPractice(s: Scenario, setup: KickOptions | null = null,priorSet?:SetReference): void {
     if(!s.returnToResult&&!s.returnToPracticeSummary)this.reviewedMatch=null;
