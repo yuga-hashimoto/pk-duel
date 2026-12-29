@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Tantangan selesai!",
 "headerT":"Sundulan menyelam",
 "headerD":"Latihan umpan silang · Gawang kosong · Tanpa hadiah",
+"crossFinishT":"Penyelesaian umpan silang",
+"crossFinishD":"Baca gerakan kiper dan sundul ke sisi terbuka · Tanpa hadiah",
 "headerDiveEarlier":"Coba melompat lebih awal lain kali.",
 "headerDiveLater":"Coba melompat lebih lambat lain kali.",
 "headerCue":"Perhatikan umpan silang dan pilih arah tepat sebelum bola mencapai kepala.",
@@ -763,6 +765,15 @@
 "form_iai":"Tebas Kilat",
 "form_toePoke":"Tusuk Ujung Kaki",
 "form_backheel":"Tendangan tumit",
+"form_divingHeader":"Sundulan menyelam",
+"freeKickChallengeT":"Tantangan 5 tendangan",
+"freeKickT":"Tendangan bebas",
+"freeKickD":"Pilih sasaran, kekuatan dan lengkungan. Mulai ancang-ancang, lalu tendang tepat waktu.",
+"freeKickPower":"Kekuatan",
+"freeKickCurve":"Lengkungan",
+"freeKickShoot":"Tendang",
+"freeKickRelease":"Tendang di area hijau",
+"freeKickWall":"Mengenai pagar",
 "form_rabona":"Rabona",
 "form_gunslinger":"Penembak Cepat"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Ia gagal karena tekanan"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Mendatar · Sundulan menyelam","Menyelam dengan kepala lebih dulu ke bola yang diam.","Perhatikan pinggul dan kepala tepat sebelum kontak."],
 "sato":["Ichiro Sato","Pegawai pulang jam lima","Tak pernah lembur, penalti pun tak berlama-lama.","Ancang-ancang pendek, rendah dan aman. Tanpa kejutan."],
 "manabu":["Manabu si Kutu Buku","Sudah menghitung sudut","Sudut dan angin beres. Gugup ujian belum.","Melenceng saat tertekan. Buat ia gelisah."],
 "gen":["Pak Tani Gen","Kaki pencabut lobak","Bangun jam empat. Tendangan ladang menyusur tanah.","Hampir selalu rendah. Turun lebih awal."],

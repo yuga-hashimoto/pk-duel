@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Đã hoàn thành thử thách!",
 "headerT":"Bay người đánh đầu",
 "headerD":"Tập tạt bóng · Khung thành trống · Không có thưởng",
+"crossFinishT":"Dứt điểm từ quả tạt",
+"crossFinishD":"Quan sát thủ môn và đánh đầu vào khoảng trống · Không có phần thưởng",
 "headerDiveEarlier":"Lần sau thử lao người sớm hơn.",
 "headerDiveLater":"Lần sau thử lao người muộn hơn.",
 "headerCue":"Quan sát quả tạt và chọn hướng ngay trước khi bóng tới đầu.",
@@ -763,6 +765,15 @@
 "form_iai":"Rút kiếm",
 "form_toePoke":"Chọt mũi chân",
 "form_backheel":"Đánh gót",
+"form_divingHeader":"Bay người đánh đầu",
+"freeKickChallengeT":"Thử thách 5 cú sút",
+"freeKickT":"Đá phạt",
+"freeKickD":"Chọn mục tiêu, lực và độ xoáy. Chạy đà rồi sút đúng lúc.",
+"freeKickPower":"Lực",
+"freeKickCurve":"Độ xoáy",
+"freeKickShoot":"Sút",
+"freeKickRelease":"Sút trong vùng xanh",
+"freeKickWall":"Trúng hàng rào",
 "form_rabona":"Rabona",
 "form_gunslinger":"Tay súng nhanh"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Họ sút hỏng vì áp lực"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Sút sệt · Bay người đánh đầu","Lao đầu vào quả bóng đang đứng yên.","Quan sát hông và đầu ngay trước khi chạm bóng."],
 "sato":["Ichiro Sato","Dân công sở năm giờ về","Không bao giờ tăng ca, phạt đền cũng không dây dưa.","Đà ngắn, sệt và chắc. Không có bất ngờ."],
 "manabu":["Sĩ tử Manabu","Đã tính hết góc","Góc và gió giải xong. Chỉ còn run phòng thi.","Bị ép là sút lệch. Làm cậu ta lo."],
 "gen":["Bác nông dân Gen","Đôi chân nhổ củ cải","Dậy lúc bốn giờ. Cú sút ruộng đồng lướt sát đất.","Hầu như luôn thấp. Hạ người sớm."],

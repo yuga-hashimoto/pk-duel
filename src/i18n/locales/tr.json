@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Mücadele tamamlandı!",
 "headerT":"Uçarak kafa vuruşu",
 "headerD":"Orta çalışması · Boş kale · Ödül yok",
+"crossFinishT":"Ortadan gol",
+"crossFinishD":"Kaleciyi oku ve boş köşeye kafa vur · Ödül yok",
 "headerDiveEarlier":"Bir dahaki sefere daha erken atılmayı dene.",
 "headerDiveLater":"Bir dahaki sefere daha geç atılmayı dene.",
 "headerCue":"Ortayı izle ve top başına ulaşmadan hemen önce yön seç.",
@@ -763,6 +765,15 @@
 "form_iai":"Hızlı Kılıç",
 "form_toePoke":"Ayak Ucu Vuruşu",
 "form_backheel":"Topuk vuruşu",
+"form_divingHeader":"Uçarak kafa vuruşu",
+"freeKickChallengeT":"5 şut mücadelesi",
+"freeKickT":"Serbest vuruş",
+"freeKickD":"Hedef, güç ve falsoyu seç. Koşuya başlayıp doğru anda vur.",
+"freeKickPower":"Güç",
+"freeKickCurve":"Falso",
+"freeKickShoot":"Vur",
+"freeKickRelease":"Yeşil alanda vur",
+"freeKickWall":"Baraja çarptı",
 "form_rabona":"Rabona",
 "form_gunslinger":"Silahşör"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Baskıya dayanamadı"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Yerden · Uçarak kafa vuruşu","Duran topa başı önde dalar.","Temastan hemen önce kalçaları ve başı izle."],
 "sato":["Ichiro Sato","Beşte evde olan memur","Mesaiye kalmaz, penaltıyı da uzatmaz.","Kısa koşu, alçak ve sağlam. Sürpriz yok."],
 "manabu":["İnek Öğrenci Manabu","Hesabı yapmış","Açı ve rüzgâr çözüldü. Sınav heyecanı hayır.","Baskıda dağılır. Onu gerginleştir."],
 "gen":["Çiftçi Gen","Turp söken bacaklar","Dörtte kalkar. Tarla vuruşu yeri yalar.","Neredeyse hep alçak. Erken alçal."],

@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Udfordring fuldført!",
 "headerT":"Dykkende hovedstød",
 "headerD":"Indlægstræning · Tomt mål · Ingen belønninger",
+"crossFinishT":"Afslutning på indlæg",
+"crossFinishD":"Læs målmanden og head mod den åbne side · Ingen belønninger",
 "headerDiveEarlier":"Prøv at springe tidligere næste gang.",
 "headerDiveLater":"Prøv at springe senere næste gang.",
 "headerCue":"Se indlægget, og vælg retning lige før bolden når hovedet.",
@@ -763,6 +765,15 @@
 "form_iai":"Lyntræk",
 "form_toePoke":"Tåstød",
 "form_backheel":"Hælspark",
+"form_divingHeader":"Dykkende hovedstød",
+"freeKickChallengeT":"5-skudsudfordring",
+"freeKickT":"Frispark",
+"freeKickD":"Vælg sigte, kraft og skru. Start tilløbet, og tim dit skud.",
+"freeKickPower":"Kraft",
+"freeKickCurve":"Skru",
+"freeKickShoot":"Skyd",
+"freeKickRelease":"Skyd i det grønne felt",
+"freeKickWall":"Ramte muren",
 "form_rabona":"Rabona",
 "form_gunslinger":"Revolvermand"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Han knækkede under presset"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Fladt · Dykkende hovedstød","Kaster sig med hovedet først mod den stillestående bold.","Se på hofter og hoved lige før kontakten."],
 "sato":["Ichiro Sato","Kontormand, hjemme klokken fem","Arbejder aldrig over og trækker ikke et straffespark ud.","Kort tilløb, lavt og sikkert. Ingen overraskelser."],
 "manabu":["Læsehesten Manabu","Har regnet det ud","Vinkler og vind er løst. Eksamensnerverne ikke.","Spreder under pres. Gør ham nervøs."],
 "gen":["Bonden Gen","Ben der hiver ræddiker op","Oppe klokken fire. Et markspark hen over jorden.","Næsten altid lavt. Gå tidligt ned."],

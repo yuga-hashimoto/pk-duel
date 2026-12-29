@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Cabaran selesai!",
 "headerT":"Tandukan terjun",
 "headerD":"Latihan hantaran silang · Gawang kosong · Tiada ganjaran",
+"crossFinishT":"Penyudah hantaran silang",
+"crossFinishD":"Baca penjaga gol dan tanduk ke ruang terbuka · Tiada ganjaran",
 "headerDiveEarlier":"Cuba melompat lebih awal pada percubaan seterusnya.",
 "headerDiveLater":"Cuba melompat lebih lewat pada percubaan seterusnya.",
 "headerCue":"Perhatikan hantaran silang dan pilih arah sebelum bola sampai ke kepala.",
@@ -763,6 +765,15 @@
 "form_iai":"Pedang Kilat",
 "form_toePoke":"Cucuk Hujung Kaki",
 "form_backheel":"Sepakan tumit",
+"form_divingHeader":"Tandukan terjun",
+"freeKickChallengeT":"Cabaran 5 sepakan",
+"freeKickT":"Sepakan percuma",
+"freeKickD":"Pilih sasaran, kuasa dan lencongan. Ambil langkah, kemudian sepak tepat pada waktunya.",
+"freeKickPower":"Kuasa",
+"freeKickCurve":"Lencongan",
+"freeKickShoot":"Sepak",
+"freeKickRelease":"Sepak dalam zon hijau",
+"freeKickWall":"Terkena benteng",
 "form_rabona":"Rabona",
 "form_gunslinger":"Penembak Pantas"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Dia gagal kerana tekanan"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Leret tanah · Tandukan terjun","Menerjun dengan kepala dahulu ke arah bola pegun.","Perhatikan pinggul dan kepala sebelum sentuhan."],
 "sato":["Ichiro Sato","Kerani pulang pukul lima","Tak pernah kerja lebih masa, penalti pun tak dilengahkan.","Larian pendek, rendah dan selamat. Tiada kejutan."],
 "manabu":["Manabu Ulat Buku","Sudah kira semua sudut","Sudut dan angin selesai. Gementar peperiksaan belum.","Tersasar bila tertekan. Buat dia gelisah."],
 "gen":["Pak Tani Gen","Kaki pencabut lobak","Bangun pukul empat. Sepakan ladang menyusur tanah.","Hampir sentiasa rendah. Turun awal."],

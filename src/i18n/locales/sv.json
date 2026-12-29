@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Utmaning slutförd!",
 "headerT":"Språngnick",
 "headerD":"Inläggsträning · Öppet mål · Inga belöningar",
+"crossFinishT":"Avslut på inlägg",
+"crossFinishD":"Läs målvakten och nicka mot den öppna sidan · Inga belöningar",
 "headerDiveEarlier":"Försök kasta dig tidigare nästa gång.",
 "headerDiveLater":"Försök kasta dig senare nästa gång.",
 "headerCue":"Se inlägget och välj riktning precis innan bollen når huvudet.",
@@ -763,6 +765,15 @@
 "form_iai":"Snabbt svärddrag",
 "form_toePoke":"Tåstöt",
 "form_backheel":"Klackspark",
+"form_divingHeader":"Språngnick",
+"freeKickChallengeT":"Utmaning med 5 skott",
+"freeKickT":"Frispark",
+"freeKickD":"Välj mål, kraft och skruv. Ta sats och tajma skottet.",
+"freeKickPower":"Kraft",
+"freeKickCurve":"Skruv",
+"freeKickShoot":"Skjut",
+"freeKickRelease":"Skjut i det gröna fältet",
+"freeKickWall":"Träffade muren",
 "form_rabona":"Rabona",
 "form_gunslinger":"Revolverman"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Han sprack under pressen"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Markskott · Språngnick","Dyker med huvudet först mot den stillaliggande bollen.","Titta på höfterna och huvudet precis före kontakten."],
 "sato":["Ichiro Sato","Kontorist, hemma klockan fem","Jobbar aldrig över och drar inte ut på en straff.","Kort ansats, lågt och säkert. Inga överraskningar."],
 "manabu":["Pluggisen Manabu","Har räknat ut allt","Vinklar och vind är lösta. Provnerverna inte.","Sprider under press. Gör honom nervös."],
 "gen":["Bonden Gen","Ben som drar upp rättikor","Uppe klockan fyra. Ett åkerskott längs marken.","Nästan alltid lågt. Sjunk tidigt."],

@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Uitdaging voltooid!",
 "headerT":"Duikkopbal",
 "headerD":"Voorzettraining · Leeg doel · Geen beloningen",
+"crossFinishT":"Afwerken van voorzetten",
+"crossFinishD":"Lees de keeper en kop de bal naar de vrije kant · Geen beloningen",
 "headerDiveEarlier":"Probeer de volgende keer eerder te duiken.",
 "headerDiveLater":"Probeer de volgende keer later te duiken.",
 "headerCue":"Bekijk de voorzet en kies een richting vlak voordat de bal je hoofd bereikt.",
@@ -763,6 +765,15 @@
 "form_iai":"Snelle Zwaardtrek",
 "form_toePoke":"Teenprik",
 "form_backheel":"Hakbal",
+"form_divingHeader":"Duikkopbal",
+"freeKickChallengeT":"Uitdaging van 5 schoten",
+"freeKickT":"Vrije trap",
+"freeKickD":"Kies richting, kracht en effect. Neem een aanloop en tim je schot.",
+"freeKickPower":"Kracht",
+"freeKickCurve":"Effect",
+"freeKickShoot":"Schiet",
+"freeKickRelease":"Schiet in de groene zone",
+"freeKickWall":"Muur geraakt",
 "form_rabona":"Rabona",
 "form_gunslinger":"Snelschutter"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Bezweken onder de druk"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Schuiver · Duikkopbal","Duikt met het hoofd vooruit naar de stilstaande bal.","Let vlak voor het contact op de heupen en het hoofd."],
 "sato":["Ichiro Sato","Kantoorman, om vijf thuis","Werkt nooit over en treuzelt niet bij een penalty.","Korte aanloop, laag en veilig. Geen verrassingen."],
 "manabu":["Blokbeest Manabu","Heeft alles uitgerekend","Hoeken en wind kloppen. Examenvrees niet.","Spreidt onder druk. Maak hem nerveus."],
 "gen":["Boer Gen","Rettichtrekkersbenen","Om vier uur op. Een schot van de akker, vlak over de grond.","Bijna altijd laag. Ga vroeg zakken."],

@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Kihívás teljesítve!",
 "headerT":"Vetődő fejes",
 "headerD":"Beadásgyakorlat · Üres kapu · Nincs jutalom",
+"crossFinishT":"Beadás befejezése",
+"crossFinishD":"Olvasd a kapust, és fejeld a szabad oldalra · Nincs jutalom",
 "headerDiveEarlier":"Legközelebb próbálj korábban elvetődni.",
 "headerDiveLater":"Legközelebb próbálj később elvetődni.",
 "headerCue":"Figyeld a beadást, és válassz irányt éppen mielőtt a labda a fejedhez ér.",
@@ -763,6 +765,15 @@
 "form_iai":"Kardrántás",
 "form_toePoke":"Lábujjbökés",
 "form_backheel":"Sarokkal",
+"form_divingHeader":"Vetődő fejes",
+"freeKickChallengeT":"5 lövéses kihívás",
+"freeKickT":"Szabadrúgás",
+"freeKickD":"Válassz irányt, erőt és csavarást. Fuss neki, majd időzítsd a lövést.",
+"freeKickPower":"Erő",
+"freeKickCurve":"Csavarás",
+"freeKickShoot":"Lövés",
+"freeKickRelease":"Lőj a zöld sávban",
+"freeKickWall":"Elérte a sorfalat",
 "form_rabona":"Rabona",
 "form_gunslinger":"Villámrántás"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Megtört a nyomás alatt"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Lapos · Vetődő fejes","Fejjel előre vetődik a mozdulatlan labdára.","Figyeld a csípőt és a fejet közvetlenül az érintés előtt."],
 "sato":["Ichiro Sato","Irodista, ötkor otthon","Nem túlórázik, és a tizenegyest sem húzza.","Rövid nekifutás, lapos és biztos. Semmi meglepetés."],
 "manabu":["Manabu, a magoló","Kiszámolta az egészet","A szög és a szél megoldva. A vizsgadrukk nem.","Nyomás alatt szór. Idegesítsd fel."],
 "gen":["Gen gazda","Retekhúzó lábak","Négykor kel. Szántóföldön edzett lapos lövés.","Szinte mindig alacsony. Menj le korán."],

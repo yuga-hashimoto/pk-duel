@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Provocare finalizată!",
 "headerT":"Lovitură de cap din plonjon",
 "headerD":"Antrenament de centrări · Poartă goală · Fără recompense",
+"crossFinishT":"Finalizare din centrare",
+"crossFinishD":"Citește portarul și lovește cu capul spre partea liberă · Fără recompense",
 "headerDiveEarlier":"Încearcă să te arunci mai devreme data viitoare.",
 "headerDiveLater":"Încearcă să te arunci mai târziu data viitoare.",
 "headerCue":"Urmărește centrarea și alege direcția chiar înainte ca mingea să ajungă la cap.",
@@ -763,6 +765,15 @@
 "form_iai":"Lovitură fulger",
 "form_toePoke":"Împunsătură cu vârful",
 "form_backheel":"Lovitură cu călcâiul",
+"form_divingHeader":"Lovitură de cap din plonjon",
+"freeKickChallengeT":"Provocare cu 5 șuturi",
+"freeKickT":"Lovitură liberă",
+"freeKickD":"Alege ținta, puterea și efectul. Ia elan și șutează la momentul potrivit.",
+"freeKickPower":"Putere",
+"freeKickCurve":"Efect",
+"freeKickShoot":"Șutează",
+"freeKickRelease":"Șutează în zona verde",
+"freeKickWall":"A lovit zidul",
 "form_rabona":"Rabona",
 "form_gunslinger":"Trăgător iute"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"A cedat sub presiune"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Pe jos · Lovitură de cap din plonjon","Se aruncă cu capul înainte spre mingea nemișcată.","Urmărește șoldurile și capul chiar înainte de contact."],
 "sato":["Ichiro Sato","Funcționar, acasă la cinci","Nu face ore suplimentare și nu lungește un penalti.","Elan scurt, jos și sigur. Fără surprize."],
 "manabu":["Tocilarul Manabu","A făcut calculele","Unghiurile și vântul sunt rezolvate. Emoțiile nu.","Împrăștie sub presiune. Enervează-l."],
 "gen":["Fermierul Gen","Picioare de smuls ridichi","Se scoală la patru. Șut de câmp, razant.","Aproape mereu jos. Coboară devreme."],

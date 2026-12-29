@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Výzva dokončena!",
 "headerT":"Hlavička ve skoku",
 "headerD":"Trénink centrů · Prázdná brána · Bez odměn",
+"crossFinishT":"Zakončení centru",
+"crossFinishD":"Sleduj brankáře a hlavičkuj do volného prostoru · Bez odměn",
 "headerDiveEarlier":"Příště zkus skočit dříve.",
 "headerDiveLater":"Příště zkus skočit později.",
 "headerCue":"Sledujte centr a vyberte směr těsně předtím, než míč dosáhne hlavy.",
@@ -763,6 +765,15 @@
 "form_iai":"Rychlé tasení",
 "form_toePoke":"Píchnutí špičkou",
 "form_backheel":"Patička",
+"form_divingHeader":"Hlavička ve skoku",
+"freeKickChallengeT":"Výzva 5 kopů",
+"freeKickT":"Přímý kop",
+"freeKickD":"Zvolte směr, sílu a rotaci. Rozběhněte se a načasujte střelu.",
+"freeKickPower":"Síla",
+"freeKickCurve":"Rotace",
+"freeKickShoot":"Střela",
+"freeKickRelease":"Střílejte v zeleném pásmu",
+"freeKickWall":"Zásah zdi",
 "form_rabona":"Rabona",
 "form_gunslinger":"Revolverník"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Neunesl tlak"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Po zemi · Hlavička ve skoku","Vrhá se hlavou napřed na stojící míč.","Sledujte boky a hlavu těsně před kontaktem."],
 "sato":["Ichiro Sato","Úředník, v pět doma","Přesčasy nedělá a penaltu neprotahuje.","Krátký rozběh, nízko a jistě. Žádné překvapení."],
 "manabu":["Šprt Manabu","Má to spočítané","Úhly a vítr vyřešené. Tréma ne.","Pod tlakem se rozptyluje. Znervózni ho."],
 "gen":["Sedlák Gen","Nohy od tahání ředkví","Vstává ve čtyři. Kop z pole těsně nad zemí.","Skoro vždy nízko. Jdi brzy dolů."],

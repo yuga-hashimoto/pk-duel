@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Haaste suoritettu!",
 "headerT":"Sukelluspuskeminen",
 "headerD":"Keskitysharjoitus · Tyhjä maali · Ei palkintoja",
+"crossFinishT":"Keskityksen viimeistely",
+"crossFinishD":"Lue maalivahtia ja puske vapaaseen kulmaan · Ei palkintoja",
 "headerDiveEarlier":"Kokeile syöksyä ensi kerralla aiemmin.",
 "headerDiveLater":"Kokeile syöksyä ensi kerralla myöhemmin.",
 "headerCue":"Katso keskitystä ja valitse suunta juuri ennen kuin pallo osuu päähän.",
@@ -763,6 +765,15 @@
 "form_iai":"Pikaveto",
 "form_toePoke":"Kärkitökkäys",
 "form_backheel":"Kantapääpotku",
+"form_divingHeader":"Sukelluspuskeminen",
+"freeKickChallengeT":"5 laukauksen haaste",
+"freeKickT":"Vapaapotku",
+"freeKickD":"Valitse suunta, voima ja kierre. Ota vauhtia ja ajoita laukaus.",
+"freeKickPower":"Voima",
+"freeKickCurve":"Kierre",
+"freeKickShoot":"Lauo",
+"freeKickRelease":"Lauo vihreällä alueella",
+"freeKickWall":"Osui muuriin",
 "form_rabona":"Rabona",
 "form_gunslinger":"Revolverisankari"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Hän murtui paineen alla"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Matala · Sukelluspuskeminen","Syöksyy pää edellä paikallaan olevaan palloon.","Katso lantiota ja päätä juuri ennen osumaa."],
 "sato":["Ichiro Sato","Konttoristi, kotona viideltä","Ei tee ylitöitä eikä venytä rangaistuspotkua.","Lyhyt vauhti, matala ja varma. Ei yllätyksiä."],
 "manabu":["Pänttääjä Manabu","On laskenut kaiken","Kulmat ja tuuli ratkaistu. Koejännitys ei.","Hajoaa paineessa. Hermostuta hänet."],
 "gen":["Maanviljelijä Gen","Retiisinkiskojan jalat","Ylös neljältä. Peltolaukaus maata pitkin.","Melkein aina matala. Mene ajoissa alas."],

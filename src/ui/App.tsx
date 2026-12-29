@@ -8,6 +8,7 @@ import { Ctl } from './hooks';
 import { Play } from './Hud';
 import { ProfileScreen } from './Profile';
 import { Practice, Setup, Solo, Title } from './Menus';
+import {FreeKickPractice} from './FreeKickPractice';
 import { HeaderPractice } from './HeaderPractice';
 import { PracticeSummaryScreen } from './PracticeSummaryScreen';
 import { DuelResult, Lobby } from './Online';
@@ -31,7 +32,7 @@ export function App({ controller }: { controller: GameController | null }) {
   if (screen === 'boot' || !controller) return <div className="boot"><h1>{translate(lang, 'appName')}</h1><p>{translate(lang, 'loading')}</p><i /></div>;
   return (
     <Ctl.Provider value={controller}>
-      {screen === 'title' && <Title />}{screen === 'road' && <Road />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen==='practiceSummary'&&<PracticeSummaryScreen/>}{screen==='headerPractice'&&<HeaderPractice/>}{screen === 'play' && <Play />}
+      {screen === 'title' && <Title />}{screen === 'road' && <Road />}{screen === 'setup' && <Setup />}{screen === 'practice' && <Practice />}{screen==='practiceSummary'&&<PracticeSummaryScreen/>}{screen==='freeKickPractice'&&<FreeKickPractice/>}{screen==='headerPractice'&&<HeaderPractice/>}{screen === 'play' && <Play />}
       {screen === 'solo' && <Solo />}{screen === 'team' && <Team />}{screen === 'shop' && <Shop />}{screen === 'lobby' && <Lobby />}{screen === 'ranking' && <Ranking />}
       {screen === 'result' && (duel ? <DuelResult /> : <Result />)}{screen === 'stats' && <Stats />}{screen === 'settings' && <SettingsScreen />}{screen === 'profile' && <ProfileScreen />}
       {graphicsLost&&screen!=='play'&&<p className="graphics-warning" role="status">{translate(lang,'graphicsWaiting')}</p>}

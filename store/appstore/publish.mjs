@@ -5,12 +5,11 @@
 //   node store/appstore/publish.mjs shots <dir> [locales] pictures: replaces each locale's iPhone and iPad sets
 //   node store/appstore/publish.mjs settings              primary language en-US and age rating 13+
 //   node store/appstore/publish.mjs submit                sends the version and the five purchases to review
-import { existsSync } from 'node:fs'
+import { planScreenshots, replaceScreenshots } from './screenshotPlan.mjs'
 import { all, api, APP, uploadScreenshot } from './asc.mjs'
 import { description, LISTING, problems, purchases, SITE, SUPPORT } from './listing.mjs'
 
 const [command, ...args] = process.argv.slice(2)
-const SETS = { iphone: 'APP_IPHONE_67', ipad: 'APP_IPAD_PRO_3GEN_129' }
 /** States in which a version's page can still be changed. */
 const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED']
 const failures = []
@@ -91,26 +90,8 @@ async function text() {
 async function shots(dir, only) {
   const v = await editableVersion()
   const pages = await all(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations?limit=50`)
-  const wanted = only.length ? only : Object.keys(LISTING)
-  for (const locale of wanted) {
-    const page = pages.find((x) => x.attributes.locale === locale), folder = `${dir}/${LISTING[locale].copyOf ?? locale}`
-    if (!page) { failures.push(`${locale}: no version page (run text first)`); continue }
-    await attempt(`${locale} pictures`, async () => {
-      const sets = await all(`/v1/appStoreVersionLocalizations/${page.id}/appScreenshotSets`)
-      for (const [device, type] of Object.entries(SETS)) {
-        const files = [1, 2, 3, 4, 5, 6].map((i) => `${folder}/${device}-${i}.jpg`)
-        const missing = files.filter((f) => !existsSync(f))
-        if (missing.length) throw new Error(`missing ${missing.join(', ')}`)
-        let set = sets.find((s) => s.attributes.screenshotDisplayType === type)?.id
-        if (set) for (const old of await all(`/v1/appScreenshotSets/${set}/appScreenshots`)) await api('DELETE', `/v1/appScreenshots/${old.id}`)
-        else set = (await api('POST', '/v1/appScreenshotSets', { data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionLocalization: { data: { type: 'appStoreVersionLocalizations', id: page.id } } } } })).data.id
-        const ids = []
-        for (const [i, file] of files.entries()) ids.push(await uploadScreenshot(set, `${locale}-${device}-${i + 1}.jpg`, file))
-        await api('PATCH', `/v1/appScreenshotSets/${set}/relationships/appScreenshots`, { data: ids.map((id) => ({ type: 'appScreenshots', id })) })
-      }
-      console.log(locale, 'pictures')
-    })
-  }
+  const jobs = planScreenshots({dir, only, listing: LISTING, pages})
+  await replaceScreenshots(jobs, {all, api, uploadScreenshot})
 }
 
 async function submit() {

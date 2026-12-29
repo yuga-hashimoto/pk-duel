@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Wyzwanie ukończone!",
 "headerT":"Szczupak",
 "headerD":"Trening dośrodkowań · Pusta bramka · Bez nagród",
+"crossFinishT":"Wykończenie dośrodkowania",
+"crossFinishD":"Obserwuj bramkarza i główkuj w wolne miejsce · Bez nagród",
 "headerDiveEarlier":"Spróbuj następnym razem rzucić się wcześniej.",
 "headerDiveLater":"Spróbuj następnym razem rzucić się później.",
 "headerCue":"Obserwuj dośrodkowanie i wybierz kierunek tuż przed dotarciem piłki do głowy.",
@@ -763,6 +765,15 @@
 "form_iai":"Szybkie dobycie",
 "form_toePoke":"Strzał noskiem",
 "form_backheel":"Strzał piętą",
+"form_divingHeader":"Szczupak",
+"freeKickChallengeT":"Wyzwanie 5 strzałów",
+"freeKickT":"Rzut wolny",
+"freeKickD":"Wybierz cel, siłę i rotację. Rozpocznij rozbieg i strzel we właściwym momencie.",
+"freeKickPower":"Siła",
+"freeKickCurve":"Rotacja",
+"freeKickShoot":"Strzał",
+"freeKickRelease":"Strzel w zielonym polu",
+"freeKickWall":"Trafił w mur",
 "form_rabona":"Rabona",
 "form_gunslinger":"Rewolwerowiec"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Nie wytrzymał presji"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Po ziemi · Szczupak","Rzuca się głową naprzód na nieruchomą piłkę.","Obserwuj biodra i głowę tuż przed kontaktem."],
 "sato":["Ichiro Sato","Urzędnik, w domu o piątej","Nie robi nadgodzin i nie przeciąga karnego.","Krótki rozbieg, nisko i pewnie. Bez niespodzianek."],
 "manabu":["Kujon Manabu","Wszystko policzył","Kąty i wiatr rozwiązane. Trema nie.","Pod presją rozrzuca. Zdenerwuj go."],
 "gen":["Rolnik Gen","Nogi od wyrywania rzodkwi","Wstaje o czwartej. Strzał z pola, tuż przy ziemi.","Prawie zawsze nisko. Zejdź wcześnie."],

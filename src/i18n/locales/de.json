@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Herausforderung abgeschlossen!",
 "headerT":"Flugkopfball",
 "headerD":"Flankentraining · Leeres Tor · Keine Belohnung",
+"crossFinishT":"Flankenabschluss",
+"crossFinishD":"Lies den Torwart und köpfe in die freie Ecke · Keine Belohnungen",
 "headerDiveEarlier":"Versuche, beim nächsten Mal früher abzuspringen.",
 "headerDiveLater":"Versuche, beim nächsten Mal später abzuspringen.",
 "headerCue":"Beobachte die Flanke und wähle kurz vor dem Kopfkontakt eine Richtung.",
@@ -763,6 +765,15 @@
 "form_iai":"Schnellziehen",
 "form_toePoke":"Zehenstoß",
 "form_backheel":"Hackentrick",
+"form_divingHeader":"Flugkopfball",
+"freeKickChallengeT":"5-Schüsse-Challenge",
+"freeKickT":"Freistoß",
+"freeKickD":"Wähle Ziel, Kraft und Effet. Laufe an und schieße im richtigen Moment.",
+"freeKickPower":"Kraft",
+"freeKickCurve":"Effet",
+"freeKickShoot":"Schuss",
+"freeKickRelease":"Im grünen Bereich schießen",
+"freeKickWall":"Mauer getroffen",
 "form_rabona":"Rabona",
 "form_gunslinger":"Schnellschütze"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Am Druck gescheitert"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Flachschuss · Flugkopfball","Hechtet kopfüber zum ruhenden Ball.","Achte kurz vor dem Kontakt auf Hüfte und Kopf."],
 "sato":["Ichiro Sato","Büroarbeiter, um fünf daheim","Macht nie Überstunden und trödelt bei keinem Elfmeter.","Kurzer Anlauf, flach und sicher. Keine Tricks."],
 "manabu":["Streber Manabu","Hat alles berechnet","Winkel und Wind sind gelöst. Die Prüfungsangst nicht.","Streut unter Druck. Mach ihn nervös."],
 "gen":["Bauer Gen","Rettich-Zieh-Beine","Um vier aus den Federn. Ein Ackerschuss dicht am Boden.","Fast immer flach. Geh früh runter."],

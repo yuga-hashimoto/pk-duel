@@ -15,6 +15,8 @@
 "headerChallengeComplete":"Desafio concluído!",
 "headerT":"Cabeceamento de mergulho",
 "headerD":"Treino de cruzamentos · Baliza vazia · Sem recompensas",
+"crossFinishT":"Finalização de cruzamento",
+"crossFinishD":"Leia o guarda-redes e cabeceie para o lado livre · Sem recompensas",
 "headerDiveEarlier":"Tenta lançar-te mais cedo da próxima vez.",
 "headerDiveLater":"Tenta lançar-te mais tarde da próxima vez.",
 "headerCue":"Observe o cruzamento e escolha uma direção pouco antes de a bola chegar à cabeça.",
@@ -763,6 +765,15 @@
 "form_iai":"Saque Rápido",
 "form_toePoke":"Toque de Bico",
 "form_backheel":"Calcanhar",
+"form_divingHeader":"Cabeceamento de mergulho",
+"freeKickChallengeT":"Desafio de 5 chutes",
+"freeKickT":"Livre direto",
+"freeKickD":"Escolha a direção, potência e efeito. Inicie a corrida e remate no momento certo.",
+"freeKickPower":"Potência",
+"freeKickCurve":"Efeito",
+"freeKickShoot":"Rematar",
+"freeKickRelease":"Remate na zona verde",
+"freeKickWall":"Atingiu a barreira",
 "form_rabona":"Rabona",
 "form_gunslinger":"Pistoleiro"
 },
@@ -792,6 +803,7 @@
 "theyMissed":"Ele sentiu a pressão e errou"
 },
 "cards":{
+"maya_torpedo":["Maya Torpedo","Rasteiro · Cabeceamento de mergulho","Mergulha de cabeça em direção à bola parada.","Observe os quadris e a cabeça logo antes do contato."],
 "sato":["Ichiro Sato","Bancário sem hora extra","Nunca faz serão e não enrola num pênalti.","Corrida curta, rasteiro e seguro. Sem surpresas."],
 "manabu":["Manabu Vestibulando","Já fez as contas","Ângulo e vento resolvidos. O nervoso de prova, não.","Espalha sob pressão. Deixe-o nervoso."],
 "gen":["Gen, o Lavrador","Pernas de arrancar nabo","Acorda às quatro. Chute da roça, rente ao chão.","Quase sempre baixo. Abaixe cedo."],

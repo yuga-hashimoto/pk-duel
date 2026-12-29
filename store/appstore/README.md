@@ -33,6 +33,8 @@ node store/appstore/compose.mjs <撮影先> store/appstore/out
 
 `publish.mjs` は環境変数 `ASC_KEY_ID` と `ASC_ISSUER_ID`、`~/.appstoreconnect/private_keys/AuthKey_<ID>.p8` を使います。
 
+画像の差し替え前に対象の全ロケールと全 JPEG ファイル（両端末・6枚ずつ）を検査します。指定ミスでは一切削除しません。アップロード失敗時は直ちに停止しますが、Apple の画像差し替えはトランザクションではないため、旧画像の控えを必ず保管し、失敗したセットを確認してから再実行してください。
+
 審査待ちの間は画像を差し替えられないため、順番は `withdraw` → `text` → `shots` → `settings` → `submit` です。`withdraw` すると審査の順番待ちは最初からになります。
 
 `settings` は主言語を英語（US）、年齢制限を 13+ にします（アプリが Teen 向けまでの広告を出すため）。アプリ内商品の説明には「★」などの記号を使えません（Apple が 409 で弾きます）。
