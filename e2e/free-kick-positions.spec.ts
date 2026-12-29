@@ -66,7 +66,7 @@ test('all three spots keep the live ball above the controls on a short landscape
     });
     expect(bounds.ball.x).toBeGreaterThan(0);expect(bounds.ball.x).toBeLessThan(bounds.width);
     expect(bounds.ball.y).toBeGreaterThan(bounds.top);expect(bounds.ball.y).toBeLessThan(bounds.bottom);
-    await page.evaluate(()=>window.__pk.controller.interruptFreeKickPractice());
+    await page.evaluate(()=>(window.__pk as unknown as PK).controller.interruptFreeKickPractice());
     await expect(screen.locator('header')).toContainText('Goals 0/0');
   }
 });
