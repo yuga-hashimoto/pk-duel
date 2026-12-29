@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'store/**/*.test.mjs'],
+    include: ['src/**/*.test.{ts,tsx}', 'server/**/*.test.ts', 'store/**/*.test.mjs', 'scripts/**/*.test.mjs'],
     testTimeout: 30000,
     coverage: { provider: 'v8', include: ['src/core/**', 'src/storage/**', 'src/i18n/**'] },
   },

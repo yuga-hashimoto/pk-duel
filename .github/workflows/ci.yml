@@ -56,9 +56,9 @@ jobs:
   # Desktop software WebGL is CPU-heavy. With two browser workers per
   # runner, unrelated tests intermittently hit their time limits after
   # passing gameplay assertions (PR #232). Isolate one worker per runner and keep all
-  # desktop tests distributed across four disjoint test-case shards. Splitting
-  # large files between runners avoids concentrating slow online matches in one
-  # shard. One worker per runner still prevents software WebGL contention. The aggregate
+  # desktop tests distributed across four disjoint, duration-balanced file groups.
+  # Verify the exact Playwright list before running; all tests remain included.
+  # One worker per runner still prevents software WebGL contention. The aggregate
   # below still requires every shard to succeed; no deadlines are relaxed.
   e2e_desktop_shards:
     name: Browser shard (desktop, ${{ matrix.shard }}/4)
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run e2e -- --project=desktop --workers=1 --fully-parallel --shard=${{ matrix.shard }}/4 --reporter=list
+      - run: node scripts/e2e-balanced.mjs desktop ${{ matrix.shard }}
       - uses: actions/upload-artifact@v7
         if: failure()
         continue-on-error: true
@@ -92,7 +92,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: '${{ env.NODE_VERSION }}', cache: npm }
       - run: npm ci
-      - run: npm run e2e -- --project=mobile --workers=1 --fully-parallel --shard=${{ matrix.shard }}/4 --reporter=list
+      - run: node scripts/e2e-balanced.mjs mobile ${{ matrix.shard }}
       - uses: actions/upload-artifact@v7
         if: failure()
         continue-on-error: true
