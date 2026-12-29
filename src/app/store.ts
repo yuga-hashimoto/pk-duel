@@ -25,8 +25,9 @@ import type {HeaderTargetRun} from '../core/headerTarget';
 import type {GuardedCrossRun} from '../core/guardedCrossChallenge';
 
 import type {FreeKickResult,FreeKickPosition} from '../core/freeKickDrill';
+import type {FreeKickChallenge} from '../core/freeKickChallenge';
 
-export interface FreeKickHud {position:FreeKickPosition;phase:'ready'|'runup'|'flight'|'result';time:number;armed:boolean;released:boolean;attempts:number;goals:number;result:FreeKickResult|null;replaying:boolean;replayPaused:boolean}
+export interface FreeKickHud {mode:'free'|'challenge';challenge:FreeKickChallenge|null;freePosition:FreeKickPosition;position:FreeKickPosition;phase:'ready'|'runup'|'flight'|'result';time:number;armed:boolean;released:boolean;attempts:number;goals:number;result:FreeKickResult|null;replaying:boolean;replayPaused:boolean}
 export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'practiceSummary' | 'headerPractice' | 'freeKickPractice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
 /** The teaching-pace and real-time free scores are independent session counters. */
 export interface HeaderHud {guarded?:true;pace:HeaderPace;freePace:HeaderPace;phase:'ready'|'interrupted'|'cross'|'dive'|'contact'|'result';attempts:number;goals:number;fastAttempts:number;fastGoals:number;result:HeaderResult|null;timingHint:HeaderTimingHint|null;contactLeadMs:number|null;goalLane:HeaderAim|null;replaying:boolean;replayPaused:boolean;mode:'free'|'target'|'guardedSet';challenge:HeaderTargetRun|null;guardedChallenge?:GuardedCrossRun}

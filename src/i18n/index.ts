@@ -5,7 +5,7 @@ import { PROFILE } from './profile';
 
 /** [Japanese, English]. One table keeps both languages complete by construction; every other language has a file in locales/. */
 const T = {
-  freeKickT:['フリーキック','Free kick'],
+  freeKickT:['フリーキック','Free kick'],freeKickChallengeT:['5本チャレンジ','5-kick challenge'],
   freeKickD:['コース・強さ・曲げを選び、助走後にタイミングを合わせて蹴ろう。','Choose aim, power and bend. Start the run-up, then time your shot.'],
   freeKickPower:['強さ','Power'],freeKickCurve:['曲げ','Bend'],freeKickShoot:['シュート','Shoot'],
   freeKickRelease:['緑色の範囲でシュート','Shoot in the green band'],freeKickWall:['壁に当たった','Hit the wall'],
