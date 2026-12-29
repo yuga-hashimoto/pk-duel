@@ -14,7 +14,7 @@ function setUp(best:number|null,hits:number,attempts:number,mode:'free'|'target'
     world:{crossing:{x:2.35*(run.lanes[run.attempts]??0),y:1}},
     view:{aspect:1.6,pose:vi.fn(),frame:vi.fn(),cheer:vi.fn()},audio:{play:vi.fn(),volumes:vi.fn()},hub:{},storage,
   }) as {headerFrame(real:number):void};
-  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{pace:.75,freePace:.75,phase:'cross',mode,challenge:run,attempts:0,goals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,settings:{...DEFAULTS,headerTargetBest:best},headerHud:{pace:.75,freePace:.75,phase:'cross',mode,challenge:run,attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
   return {finish:()=>controller.headerFrame(0),storage};
 }
 afterEach(()=>useGame.getState().set({screen:'title',headerHud:null,settings:DEFAULTS}));
@@ -53,4 +53,21 @@ it('captures only the completed measurement and actual goal crossing for the res
   const miss=setUp(null,0,0,'free','noContact');miss.finish();
   expect(useGame.getState().headerHud).toMatchObject({phase:'result',contactLeadMs:null,goalLane:null});
   expect(free.storage.saveSettings).not.toHaveBeenCalled();expect(miss.storage.saveSettings).not.toHaveBeenCalled();
+});
+
+it('keeps real-time and teaching-pace free header scores separate and never credits target attempts to either',()=>{
+  const slow=setUp(null,0,0,'free','goal');
+  const g=useGame.getState(),initial={...g.headerHud!,attempts:2,goals:1,fastAttempts:1,fastGoals:0};
+  g.set({headerHud:initial});slow.finish();
+  expect(useGame.getState().headerHud).toMatchObject({attempts:3,goals:2,fastAttempts:1,fastGoals:0});
+  const fast=setUp(null,0,0,'free','goal');
+  useGame.getState().set({headerHud:{...initial,pace:1,freePace:1}});
+  fast.finish();
+  expect(useGame.getState().headerHud).toMatchObject({attempts:2,goals:1,fastAttempts:2,fastGoals:1});
+  fast.finish();expect(useGame.getState().headerHud).toMatchObject({fastAttempts:2,fastGoals:1});
+  const target=setUp(null,0,0,'target','goal');
+  useGame.getState().set({headerHud:{...initial,mode:'target',freePace:1}});
+  target.finish();
+  expect(useGame.getState().headerHud).toMatchObject({attempts:2,goals:1,fastAttempts:1,fastGoals:0});
+  expect(useGame.getState().headerHud?.challenge?.attempts).toBe(1);
 });

@@ -24,7 +24,8 @@ import type {HeaderAim,HeaderResult,HeaderTimingHint,HeaderPace} from '../core/h
 import type {HeaderTargetRun} from '../core/headerTarget';
 
 export type Screen = 'boot' | 'title' | 'road' | 'solo' | 'team' | 'shop' | 'lobby' | 'ranking' | 'setup' | 'practice' | 'practiceSummary' | 'headerPractice' | 'play' | 'result' | 'stats' | 'settings' | 'profile' | 'error';
-export interface HeaderHud {pace:HeaderPace;freePace:HeaderPace;phase:'ready'|'interrupted'|'cross'|'dive'|'contact'|'result';attempts:number;goals:number;result:HeaderResult|null;timingHint:HeaderTimingHint|null;contactLeadMs:number|null;goalLane:HeaderAim|null;replaying:boolean;replayPaused:boolean;mode:'free'|'target';challenge:HeaderTargetRun|null}
+/** The teaching-pace and real-time free scores are independent session counters. */
+export interface HeaderHud {pace:HeaderPace;freePace:HeaderPace;phase:'ready'|'interrupted'|'cross'|'dive'|'contact'|'result';attempts:number;goals:number;fastAttempts:number;fastGoals:number;result:HeaderResult|null;timingHint:HeaderTimingHint|null;contactLeadMs:number|null;goalLane:HeaderAim|null;replaying:boolean;replayPaused:boolean;mode:'free'|'target';challenge:HeaderTargetRun|null}
 export interface ReviewTimeline { start:number; end:number; current:number }
 export interface Hud {
   mode: GameMode; role: Role; difficulty: Difficulty; opponent: string;
