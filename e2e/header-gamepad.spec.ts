@@ -48,14 +48,14 @@ test('gamepad stick or D-pad with A aims a diving header in one sample, never fr
   // The A press which served the cross must be released, even if the stick moves.
   await setPad(true,-1);await frames();expect((await state()).inputAt).toBeNull();
   await setPad(false);await frames();
-  for(const [i,aim] of ([-1,1] as const).entries()){
+  for(const [i,aim] of ([-1,1,0] as const).entries()){
     await page.waitForFunction(lead=>{
       const d=((window.__pk as unknown as PK).controller as unknown as HeaderController).headerDrill;
       return d.time>=(d as unknown as {feed:{arrival:number}}).feed.arrival-lead;
     },HEADER_DIVE_CONTACT+.05);
-    // Deliberately leave focus at centre; moving and confirming within a
-    // single frame must still shoot toward the requested side.
-    await directions.getByRole('button',{name:'Centre',exact:true}).focus();
+    // A directional confirm must use its sampled direction; neutral A must
+    // aim centre even if menu focus was left on a side button.
+    await directions.getByRole('button',{name:aim===0?'Left':'Centre',exact:true}).focus();
     await setPad(true,aim===-1?-1:0,aim===1);
     await expect.poll(async()=> (await state()).inputAt).not.toBeNull();
     expect((await state()).aim).toBe(aim);
@@ -63,7 +63,7 @@ test('gamepad stick or D-pad with A aims a diving header in one sample, never fr
     await page.evaluate(()=>((window.__pk as unknown as PK).controller as unknown as HeaderController).headerFrame(5));
     await expect(screen.locator('.header-score')).toContainText(`Goals ${i+1}/${i+1}`);
     const judged=await state();expect(judged.contact).toBe(true);expect(judged.result).toBe('goal');expect(headerLane(judged.crossing!.x)).toBe(aim);
-    if(i===0){await serve.focus();await setPad(true);await expect(directions).toBeVisible();await frames();await setPad(false);await frames();}
+    if(i<2){await serve.focus();await setPad(true);await expect(directions).toBeVisible();await frames();await setPad(false);await frames();}
   }
   expect(await page.evaluate(()=>{const {store,club}=window.__pk as unknown as PK;return {profile:club.getState().profile,settings:store.getState().settings,records:store.getState().records};})).toEqual(before);
 });

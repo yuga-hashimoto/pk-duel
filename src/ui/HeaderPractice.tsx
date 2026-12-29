@@ -18,7 +18,8 @@ export function HeaderPractice(){
   const back=useCallback(()=>{if(useGame.getState().headerHud?.replaying)ctl.stopHeaderReplay();else ctl.exitHeaderPractice();},[ctl]);
   const padConfirm=useCallback((aim:HeaderAim)=>{
     const g=useGame.getState();
-    if(!aim||g.screen!=='headerPractice'||g.headerHud?.phase!=='cross'||g.headerHud.replaying||g.graphicsLost)return false;
+    // In a live cross, neutral A means centre, not whichever menu button has focus.
+    if(g.screen!=='headerPractice'||g.headerHud?.phase!=='cross'||g.headerHud.replaying||g.graphicsLost)return false;
     ctl.diveHeader(aim);return true;
   },[ctl]);
   useMenuNav(true,back,ref,padConfirm);
