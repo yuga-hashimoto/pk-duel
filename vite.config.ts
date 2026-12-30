@@ -39,6 +39,13 @@ export default defineConfig(({ mode }) => ({
               maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
               cleanupOutdatedCaches: true,
               ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
+              // A link to the start page asks the server, which may answer with the way to the store; offline it gets the saved game.
+              navigateFallbackDenylist: [/^\/\?(.*&)?via=/],
+              runtimeCaching: [{
+                urlPattern: ({ request, url }) => request.mode === 'navigate' && url.pathname === '/' && url.searchParams.has('via'),
+                handler: 'NetworkOnly',
+                options: { precacheFallback: { fallbackURL: 'index.html' } },
+              }],
             },
           }),
         ]),

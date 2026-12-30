@@ -4,7 +4,7 @@
   "main": "server/index.ts",
   "compatibility_date": "2026-12-01",
   "alias": { "@dimforge/rapier3d-compat": "./server/rapier.ts" },
-  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/", "/about", "/ja", "/robots.txt", "/sitemap.xml"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/", "/about", "/ja", "/robots.txt", "/sitemap.xml", "/.well-known/*"] },
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }, { "name": "ROOM", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub", "Room"] }],
   "observability": { "enabled": true },
@@ -15,5 +15,9 @@
     // our rewarded ad units (the numbers after the slash): a callback from anybody else's pays nothing
     "ADMOB_UNITS": "7660921916,6298216271",
     // RevenueCat's public key (it is in every built app): the server reads purchases back with it
-    "REVENUECAT_KEY": "appl_QFGezxDiYPJVedTwesUiTaJwDtr" }
+    "REVENUECAT_KEY": "appl_QFGezxDiYPJVedTwesUiTaJwDtr",
+    // Fill in once the app is released, and phones that come by a link are sent to the store: the App Store number, and "1" for Google Play.
+    "APP_STORE_ID": "", "PLAY_STORE": "",
+    // SHA-256 fingerprints of the Android signing keys, comma separated: the APK's; add Google Play's once it is there.
+    "ANDROID_CERTS": "80:79:F4:50:F0:8A:19:69:61:1D:4C:82:B7:63:B4:04:AA:E1:E2:A7:69:05:1E:04:1F:2B:F3:ED:D7:85:4C:09" }
 }
