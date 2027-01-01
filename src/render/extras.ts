@@ -18,7 +18,7 @@ import { hash } from './noise';
 /** Where people stand while kicks are taken: both teams on the halfway line, the officials beside the goal, the other keeper waiting. */
 const LINE = 52.9, SPACING = 0.74, TEAM = 9;
 const SKINS = ['#e6b48c', '#8a5636', '#f0c8a4', '#5b3724', '#c98f66', '#d8a37b'], HAIRS = ['#17120f', '#2c1a10', '#0f0c0b', '#7a5128', '#3b2616', '#c09a55'];
-const lookOf = (i: number): Look => ({ skin: SKINS[Math.floor(hash(i * 1.7 + 3) * 6)]!, hair: HAIRS[Math.floor(hash(i * 2.3 + 9) * 6)]!, style: (['crop', 'fade', 'crop', 'curly', 'shaved', 'long'] as const)[Math.floor(hash(i * 3.1) * 6)]!, beard: hash(i * 5.3) < 0.35 ? 0.7 : 0, build: 0.3 + hash(i * 4.1) * 0.5 });
+const lookOf = (i: number): Look => ({ skin: SKINS[Math.floor(hash(i * 1.7 + 3) * 6)]!, hair: HAIRS[Math.floor(hash(i * 2.3 + 9) * 6)]!, style: (['crop', 'fade', 'crop', 'curly', 'shaved', 'long'] as const)[Math.floor(hash(i * 3.1) * 6)]!, face: i, beard: hash(i * 5.3) < 0.35 ? 0.7 : 0, build: 0.3 + hash(i * 4.1) * 0.5 });
 
 /** Sets up a pose and returns it. */
 function stand(f: (b: PoseBuilder) => void): Pose {

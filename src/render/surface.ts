@@ -1,7 +1,7 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RGBAFormat } from 'three';
 import type { Look } from '../core/roster';
 import { REGION, SIZE, type Region } from './atlas';
-import { azimuthOf, beardMask, hairMask } from './face';
+import { azimuthOf, beardMask, beardStyleOf, hairMask } from './face';
 import { hash } from './noise';
 
 /** Size of the relief map; half of the colour atlas is enough for folds and pores. */
@@ -52,9 +52,9 @@ function reliefCanvas(look: Look, keeper: boolean, seed: number): HTMLCanvasElem
   region(c, 'head', (w, h) => {
     for (let i = 0; i < 9000; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.07)'; c.fillRect(R(i) * w, R(i + 0.5) * h, 1.4, 1.4); }
     const strand = (n: number, len: number, alpha: number, at: (i: number) => [number, number, number] | null) => { for (let i = 0; i < n; i++) { const p = at(i); if (!p) continue; c.strokeStyle = i % 2 ? `rgba(0,0,0,${alpha})` : `rgba(255,255,255,${alpha})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[0] + Math.cos(p[2]) * len, p[1] + Math.sin(p[2]) * len); c.stroke(); } };
-    const curly = look.style === 'curly';
+    const curly = look.style === 'curly' || look.style === 'afro' || look.style === 'locs';
     strand(look.style === 'shaved' ? 2500 : 15000, look.style === 'shaved' ? 2 : curly ? 5 : 13, 0.4, (i) => { const u = R(i), f = R(i + 0.31); return R(i + 0.7) < hairMask(look, azimuthOf(u), f) ? [u * w, h * (1 - f), curly ? R(i + 0.9) * 6.28 : Math.PI / 2 + (R(i + 0.9) - 0.5) * 0.7] : null; });
-    if (look.beard > 0) strand(Math.round(5000 * look.beard), 5, 0.38, (i) => { const u = 0.5 + (R(i) - 0.5) * 0.86, f = R(i + 0.31) * 0.36; return R(i + 0.7) < beardMask(azimuthOf(u), f) ? [u * w, h * (1 - f), Math.PI / 2 + (R(i + 0.9) - 0.5)] : null; });
+    if (look.beard > 0) strand(Math.round(5000 * look.beard), 5, 0.38, (i) => { const u = 0.5 + (R(i) - 0.5) * 0.86, f = R(i + 0.31) * 0.36; return R(i + 0.7) < beardMask(azimuthOf(u), f, beardStyleOf(look)) ? [u * w, h * (1 - f), Math.PI / 2 + (R(i + 0.9) - 0.5)] : null; });
   });
   region(c, 'boots', (w, h) => { c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, h * 0.78, w, 3); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? 'rgba(0,0,0,.3)' : 'rgba(255,255,255,.35)'; c.fillRect(w * (0.34 + i * 0.05), 0, 3, h * 0.35); } });
   region(c, 'glove', (w, h) => { c.fillStyle = 'rgba(0,0,0,.4)'; for (let y = 6; y < h; y += 12) c.fillRect(w * 0.24, y, w, 2); for (let x = 0.3; x < 1; x += 0.13) c.fillRect(w * x, 0, 2, h); });

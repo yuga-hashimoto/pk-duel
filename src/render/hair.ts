@@ -1,8 +1,8 @@
-import { BufferAttribute, BufferGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3, type Vector2 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3, type Vector2 } from 'three';
 import { smooth as sm } from '../core/mathx';
 import { BONES } from '../core/rig';
 import type { Look } from '../core/roster';
-import { beardMask, faceOf, hairLift, hairMask, HINGE, jawTurn, jawWeight, skull } from './face';
+import { beardMask, beardStyleOf, faceOf, hairLift, hairMask, hairTone, HINGE, jawTurn, jawWeight, partSide, skull } from './face';
 
 /** Part of the thickness that is modelled solid; the strands grow out of it. */
 export const SOLID = 0.45;
@@ -15,9 +15,9 @@ const JOINT = (() => { const p = new Vector3(0, 0.95, 0); let b = BONES.find((x)
  * One draw call, only for heads seen from close by. Null for shaved heads and under hats.
  */
 export function buildHair(look: Look, face: { value: Vector2 }): InstancedMesh<BufferGeometry, MeshStandardMaterial> | null {
-  const F = faceOf(look), A = 56, N = 40, pos: number[] = [], grow: number[] = [], cell: number[] = [], thick: number[] = [], jaw: number[] = [], nor: number[] = [], idx: number[] = [];
+  const F = faceOf(look), rows = look.style === 'cornrows', A = rows ? 104 : 56, N = rows ? 21 : 40, pos: number[] = [], tone: number[] = [], base0 = new Color(look.hair), mixed = new Color(), grow: number[] = [], cell: number[] = [], thick: number[] = [], jaw: number[] = [], nor: number[] = [], idx: number[] = [];
   const at = (a: number, f: number) => skull(a, f, F), e = 0.012;
-  const patch = (a0: number, a1: number, f0: number, f1: number, cols: number, rows: number, spec: (a: number, f: number) => readonly [solid: number, length: number, cover: number], lie: (a: number, f: number) => Vector3, fine = 1) => {
+  const patch = (a0: number, a1: number, f0: number, f1: number, cols: number, rows: number, spec: (a: number, f: number) => readonly [solid: number, length: number, cover: number], lie: (a: number, f: number) => Vector3, fine = 1, dyed = true) => {
     const base = pos.length / 3; let any = false;
     for (let r = 0; r <= rows; r++) for (let i = 0; i <= cols; i++) {
       const a = a0 + ((a1 - a0) * i) / cols, f = f0 + ((f1 - f0) * r) / rows, p = at(a, f), [solid, len, cover] = spec(a, f);
@@ -27,22 +27,41 @@ export function buildHair(look: Look, face: { value: Vector2 }): InstancedMesh<B
       p.addScaledVector(n, solid).sub(JOINT); pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z);
       const way = n.clone().add(lie(a, f)).normalize().multiplyScalar(len); grow.push(way.x, way.y, way.z);
       // Strand cells keep their size over the crown, where the columns run together.
-      const R = 86 * Math.sqrt(Math.max(0.05, 1 - Math.max(0, (f - 0.55) / 0.47) ** 2)); cell.push(a * R * fine, f * 238 * fine); thick.push(cover); jaw.push(jawWeight(a, f));
+      const R = 86 * Math.sqrt(Math.max(0.05, 1 - Math.max(0, (f - 0.55) / 0.47) ** 2)); cell.push(a * R * fine, f * 238 * fine);
+      const [col, k] = dyed ? hairTone(look, a, f) : [look.hair, 0]; mixed.copy(base0); if (k > 0) mixed.lerp(new Color(col), k); tone.push(mixed.r, mixed.g, mixed.b); thick.push(cover); jaw.push(jawWeight(a, f));
     }
     if (any) for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
       const a = base + r * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1;
       if (Math.max(thick[a]!, thick[b]!, thick[c]!, thick[d]!) > 0.02) idx.push(a, b, c, b, d, c);
     }
   };
-  const short = look.style === 'crop' || look.style === 'fade', curly = look.style === 'curly';
-  if (look.style !== 'shaved') patch(-Math.PI, Math.PI, 0.2, 0.9985, A, N, (a, f) => {
+  const S = look.style, short = S === 'crop' || S === 'fade' || S === 'buzz' || S === 'cornrows', curly = S === 'curly' || S === 'afro' || S === 'locs', side = partSide(look);
+  /** which way the strands of this style fall at a point */
+  const lie = (a: number, f: number): Vector3 => {
+    const front = Math.max(0, Math.cos(a)), top = sm(0.7, 0.95, f), down = -0.75 * (1 - top) - 0.1, x = Math.sign(Math.sin(a));
+    if (curly) return new Vector3(0, 0, 0);
+    switch (S) {
+      case 'long': return new Vector3(0.18 * top, down, -1.1 * top - 0.5);
+      case 'mohawk': return new Vector3(0.18 * top, down, -0.2);
+      case 'slick': case 'bun': case 'receding': case 'cornrows': return new Vector3(0, down * 0.6, -1.2 * top - 0.35);
+      case 'sidePart': case 'undercut': return new Vector3(-side * 1.1 * top, down, 0.1 * front * top);
+      case 'quiff': return new Vector3(-side * 0.3 * top, down * (1 - front) + 0.5 * front * top, -0.5 * top);
+      case 'curtain': return new Vector3(x * 0.9 * top, -0.6, 0.25 * front);
+      case 'bowl': return new Vector3(0, -0.9, 0.45 * front);
+      case 'bob': case 'mullet': return new Vector3(0, -1, -0.35);
+      case 'messy': return new Vector3(Math.sin(a * 5 + f * 23), down + 0.5 * Math.sin(f * 31 + a), Math.cos(a * 9 - f * 13));
+      default: return new Vector3(0.18 * top, down, (0.55 * front - 0.35) * top);
+    }
+  };
+  if (S !== 'shaved') patch(-Math.PI, Math.PI, 0.2, 0.9985, A, N, (a, f) => {
     const lift = hairLift(look, a, f), m = hairMask(look, a, f); return [lift * SOLID - 0.0004, Math.max(0.0016 * m, lift * (1 - SOLID) * (curly ? 1.35 : short ? 1.25 : 0.9)), m];
-  }, (a, f) => { const front = Math.max(0, Math.cos(a)), top = sm(0.7, 0.95, f); return curly ? new Vector3(0, 0, 0) : new Vector3(0.18 * top, -0.75 * (1 - top) - 0.1, look.style === 'long' ? -1.1 * top - 0.5 : look.style === 'mohawk' ? -0.2 : (0.55 * front - 0.35) * top); });
-  if (look.beard > 0.1) patch(-1.7, 1.7, 0.012, 0.33, 40, 22, (a, f) => { const m = beardMask(a, f); return [(look.beard > 0.4 ? m * 0.0045 * look.beard : 0) - 0.0002, m * (0.0008 + 0.0032 * look.beard), m ** 1.6 * (0.1 + 0.34 * look.beard)]; }, () => new Vector3(0, -0.9, 0.1), 1.7);
+  }, lie);
+  const cut = beardStyleOf(look);
+  if (look.beard > 0.1 && cut !== 'stubble') patch(-1.7, 1.7, 0.012, 0.33, 40, 22, (a, f) => { const m = beardMask(a, f, cut); return [(look.beard > 0.4 ? m * 0.0045 * look.beard : 0) - 0.0002, m * (0.0008 + 0.0032 * look.beard), m ** 1.6 * (cut === 'full' ? 0.1 + 0.34 * look.beard : 0.3 + 0.3 * look.beard)]; }, () => new Vector3(0, -0.9, 0.1), cut === 'full' || cut === 'chops' ? 1.7 : 2.6, false);
   if (!idx.length) return null;
   const g = new BufferGeometry(), put = (name: string, v: number[], n: number) => g.setAttribute(name, new BufferAttribute(new Float32Array(v), n));
-  put('position', pos, 3); put('normal', nor, 3); put('grow', grow, 3); put('cell', cell, 2); put('cover', thick, 1); put('jaw', jaw, 1); g.setIndex(idx);
-  const m = new MeshStandardMaterial({ color: look.hair, roughness: curly ? 0.75 : 0.52 });
+  put('position', pos, 3); put('normal', nor, 3); put('grow', grow, 3); put('cell', cell, 2); put('cover', thick, 1); put('jaw', jaw, 1); put('color', tone, 3); g.setIndex(idx);
+  const m = new MeshStandardMaterial({ vertexColors: true, roughness: S === 'afro' ? 0.95 : curly ? 0.75 : S === 'slick' ? 0.36 : 0.52 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uFace = face;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 grow; attribute vec2 cell; attribute float cover; attribute float jaw; uniform vec2 uFace; varying vec2 vCell; varying float vCover; varying float vUp; varying vec3 vLie;')
