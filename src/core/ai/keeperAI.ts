@@ -12,9 +12,10 @@ export type KeeperAction = { type: 'feint'; kind: FeintKind; dir: -1 | 1; streng
 /** Share of kicks on which a keeper stays although nothing speaks for it. */
 const STAYS = 0.05;
 const KINDS: readonly FeintKind[] = ['lean', 'step', 'arms', 'bounce'];
-/** From this memory on a keeper knows that a ball can be stroked: now and then he waits to see it before he goes. */
+/** From this memory on a keeper learns that you stroke the ball: then he now and then waits to see it before he goes. */
 const KNOWS = 0.5;
-export const waitsForBall = (memory: number): number => memory < KNOWS ? 0 : 0.12 + 0.18 * memory;
+/** `soft`: `Habits.soft`, so nobody waits for a ball you have never played. */
+export const waitsForBall = (memory: number, soft: number): number => memory < KNOWS ? 0 : (0.14 + 0.18 * memory) * soft;
 
 /** CPU goalkeeper. Plans feints and a moment to go; the side comes from habits plus delayed, noisy body reading. */
 export class KeeperAI {
@@ -50,7 +51,7 @@ export class KeeperAI {
     this.commitAt = this.strategy === 'early' ? latest - rng.range(0.1, 0.24) : this.strategy === 'read' ? latest - rng.range(0, 0.07) : this.strategy === 'late' ? rng.range(-0.05, 0.02) : rng.range(-0.12, 0);
     // Good keepers know that you are waiting for them, and sometimes wait longer than you can.
     if (hides && rng.chance(cfg.waits ?? 0.25 * cfg.memory)) this.commitAt = Math.max(this.commitAt, rng.range(-0.1, -0.02));
-    if (hides && patience < waitsForBall(cfg.memory)) { this.patient = true; this.commitAt = Infinity; }
+    if (hides && patience < waitsForBall(cfg.memory, past.soft)) { this.patient = true; this.commitAt = Infinity; }
     let t = -rng.range(1.35, 1.6);
     while (t < Math.min(this.commitAt, 0) - 0.42) {
       if (rng.chance(cfg.feintRate * lerp(0.35, 1, me.trickery))) {

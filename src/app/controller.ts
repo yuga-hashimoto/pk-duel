@@ -1032,8 +1032,10 @@ export class GameController {
     if(useGame.getState().paused&&this.flow?.kind!=='duel')return;
     this.time += real; this.stageT += real;
     if (this.reply && this.time >= this.reply.due) { this.stamp(1, this.reply.i); this.reply = null; }
-    if (this.flow?.kind === 'duel') this.watchLine(this.flow);
-    if (this.flow?.kind === 'duel' && this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }
+    if (this.flow?.kind === 'duel') {
+      if (this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }
+      this.watchLine(this.flow);
+    }
     if (this.stage === 'show') { this.showFrame(real); return; }
     this.focus(real);
     if (this.stage === 'intro' && this.stageT >= this.introFor) this.goLive();
@@ -1408,6 +1410,7 @@ export class GameController {
   }
   private duelFrame(f: Extract<Flow, { kind: 'duel' }>, now: number, real: number): void {
     const c = f.link.client, g = useGame.getState();
+    this.watchLine(f);
     if (this.stage === 'intro' && c.spec && c.now() >= c.spec.opens) this.goLive();
     this.duelInput(c, now);
     c.advance(real, (s) => { this.tape(s); this.react(); }, (s) => { this.sim = s; this.snap(); });

@@ -6,6 +6,8 @@ import { GENTLE_POWER, launch, paceOf, strike, TECHNIQUES, type KickTuning } fro
 import { Rng } from './rng';
 import type { KickCommand, Technique } from './types';
 import { initPhysics, PkWorld } from './world';
+import { waitsForBall } from './ai/keeperAI';
+import { learnt, trait } from './stats';
 
 let world: PkWorld, second: PkWorld;
 beforeAll(async () => { await initPhysics(); world = new PkWorld(); second = new PkWorld(); });
@@ -39,6 +41,14 @@ describe('a soft ball', () => {
       expect(Math.abs(world.crossing!.x - x), name).toBeLessThan(technique === 'low' ? 0.35 : 0.1);
       if (technique !== 'low') expect(Math.abs(world.crossing!.y - y), name).toBeLessThan(0.15);
     }
+  });
+  it('is waited for only by a keeper who has seen you play it', () => {
+    const shot = (speed: number, technique: Technique = 'inside') => trait({ role: 'shooter', target: { x: 2.7, y: 0.5 }, keeperTarget: null, keeperCommitAt: null, shooterLockedAt: 0, speed, technique });
+    expect(shot(20)).toBe(2); expect(shot(12.4)).toBe(14); expect(shot(12.5, 'panenka')).toBe(2);
+    const soft = (...speeds: number[]) => learnt(speeds.map((v) => shot(v))).soft;
+    expect(soft(20, 20, 20)).toBe(0); expect(soft(12.4)).toBeGreaterThan(0); expect(soft(12.4, 12.4)).toBeGreaterThan(soft(12.4));
+    expect(learnt([14]).shots).toEqual(learnt([2]).shots);
+    expect(waitsForBall(1, 0)).toBe(0); expect(waitsForBall(0.3, 1)).toBe(0); expect(waitsForBall(0.8, 1)).toBeGreaterThan(0.2);
   });
   it('is judged the same on the server and on both phones, however long it is on its way', () => {
     const player = (id: string): PlayerInfo => ({ id, name: id, rating: 1500, squad: STARTERS, levels: STARTER_CARDS });
