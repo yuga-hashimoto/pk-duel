@@ -236,6 +236,8 @@ describe('dedicated CPU ladder',()=>{
     expect(choice).toMatchObject({id:other.id,rating:other.rating,squad:other.squad});
     expect(rankedBotPool(1500,1400,()=>0,pool,()=>false,()=>true)).toBeNull();
     expect(rankedBotPool(900,1400,()=>0,[low],()=>true,()=>true)).toBeNull();
+    // The dearest venue still has teams of its own to offer, and only strong ones.
+    expect(rankedBotPool(1600,1600,()=>0,BOTS,()=>true,()=>true)!.rating).toBeGreaterThanOrEqual(1600); expect(BOTS.filter(b=>b.rating>=1600).length).toBeGreaterThan(20);
   });
   it('includes the exact own rank after the bounded public list for a large table',async()=>{
     const human=(await a.join('human')).profile.id;

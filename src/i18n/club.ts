@@ -5,7 +5,7 @@ export const CLUB = {
   coins: ['コイン', 'Coins'], offlineShort: ['オフライン', 'Offline'], connecting: ['接続中', 'Connecting'], retry: ['もう一度つなぐ', 'Try again'], needNet: ['この画面はサーバーにつながると使えます。CPU戦とチーム編成は、つながっていなくても遊べます。', 'This needs a connection. CPU matches and your team work without one.'],
   free: ['無料', 'Free'],
   // home
-  play: ['対戦する', 'Play'], winN: ['勝てば +{n} コイン', 'Win +{n} coins'], stakeT: ['賭けるコイン', 'Stake'], v_street: ['ストリート', 'Street'], v_arena: ['アリーナ', 'Arena'], v_final: ['ファイナル', 'Final'], begin: ['はじめる', 'Start'], beginD: ['蹴る、止める。1分で覚えて、そのまま対戦へ。', 'Kick, save, and off to your first match.'], toMatch: ['対戦へ', 'To the match'],
+  play: ['対戦する', 'Play'], winN: ['勝てば +{n} コイン', 'Win +{n} coins'], stakeT: ['賭けるコイン', 'Stake'], v_street: ['ストリート', 'Street'], v_arena: ['アリーナ', 'Arena'], v_final: ['ファイナル', 'Final'], v_grand: ['グランドファイナル', 'Grand Final'], begin: ['はじめる', 'Start'], beginD: ['蹴る、止める。1分で覚えて、そのまま対戦へ。', 'Kick, save, and off to your first match.'], toMatch: ['対戦へ', 'To the match'],
   playCpu: ['CPUと対戦', 'Play the CPU'], cpuEarn: ['+{n} コイン（今日はあと{k}回）', '+{n} coins ({k} left today)'], refillGet: ['無料コイン +{n}', '{n} free coins'], refillT: ['無料コイン', 'Free coins'], take: ['受け取る', 'Collect'], inTime: ['あと {t}', 'in {t}'],
   rookieT: ['新人期間 あと{n}戦', 'Rookie: {n} matches left'], rookieOver: ['新人期間はここまで。次の対戦からは、負けると賭けたコインを失います。', 'That was your last rookie match. From now on a defeat costs your stake.'],
   // shop

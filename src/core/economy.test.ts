@@ -61,7 +61,7 @@ describe('training and the shelf', () => {
 
 describe('stakes and streaks', () => {
   it('offer the dearest place that the purse allows, never dearer than wished', () => {
-    expect(affordable(49, 'final')).toBeNull(); expect(affordable(50, 'final')!.id).toBe('street'); expect(affordable(999, 'final')!.id).toBe('arena'); expect(affordable(5000, 'final')!.id).toBe('final'); expect(affordable(5000, 'street')!.id).toBe('street');
+    expect(affordable(49, 'final')).toBeNull(); expect(affordable(50, 'final')!.id).toBe('street'); expect(affordable(999, 'final')!.id).toBe('arena'); expect(affordable(5000, 'final')!.id).toBe('final'); expect(affordable(4999, 'grand')!.id).toBe('final'); expect(affordable(5000, 'grand')!.id).toBe('grand'); expect(venueOf('grand')).toMatchObject({ stake: 5000, level: 1600 }); expect(affordable(5000, 'street')!.id).toBe('street');
     for (const wish of ['street', 'final'] as const) expect(affordable(0, wish, 3)!.id).toBe('street'); // rookies need nothing, and stay in the street
     expect(venueOf('arena')).toBe(VENUES[1]); for (const x of [undefined, 'moon', 200, null]) expect(venueOf(x)).toBeNull();
   });
