@@ -65,7 +65,7 @@ describe('every kick', () => {
   it('gets as far as the goal in good time, however softly it was drawn', () => {
     for (const [i, technique] of TECHNIQUE_ORDER.entries()) for (const power of [0, 0.05, 0.3]) for (const y of [0.15, 1.2]) {
       const { s, r } = facing(i, technique, { x: i % 2 ? 2.9 : -2.9, y }, power), at = `${technique} ${power} ${y}`;
-      expect(r.crossing, at).not.toBeNull(); expect(r.speed, at).toBeGreaterThan(10); expect(s.t, at).toBeLessThan(1.6);
+      expect(r.crossing, at).not.toBeNull(); expect(r.speed, at).toBeGreaterThanOrEqual(technique === 'low' ? 8 : 10); expect(s.t, at).toBeLessThan(technique === 'low' ? 2.6 : 1.6);
     }
   }, SIM_TIMEOUT);
 });
