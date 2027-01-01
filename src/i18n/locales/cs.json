@@ -30,7 +30,7 @@
 "headerContact":"Hlavička!",
 "headerCenter":"Střed",
 "headerInterrupted":"Centr přerušen. Nacentrujte znovu.",
-"aiCandidates":"Nezařazené týmy AI ({n})",
+"aiCandidates":"Nezařazené týmy CPU ({n})",
 "aiInitialRating":"Počáteční hodnocení",
 "dailyResetIn":"Další výzva za {time} (h:mm)",
 "reviewAllKicks":"Všechny kopy",

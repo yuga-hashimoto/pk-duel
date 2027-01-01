@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import type {Ranking} from '../src/core/account';
 
-test('season rankings separate actual AI match results from unplayed opponents',async({page,isMobile})=>{
+test('season rankings separate actual CPU match results from unplayed opponents',async({page,isMobile})=>{
   if(isMobile)await page.setViewportSize({width:320,height:568});
   await page.goto('/?quality=low');
   await expect(page.locator('.me .tier')).toBeVisible();
@@ -26,7 +26,8 @@ test('season rankings separate actual AI match results from unplayed opponents',
   await expect(first).toContainText('Starting rating');
   await expect(first).toContainText(String(actual.unrankedAi![0]!.rating));
   await expect(candidates).not.toContainText('0 wins');
-  await expect(candidates).not.toContainText('CPU');
+  await expect(candidates.locator('.ai-candidate-content')).not.toContainText('CPU');
+  await expect(candidates.locator('summary')).toContainText('CPU');
   const count=await candidates.locator('[data-ai-candidate]').count();
   await candidates.locator('.ai-candidate-more').click();
   await expect(candidates.locator('[data-ai-candidate]')).toHaveCount(count+30);

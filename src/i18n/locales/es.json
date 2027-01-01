@@ -30,7 +30,7 @@
 "headerContact":"¡Cabezazo!",
 "headerCenter":"Centro",
 "headerInterrupted":"Centro interrumpido. Envía otro.",
-"aiCandidates":"Equipos de IA sin clasificar ({n})",
+"aiCandidates":"Equipos de CPU sin clasificar ({n})",
 "aiInitialRating":"Valoración inicial",
 "dailyResetIn":"Próximo desafío en {time} (h:mm)",
 "reviewAllKicks":"Todos los tiros",

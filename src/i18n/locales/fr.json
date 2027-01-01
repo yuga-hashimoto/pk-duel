@@ -30,7 +30,7 @@
 "headerContact":"Tête !",
 "headerCenter":"Centre",
 "headerInterrupted":"Centre interrompu. Envoie un nouveau centre.",
-"aiCandidates":"Équipes IA non classées ({n})",
+"aiCandidates":"Équipes de l’ordi non classées ({n})",
 "aiInitialRating":"Classement initial",
 "dailyResetIn":"Prochain défi dans {time} (h:mm)",
 "reviewAllKicks":"Tous les tirs",
@@ -43,8 +43,8 @@
 "clearFailed":"Impossible de supprimer les résultats. Les données d’origine ont été conservées.",
 "statsExport":"Exporter les statistiques en CSV",
 "statsExportFailed":"Impossible d’exporter le CSV. Réessayez.",
-"cardFormScope":"Jusqu’aux 20 derniers tirs face à l’IA avec ce joueur, ce niveau et cette difficulté.",
-"rivalCoachScope":"Au moins cinq tentatives contre cet adversaire parmi les 60 derniers tirs face à l’IA à cette difficulté.",
+"cardFormScope":"Jusqu’aux 20 derniers tirs face à l’ordi avec ce joueur, ce niveau et cette difficulté.",
+"rivalCoachScope":"Au moins cinq tentatives contre cet adversaire parmi les 60 derniers tirs face à l’ordi à cette difficulté.",
 "signatureT":"Tir signature",
 "cardTrial":"Tester ce joueur",
 "cardTrialD":"Cinq tirs d’entraînement à ce niveau. Aucun changement dans l’équipe, les statistiques ou les récompenses.",
@@ -80,12 +80,12 @@
 "scoutReturn":"Retour aux réglages du match",
 
 "releaseWithin":"Dans la plage de timing",
-"releaseFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA. Décider tôt peut être tactique et ne réduit pas en soi la précision. Les pénalités de timing et les buts sont comptés séparément.",
+"releaseFormScope":"Jusqu’à 20 tirs enregistrés contre l’ordi. Décider tôt peut être tactique et ne réduit pas en soi la précision. Les pénalités de timing et les buts sont comptés séparément.",
 
 "offlineFilesReady":"Fichiers de démarrage hors ligne prêts",
 "offlineFilesPending":"Les fichiers de démarrage hors ligne ne sont pas prêts. Restez connecté pour le moment.",
 
-"difficultyShootD":"délai de perception IA {r} ms",
+"difficultyShootD":"délai de perception de l’ordi {r} ms",
 "difficultyKeepD":"Indice corporel de base {l} ms avant · vitesse de balle de base {s} km/h",
 "difficultyBase":"Valeurs de base à 100 % de vitesse. Le joueur, l’élan, la frappe et les réglages d’exercice peuvent les modifier.",
 
@@ -96,7 +96,7 @@
 
 "albumRefine":"Filtres avancés",
 "albumSignature":"Frappe signature",
-"readFormScope":"Jusqu’à 20 tirs enregistrés contre l’IA, même hors cadre. Mesure la lecture de la direction visée avant la frappe, indépendamment des arrêts.",
+"readFormScope":"Jusqu’à 20 tirs enregistrés contre l’ordi, même hors cadre. Mesure la lecture de la direction visée avant la frappe, indépendamment des arrêts.",
 "practiceHistoryT":"Records personnels d’entraînement",
 "practiceHistoryD":"Consultez vos records et retentez les mêmes exercices.",
 "practiceHistoryRetry":"Retenter cet exercice",

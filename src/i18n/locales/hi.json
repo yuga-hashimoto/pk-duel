@@ -30,7 +30,7 @@
 "headerContact":"हेडर!",
 "headerCenter":"बीच",
 "headerInterrupted":"क्रॉस बाधित हुआ। फिर से क्रॉस दें।",
-"aiCandidates":"बिना रैंक वाली AI टीमें ({n})",
+"aiCandidates":"बिना रैंक वाली CPU टीमें ({n})",
 "aiInitialRating":"प्रारंभिक रेटिंग",
 "dailyResetIn":"अगली चुनौती {time} में (घं:मि)",
 "reviewAllKicks":"सभी किक",

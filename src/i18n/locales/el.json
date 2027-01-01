@@ -30,7 +30,7 @@
 "headerContact":"Κεφαλιά!",
 "headerCenter":"Κέντρο",
 "headerInterrupted":"Η σέντρα διακόπηκε. Κάνε νέα σέντρα.",
-"aiCandidates":"Ομάδες AI χωρίς κατάταξη ({n})",
+"aiCandidates":"Ομάδες CPU χωρίς κατάταξη ({n})",
 "aiInitialRating":"Αρχική βαθμολογία",
 "dailyResetIn":"Επόμενη πρόκληση σε {time} (ώ:λ)",
 "reviewAllKicks":"Όλα τα σουτ",

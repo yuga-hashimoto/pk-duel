@@ -55,7 +55,7 @@ export const CLUB = {
   headerCue:['クロスを見て、頭が届く少し前に方向を押す','Watch the cross and choose a direction just before it reaches your head.'],headerServe:['クロスを上げる','Serve cross'],headerNoContact:['頭に当たらなかった','No forehead contact'],headerContact:['ヘディング！','Header!'],headerCenter:['中央','Centre'],headerInterrupted:['中断しました。クロスを上げ直してください。','Cross interrupted. Serve again.'],
   headerChallengeT:['5本チャレンジ','5-cross challenge'],headerChallengeComplete:['チャレンジ完了！','Challenge complete!'],
   // ranking
-  aiCandidates: ['未対戦のAIチーム ({n})', 'Unranked AI teams ({n})'], aiInitialRating: ['初期レート', 'Starting rating'],
+  aiCandidates: ['未対戦のCPUチーム ({n})', 'Unranked CPU teams ({n})'], aiInitialRating: ['初期レート', 'Starting rating'],
   tier_bronze: ['ブロンズ', 'Bronze'], tier_silver: ['シルバー', 'Silver'], tier_gold: ['ゴールド', 'Gold'], tier_platinum: ['プラチナ', 'Platinum'], tier_diamond: ['ダイヤ', 'Diamond'], tier_legend: ['レジェンド', 'Legend'],
   seasonT: ['{m}月シーズン', 'Season {m}'], endsIn: ['残り{d}日', '{d} days left'], rankN: ['{n}位', 'No. {n}'], unranked: ['対戦すると順位がつきます', 'Play a match to enter the table'], ofPlayers: ['{n}人中', 'of {n}'], toNext: ['次の階級まで {n}', '{n} to the next tier'], topTier: ['最高位', 'Top tier'], winsN: ['{n}勝', '{n} wins'], emptyTable: ['今月はまだ誰も対戦していません。最初の1人になりましょう。', 'Nobody has played this month. Be the first.'], recordN: ['{w}勝 {l}敗', '{w} won, {l} lost'], streakN: ['{n}連勝中', '{n} in a row'],
   // daily

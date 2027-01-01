@@ -23,7 +23,7 @@ function History() {
   };
   return <section className="history"><button className="line" onClick={refresh}>{t('receiptsT')}</button>
     {err && <p role="alert">{t('receiptsFail')}</p>}
-    {rows && <ol>{rows.map(r=><li key={r.game}><b>{new Date(r.at).toLocaleString(lang)} · {r.cpu ? 'AI' : 'PvP'} · {r.venue || t('free')}</b><small>{t(`st_${r.state}`)}{r.reason && ` · ${why(r)}`}</small><small>{t('r_held',{n:r.held})} / {t('r_base',{n:r.base})} / {t('r_bonus',{n:r.bonus})} / {t('r_rookie',{n:r.rookie})} / {t('r_goals',{n:r.goals})} / {t('r_other',{n:r.other})}</small><strong>{t('r_net',{n:r.state === 'pending' ? '–' : r.net})}</strong><small>{r.game}</small></li>)}</ol>}
+    {rows && <ol>{rows.map(r=><li key={r.game}><b>{new Date(r.at).toLocaleString(lang)} · {r.venue || t('free')}</b><small>{t(`st_${r.state}`)}{r.reason && ` · ${why(r)}`}</small><small>{t('r_held',{n:r.held})} / {t('r_base',{n:r.base})} / {t('r_bonus',{n:r.bonus})} / {t('r_rookie',{n:r.rookie})} / {t('r_goals',{n:r.goals})} / {t('r_other',{n:r.other})}</small><strong>{t('r_net',{n:r.state === 'pending' ? '–' : r.net})}</strong><small>{r.game}</small></li>)}</ol>}
   </section>;
 }
 
@@ -50,11 +50,11 @@ export function Ranking() {
   const m=r?Number(r.season.slice(5)):1,visible=r?.rows.slice(0,limit)??[];
   const own=r?.rows.find(x=>x.me),pinned=own&&!visible.some(x=>x.id===own.id)?own:null;
   const remaining=Math.max(0,(r?.rows.length??0)-visible.length-(pinned?1:0));
-  const row=(x:Table['rows'][number])=><li key={x.id} data-me={x.me} data-cpu={!!x.cpu}><b>{x.rank}</b><span className="faces"><img src={portrait(x.ace)} alt="" loading="lazy"/><img src={portrait(x.keeper)} alt="" loading="lazy"/></span><span className="who"><Avatar avatar={x.avatar} fallback={x.ace} /><span>{x.name}<small>{x.cpu&&<span className="ranking-ai">AI · </span>}{x.cpu&&x.losses!==undefined?t('recordN',{w:x.wins,l:x.losses}):t('winsN',{n:x.wins})}</small></span>{!x.me&&!x.cpu&&<button aria-label={t('shun')} aria-expanded={at===x.id} onClick={()=>setAt(at===x.id?null:x.id)}>⋯</button>}</span><TierBadge rating={x.rating}/>{at===x.id&&!x.cpu&&<Shun target={x.id} onDone={()=>setRound(n=>n+1)}/>}</li>;
+  const row=(x:Table['rows'][number])=><li key={x.id} data-me={x.me} data-cpu={!!x.cpu}><b>{x.rank}</b><span className="faces"><img src={portrait(x.ace)} alt="" loading="lazy"/><img src={portrait(x.keeper)} alt="" loading="lazy"/></span><span className="who"><Avatar avatar={x.avatar} fallback={x.ace} /><span>{x.name}<small>{x.cpu&&x.losses!==undefined?t('recordN',{w:x.wins,l:x.losses}):t('winsN',{n:x.wins})}</small></span>{!x.me&&!x.cpu&&<button aria-label={t('shun')} aria-expanded={at===x.id} onClick={()=>setAt(at===x.id?null:x.id)}>⋯</button>}</span><TierBadge rating={x.rating}/>{at===x.id&&!x.cpu&&<Shun target={x.id} onDone={()=>setRound(n=>n+1)}/>}</li>;
   return (
     <Panel wide docked title={t('ranking')} aside={r&&<span className="ends">{t('seasonT',{m})}<small>{t('endsIn',{d:Math.max(1,Math.ceil((r.ends-p.now)/86_400_000))})}</small></span>}>
       <NetGate>
-        <section className="standing"><TierBadge rating={p.rating} big/><strong>{r?.mine?t('rankN',{n:r.mine}):'–'}<small>{r?.mine?t('ofPlayers',{n:r.players}):r?t('unranked'):t(failed?'netError':'connecting')}{!!r?.cpuTeams&&<> · AI {r.cpuTeams}</>}</small></strong><p>{t('recordN',{w:p.wins,l:p.losses})}{p.streak>1&&<em>{t('streakN',{n:p.streak})}</em>}</p><TierBar rating={p.rating}/></section>
+        <section className="standing"><TierBadge rating={p.rating} big/><strong>{r?.mine?t('rankN',{n:r.mine}):'–'}<small>{r?.mine?t('ofPlayers',{n:r.players}):r?t('unranked'):t(failed?'netError':'connecting')}</small></strong><p>{t('recordN',{w:p.wins,l:p.losses})}{p.streak>1&&<em>{t('streakN',{n:p.streak})}</em>}</p><TierBar rating={p.rating}/></section>
         <ul className="prizes">{TIERS.map(x=><li key={x.id} className={`tier ${x.id}`} data-on={x===tierOf(p.rating)}><i/>{t(`tier_${x.id}`)}<small>{x.from}+</small><span className="coin">{x.prize}</span></li>)}</ul>
         <div className="ranking-status">{waiting&&<p role="status">{t('connecting')}</p>}{failed&&<><p role="alert">{t('netError')}</p><button className="line" onClick={()=>setRound(n=>n+1)}>{t('bootRetry')}</button></>}</div>
         {r&&(r.rows.length?<><ol className="table">{visible.map(row)}{pinned&&row(pinned)}</ol>{remaining>0&&<button className="line ranking-more" onClick={()=>setLimit(n=>n+PAGE)}>{t('opponentMore',{n:Math.min(PAGE,remaining)})}</button>}</>:<p className="note">{t('emptyTable')}</p>)}

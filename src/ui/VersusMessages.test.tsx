@@ -34,13 +34,13 @@ describe('online quick-chat',()=>{
     expect(emote.mock.calls).toEqual([[0,'hello'],[2,'challenge'],[0,undefined]]);
     expect(host.querySelectorAll('.versus .card')).toHaveLength(12);
   });
-  it('shows received preset text and subtly marks an AI opponent even before any reply',()=>{
+  it('shows received preset text and never marks a CPU opponent as AI',()=>{
     act(()=>useGame.getState().set({duel:versus(1)}));render();
-    expect(host.querySelector('.versus .theirs')?.textContent).toContain('AI');expect(host.querySelector('.versus .theirs')?.textContent).not.toContain('CPU');
+    expect(host.querySelector('.versus .theirs')?.textContent).not.toContain('AI');expect(host.querySelector('.versus .theirs')?.textContent).not.toContain('CPU');
     act(()=>useGame.getState().set({emotes:[{i:0,at:1,preset:'hello'},{i:2,at:1,preset:'challenge'}]}));
     expect(host.querySelector('[data-message-side="me"]')?.textContent).toContain('よろしく！');
     expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('負けないぞ！');
-    expect(host.querySelector('[data-message-side="them"]')?.textContent).toContain('AI');
+    expect(host.querySelector('[data-message-side="them"] small')?.textContent).toBe('対戦相手');expect(host.textContent).not.toContain('AI');
   });
   it.each([null,1] as const)('closes and disables chat immediately when the opponent leaves (CPU seat: %s)',(cpu)=>{
     act(()=>useGame.getState().set({screen:'result',duel:{...versus(cpu),phase:'over',again:{open:true,wants:[false,false]},result:{won:true,reason:'score',reward:null}},emotes:[{i:0,at:1,preset:'hello'},null]}));
