@@ -108,8 +108,8 @@ export function Lobby() {
   if (duel?.phase === 'seeking') return <Seeking duel={duel} stake={stake} cancel={duel.mode==='ranked'?back:()=>ctl.cancelSeek()}/>;
   return (
     <Panel docked title={t('friends')} onBack={back}>
+      {duel?.phase === 'failed' && <p className="warn" role="alert">{t(`e_${duel.why ?? 'busy'}` as Key)}</p>}
       <NetGate>
-        {duel?.phase === 'failed' && <p className="warn" role="alert">{t(`e_${duel.why ?? 'busy'}` as Key)}</p>}
         <FriendsList /><section className="friends"><div><button className="big" data-primary onClick={() => void ctl.seek({ mode: 'friend' })}><b>{t('makeCode')}</b></button><form onSubmit={(e) => { e.preventDefault(); if (code.length === 4) void ctl.seek({ mode: 'friend', code }); }}><input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="0000" aria-label={t('enterCode')} value={code} onChange={(e) => setCode(e.target.value.normalize('NFKC').replace(/\D/g, '').slice(0, 4))} /><button className="line" disabled={code.length !== 4}><b>{t('joinCode')}</b></button></form></div></section>
       </NetGate>
     </Panel>
@@ -137,11 +137,17 @@ function QuickMessages({cpu}: {cpu:boolean}) {
   const t=useT(), emotes=useGame(s=>s.emotes);
   return <div className="quick-messages">{emotes.map((e,i)=>e && <span key={i} role="status" data-message-side={i===0?'me':'them'}><small>{i===0?t('you'):cpu?'AI':t('opponent')}</small><b>{EMOTES[e.i]} {e.preset ? t(QUICK_LABELS[e.preset]) : ''}</b></span>)}</div>;
 }
+/** Whose line is down, and the whole seconds that are left to come back. */
+function LineText({ d }: { d: Duel }) {
+  const t = useT(), by = d.broken ? d.brokenBy : d.awayBy, [, tick] = useState(0);
+  useEffect(() => { if (by === undefined) return; const x = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(x); }, [by]);
+  return <>{t(d.broken ? 'brokenT' : 'awayT')}{by !== undefined && ` ${Math.max(0, Math.ceil((by - performance.now()) / 1000))}`}</>;
+}
 /** Both teams, before the first kick. */
 export function Versus() {
   const t = useT(), d = useGame((s) => s.duel), m = d?.match; useMenuNav(d?.phase==='versus'); if (d?.phase !== 'versus' || !m) return null;
   const cpu=m.cpu===other(m.seat);
-  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/>{(d.broken||d.away)&&!d.tableClosed&&<p className="versus-connection" role="status">{t(d.broken?'brokenT':'awayT')}</p>}<QuickButtons phase="versus" disabled={!duelTableAvailable(d)}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
+  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/>{(d.broken||d.away)&&!d.tableClosed&&<p className="versus-connection" role="status"><LineText d={d}/></p>}<QuickButtons phase="versus" disabled={!duelTableAvailable(d)}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
 }
 function ResultChat({cpu,disabled,offerRematch,expanded,onToggle}: {cpu:boolean;disabled:boolean;offerRematch:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
   const t=useT();
@@ -162,8 +168,8 @@ export function Matchup() {
 
 /** What happens to the connection. */
 export function DuelBits() {
-  const t = useT(), d = useGame((s) => s.duel); if (!d?.match || !(d.away || d.broken)) return null;
-  return <p className="line-lost" role="status">{t(d.broken ? 'brokenT' : 'awayT')}</p>;
+  const d = useGame((s) => s.duel); if (!d?.match || !(d.away || d.broken)) return null;
+  return <p className="line-lost" role="status"><LineText d={d}/></p>;
 }
 
 /** Reactions, in any match: the button, and what the two of you have just sent. */
@@ -215,7 +221,7 @@ export function DuelResult() {
         </div>
       </div>
       <footer className="res-foot">
-        {why && <p className="note">{t(why)}</p>}{!why&&!d.tableClosed&&(d.broken||d.away)&&<p className="duel-result-connection note" role="status">{t(d.broken?'brokenT':'awayT')}</p>}
+        {why && <p className="note">{t(why)}</p>}{!why&&!d.tableClosed&&(d.broken||d.away)&&<p className="duel-result-connection note" role="status"><LineText d={d}/></p>}
         <div className="duel-result-utility">
           {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={chatUnavailable} offerRematch={rematch} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
           <details ref={detail} className="duel-result-details" onToggle={e=>{if(e.currentTarget.open)setChatOpen(false);}}>

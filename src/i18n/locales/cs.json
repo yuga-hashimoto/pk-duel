@@ -275,6 +275,7 @@
 "cancel":"Zrušit",
 "e_auth":"Přihlášení selhalo. Otevři aplikaci znovu.",
 "e_offline":"Nelze se spojit se serverem.",
+"e_lost":"Nepodařilo se ti včas znovu připojit, takže zápas se počítá jako prohra.",
 "e_code":"S tímto kódem nikdo nečeká.",
 "e_old":"Aktualizuj aplikaci.",
 "e_busy":"Server je vytížený. Zkus to za chvíli.",

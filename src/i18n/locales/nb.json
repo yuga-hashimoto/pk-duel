@@ -275,6 +275,7 @@
 "cancel":"Avbryt",
 "e_auth":"Kunne ikke logge inn. Åpne appen på nytt.",
 "e_offline":"Ingen kontakt med tjeneren.",
+"e_lost":"Du klarte ikke å koble til igjen i tide, så kampen teller som tap.",
 "e_code":"Ingen venter med den koden.",
 "e_old":"Oppdater appen.",
 "e_busy":"Tjeneren er opptatt. Prøv igjen om litt.",

@@ -1032,6 +1032,7 @@ export class GameController {
     if(useGame.getState().paused&&this.flow?.kind!=='duel')return;
     this.time += real; this.stageT += real;
     if (this.reply && this.time >= this.reply.due) { this.stamp(1, this.reply.i); this.reply = null; }
+    if (this.flow?.kind === 'duel') this.watchLine(this.flow);
     if (this.flow?.kind === 'duel' && this.stage !== 'menu') { this.duelFrame(this.flow, now, real); return; }
     if (this.stage === 'show') { this.showFrame(real); return; }
     this.focus(real);
@@ -1307,7 +1308,9 @@ export class GameController {
     this.flow = { kind: 'duel', link, judged: -1, corrections: 0, n: -1 }; link.seek(what);
   }
   /** Said where the match was asked for: at home, or on the page for friends. */
-  private failed(why: ApiError): void { if(why==='old')useClub.getState().set({net:'old'});this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); }
+  private failed(why: ApiError): void { if(why==='old')useClub.getState().set({net:'old'});this.patchDuel({ phase: 'failed', why }); if (useGame.getState().duel?.mode === 'ranked') useGame.getState().set({ screen: 'title' }); if (why === 'coins') void this.club.connect(); if (why === 'lost') void this.refreshLost(); }
+  /** Coins and rating after a forced loss: the line may still be down, and the server books it about now. */
+  private async refreshLost(): Promise<void> { for (let i = 0; i < 4; i++) { if (await this.club.connect().catch(() => false) && i > 0) return; await new Promise((r) => setTimeout(r, 4000)); } }
   /** The page is hidden or back: an open invitation has to know. */
   setAway(away: boolean): void { if (this.flow?.kind === 'duel') this.flow.link.setAway(away); }
   toLobby(): void { this.cancelSeek(); useGame.getState().set({ screen: 'lobby' }); if (useClub.getState().net !== 'online') void this.club.connect(); }
@@ -1375,15 +1378,15 @@ export class GameController {
   }
   private heard(link: DuelLink, m: ServerMsg): void {
     const f = this.flow, g = useGame.getState(); if (f?.kind !== 'duel' || f.link !== link || g.duel?.tableClosed) return; const c = link.client;
-    if (m.k === 'match') { if (!g.duel?.match || g.duel.result) { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false,tableClosed:false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
-    else if (m.k === 'kick' || (m.k === 'state' && m.spec)) this.duelKick(f);
+    if (m.k === 'match') { if (g.duel?.match && !g.duel.result) this.patchDuel({ away: false }); else { this.clearReactions(); this.patchDuel({ match: c.match, phase: 'versus', result: null, again: null, away: false,tableClosed:false }); g.set({ screen: 'play', paused: false,pauseReason:null }); this.audio.play('confirm'); } }
+    else if (m.k === 'kick' || (m.k === 'state' && m.spec && f.judged !== m.spec.n)) this.duelKick(f);
     else if (m.k === 'emote') { if(g.duel?.again?.why!=='left')this.stamp(m.seat === c.match?.seat ? 0 : 1, m.i, m.preset); }
     else if (m.k === 'again') { if(m.why==='left')this.cancelReactionReply();this.patchDuel({ again: m }); }
-    else if (m.k === 'away') this.patchDuel({ away: c.awayUntil !== null });
+    else if (m.k === 'away') this.patchDuel({ away: c.awayUntil !== null, awayBy: c.awayUntil === null ? undefined : performance.now() + c.awayUntil - c.now() });
     else if (m.k === 'end') {
       // End may arrive before the next rendered frame, or after a reconnect.
       g.patchHud(c.scoreRows());
-      this.patchDuel({ result: { won: m.winner === c.seat, reason: m.reason, reward: m.reward, weeklyScore: m.weeklyScore } });
+      this.patchDuel({ away: false, result: { won: m.winner === c.seat, reason: m.reason, reward: m.reward, weeklyScore: m.weeklyScore } });
       this.duelOver();
     }
   }
@@ -1399,8 +1402,12 @@ export class GameController {
     useGame.getState().patchHud({ mode: 'duel', daily: false, role, difficulty: 'pro', opponent: (mine ? sim.o.keeper : sim.o.shooter).id, taker: sim.o.shooter.id, goalie: sim.o.keeper.id, foot: sim.o.playerFoot, you, cpu: them, kick: Math.floor(c.scored.length / 2) + 1, total: Math.max(KICKS_EACH, Math.floor(c.scored.length / 2) + 1), stake, outcome: null, reason: null, speed: null, reaction: null, timing: null, replay: false, intro: true, hint: null, choosing: false, canFeint: false, card: false, signature: false,signatureTechnique:mine?sim.o.skill?.shooter?.signature??null:null, notice: null, tutorial: null, device: this.hub.device, keys: keysOf(this.hub.device), form: sim.form, technique: useGame.getState().settings.technique });
   }
 
+  private watchLine(f: Extract<Flow, { kind: 'duel' }>): void {
+    const d = useGame.getState().duel, by = f.link.deadline ?? undefined;
+    if (d && !d.tableClosed && (f.link.broken !== d.broken || by !== d.brokenBy)) this.patchDuel({ broken: f.link.broken, brokenBy: by });
+  }
   private duelFrame(f: Extract<Flow, { kind: 'duel' }>, now: number, real: number): void {
-    const c = f.link.client, g = useGame.getState(); if (f.link.broken !== !!g.duel?.broken) this.patchDuel({ broken: f.link.broken });
+    const c = f.link.client, g = useGame.getState();
     if (this.stage === 'intro' && c.spec && c.now() >= c.spec.opens) this.goLive();
     this.duelInput(c, now);
     c.advance(real, (s) => { this.tape(s); this.react(); }, (s) => { this.sim = s; this.snap(); });

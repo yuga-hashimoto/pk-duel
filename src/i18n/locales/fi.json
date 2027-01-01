@@ -275,6 +275,7 @@
 "cancel":"Peruuta",
 "e_auth":"Kirjautuminen epäonnistui. Avaa sovellus uudelleen.",
 "e_offline":"Ei yhteyttä palvelimeen.",
+"e_lost":"Et saanut yhteyttä takaisin ajoissa, joten ottelu lasketaan tappioksi.",
 "e_code":"Kukaan ei odota tuolla koodilla.",
 "e_old":"Päivitä sovellus.",
 "e_busy":"Palvelin on ruuhkautunut. Yritä hetken päästä.",

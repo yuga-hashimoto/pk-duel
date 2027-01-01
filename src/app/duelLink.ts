@@ -8,11 +8,15 @@ import { socketUrl } from './club';
 export type LinkState = { at: 'seeking'; code: string | null } | { at: 'playing' } | { at: 'failed'; why: ApiError } | /** the match is over and so is the line: no rematch */ { at: 'gone' };
 export type Seek = Pick<QueueHello, 'mode' | 'code' | 'venue' | 'maxStake' | 'target'>;
 const RETRY = 1200, GIVE_UP = 14_000, QUEUE_DEADLINE = 30_000, TRIES = 3, HOST_RETRY = 2500;
+/** In a running match: how long one may take to come back, and how long one attempt at it. */
+const LOST = 10_000, ATTEMPT = 4000;
+/** A line that says nothing this long is dead; it is looked at every `TICK`, and every third time asked with a ping. */
+const SILENT = 4000, TICK = 500, PING = 3;
 
 /** The sockets of one match: queue, then room, with a new try whenever the line breaks. */
 export class DuelLink {
   readonly client: DuelClient;
-  private queue: WebSocket | null = null; private awaitingQueue=false; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; /** the invitation this device has sent out; it outlives a broken line */ private hosting: { code: string; until: number } | null = null; private lostAt: number | null = null; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private queue: WebSocket | null = null; private awaitingQueue=false; private room: WebSocket | null = null; private confirmedRoom:WebSocket|null=null; private where: { id: string; ticket: string } | null = null; private closed = false; /** the invitation this device has sent out; it outlives a broken line */ private hosting: { code: string; until: number } | null = null; private lostAt: number | null = null; /** when the room last said anything */ private heard = 0; private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(world: PkWorld, private readonly token: string, private readonly tell: (s: LinkState) => void) {
     this.client = new DuelClient(world, (m) => { if (this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN) this.room.send(JSON.stringify(m)); }, () => performance.now());
@@ -66,19 +70,28 @@ export class DuelLink {
   }
   private fail(why: ApiError): void { if (this.closed) return; this.close(); this.tell({ at: 'failed', why }); }
 
+  private get running(): boolean { return !!this.client.match && !this.client.end; }
+  /** When a running match is given up for lost, on the clock of performance.now(). */
+  get deadline(): number | null { return this.lostAt !== null && this.running ? this.lostAt + LOST : null; }
+  private get limit(): number { return this.running ? LOST : GIVE_UP; }
+  private giveUp(): void { this.fail(this.running ? 'lost' : 'offline'); }
+
   private enter(): void {
     if(this.closed||this.room||!this.where)return;
     // A TCP/WebSocket open is not a seat assignment. Budget the entire
     // connection/reconnect until the server accepts the ticket and sends match.
     this.lostAt??=performance.now();
-    const remaining=GIVE_UP-(performance.now()-this.lostAt);
-    if(remaining<=0){this.fail('offline');return;}
+    const remaining=this.limit-(performance.now()-this.lostAt);
+    if(remaining<=0){this.giveUp();return;}
     const { id, ticket } = this.where, s = (this.room = new WebSocket(socketUrl(`/api/room/${id}`)));
     const current=()=>!this.closed&&this.room===s&&s.readyState===WebSocket.OPEN;
-    this.later(remaining,()=>{if(this.room===s&&this.confirmedRoom!==s)this.fail('offline');});
+    const attempt=this.running?Math.min(ATTEMPT,remaining):remaining;
+    // In a running match one hanging attempt must not use up all the time there is.
+    this.later(attempt,()=>{if(this.room!==s||this.confirmedRoom===s)return;if(attempt>=remaining)this.giveUp();else{this.abandon(s);this.enter();}});
     s.onopen = () => { if(current())s.send(JSON.stringify({ticket,protocol:PROTOCOL})); };
     s.onmessage = (e) => {
       if(!current())return;
+      this.heard=performance.now();
       let m:ServerMsg;try{m=JSON.parse(String(e.data)) as ServerMsg;}catch{return;}
       if(!m||typeof m!=='object')return;
       if(this.confirmedRoom!==s){
@@ -95,11 +108,22 @@ export class DuelLink {
       if(this.client.end){this.tell({at:'gone'});return;}
       if(e?.code===1008&&e.reason==='old'){this.fail('old');return;}
       this.lostAt??=performance.now();
-      const left=GIVE_UP-(performance.now()-this.lostAt);
-      if(left<=0)this.fail('offline');else this.later(Math.min(RETRY,left),()=>this.enter());
+      const left=this.limit-(performance.now()-this.lostAt);
+      if(left<=0)this.giveUp();else this.later(Math.min(RETRY,left),()=>this.enter());
     };
   }
-  private beat(s: WebSocket): void { this.later(2500, () => { if (this.room !== s || s.readyState !== WebSocket.OPEN) return; this.client.ping(); this.beat(s); }); }
+  /** Nothing of this socket counts any more; its close event may take minutes. */
+  private abandon(s: WebSocket): void { s.onopen = s.onmessage = s.onclose = null; s.close(); this.room = null; this.confirmedRoom = null; }
+  /** Two late looks in a row: after a frozen screen the waiting messages arrive before the second. */
+  private beat(s: WebSocket, n = 1, late = false): void {
+    this.later(TICK, () => {
+      if (this.room !== s || s.readyState !== WebSocket.OPEN) return;
+      const quiet = performance.now() - this.heard >= SILENT;
+      if (quiet && late) { this.abandon(s); if (this.client.end) { this.tell({ at: 'gone' }); return; } this.lostAt = this.heard; this.enter(); return; }
+      if (n % PING === 0) this.client.ping();
+      this.beat(s, n + 1, quiet);
+    });
+  }
   get broken(): boolean { return this.lostAt !== null; }
   get canSendRoom():boolean{return !this.closed&&!!this.room&&this.confirmedRoom===this.room&&this.room.readyState===WebSocket.OPEN;}
   leave(): void { if (this.room?.readyState === WebSocket.OPEN && !this.client.end) this.room.send('{"k":"leave"}'); this.close(); }

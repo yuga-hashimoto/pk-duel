@@ -275,6 +275,7 @@
 "cancel":"Annuleren",
 "e_auth":"Inloggen mislukt. Open de app opnieuw.",
 "e_offline":"Geen verbinding met de server.",
+"e_lost":"Je kon niet op tijd opnieuw verbinden, dus de wedstrijd telt als verlies.",
 "e_code":"Niemand wacht met die code.",
 "e_old":"Werk de app bij.",
 "e_busy":"De server is druk. Probeer het zo weer.",

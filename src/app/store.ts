@@ -85,7 +85,7 @@ export interface Hud {
 /** What the screens of an online match show. */
 export interface Duel {
   phase: 'seeking' | 'versus' | 'playing' | 'failed' | 'over'; mode: 'ranked' | 'friend' | 'weekly'; code: string | null; why: ApiError | null; match: Match | null;
-  away: boolean; broken: boolean; tableClosed?:boolean;
+  away: boolean; broken: boolean; tableClosed?:boolean; /** when the absent one loses, on the clock of performance.now() */ awayBy?: number; brokenBy?: number;
   /** after the match: who wants another one */ again: Pick<Extract<ServerMsg, { k: 'again' }>, 'wants' | 'open' | 'why'> | null; result: { won: boolean; reason: EndReason; reward: Reward | null; weeklyScore?: number } | null;
 }
 /** A stamp on the screen; `at` sets the same one apart when it comes twice. */

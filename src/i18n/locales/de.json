@@ -275,6 +275,7 @@
 "cancel":"Abbrechen",
 "e_auth":"Anmeldung fehlgeschlagen. Bitte App neu öffnen.",
 "e_offline":"Keine Verbindung zum Server.",
+"e_lost":"Du konntest die Verbindung nicht rechtzeitig wiederherstellen, daher zählt das Spiel als Niederlage.",
 "e_code":"Mit diesem Code wartet niemand.",
 "e_old":"Bitte aktualisiere die App.",
 "e_busy":"Der Server ist ausgelastet. Gleich nochmal versuchen.",

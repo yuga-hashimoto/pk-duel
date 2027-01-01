@@ -275,6 +275,7 @@
 "cancel":"Cancelar",
 "e_auth":"Não foi possível entrar. Abra o app novamente.",
 "e_offline":"Sem conexão com o servidor.",
+"e_lost":"Não foi possível reconectar a tempo, por isso o jogo conta como derrota.",
 "e_code":"Ninguém está esperando com esse código.",
 "e_old":"Atualize o app.",
 "e_busy":"Servidor ocupado. Tente em instantes.",

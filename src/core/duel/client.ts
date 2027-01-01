@@ -38,15 +38,19 @@ export class DuelClient {
   receive(m: ServerMsg): void {
     switch (m.k) {
       case 'pong': { const rtt = this.clock() - m.c; if (rtt <= this.best * 1.15) { this.best = Math.min(this.best, rtt); this.offset = m.s + rtt / 2 - this.clock(); } this.rtt = rtt; break; }
-      case 'match': if (this.end) this.renew(); this.match = m; if (this.best === Infinity) this.offset = m.now - this.clock(); break;
+      case 'match': if (this.end) this.renew(); this.match = m; this.awayUntil = null; if (this.best === Infinity) this.offset = m.now - this.clock(); break;
       case 'kick': this.verdict = null; this.go = null; this.spec = m.spec; this.stand(); break;
       case 'go': if (m.n === this.spec?.n) this.begin(m.at, m.runUp); break;
       case 'move': if (m.n === this.spec?.n) this.kick?.add(m.m); break;
       case 'state': {
         // What was done while the line was down is not lost: the server hears it now.
         const mine = this.go && this.kick && m.spec && m.spec.n === this.spec?.n ? this.kick.log.filter((x) => (ROLE_OF[x.move.k] === 'shooter') === this.shooting && !m.moves.some((y) => y.move.k === x.move.k)) : [];
+        // A kick that is judged and known stays as it is; anything else of another kick is over.
+        const judged = !!m.spec && this.verdict?.n === m.spec.n;
+        if (m.spec && m.spec.n !== this.spec?.n) { this.verdict = null; this.go = null; }
+        if (m.spec && !m.go) this.go = null;
         this.scored = m.scored; this.spec = m.spec;
-        if (m.spec) { if (m.go) { this.begin(m.go.at, m.go.runUp); m.moves.forEach((x) => this.kick!.add(x)); for (const x of mine) { this.kick!.add(x); this.send({ k: 'move', n: m.spec.n, m: x }); } } else this.stand(); }
+        if (m.spec && !judged) { if (m.go) { this.begin(m.go.at, m.go.runUp); m.moves.forEach((x) => this.kick!.add(x)); for (const x of mine) { this.kick!.add(x); this.send({ k: 'move', n: m.spec.n, m: x }); } } else this.stand(); }
         break;
       }
       case 'verdict': if (m.n === this.spec?.n) { if (this.go && this.kick) this.kick.settle([...m.moves, ...this.late(this.kick)]); this.verdict = m; this.scored = m.scored; } break;
@@ -65,7 +69,7 @@ export class DuelClient {
   /** Moves after the last useful moment are not judged, but whoever dived too late still sees themselves dive. */
   private late(k: DuelKick): Stamped[] { const last = k.line.stepOf(LAST_INPUT); return k.log.filter((m) => m.step > last); }
 
-  private setup() { const { match, spec } = this; const s = spec!.shooter, turn = this.turnOf(s) - (this.verdict ? 1 : 0); return setupOf(match!.players, spec!, turn, match!.cpu); }
+  private setup() { const { match, spec } = this; const s = spec!.shooter, turn = this.turnOf(s) - (this.scored.length > spec!.n ? 1 : 0); return setupOf(match!.players, spec!, turn, match!.cpu); }
   /** Both wait. */
   private stand(): void { this.world.reset(); this.kick = new DuelKick(this.world, this.setup(), true); }
   private begin(at: number, runUp: RunUp): void { this.go = { at, runUp }; this.world.reset(); this.kick = new DuelKick(this.world, { ...this.setup(), runUp }); }

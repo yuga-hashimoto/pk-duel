@@ -275,6 +275,7 @@
 "cancel":"Avbryt",
 "e_auth":"Kunde inte logga in. Öppna appen igen.",
 "e_offline":"Ingen kontakt med servern.",
+"e_lost":"Du hann inte återansluta i tid, så matchen räknas som en förlust.",
 "e_code":"Ingen väntar med den koden.",
 "e_old":"Uppdatera appen.",
 "e_busy":"Servern är upptagen. Försök snart igen.",

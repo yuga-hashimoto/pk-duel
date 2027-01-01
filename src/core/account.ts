@@ -29,7 +29,7 @@ export type AiCandidate = Pick<RankRow,'id'|'name'|'avatar'|'rating'|'keeper'|'a
 export interface Ranking { season: string; ends: number; rows: readonly RankRow[]; /** null = has not played this season */ mine: number | null; /** ranked entries with actual settled games */ players: number; cpuTeams?: number; unrankedAi?: readonly AiCandidate[] }
 export type QueueMsg = { k: 'waiting'; code?: string } | { k: 'room'; id: string; ticket: string } | { k: 'fail'; why: ApiError };
 export interface QueueHello { token: string; mode: 'ranked' | 'friend' | 'weekly'; /** empty = make a new one */ code?: string; /** ranked: where, and so for how much */ venue?: VenueId; protocol: number; maxStake?: number; target?: string }
-export type ApiError = 'gone' | 'linked' | 'switch' | 'photo' | 'limit' | 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline';
+export type ApiError = 'gone' | 'linked' | 'switch' | 'photo' | 'limit' | 'auth' | 'coins' | 'bad' | 'busy' | 'code' | 'old' | 'offline' | 'lost';
 export interface RoomHello { ticket: string; protocol: number }
 export type { Seat };
 

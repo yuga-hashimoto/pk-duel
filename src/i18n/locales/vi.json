@@ -275,6 +275,7 @@
 "cancel":"Hủy",
 "e_auth":"Không đăng nhập được. Hãy mở lại ứng dụng.",
 "e_offline":"Không kết nối được máy chủ.",
+"e_lost":"Bạn không kết nối lại kịp, nên trận này bị tính là thua.",
 "e_code":"Không ai đang chờ với mã đó.",
 "e_old":"Vui lòng cập nhật ứng dụng.",
 "e_busy":"Máy chủ đang bận. Thử lại sau giây lát.",

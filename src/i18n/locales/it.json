@@ -275,6 +275,7 @@
 "cancel":"Annulla",
 "e_auth":"Accesso non riuscito. Riapri l’app.",
 "e_offline":"Nessuna connessione al server.",
+"e_lost":"Non sei riuscito a riconnetterti in tempo, quindi la partita vale come sconfitta.",
 "e_code":"Nessuno aspetta con quel codice.",
 "e_old":"Aggiorna l’app.",
 "e_busy":"Server occupato. Riprova tra poco.",

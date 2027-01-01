@@ -275,6 +275,7 @@
 "cancel":"Annuller",
 "e_auth":"Kunne ikke logge ind. Åbn appen igen.",
 "e_offline":"Ingen forbindelse til serveren.",
+"e_lost":"Du nåede ikke at genoprette forbindelsen, så kampen tæller som et nederlag.",
 "e_code":"Ingen venter med den kode.",
 "e_old":"Opdater appen.",
 "e_busy":"Serveren har travlt. Prøv igen om lidt.",

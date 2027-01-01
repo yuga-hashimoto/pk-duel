@@ -275,6 +275,7 @@
 "cancel":"Mégse",
 "e_auth":"A bejelentkezés nem sikerült. Nyisd meg újra az appot.",
 "e_offline":"Nem érhető el a szerver.",
+"e_lost":"Nem sikerült időben újracsatlakoznod, ezért a meccs vereségnek számít.",
 "e_code":"Senki sem vár ezzel a kóddal.",
 "e_old":"Frissítsd az alkalmazást.",
 "e_busy":"A szerver foglalt. Próbáld meg később.",

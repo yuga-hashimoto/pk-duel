@@ -275,6 +275,7 @@
 "cancel":"Anuluj",
 "e_auth":"Nie udało się zalogować. Otwórz aplikację ponownie.",
 "e_offline":"Brak połączenia z serwerem.",
+"e_lost":"Nie udało się połączyć ponownie na czas, więc mecz liczy się jako przegrana.",
 "e_code":"Nikt nie czeka z tym kodem.",
 "e_old":"Zaktualizuj aplikację.",
 "e_busy":"Serwer jest zajęty. Spróbuj za chwilę.",

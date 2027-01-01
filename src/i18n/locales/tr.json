@@ -275,6 +275,7 @@
 "cancel":"Vazgeç",
 "e_auth":"Giriş yapılamadı. Uygulamayı yeniden aç.",
 "e_offline":"Sunucuya bağlanılamıyor.",
+"e_lost":"Zamanında yeniden bağlanamadın, bu yüzden maç yenilgi sayıldı.",
 "e_code":"Bu kodla bekleyen yok.",
 "e_old":"Lütfen uygulamayı güncelle.",
 "e_busy":"Sunucu yoğun. Birazdan tekrar dene.",

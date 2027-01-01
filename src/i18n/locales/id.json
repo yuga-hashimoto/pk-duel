@@ -275,6 +275,7 @@
 "cancel":"Batal",
 "e_auth":"Gagal masuk. Buka ulang aplikasinya.",
 "e_offline":"Tidak tersambung ke server.",
+"e_lost":"Kamu tidak berhasil terhubung kembali tepat waktu, jadi pertandingan dihitung kalah.",
 "e_code":"Tidak ada yang menunggu dengan kode itu.",
 "e_old":"Perbarui aplikasinya.",
 "e_busy":"Server sedang sibuk. Coba sebentar lagi.",
