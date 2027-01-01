@@ -30,7 +30,7 @@
 "headerContact":"Удар головой!",
 "headerCenter":"Центр",
 "headerInterrupted":"Навес прерван. Сделайте новый.",
-"aiCandidates":"Команды ИИ без места в рейтинге ({n})",
+"aiCandidates":"Команды ПК без места в рейтинге ({n})",
 "aiInitialRating":"Начальный рейтинг",
 "dailyResetIn":"Следующее испытание через {time} (чч:мм)",
 "reviewAllKicks":"Все удары",

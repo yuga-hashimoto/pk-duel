@@ -30,7 +30,7 @@
 "headerContact":"Pusku!",
 "headerCenter":"Keskelle",
 "headerInterrupted":"Keskitys keskeytyi. Anna uusi keskitys.",
-"aiCandidates":"Sijoittamattomat tekoälyjoukkueet ({n})",
+"aiCandidates":"Sijoittamattomat konejoukkueet ({n})",
 "aiInitialRating":"Lähtöluokitus",
 "dailyResetIn":"Seuraava haaste {time} kuluttua (h:mm)",
 "reviewAllKicks":"Kaikki potkut",

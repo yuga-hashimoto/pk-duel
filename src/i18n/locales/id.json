@@ -30,7 +30,7 @@
 "headerContact":"Sundulan!",
 "headerCenter":"Tengah",
 "headerInterrupted":"Umpan silang terhenti. Ulangi umpan.",
-"aiCandidates":"Tim AI belum berperingkat ({n})",
+"aiCandidates":"Tim CPU belum berperingkat ({n})",
 "aiInitialRating":"Peringkat awal",
 "dailyResetIn":"Tantangan berikutnya dalam {time} (j:mm)",
 "reviewAllKicks":"Semua tendangan",

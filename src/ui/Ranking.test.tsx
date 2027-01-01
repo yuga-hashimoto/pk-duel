@@ -24,13 +24,14 @@ describe('season ranking home',()=>{
   afterEach(()=>{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();useClub.getState().set({net:'idle',profile:NEWCOMER});});
   const render=()=>act(async()=>root.render(<Ctl.Provider value={ctl}><Ranking/></Ctl.Provider>));
   const rankingRows=()=>host.querySelectorAll('.table > li');
-  it('prioritizes the season leaderboard, labels real AI entries and keeps the own rank visible without loading them all',async()=>{
+  it('prioritizes the season leaderboard, leaves CPU entries unmarked and keeps the own rank visible without loading them all',async()=>{
     ranking.mockResolvedValue(table);await render();
     expect(host.textContent).not.toContain('Weekly PK challenge');
     expect(weekly).not.toHaveBeenCalled();
-    expect(host.querySelector('.standing')?.textContent).toContain('AI 44');
-    expect(host.querySelector('.table li[data-cpu=true]')?.textContent).toContain('AI');
-    expect(host.textContent).not.toContain('CPU');
+    expect(host.querySelector('.standing')?.textContent).not.toMatch(/AI|CPU/);
+    expect(host.querySelector('.table')?.textContent).not.toMatch(/AI|CPU/);
+    expect(host.querySelector('.table li[data-cpu=true] button')).toBeNull();
+    expect(host.textContent).not.toContain('AI');
     expect(rankingRows().length).toBeLessThan(table.rows.length);
     expect(host.querySelector('.table li[data-me=true]')?.textContent).toContain('40');
     expect(host.querySelectorAll('.table li[data-me=true]')).toHaveLength(1);
@@ -38,11 +39,11 @@ describe('season ranking home',()=>{
     await act(async()=>more.click());expect(rankingRows()).toHaveLength(45);
     expect(host.querySelectorAll('.table li[data-me=true]')).toHaveLength(1);
   });
-  it('lists unplayed AI teams separately with starting rating instead of rank or fake wins',async()=>{
+  it('lists unplayed CPU teams separately with starting rating instead of rank or fake wins',async()=>{
     ranking.mockResolvedValue({...table,rows:[],mine:null,players:0,cpuTeams:0});await render();
     expect(host.querySelectorAll('.table li')).toHaveLength(0);
     const details=host.querySelector<HTMLDetailsElement>('.ranking-ai-candidates')!;
-    expect(details.open).toBe(false);expect(details.querySelector('summary')?.textContent).toContain('Unranked AI teams (45)');
+    expect(details.open).toBe(false);expect(details.querySelector('summary')?.textContent).toContain('Unranked CPU teams (45)');
     await act(async()=>details.querySelector('summary')!.click());
     expect(details.open).toBe(true);
     const first=details.querySelector('.ai-candidate-list li')!;

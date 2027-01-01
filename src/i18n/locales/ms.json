@@ -30,7 +30,7 @@
 "headerContact":"Tandukan!",
 "headerCenter":"Tengah",
 "headerInterrupted":"Hantaran silang terhenti. Buat semula.",
-"aiCandidates":"Pasukan AI belum berpangkat ({n})",
+"aiCandidates":"Pasukan CPU belum berpangkat ({n})",
 "aiInitialRating":"Penilaian awal",
 "dailyResetIn":"Cabaran seterusnya dalam {time} (j:mm)",
 "reviewAllKicks":"Semua sepakan",

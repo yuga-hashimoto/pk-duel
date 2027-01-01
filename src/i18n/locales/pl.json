@@ -30,7 +30,7 @@
 "headerContact":"Główka!",
 "headerCenter":"Środek",
 "headerInterrupted":"Dośrodkowanie przerwane. Dośrodkuj ponownie.",
-"aiCandidates":"Drużyny AI bez rankingu ({n})",
+"aiCandidates":"Drużyny CPU bez rankingu ({n})",
 "aiInitialRating":"Ocena początkowa",
 "dailyResetIn":"Następne wyzwanie za {time} (godz:min)",
 "reviewAllKicks":"Wszystkie strzały",

@@ -30,7 +30,7 @@
 "headerContact":"Fejes!",
 "headerCenter":"Középre",
 "headerInterrupted":"A beadás megszakadt. Adj be újra.",
-"aiCandidates":"Rangsorolatlan AI-csapatok ({n})",
+"aiCandidates":"Rangsorolatlan gépi csapatok ({n})",
 "aiInitialRating":"Kezdő értékelés",
 "dailyResetIn":"Következő kihívás {time} múlva (ó:pp)",
 "reviewAllKicks":"Minden rúgás",

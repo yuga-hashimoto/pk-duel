@@ -30,7 +30,7 @@
 "headerContact":"Удар головою!",
 "headerCenter":"Центр",
 "headerInterrupted":"Навіс перервано. Зробіть новий.",
-"aiCandidates":"Команди ШІ без місця в рейтингу ({n})",
+"aiCandidates":"Команди ПК без місця в рейтингу ({n})",
 "aiInitialRating":"Початковий рейтинг",
 "dailyResetIn":"Наступний виклик через {time} (год:хв)",
 "reviewAllKicks":"Усі удари",

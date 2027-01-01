@@ -30,7 +30,7 @@
 "headerContact":"โหม่ง!",
 "headerCenter":"กลาง",
 "headerInterrupted":"การเปิดบอลถูกขัดจังหวะ เปิดบอลใหม่",
-"aiCandidates":"ทีม AI ที่ยังไม่มีอันดับ ({n})",
+"aiCandidates":"ทีม CPU ที่ยังไม่มีอันดับ ({n})",
 "aiInitialRating":"คะแนนเริ่มต้น",
 "dailyResetIn":"ความท้าทายถัดไปในอีก {time} (ชม.:นาที)",
 "reviewAllKicks":"ทุกลูกเตะ",

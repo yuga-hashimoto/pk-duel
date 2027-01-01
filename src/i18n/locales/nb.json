@@ -30,7 +30,7 @@
 "headerContact":"Heading!",
 "headerCenter":"Midten",
 "headerInterrupted":"Innlegget ble avbrutt. Slå et nytt.",
-"aiCandidates":"Urangerte AI-lag ({n})",
+"aiCandidates":"Urangerte CPU-lag ({n})",
 "aiInitialRating":"Startvurdering",
 "dailyResetIn":"Neste utfordring om {time} (t:mm)",
 "reviewAllKicks":"Alle spark",

@@ -30,7 +30,7 @@
 "headerContact":"Kopbal!",
 "headerCenter":"Midden",
 "headerInterrupted":"Voorzet onderbroken. Geef opnieuw voor.",
-"aiCandidates":"Ongerangschikte AI-teams ({n})",
+"aiCandidates":"Ongerangschikte CPU-teams ({n})",
 "aiInitialRating":"Beginrating",
 "dailyResetIn":"Volgende uitdaging over {time} (u:mm)",
 "reviewAllKicks":"Alle schoten",

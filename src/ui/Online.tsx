@@ -119,9 +119,9 @@ export function Lobby() {
 /** Teams of the house have a name in both languages; people's names are shown as they are. */
 export const useTeamName = () => { const t = useT(); return (p: PlayerInfo): string => { const k = p.id.replace(':', '_'); return p.id.startsWith('house:') && k in table ? t(k as Key) : p.name; }; };
 
-function Side({ p, side, cpu }: { p: PlayerInfo; side: 'mine' | 'theirs'; cpu?: boolean }) {
+function Side({ p, side }: { p: PlayerInfo; side: 'mine' | 'theirs' }) {
   const t = useT(), named = useTeamName();
-  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}{cpu && <small className="versus-cpu">AI</small>}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
+  return <section className={side}><header><Avatar avatar={p.avatar ?? ''} fallback={p.squad.takers[0]!} /><h2>{named(p)}</h2><TierBadge rating={p.rating} /><span className="power"><small>{t('strength')}</small>{squadStrength(p.squad, p.levels)}</span></header><div>{[p.squad.keeper, ...p.squad.takers].map((id, i) => <span key={id} style={{ animationDelay: `${(side === 'mine' ? 0.15 : 0.75) + i * 0.09}s` }}><CardFace card={cardOf(id)!} level={p.levels[id] ?? 1} /></span>)}</div></section>;
 }
 const QUICK_LABELS = {hello:'quickHello', challenge:'quickChallenge', rematch:'quickRematch', goodGame:'quickGoodGame'} as const;
 function QuickButtons({ phase, offerRematch=false, disabled=false, onSent }: { phase:'versus'|'result'; offerRematch?:boolean; disabled?: boolean; onSent?:()=>void }) {
@@ -133,9 +133,9 @@ function QuickButtons({ phase, offerRematch=false, disabled=false, onSent }: { p
     <div className="quick-emojis">{EMOTES.map((e,i)=><button key={i} disabled={disabled} aria-label={t(`stamp${i}` as Key)} title={t(`stamp${i}` as Key)} onPointerDown={x=>x.stopPropagation()} onClick={()=>send(i)}>{e}</button>)}</div>
   </div>;
 }
-function QuickMessages({cpu}: {cpu:boolean}) {
+function QuickMessages() {
   const t=useT(), emotes=useGame(s=>s.emotes);
-  return <div className="quick-messages">{emotes.map((e,i)=>e && <span key={i} role="status" data-message-side={i===0?'me':'them'}><small>{i===0?t('you'):cpu?'AI':t('opponent')}</small><b>{EMOTES[e.i]} {e.preset ? t(QUICK_LABELS[e.preset]) : ''}</b></span>)}</div>;
+  return <div className="quick-messages">{emotes.map((e,i)=>e && <span key={i} role="status" data-message-side={i===0?'me':'them'}><small>{i===0?t('you'):t('opponent')}</small><b>{EMOTES[e.i]} {e.preset ? t(QUICK_LABELS[e.preset]) : ''}</b></span>)}</div>;
 }
 /** Whose line is down, and the whole seconds that are left to come back. */
 function LineText({ d }: { d: Duel }) {
@@ -146,14 +146,13 @@ function LineText({ d }: { d: Duel }) {
 /** Both teams, before the first kick. */
 export function Versus() {
   const t = useT(), d = useGame((s) => s.duel), m = d?.match; useMenuNav(d?.phase==='versus'); if (d?.phase !== 'versus' || !m) return null;
-  const cpu=m.cpu===other(m.seat);
-  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs" cpu={cpu}/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages cpu={cpu}/>{(d.broken||d.away)&&!d.tableClosed&&<p className="versus-connection" role="status"><LineText d={d}/></p>}<QuickButtons phase="versus" disabled={!duelTableAvailable(d)}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
+  return <div className="versus" data-menu><Side p={m.players[other(m.seat)]} side="theirs"/><div className="versus-center"><strong>{t('versus')}{m.stake > 0 && <span className="coin">{(m.stake * 2).toLocaleString()}</span>}</strong><QuickMessages/>{(d.broken||d.away)&&!d.tableClosed&&<p className="versus-connection" role="status"><LineText d={d}/></p>}<QuickButtons phase="versus" disabled={!duelTableAvailable(d)}/></div><Side p={m.players[m.seat]} side="mine" /></div>;
 }
-function ResultChat({cpu,disabled,offerRematch,expanded,onToggle}: {cpu:boolean;disabled:boolean;offerRematch:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
+function ResultChat({disabled,offerRematch,expanded,onToggle}: {disabled:boolean;offerRematch:boolean;expanded:boolean;onToggle:(open:boolean)=>void}) {
   const t=useT();
   return <div className="duel-result-messages">
     <button className="quick-trigger" disabled={disabled} aria-expanded={expanded&&!disabled} aria-label={t('stamps')} onClick={()=>onToggle(!expanded)}>💬</button>
-    <QuickMessages cpu={cpu}/>
+    <QuickMessages/>
     {expanded && !disabled && <div className="quick-popover"><QuickButtons phase="result" offerRematch={offerRematch} onSent={()=>onToggle(false)}/></div>}
   </div>;
 }
@@ -196,7 +195,7 @@ export function DuelResult() {
   // Keep the rematch position while the server confirms availability, with an immediate alternate route.
   const rematch = open && p.coins >= cost, showRematch=rematch||(pending&&p.coins>=cost),onward = !showRematch && nextCost !== undefined, home = !showRematch && !onward, price = (n: number | undefined) => n ? <span className="coin">{n.toLocaleString()}</span> : null;
   const why = open && !rematch ? 'againCoins' : !open && again?.why && reason === 'score' ? (again.why === 'left' ? 'againLeft' : 'againCoins') : null;
-  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: named(x), ai:x===them&&cpu!==null, face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
+  const side = (x: PlayerInfo, kicks: readonly boolean[]) => ({ name: named(x), face: <Avatar avatar={x.avatar ?? ''} fallback={x.squad.takers[0]!} />, kicks }), into = (reward?.streak ?? 0) % STREAK.card;
   return (
     <main className={`final duel duel-result ${absent ? 'none' : won ? 'good' : 'bad'}`} data-menu>
       <div className="res-scroll">
@@ -223,11 +222,11 @@ export function DuelResult() {
       <footer className="res-foot">
         {why && <p className="note">{t(why)}</p>}{!why&&!d.tableClosed&&(d.broken||d.away)&&<p className="duel-result-connection note" role="status"><LineText d={d}/></p>}
         <div className="duel-result-utility">
-          {reason==='score' && d.mode!=='weekly' && <ResultChat cpu={cpu!==null} disabled={chatUnavailable} offerRematch={rematch} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
+          {reason==='score' && d.mode!=='weekly' && <ResultChat disabled={chatUnavailable} offerRematch={rematch} expanded={chatOpen} onToggle={v=>{if(v&&detail.current)detail.current.open=false;setChatOpen(v);}}/>}
           <details ref={detail} className="duel-result-details" onToggle={e=>{if(e.currentTarget.open)setChatOpen(false);}}>
             <summary>{t('details')}</summary>
             <div className="duel-result-detail-panel">
-              {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu, cpu: cpu!==null }} />}
+              {reason === 'score' && <ResultActions score={{ you: h.you, them: h.cpu }} />}
               {d.mode==='friend' && cpu===null && reason==='score' && <button className="line" disabled={friendSent} onClick={()=>void ctl.club.friendAction(them.id,'request').then(()=>setFriendSent(true),()=>undefined)}>{t(friendSent?'friendAsked':'friendAsk')}</button>}
               {reward?.rookie?.left === 0 && <p className="note">{t('rookieOver')}</p>}
               {them.id !== me.id && cpu===null && <Shun key={them.id} target={them.id} onDone={() => ctl.leaveTable()} />}

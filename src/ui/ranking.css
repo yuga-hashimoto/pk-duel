@@ -2,7 +2,6 @@
 .ranking-status { display:grid; gap:6px; }
 .ranking-status p { color:var(--dim); }
 .ranking-status [role=alert] { color:var(--coral); }
-.ranking-ai { color:var(--dim); font-weight:500; }
 .ranking-more { justify-content:center; min-height:44px; }
 .standing > strong small { white-space:normal; display:inline-block; line-height:1.4; }
 

@@ -105,11 +105,11 @@ export function ResultActions({ kicks, score, daily, dare, survival, solo }: {
   /** the daily score, sent as a challenge to beat it */ dare?: Dare;
   survival?: SurvivalScoreModel|null;
   solo?: SoloScoreModel|null;
-  score?: { you: readonly boolean[]; them: readonly boolean[]; cpu: boolean };
+  score?: { you: readonly boolean[]; them: readonly boolean[] };
 }) {
   const t = useT(), [open, setOpen] = useState<'review' | 'share' | null>(null);
   const toggle = (tab: typeof open) => setOpen(open === tab ? null : tab);
-  const otherLabel=score?.cpu?'AI':t('opponent');
+  const otherLabel=t('opponent');
   return <section className="res-actions res-card">
     <div>
       {!!kicks?.length && <button aria-label={t('matchReview')} aria-expanded={open === 'review'} onClick={() => toggle('review')}>{t('matchReview')}</button>}

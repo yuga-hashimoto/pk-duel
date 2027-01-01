@@ -30,7 +30,7 @@
 "headerContact":"Hovedstød!",
 "headerCenter":"Midten",
 "headerInterrupted":"Indlæg afbrudt. Slå et nyt indlæg.",
-"aiCandidates":"Urangerede AI-hold ({n})",
+"aiCandidates":"Urangerede CPU-hold ({n})",
 "aiInitialRating":"Startrating",
 "dailyResetIn":"Næste udfordring om {time} (t:mm)",
 "reviewAllKicks":"Alle spark",
