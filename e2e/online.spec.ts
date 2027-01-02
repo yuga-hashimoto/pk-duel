@@ -109,7 +109,7 @@ test('one tap from home to a match; a rookie risks nothing, and what fills up by
   await expect(page.locator('.score')).toBeVisible({ timeout: 20_000 }); await page.click('.pause'); await page.locator('.veil button').nth(1).click(); await expect(page.locator('.rookie')).toContainText('9'); await expect(page.locator('.me .coin')).toHaveText('700'); expect(errors).toEqual([]);
 });
 
-test('after the first matches there are three stakes to choose from', async ({ page, isMobile }) => {
+test('after the first matches there are four stakes to choose from', async ({ page, isMobile }) => {
   await page.route('**/api/me', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), rookie: 0 } }); });
   const errors = await open(page); if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.waitForTimeout(400); await page.reload();
@@ -120,7 +120,7 @@ test('after the first matches there are three stakes to choose from', async ({ p
   const before = await page.locator('.me .coin').innerText();
   await page.locator('.stage > .big').click();
   const v = page.locator('.venue-picker .venues button');
-  await expect(v).toHaveCount(3); await expect(v.nth(2)).toBeDisabled();
+  await expect(v).toHaveCount(4); await expect(v.nth(2)).toBeDisabled(); await expect(v.nth(3)).toBeDisabled();
   await v.nth(1).click(); await expect(v.nth(1)).toHaveAttribute('aria-pressed', 'true');
   expect(await pk(page, g => g.store.getState().screen)).toBe('title');
   await expect(page.locator('.venue-picker header .coin')).toHaveText(before);

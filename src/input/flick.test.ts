@@ -49,8 +49,19 @@ describe('one flick decides the whole kick', () => {
   it('a flat swipe goes to the corner on that side instead of being ignored', () => {
     for (const deg of [80, 90, 100]) { const r = read({ deg, len: 130, ms: 120 }), l = read({ deg: -deg, len: 130, ms: 120 }); expect(r.aim.x, `${deg}`).toBeGreaterThan(3); expect(r.aim.x).toBeLessThan(3.66); expect(l.aim.x).toBeCloseTo(-r.aim.x, 5); }
   });
-  it('slow, careful aiming is a placed kick and not a chip', () => {
-    expect(read({ deg: 30, len: 140, ms: 900 })).toMatchObject({ technique: 'inside', power: 0.5 });
+  it('a slow swipe is a soft ball and not a chip; a short one rolls', () => {
+    const slow = read({ deg: 30, len: 140, ms: 900 }); expect(slow.technique).toBe('inside'); expect(slow.power).toBeLessThan(0.05);
+    expect(read({ deg: 30, len: 62, ms: 260 })).toMatchObject({ technique: 'low', aim: { y: 0.15 } });
+  });
+  it('pace follows the finger all the way down, one way only', () => {
+    // A finger at an even speed, so that the speed is exactly what the sweep says (units of 375 px per second).
+    const even = (v: number, len = 150) => { const ms = (len / 375 / v) * 1000, n = Math.ceil(ms / 8); return Array.from({ length: n + 1 }, (_, i) => ({ x: 200, y: 600 - (len * i) / n, t: (ms * i) / n })); };
+    let last = 0;
+    for (let v = 0.2; v < 6; v += 0.05) { const s = readFlick(even(v), 375, 1, 'right')!; expect(s, `${v}`).not.toBeNull(); if (s.technique === 'panenka') continue; const p = s.technique === 'instep' ? Math.max(last, s.power) : s.power; expect(p, `${v}`).toBeGreaterThanOrEqual(last - 1e-9); last = p; }
+    expect(readFlick(even(0.2), 375, 1, 'right')!.power).toBe(0); expect(readFlick(even(0.4), 375, 1, 'right')!.power).toBe(0);
+    expect(readFlick(even(0.8), 375, 1, 'right')!.power).toBeGreaterThan(0.05); expect(readFlick(even(0.8), 375, 1, 'right')!.power).toBeLessThan(0.15);
+  });
+  it('drawn, stopped and let go is aiming, as before', () => {
     const path = [...draw({ deg: 40, len: 150, ms: 200 }), ...draw({ deg: -40, len: 150, ms: 200 }).slice(-1).map((p) => ({ ...p, t: 900 }))]; expect(readDrag(path, 375, 1)!.aim.x).toBeLessThan(-1.5); expect(readDrag(path.slice(0, 2), 375, 1)).toBeNull();
   });
   it('keys and sticks: direction places it, holding longer hits it harder', () => {

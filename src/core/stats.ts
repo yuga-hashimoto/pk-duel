@@ -152,6 +152,8 @@ export interface Habits {
   dives: [number, number, number];
   /** share of your dives that started before the shooter had locked */
   early: number;
+  /** how much of your shooting has been slow balls; stays low until you have shown a couple */
+  soft: number;
   weight: number;
 }
 /** Unaccepted inputs are not decisions. They still occupy a time slot so past tendencies decay. */
@@ -168,22 +170,24 @@ export const habits = (records: readonly KickRecord[], halfLife = 8, role?:Role)
 /** The CPU only uses a short window of counted kicks at its own difficulty. */
 export const habitsForDifficulty = (records:readonly KickRecord[],difficulty:Difficulty,role?:Role):Habits =>
   habits(recentMatching(records,41,k=>k.mode!=='practice'&&k.mode!=='tutorial'&&k.difficulty===difficulty),8,role);
-/** What one kick tells about you, as a small number that fits into a message: 0-5 the zone of your shot, 6-8 your dive to the left, centre or right, 9-11 the same when you went before the shooter had decided. */
-export function trait(k: Pick<KickRecord, 'role' | 'target' | 'keeperTarget' | 'keeperCommitAt' | 'shooterLockedAt'>): number {
-  if (k.role === 'shooter') return zoneIndex(k.target);
+/** m/s at contact under which a ball was stroked rather than struck (a chip is slow by nature). */
+const SOFT_BALL = 15;
+/** What one kick tells about you, as a small number that fits into a message: 0-5 the zone of your shot (12-17 the same for a slow ball), 6-8 your dive to the left, centre or right, 9-11 the same when you went before the shooter had decided. */
+export function trait(k: Pick<KickRecord, 'role' | 'target' | 'keeperTarget' | 'keeperCommitAt' | 'shooterLockedAt' | 'speed' | 'technique'>): number {
+  if (k.role === 'shooter') return zoneIndex(k.target) + (k.technique !== 'panenka' && k.speed < SOFT_BALL ? 12 : 0);
   const x = k.keeperTarget?.x ?? 0; return (k.keeperCommitAt !== null && k.keeperCommitAt < k.shooterLockedAt ? 9 : 6) + (x < -0.7 ? 0 : x > 0.7 ? 2 : 1);
 }
 /** From traits, oldest first. */
 export function learnt(traits: readonly (number|null)[], halfLife = 8): Habits {
   const shots = ZONES.map(() => 0.35), dives: [number, number, number] = [0.6, 0.6, 0.6];
-  let early = 0, n = 0, weight = 0, i = 0;
+  let early = 0, n = 0, soft = 0, aimed = 0, weight = 0, i = 0;
   for (const k of [...traits].reverse()) {
     const w = 0.5 ** (i++ / halfLife);
     if (i > 40) break;
     if (k === null) continue;
     weight += w;
-    if (k < 6) shots[k]! += w; else { dives[k % 3]! += w; n += w; if (k > 8) early += w; }
+    if (k < 6 || k >= 12) { shots[k % 6]! += w; aimed += w; if (k >= 12) soft += w; } else { dives[k % 3]! += w; n += w; if (k > 8) early += w; }
   }
   const norm = (v: number[]) => { const s = v.reduce((a, b) => a + b, 0); return v.map((x) => x / s); };
-  return { shots: norm(shots), dives: norm(dives) as [number, number, number], early: n ? early / n : 0, weight: clamp(weight / 5, 0, 1) };
+  return { shots: norm(shots), dives: norm(dives) as [number, number, number], early: n ? early / n : 0, soft: aimed ? soft / aimed * clamp(soft / 2, 0, 1) : 0, weight: clamp(weight / 5, 0, 1) };
 }

@@ -35,7 +35,8 @@ class Net {
   connect(s: Seat) {
     this.line[s] = true; const skew = s ? this.o.skew ?? 0 : 0;
     const c = (this.clients[s] = new DuelClient(worlds[s]!, (m: ClientMsg) => { const text = JSON.stringify(m); this.after(this.lag(), () => { if (this.line[s]) this.room.message(s, text); }); }, () => this.t + skew));
-    this.after(this.lag(), () => this.room.join(s)); for (let i = 0; i < 5; i++) this.after(50 + i * 120, () => c.ping()); return c;
+    this.after(this.lag(), () => this.room.join(s)); for (let i = 0; i < 5; i++) this.after(50 + i * 120, () => c.ping());
+    const beat = () => { if (this.clients[s] !== c) return; c.ping(); this.after(1500, beat); }; this.after(1500, beat); return c;
   }
   drop(s: Seat) { this.line[s] = false; this.clients[s] = null; this.after(this.lag(), () => this.room.drop(s)); }
   get over() { return this.table.room.over; }
@@ -155,6 +156,46 @@ describe('trouble', () => {
     const dive = { k: 'dive', x: 99, y: -4 }, moves = () => (n.heard[s]!.filter((m) => m.k === 'move'));
     move(s, 100, dive); move(k, 5000, dive); move(k, -3, dive); move(k, 100, { k: 'dive', x: 'a', y: 1 }); n.run(40); expect(moves()).toHaveLength(0);
     move(k, 10, dive); move(k, 150, dive); n.run(40); expect(moves()).toHaveLength(1); const got = moves()[0]!; if (got.k === 'move') { expect(got.m.step).toBeGreaterThan(60); expect(got.m.move).toEqual({ k: 'dive', x: 3.6, y: 0.16 }); }
+  });
+});
+
+describe('a line that goes silent', () => {
+  /** both play, the first kick is on its way; then nothing of seat 1 gets through, although the socket stays open */
+  const start = (o: ConstructorParameters<typeof Net>[0] = {}) => {
+    const n = new Net({ delay: 40, seed: 8, ...o }), a = n.connect(0), b = o.cpu === undefined ? n.connect(1) : null, play = people(n);
+    n.run(PACE.teams + PACE.kick + 1800, play); return { n, a, b, play };
+  };
+  const ends = (n: Net) => n.heard[0]!.filter((m) => m.k === 'away' || m.k === 'end');
+  it('is marked after four seconds without a word, and has lost after ten', async () => {
+    const { n, a, play } = start(); n.line[1] = false; const from = n.t;
+    n.run(PACE.silent - 1700, play); expect(a.awayUntil).toBeNull();
+    n.run(2000, play); expect(a.awayUntil).not.toBeNull(); expect(a.awayUntil! - from).toBeLessThanOrEqual(PACE.lost + 50); expect(a.awayUntil! - from).toBeGreaterThan(PACE.lost - 1600);
+    n.run(PACE.lost - (n.t - from) - 1600, play); expect(n.over).toBe(false);
+    n.run(1800, play); await tick(); n.flush(); expect(n.report).toMatchObject({ winner: 0, reason: 'left' }); expect(ends(n).at(-1)).toMatchObject({ k: 'end', winner: 0 });
+  }, 30_000);
+  it('comes back with a message, learns where the match stands, and plays it to the end', async () => {
+    const { n, a, b, play } = start(); n.line[1] = false; n.run(6500, play); expect(a.awayUntil).not.toBeNull(); expect(n.over).toBe(false);
+    n.line[1] = true; const heard = n.heard[1]!.length; n.run(1700, play);
+    expect(n.heard[1]!.slice(heard).some((m) => m.k === 'state')).toBe(true); expect(a.awayUntil).toBeNull(); expect(b!.scored).toEqual(b!.scored.slice(0, a.scored.length)); expect(b!.spec?.n).toBe(a.spec?.n);
+    n.run(400_000, play); await tick(); n.flush(); expect(n.report!.reason).toBe('score'); expect(b!.end).toMatchObject({ reason: 'score' }); expect(a.scored.length).toBe(b!.scored.length);
+  }, 40_000);
+  it('may close the socket and join again; a closed one has ten seconds', async () => {
+    const { n, a, play } = start(); n.drop(1); n.run(PACE.lost - 1500, play); expect(n.over).toBe(false);
+    n.connect(1); n.run(1000, play); expect(a.awayUntil).toBeNull(); n.run(PACE.lost, play); expect(n.over).toBe(false);
+    n.drop(1); n.run(PACE.lost + 200, play); await tick(); expect(n.report).toMatchObject({ winner: 0, reason: 'left' });
+  }, 30_000);
+  it('costs nobody anything when both are gone', async () => {
+    const { n, play } = start({ stake: 50 }); n.line[0] = false; n.run(900, play); n.line[1] = false; n.run(PACE.lost + 200, play); await tick();
+    expect(n.report).toMatchObject({ reason: 'absent' }); expect(n.report!.kicks).toBeGreaterThanOrEqual(0); expect(n.booked).toEqual([0]);
+  }, 30_000);
+  it('always loses against the CPU', async () => {
+    const { n, play } = start({ cpu: 1 }); n.line[0] = false; n.run(PACE.lost + 200, play); await tick();
+    expect(n.report).toMatchObject({ winner: 1, reason: 'left' });
+  }, 30_000);
+  it('is not suspected of a phone that asks only every two and a half seconds', () => {
+    const n = new Net({ delay: 150, jitter: 60 }); const ask = (s: Seat) => n.room.message(s, '{"k":"ping","c":1}'); n.room.join(0); n.room.join(1);
+    let next = n.t; n.run(30_000, () => { if (n.t >= next) { next += 2600; ask(0); ask(1); } });
+    expect(n.heard[0]!.some((m) => m.k === 'away' && m.until !== null)).toBe(false);
   });
 });
 

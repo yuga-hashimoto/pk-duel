@@ -42,6 +42,16 @@
   .title.home .stage > .big { min-height: 52px; }
   .panel.venue-picker .venues button { min-height: 48px; }
 }
+/* Four places in a low, wide window: two by two, so that they are seen together. */
+@media (max-height: 460px) and (min-width: 560px) {
+  .panel.venue-picker .body > h3 { display: none; }
+  .panel.venue-picker .venues { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .panel.venue-picker .venues button { padding: 6px 10px; gap: 2px 8px; }
+  .panel.venue-picker .venues button > b { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .panel.venue-picker .venues button > b { font-size: 17px; }
+}
 /* An opened challenge takes the one lime button; the usual one steps back. */
 .title .dare-card { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; align-items: stretch; flex: none; }
 .title .dare-card .big { overflow-wrap: anywhere; }

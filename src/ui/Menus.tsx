@@ -75,12 +75,14 @@ function Stage({ onVenue, quiet }: { onVenue: (id: VenueId) => void; /** a chall
   const ads = useMoney((s) => s.money.ads), video = useVideo(), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string | null, f: () => void) => <button className={quiet ? 'big quiet' : 'big'} data-primary={quiet ? undefined : true} onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
-  if (net === 'offline'||net==='old') return <>{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
+  // What happened to the last match is said even when the line is still down.
+  const said = why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>;
+  if (net === 'offline'||net==='old') return <>{why === 'lost' && said}{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
   // The cached team is already playable: a slow sign-in must not block a local match.
-  if (net !== 'online') return big(t('playCpu'), null, solo);
+  if (net !== 'online') return <>{why === 'lost' && said}{big(t('playCpu'), null, solo)}</>;
   return (
     <section className="stage">
-      {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
+      {said}
       {best ? big(t('play'), p.rookie > 0 ? t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) : null, () => p.rookie > 0 ? ctl.play(0) : onVenue(best.id))
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), null, () => void ctl.club.refill())
           : ads && p.adsLeft.coins ? big(t('videoCoins', { n: AD.coins.value }), t(video.said ?? 'videoLeft', { n: p.adsLeft.coins }), () => void video.watch('coins'))
