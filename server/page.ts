@@ -20,12 +20,14 @@ const dareText = ({ score }: Dare, ja: boolean) => ja
   : { title: `Challenge: they got ${score}/5 | PK Stars`, description: 'Same five kicks. Can you beat it?' };
 
 /** Full addresses for the preview, and the start page's preview in Japanese for whoever reads it. */
-export function dress(res: Response, url: URL, accept: string | null): Response {
+export function dress(res: Response, url: URL, accept: string | null, app: string | null = null): Response {
   if (!res.ok || !res.headers.get('content-type')?.includes('text/html')) return res;
   const full = (attr: string) => ({ element(e: Element) { const v = e.getAttribute(attr); if (v) e.setAttribute(attr, new URL(v, `${url.origin}/`).href); } });
   const put = (attr: string, value: string) => ({ element(e: Element) { e.setAttribute(attr, value); } });
   let r = new HTMLRewriter().on('meta[property="og:image"]', full('content')).on('meta[name="twitter:image"]', full('content')).on('link[rel="alternate"]', full('href'))
     .on('link[rel="canonical"]', put('href', canonical(url))).on('meta[property="og:url"]', put('content', canonical(url)));
+  // Safari's own banner for the app, once it is in the App Store.
+  if (app) r = r.on('head', { element(e) { e.append(`<meta name="apple-itunes-app" content="app-id=${app}">`, { html: true }); } });
   // The build takes a link in index.html for a file of its own, so the start page gets these here.
   if (url.pathname === '/') r = r.on('head', { element(e) { e.append([`<link rel="canonical" href="${canonical(url)}">`, ...Object.entries({ en: '/', ja: '/?hl=ja', 'x-default': '/' }).map(([lang, to]) => `<link rel="alternate" hreflang="${lang}" href="${url.origin}${to}">`)].join(''), { html: true }); } });
   const ja = speaksJapanese(url, accept), dare = url.pathname === '/' ? readDare(url.searchParams.get('daily')) : null;

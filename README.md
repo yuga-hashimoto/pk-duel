@@ -144,6 +144,19 @@ Cloudflare Workers と Durable Objects で動き、Web版の配信も兼ねま�
 
 すでに開始済みの旧版の対戦結果は台帳に一度だけ記録し、カード報酬はアカウントに反映します（旧版の結果画面にはカード画像を返しません）。旧版の対戦からの再戦予約は拒否します。カード一覧を変える更新は、Web・サーバー・署名済みアプリの対応版をまとめてリリースします。旧サーバーを対象としたまま新しいアプリを配布しないよう、Web公開とサーバー更新の成功も確認してください。新しい選手IDが取得済みの状態でサーバーだけを旧カタログに戻すことはできません。データを保ったまま修正版を前方更新するか、互換性を維持する移行を準備してください。
 
+### リンクをアプリで開く
+
+招待や挑戦状のリンク(`/?via=…`)は、アプリがあればアプリで開きます。独自ドメインは任意で、今の公開アドレスのままで動きます。別の住所にするときは、`ios/App/App/App.entitlements` と `android/app/src/main/AndroidManifest.xml` のホスト名も変えて、ビルドし直します。
+
+| 値 | 入れるもの |
+|---|---|
+| `APPLE_TEAM_ID`(secret) | Apple DeveloperのチームID。入れるまで `/.well-known/apple-app-site-association` は404。Apple DeveloperのApp ID `app.pkduel.game` で「Associated Domains」も有効にする |
+| `ANDROID_CERTS` | Androidの署名鍵のSHA-256指紋(カンマ区切り)。配っているAPKのものは入っている。Google Playの署名は別の鍵なので、Play Consoleに登録した後、そこに出る指紋を足す |
+| `APP_STORE_ID` | App Storeの番号(数字だけ)。審査が通ってから入れる。iPhoneとiPadにストアを案内し、Safariにアプリの案内を出す |
+| `PLAY_STORE` | Google Playで公開したら `1` |
+
+`APPLE_TEAM_ID` のほかは `wrangler.jsonc` の `vars` に入れます。`APP_STORE_ID` と `PLAY_STORE` が空の間は、今までどおりブラウザで遊べます。値を変えるのにアプリの再ビルドは要りません。
+
 ### ログインと通報の設定
 
 クライアントIDは公開情報で、`wrangler.jsonc` の `vars` に入れます。空の間は、そのログインのボタンが出ません。

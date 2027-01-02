@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
+import { AppLinks, follow } from './app/appLinks';
 import { bootQuality } from './app/bootShell';
-import { Club, useClub } from './app/club';
+import { Club, SERVER, useClub } from './app/club';
 import { GameController, setHaptics } from './app/controller';
 import { HudCanvas } from './app/hudCanvas';
 import { keysOf, useMoney } from './app/money';
@@ -52,7 +53,8 @@ async function boot(): Promise<void> {
   storage.onDurabilityLost=()=>useGame.getState().set({persistent:false});
   // Initialization doesn't need to serialize independent locale, physics and local profile reads.
   const club=new Club(storage);club.via=arrival.via;
-  await Promise.all([applyLang(),initPhysics(),club.open()]);
+  const links=new AppLinks(SERVER,storage,club);
+  await Promise.all([applyLang(),initPhysics(),club.open(),links.listen()]);
   useGame.subscribe((s, p) => { if (s.settings !== p.settings && (failed || s.settings.language !== p.settings.language)) void applyLang(); });
   window.addEventListener('online', () => {
     if(failed)void applyLang();
@@ -73,9 +75,10 @@ async function boot(): Promise<void> {
   c.frame(performance.now()); if(!useGame.getState().graphicsLost)view.warmUp();
   for (const e of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(e, () => audio.unlock(), { passive: true });
   document.addEventListener('visibilitychange', () => { c.interruptFrameMeasurement(); c.setAway(document.hidden); if (document.hidden) { const g = useGame.getState(); if (g.screen === 'play' && !g.duel && !g.paused) c.pause(); else if(g.screen==='headerPractice')c.interruptHeaderPractice(); audio.suspend(); } else audio.resume(); });
-  g.set({ screen: 'title', dare: arrival.dare }); draw(c); c.run();
+  g.set({ screen: 'title' }); draw(c); c.run();
   // A link from a friend leads straight to them; one to the daily challenge waits for whoever still has to learn the controls.
-  if (arrival.code) void c.seek({ mode: 'friend', code: arrival.code }); else if (arrival.daily && settings.tutorialDone) c.startDaily();
+  follow(c, arrival);
+  await links.ready(c); // before signing in: a new account is told which kind of link brought it
   void nativeShell(club); if (!q.has('offline')) void club.connect();
   (window as unknown as { __pk: object }).__pk = { controller: c, store: useGame, club: useClub, money: useMoney, view };
 }

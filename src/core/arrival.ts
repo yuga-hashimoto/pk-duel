@@ -8,7 +8,7 @@ export const INVITE = 15 * 60_000;
 /** Said on the queue line when the host gives up, so that nobody waits for them. */
 export const CALL_OFF = '{"k":"cancel"}';
 const CODE = /^\d{4}$/;
-const OURS = ['via', 'friend', 'daily', 'hl'] as const;
+const OURS = ['via', 'friend', 'daily', 'hl', 'web'] as const;
 
 /** A challenge: what somebody made of one day's five kicks. Anyone can edit a link, so it is shown and never rewarded. */
 export interface Dare { day: number; score: number }
