@@ -1,13 +1,12 @@
 import { CatmullRomCurve3, Color, Vector3 } from 'three';
 import type { GearKind } from '../../core/cards/art';
 import { track, type Key } from '../../core/mathx';
-import { skull, type Face } from '../face';
+import { NEUTRAL, skull } from '../face';
 import { ramp, type Forge, type Put, type V3 } from './forge';
 import { H, type Make } from './hats';
 
 const HB = 'head' as const, SIDES = [1, -1] as const;
 /** The head that the hair is cut for; faces differ only below the line of the fringe. */
-const FACE: Face = { nose: 1, noseWide: 1, jaw: 0.99, lips: 1, brow: 1, cheek: 1, chin: 1, eyes: 1 };
 /** How far back the hair has to hang to clear neck, shoulders and shirt, by height. */
 const BACK: Key[] = [[1.3, -0.158], [1.48, -0.156], [1.54, -0.13], [1.6, -0.08], [1.68, 0.01], [1.8, 0.1]];
 
@@ -21,7 +20,7 @@ function hairline(a: number, make: string): number {
 /** The volume of hair over the skull. Under a hat it lies flat on the crown. */
 function cap(f: Forge, a: string, light: string, make: string, thick: number): void {
   const at = (u: number, v: number): V3 => {
-    const az = (u - 0.5) * Math.PI * 2, edge = hairline(az, make), h = 0.9995 - (0.9995 - edge) * v, p = skull(az, h, FACE);
+    const az = (u - 0.5) * Math.PI * 2, edge = hairline(az, make), h = 0.9995 - (0.9995 - edge) * v, p = skull(az, h, NEUTRAL);
     const flat = f.hatted ? ramp(0.45, 0.66, h) : 0, t = (thick * (1 - flat) + 0.0095 * flat) * (1 - 0.7 * ramp(0.82, 1, v)) + 0.0025 + 0.0014 * Math.sin(az * 29 + h * 5) * (1 - flat);
     const n = new Vector3(p.x, (p.y - 1.73) * 1.1, p.z - 0.008).normalize();
     return [p.x + n.x * t, p.y + n.y * t, p.z + n.z * t];

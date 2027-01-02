@@ -4,7 +4,7 @@ import type { Look } from '../core/roster';
 import type { BoneName } from '../core/types';
 import { REGION, SIZE, type Region } from './atlas';
 import { SOLID } from './hair';
-import { azimuthOf, beardMask, columnOf, EYE, faceOf, hairLift, HEAD_H, HEAD_Y0, jawWeight, MOUTH, NECK, skull, type Face } from './face';
+import { azimuthOf, beardMask, beardStyleOf, columnOf, EYE, faceOf, hairLift, hairMask, HEAD_H, HEAD_Y0, jawWeight, MOUTH, NECK, NEUTRAL, skull, type Face } from './face';
 
 const INDEX = Object.fromEntries(BONES.map((b, i) => [b.name, i])) as Record<BoneName, number>;
 type W = readonly (readonly [BoneName, number])[];
@@ -95,7 +95,8 @@ export function buildBody(spec: BodySpec): BufferGeometry {
   const m = new Mesher(), hi = spec.detail === 'high', far = spec.detail === 'far', seg = hi ? 28 : far ? 8 : 14, st = hi ? 0.022 : far ? 0.12 : 0.05;
   const bulk = 0.96 + spec.look.build * 0.09;
   torso(m, seg, st, bulk, spec.look.silhouette === 'woman'); legs(m, spec, hi ? 20 : far ? 6 : 10, st, bulk); arms(m, spec, hi ? 16 : far ? 6 : 8, st, bulk);
-  if (!spec.headless) head(m, spec, hi ? 72 : far ? 12 : 26, hi ? 58 : far ? 10 : 24);
+  const ropes = spec.look.style === 'locs'; // their ropes come out of the head's share of the triangles
+  if (!spec.headless) head(m, spec, hi ? (ropes ? 60 : 72) : far ? 12 : 26, hi ? (ropes ? 50 : 58) : far ? 10 : 24);
   return m.build();
 }
 
@@ -231,7 +232,7 @@ function faceRows(n: number): number[] {
 function head(m: Mesher, spec: BodySpec, seg: number, n: number): void {
   const { look } = spec, w: W = [['head', 1]], F = faceOf(look), hi = spec.detail === 'high';
   const point = (a: number, f: number): Vector3 => {
-    const p = skull(a, f, F), lift = hairLift(look, a, f, spec.hat) * (hi && !spec.hat ? SOLID : 1) + (look.beard > 0.4 ? beardMask(a, f) * 0.0045 * look.beard : 0);
+    const p = skull(a, f, F), lift = hairLift(look, a, f, spec.hat) * (hi && !spec.hat ? SOLID : look.style === 'afro' ? 0.75 : 1) + (look.beard > 0.4 ? beardMask(a, f, beardStyleOf(look)) * 0.0045 * look.beard : 0);
     if (lift > 0) p.add(new Vector3(Math.sin(a), f > 0.55 ? ((f - 0.55) * 2.6) ** 1.6 : 0, Math.cos(a)).normalize().multiplyScalar(lift));
     return p;
   };
@@ -247,14 +248,21 @@ function head(m: Mesher, spec: BodySpec, seg: number, n: number): void {
   const rows = faceRows(n), cut = rows.indexOf(MOUTH);
   m.loft('head', rows.slice(0, cut + 1).map((f) => row(f, true)), true, false, true);
   m.loft('head', rows.slice(cut).map((f) => row(f, false)), true, true, false, true);
-  if (spec.detail !== 'far') for (const q of [1, -1]) { eye(m, q, w, F, hi); ear(m, q, w, hi); }
+  if (spec.detail !== 'far') for (const q of [1, -1]) { eye(m, q, w, F, hi, look.silhouette === 'woman'); ear(m, q, w, F, hi); }
   if (hi) mouth(m, w);
-  if (look.style === 'long' && !spec.hat) tail(m, w);
+  // Long hair is tied back or worn loose, as the person likes.
+  if (look.style === 'long' && !spec.hat && (F.line > 0 || spec.detail === 'far')) tail(m, w);
+  if (look.style === 'bun' && !spec.hat) knot(m, w, F.line > 0 ? 0.94 : 0.8, hi);
+  if (spec.detail === 'far') return;
+  if (look.style === 'bob') hang(m, w, F, 1.08, 1.622, 0.011, hi);
+  if (look.style === 'long' && F.line <= 0 && !spec.hat) hang(m, w, F, 1.3, 1.575, 0.013, hi);
+  if (look.style === 'mullet') hang(m, w, F, 1.95, 1.562, 0.006, hi);
+  if (look.style === 'locs') locs(m, w, look, F, hi, spec.hat);
 }
 
 /** Ball with the iris in the middle of its texture, and two lids that can shut over it. */
-function eye(m: Mesher, q: number, w: W, F: Face, hi: boolean): void {
-  const E = hi ? 18 : 8, R = EYE.r, c = new Vector3(q * EYE.x * F.eyes, HEAD_Y0 + EYE.f * HEAD_H, EYE.z);
+function eye(m: Mesher, q: number, w: W, F: Face, hi: boolean, lashes = false): void {
+  const E = hi ? 18 : 8, R = EYE.r * F.eyeSize, c = new Vector3(q * EYE.x * F.eyes, HEAD_Y0 + EYE.f * HEAD_H, EYE.z);
   const at = (phi: number, el: number, r: number) => new Vector3(c.x + Math.sin(phi) * Math.cos(el) * r * EYE.wide, c.y + Math.sin(el) * r, c.z + Math.cos(phi) * Math.cos(el) * r);
   m.loft('eye', Array.from({ length: 7 }, (_, r) => Array.from({ length: E + 1 }, (_, i) => {
     const th = (r / 6) * 1.4 + 0.001, a = (i / E) * 2 * Math.PI, dx = Math.sin(th) * Math.cos(a), dy = Math.sin(th) * Math.sin(a);
@@ -264,22 +272,22 @@ function eye(m: Mesher, q: number, w: W, F: Face, hi: boolean): void {
   for (const up of [1, -1]) {
     const rows = [[0, 0.995], [0, 1.075], [0.1, 1.085], [0.3, 1.09], [0.62, 1.085], [1, 1.02]] as const;
     m.loft('skin', rows.map(([k, r], j) => Array.from({ length: N + 1 }, (_, i) => {
-      const t = (i / N) * 2 - 1, corner = Math.abs(t), edge = (up > 0 ? 0.45 * (1 - corner ** 2.3) : -0.31 * (1 - corner ** 2.6)) + 0.07 * t * q - 0.03, el = edge + (up * 1.38 - edge) * k;
+      const t = (i / N) * 2 - 1, corner = Math.abs(t), edge = (up > 0 ? 0.45 * F.open * (1 - corner ** 2.3) : -0.31 * (0.6 + 0.4 * F.open) * (1 - corner ** 2.6)) + (0.06 + F.tilt) * t * q - 0.03, el = edge + (up * 1.38 - edge) * k;
       // The rim of the upper lid carries the lashes.
-      const ao = j < 2 ? (up > 0 ? 0.16 : 0.5) : j === 2 ? (up > 0 ? 0.62 : 0.8) : j === 3 ? 0.86 : 0.78;
-      return { p: at(t * SPAN, el, R * r), u: U, v: 0.5, w, ao, tint: [1, 0.93, 0.9] as const, lid: up * (1 - k) * (up > 0 ? 0.68 : 0.09) * (1 - corner ** 3) };
+      const ao = j < (lashes && up > 0 ? 3 : 2) ? (up > 0 ? (lashes ? 0.07 : 0.16) : 0.5) : j === 2 ? (up > 0 ? 0.62 : 0.8) : j === 3 ? 0.86 : 0.78;
+      return { p: at(t * SPAN, el, R * r), u: U, v: 0.5, w, ao, tint: [1, 0.93, 0.9] as const, lid: up * (1 - k) * (up > 0 ? 0.68 * F.open : 0.09) * (1 - corner ** 3) };
     })), up > 0);
   }
 }
 
 /** Outer rim, the hollow inside it and the lobe. */
-function ear(m: Mesher, q: number, w: W, hi: boolean): void {
+function ear(m: Mesher, q: number, w: W, F: Face, hi: boolean): void {
   const c = new Vector3(q * 0.0735, HEAD_Y0 + 0.452 * HEAD_H, -0.007), S = hi ? 20 : 12;
   // [size, distance from the head, light]
   const rings = [[0.1, 0.001, 0.4], [0.45, 0.0005, 0.42], [0.7, 0.004, 0.62], [0.84, 0.006, 0.8], [0.93, 0.0105, 1], [1, 0.0095, 1], [0.99, 0.005, 0.9], [0.8, -0.006, 0.6]] as const;
   m.loft('skin', rings.map(([k, out, ao]) => Array.from({ length: S + 1 }, (_, i) => {
-    const a = (i / S) * 2 * Math.PI, low = Math.max(0, -Math.sin(a)), ez = (Math.cos(a) * (0.0175 - low * 0.007) - Math.sin(a) * 0.0055) * k, ey = Math.sin(a) * (0.0315 - low * 0.002) * k;
-    return { p: new Vector3(c.x + q * (out + 0.0015 + Math.max(0, -ez) * 0.36), c.y + ey, c.z + ez), u: 0.5, v: 0.5, w, ao, tint: [1.04, 0.92, 0.9] as const };
+    const a = (i / S) * 2 * Math.PI, low = Math.max(0, -Math.sin(a)), ez = (Math.cos(a) * (0.0175 - low * 0.007) - Math.sin(a) * 0.0055) * k, ey = Math.sin(a) * (0.0315 - low * 0.002) * k * F.earSize;
+    return { p: new Vector3(c.x + q * ((F.wide - 1) * 0.05 + out * (1 + 0.5 * F.earOut) + 0.0015 + Math.max(0, -ez) * (0.36 + 0.2 * F.earOut)), c.y + ey, c.z + ez * F.earSize), u: 0.5, v: 0.5, w, ao, tint: [1.04, 0.92, 0.9] as const };
   })), q < 0, false, true);
 }
 
@@ -299,4 +307,42 @@ function mouth(m: Mesher, w: W): void {
 function tail(m: Mesher, w: W): void {
   const c = [[0, 1.775, -0.08, 0.014], [0, 1.778, -0.1, 0.024], [0, 1.77, -0.122, 0.028], [0, 1.748, -0.137, 0.024], [0, 1.71, -0.139, 0.02], [0, 1.665, -0.133, 0.013], [0, 1.635, -0.128, 0.004]];
   m.loft('head', c.map(([x = 0, y = 0, z = 0, r = 0], j) => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 6.28318; return { p: new Vector3(x + Math.cos(a) * r, y + Math.sin(a) * r * (j < 4 ? 0.9 : 0.35), z + Math.sin(a) * r * (j < 4 ? 0.3 : 0.9)), u: 0.02 + (i / 10) * 0.1, v: 0.06 + (j / 6) * 0.1, w }; })), false, true, true);
+}
+
+/** Where hanging or tied hair takes its colour in the head's texture: the back of the crown. */
+const HAIR_UV = (u: number, v: number) => ({ u: 0.015 + u * 0.09, v: 0.07 + v * 0.16 });
+
+/** A man bun or top knot. */
+function knot(m: Mesher, w: W, f: number, hi: boolean): void {
+  const c = skull(Math.PI, f, NEUTRAL).add(new Vector3(0, 0.017, -0.006)), S = hi ? 14 : 8;
+  m.loft('head', Array.from({ length: 7 }, (_, j) => Array.from({ length: S + 1 }, (_, i) => {
+    const th = (j / 6) * Math.PI, a = (i / S) * 6.28318, r = Math.max(0.001, Math.sin(th)) * 0.031 * (1 + 0.07 * Math.sin(a * 5 + j * 2));
+    return { p: new Vector3(c.x + Math.cos(a) * r, c.y - Math.cos(th) * 0.024, c.z + Math.sin(a) * r), ...HAIR_UV(i / S, j / 6), w };
+  })), false);
+}
+
+/** Hair that hangs from the sides and the back down to the height `low`, seen from outside and inside. */
+function hang(m: Mesher, w: W, F: Face, from: number, low: number, out: number, hi: boolean): void {
+  const S = hi ? 26 : 16, R = 4;
+  const at = (u: number, v: number, inset: number): Vector3 => {
+    const a = from + (2 * Math.PI - 2 * from) * u, edge = Math.min(1, Math.min(u, 1 - u) * 5), tip = 0.026 * Math.abs(Math.sin(u * 31) * Math.sin(u * 13 + 1)) + (1 - edge) * 0.04;
+    const y0 = HEAD_Y0 + 0.74 * HEAD_H, y = y0 + (low + tip * v - y0) * v, p = skull(a, Math.max(0.4, (y - HEAD_Y0) / HEAD_H), F);
+    const k = out * (0.4 + 0.6 * edge) + 0.008 * Math.sin(Math.PI * v) + 0.0028 * Math.sin(u * 83) * v + 0.004 * Math.sin(u * 29) * v - 0.009 * v ** 3 + 0.012 * Math.exp(-(((Math.PI - Math.abs(a - Math.PI) - 1.65) / 0.45) ** 2)) * Math.sin(Math.PI * Math.min(1, v * 0.8 + 0.1)) - inset, shrink = y < HEAD_Y0 + 0.4 * HEAD_H ? 1 - 1.1 * (HEAD_Y0 + 0.4 * HEAD_H - y) : 1;
+    return new Vector3(p.x * shrink + Math.sin(a) * k, y, p.z * shrink + Math.cos(a) * k);
+  };
+  for (const inner of [false, true]) m.loft('head', Array.from({ length: R + 1 }, (_, j) => Array.from({ length: S + 1 }, (_, i) => ({ p: at(i / S, j / R, inner ? 0.005 : 0), ...HAIR_UV((i % 6) / 6, j / R), w, ao: (inner ? 0.45 : 0.98 - 0.12 * (j / R)) * (0.74 + 0.26 * Math.abs(Math.sin(i * 1.9) * Math.sin(i * 0.77 + 2) + (j % 2) * 0.35)) }))), !inner);
+}
+
+/** Short locs: a head full of little ropes that leave the scalp, bend and hang. */
+function locs(m: Mesher, w: W, look: Look, F: Face, hi: boolean, hat = false): void {
+  const n = hi ? 150 : 70, sides = hi ? 4 : 3;
+  for (let i = 0; i < n; i++) {
+    const a = ((i * 2.39996) % 6.28318) - Math.PI, f = (hat ? 0.4 : 0.46) + (hat ? 0.22 : 0.52) * ((i + 0.5) / n);
+    if (hairMask(look, a, f) < 0.8 || (Math.cos(a) > 0.4 && f < 0.85)) continue;
+    const p = skull(a, f, F), out = new Vector3(Math.sin(a), Math.max(0, f - 0.6) * 2, Math.cos(a)).normalize(), len = 0.044 + 0.022 * Math.abs(Math.sin(i * 7.3)), front = Math.max(0, Math.cos(a));
+    p.addScaledVector(out, hairLift(look, a, f, hat) * 0.45);
+    const path = [p, p.clone().addScaledVector(out, len * 0.3).add(new Vector3(0, -len * 0.08, 0)), p.clone().addScaledVector(out, len * (0.46 - 0.2 * front)).add(new Vector3(0, -len * 0.55, 0)), p.clone().addScaledVector(out, len * (0.46 - 0.2 * front)).add(new Vector3(0, -len * (1.05 - 0.4 * front), 0))];
+    const x = new Vector3(out.z, 0, -out.x).normalize(), z = new Vector3().crossVectors(x, out).normalize();
+    m.loft('head', path.map((c, j) => Array.from({ length: sides + 1 }, (_, k) => { const t = (k / sides) * 6.28318, r = [0.0064, 0.0063, 0.0058, 0.004][j]!; return { p: c.clone().addScaledVector(x, Math.cos(t) * r).addScaledVector(z, Math.sin(t) * r), ...HAIR_UV((i % 7) / 7 + k * 0.01, (j / 3) * 0.8), w, ao: 0.62 + 0.13 * j + 0.08 * (i % 3) }; })), false, true);
+  }
 }
