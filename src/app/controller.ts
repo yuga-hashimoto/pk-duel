@@ -11,7 +11,9 @@ import type { GameAudio } from '../audio/audio';
 import {alternateCardTrial,cardTrialScenario,trialSkill} from './cardTrial';
 import { createPracticeSummary,beginSetComparison,observeSetComparison,retryPracticeScenario,type PracticeSessionSummary,type SetComparison,type SetReference } from './practiceSummary';
 import { cuesFor, gladFor } from '../audio/cues';
-import {HeaderDrill,HEADER_PRACTICE_PACE,type HeaderAim,type HeaderPace} from '../core/headerDrill';
+import {HeaderDrill,HEADER_PRACTICE_PACE,type CrossTechnique,type HeaderAim,type HeaderPace,type HeaderServe} from '../core/headerDrill';
+import {beginCornerChallenge,cornerFeed} from '../core/cornerChallenge';
+import {CornerStage} from './cornerStage';
 import {HeaderReplayBuffer,HEADER_REPLAY_RATE} from './headerReplay';
 import {beginHeaderTarget,gradeHeaderTarget,recordHeaderTarget,HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import { BALL_R, DT, LAST_RELEASE, SPOT_Z } from '../core/constants';
@@ -320,21 +322,40 @@ export class GameController {
     if(!timeline||Math.abs(next-timeline.current)>=.05)g.set({freeKickTimeline:{start:tape.start,end:tape.end,current:next}});
   }
 
-  private headerDrill:HeaderDrill|null=null;
+  private headerDrill:HeaderDrill|null=null;private cornerStage:CornerStage|null=null;
   private headerAcc=0;private headerDirty=false;
   private headerTape:HeaderReplayBuffer|null=null;private headerPlayback:number|null=null;private headerReplayDirty=false;private headerContactView=false;
   /** Separate offline cross modes never enter PK settlement, competitive records
    * or the online protocol. The guarded variant has a real opponent. */
-  startHeaderPractice(guarded=false):void{
+  startHeaderPractice(guarded=false,corner=false):void{
     const g=useGame.getState();if(g.screen!=='solo'||g.duel||g.graphicsLost)return;
+    this.disposeCorner();
     this.flow=null;this.stage='menu';this.headerAcc=0;this.headerDirty=true;
-    this.headerDrill=new HeaderDrill(this.world,{side:1,arrival:1.4,...(guarded?{guard:0 as const}:{})});
-    this.headerTape=new HeaderReplayBuffer(guarded);this.headerPlayback=null;
+    this.headerDrill=corner?this.cornerDrill(1,'header'):new HeaderDrill(this.world,{side:1,arrival:1.4,...(guarded?{guard:0 as const}:{})});
+    this.headerTape=new HeaderReplayBuffer(guarded,corner?480:undefined);this.headerPlayback=null;
     const squad=useClub.getState().profile.squad;
     this.dressed(takerProfile(squad.takers[0]!),goalieProfile(squad.keeper),'shooter');
     this.hub.reset('none');this.hub.enabled=false;this.view.only(null);if(this.view.keeper)this.view.keeper.root.visible=guarded;this.view.own.show=0;this.view.clearMarks();this.view.clearShake();this.view.resetBall();this.view.cheer(null);this.hud.clear();
     this.audio.setSlow(false);this.audio.calm();this.audio.sing(0);this.audio.setTension(.12);
-    g.set({screen:'headerPractice',headerTimeline:null,headerHud:{...(guarded?{guarded:true as const}:{}),pace:guarded?1:HEADER_PRACTICE_PACE,freePace:guarded?1:HEADER_PRACTICE_PACE,phase:'ready',attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,mode:'free',challenge:null},paused:false,pauseReason:null});
+    g.set({screen:'headerPractice',headerTimeline:null,headerHud:{...(guarded?{guarded:true as const}:{}),pace:guarded?1:HEADER_PRACTICE_PACE,freePace:guarded?1:HEADER_PRACTICE_PACE,phase:'ready',attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,mode:'free',challenge:null,...(corner?{corner:{side:1 as const,finish:'header' as const,struck:false}}:{})},paused:false,pauseReason:null});
+    if(corner){
+      // The taker is a team mate of the player's ace, who attacks the ball.
+      const ace=takerProfile(squad.takers[0]!),mate=takerProfile(squad.takers[1]??squad.takers[0]!);
+      this.cornerStage=new CornerStage(this.view,{look:mate.look,kit:ace.art?.kit??clubOf(ace.club).outfield,number:mate.number,name:mate.name.en.split(' ').pop()!.toUpperCase(),sponsor:'',keeper:false,art:mate.art});
+    }
+  }
+  startCornerPractice():void{this.startHeaderPractice(true,true);}
+  private cornerDrill(side:-1|1,finish:CrossTechnique):HeaderDrill{return new HeaderDrill(this.world,{side,arrival:2,guard:0,corner:{swing:'out'}},finish);}
+  private disposeCorner():void{this.cornerStage?.dispose();this.cornerStage=null;}
+  /** Corner and finish are chosen before the ball is struck; a running set keeps its alternating sides. */
+  selectCorner(pick:{side?:-1|1;finish?:CrossTechnique}):void{
+    const g=useGame.getState(),h=g.headerHud,c=h?.corner;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!c||!this.headerDrill||h.replaying||!['ready','interrupted','result'].includes(h.phase))return;
+    const next=h.mode==='guardedSet'?h.guardedChallenge&&nextGuardedCross(h.guardedChallenge):null;
+    const side=h.mode==='guardedSet'?next?.side??c.side:pick.side??c.side,finish=pick.finish??c.finish;
+    if(finish===c.finish&&(h.mode==='guardedSet'||side===c.side))return;
+    this.headerDrill=this.cornerDrill(side,finish);this.resetHeaderPicture();
+    g.set({headerHud:{...h,corner:{side,finish,struck:false},phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null}});
   }
   private resetHeaderPicture():void{
     this.headerDrill?.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
@@ -343,9 +364,9 @@ export class GameController {
    * practice and five-cross scores, with no change to saved PK state. */
   selectHeaderMode(mode:'free'|'target'|'guardedSet'|'volley'):void{
     const g=useGame.getState(),h=g.headerHud;
-    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase)||(h.guarded?mode==='target':mode==='guardedSet'||mode==='volley'))return;
+    if(g.screen!=='headerPractice'||g.graphicsLost||!h||!this.headerDrill||h.replaying||h.mode===mode||!['ready','interrupted','result'].includes(h.phase)||(h.guarded?mode==='target':mode==='guardedSet'||mode==='volley')||(h.corner&&mode==='volley'))return;
     if((mode==='volley')!==(h.mode==='volley'))this.headerDrill=new HeaderDrill(this.world,{side:1,arrival:1.4,guard:0},mode==='volley'?'volley':'header');
-    this.resetHeaderPicture();g.set({headerHud:{...h,mode,pace:mode==='target'?HEADER_PRACTICE_PACE:mode==='guardedSet'||mode==='volley'?1:h.freePace,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge,...(mode==='guardedSet'?{guardedChallenge:h.guardedChallenge??beginGuardedCrossChallenge(()=>this.rand())}:{})}});
+    this.resetHeaderPicture();g.set({headerHud:{...h,mode,pace:mode==='target'?HEADER_PRACTICE_PACE:mode==='guardedSet'||mode==='volley'?1:h.freePace,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,challenge:mode==='target'?(h.challenge??beginHeaderTarget(()=>this.rand())):h.challenge,...(mode==='guardedSet'?{guardedChallenge:h.guardedChallenge??(h.corner?beginCornerChallenge(()=>this.rand(),h.corner.side):beginGuardedCrossChallenge(()=>this.rand()))}:{})}});
   }
   /** Select the next free cross's playback pace, never alter a live or
    * recorded cross, a target challenge, or persisted practice settings. */
@@ -360,7 +381,7 @@ export class GameController {
     if(h.mode==='target'&&h.challenge&&h.challenge.attempts>=HEADER_TARGET_CROSSES){
       this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,challenge:beginHeaderTarget(()=>this.rand())}});
     }else if(h.mode==='guardedSet'&&h.guardedChallenge&&h.guardedChallenge.attempts>=GUARDED_CROSSES){
-      this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,guardedChallenge:beginGuardedCrossChallenge(()=>this.rand())}});
+      this.resetHeaderPicture();g.set({headerHud:{...h,phase:'ready',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,guardedChallenge:h.corner?beginCornerChallenge(()=>this.rand(),h.guardedChallenge.feeds[0]!.side):beginGuardedCrossChallenge(()=>this.rand())}});
     }
   }
   serveHeader():void{this.beginHeaderCross(false);}
@@ -372,12 +393,15 @@ export class GameController {
     if(g.screen!=='headerPractice'||g.graphicsLost||!h||!d||h.replaying||(h.phase!=='ready'&&h.phase!=='interrupted'&&h.phase!=='result'))return;
     if(h.mode==='target'&&(!h.challenge||h.challenge.attempts>=HEADER_TARGET_CROSSES))return;
     if(retry&&((h.mode!=='free'&&h.mode!=='volley')||h.phase!=='result'||!d.result))return;
+    const lane=()=>([-1,0,1] as const)[Math.min(2,Math.floor(this.rand()*3))]!;
     if(h.mode==='guardedSet'){
       const feed=h.guardedChallenge&&nextGuardedCross(h.guardedChallenge);if(!feed)return;d.serve(feed);
-    }else if(retry)d.serve();else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4,...(h.guarded?{guard:([-1,0,1] as const)[Math.min(2,Math.floor(this.rand()*3))]!}:{})});
+    }else if(retry)d.serve();
+    else if(h.corner){const feed:HeaderServe={side:h.corner.side,guard:lane(),...cornerFeed(()=>this.rand())};d.serve(feed);}
+    else d.serve({side:this.rand()<.5?-1:1,arrival:1.25+this.rand()*.4,...(h.guarded?{guard:lane()}:{})});
     this.headerTape?.clear();this.headerTape?.record(d.time,d.pose,d.ball,false,true,d.guarded?d.keeperPose:undefined);this.headerPlayback=null;
     this.headerAcc=0;this.headerDirty=true;this.view.resetBall();this.view.cheer(null);
-    g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'||h.mode==='volley'?1:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false}});
+    g.set({headerHud:{...h,pace:h.mode==='target'?HEADER_PRACTICE_PACE:h.mode==='guardedSet'||h.mode==='volley'?1:h.freePace,phase:'cross',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false,...(h.corner?{corner:{...h.corner,side:d.serveFeed.side,struck:false}}:{})}});
   }
   diveHeader(aim:HeaderAim):void{
     const g=useGame.getState(),h=g.headerHud,d=this.headerDrill;
@@ -392,11 +416,11 @@ export class GameController {
     if(h.replaying){this.stopHeaderReplay();return;}
     if(!['cross','dive','contact'].includes(h.phase))return;
     d.interrupt();this.headerTape?.clear();this.headerPlayback=null;this.headerAcc=0;this.headerDirty=true;this.view.resetBall();
-    g.set({headerHud:{...h,phase:'interrupted',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false}});
+    g.set({headerHud:{...h,...(h.corner?{corner:{...h.corner,struck:false}}:{}),phase:'interrupted',result:null,timingHint:null,contactLeadMs:null,goalLane:null,guardedReview:null,replaying:false,replayPaused:false}});
   }
   exitHeaderPractice():void{
     if(useGame.getState().screen!=='headerPractice')return;
-    this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null,headerTimeline:null});
+    this.disposeCorner();this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.headerDirty=false;this.demo();useGame.getState().set({screen:'solo',headerHud:null,headerTimeline:null});
   }
   get canReviewHeader():boolean{
     const g=useGame.getState();
@@ -459,9 +483,10 @@ export class GameController {
     const p=this.ball.pos;
     // The side close-up is anchored at the real strike/ball contact
     // sample, not at a fabricated ideal point. Resume returns to wide view.
+    const corner=this.cornerStage?.shot(d,next,this.ball.pos,paused?0:next-at,this.reducedMotion?.matches??false);
     const camera=this.headerContactView&&paused
       ?{pos:{x:p.x+(d.technique==='volley'&&p.x<0?-3.45:3.45),y:p.y+.65,z:p.z+.8},look:{x:p.x,y:p.y+(d.technique==='volley'?(this.view.aspect>=1?-.37:-.10):this.view.aspect>=1?-.27:-.05),z:p.z+.55},fov:fit(38,55,this.view.aspect)}
-      :{pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)};
+      :corner??{pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)};
     this.view.frame(camera,this.ball,next-at,{netTouch:frame.contact,hand:0,real:paused?0:real});
     if(!paused&&next>=tape.end){this.stopHeaderReplay();return;}
     // Keep the slider responsive without a React render at every 120 Hz pose.
@@ -486,15 +511,22 @@ export class GameController {
         // Only a fully adjudicated target set can create or improve the local best.
         // Free crosses, interruptions and incomplete sets never change it.
         if(h.mode==='target'&&challenge?.attempts===HEADER_TARGET_CROSSES&&(g.settings.headerTargetBest===null||challenge.hits>g.settings.headerTargetBest))this.saveSettings({headerTargetBest:challenge.hits});
-        if(h.mode==='guardedSet'&&guardedChallenge!==h.guardedChallenge&&guardedChallenge?.attempts===GUARDED_CROSSES&&(g.settings.guardedCrossBest===null||guardedChallenge.goals>g.settings.guardedCrossBest))this.saveSettings({guardedCrossBest:guardedChallenge.goals});
+        if(h.mode==='guardedSet'&&guardedChallenge!==h.guardedChallenge&&guardedChallenge?.attempts===GUARDED_CROSSES){
+          const key=h.corner?'cornerBest':'guardedCrossBest',best=g.settings[key];
+          if(best===null||guardedChallenge.goals>best)this.saveSettings({[key]:guardedChallenge.goals});
+        }
         if(d.result==='goal'){this.audio.play('confirm');this.view.cheer('taker');}
         else if(d.result==='saved')this.view.cheer('keeper');
       }
       else if(d.contact&&!d.result&&h.phase!=='contact'){g.set({headerHud:{...h,phase:'contact'}});this.audio.play('kick',.7);}
+      // The corner leaves the taker's boot: the lane buttons open now.
+      const now=useGame.getState().headerHud;
+      if(now?.corner&&!now.corner.struck&&d.struck){g.set({headerHud:{...now,corner:{...now.corner,struck:true}}});this.audio.play('kick',.9);}
     }else if(!this.headerDirty&&!this.view.needsDraw)return;
     this.headerDirty=false;
     this.view.pose(d.pose,d.guarded?d.keeperPose:d.offPitch,d.ball);
-    this.view.frame({pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)},d.ball,real*pace,{netTouch:!!d.contact,hand:0,real});
+    const shot=this.cornerStage?.shot(d,d.time,d.ball.pos,real*pace,this.reducedMotion?.matches??false)??{pos:{x:6.3,y:3,z:16.7},look:{x:0,y:1.65,z:5.8},fov:fit(34,53,this.view.aspect)};
+    this.view.frame(shot,d.ball,real*pace,{netTouch:!!d.contact,hand:0,real});
   }
 
   // ---- public actions -------------------------------------------------
@@ -814,7 +846,7 @@ export class GameController {
   }
   pause(reason:'controller'|'graphics'|null=null): void { if (this.stage === 'menu' || this.stage === 'show') return; this.hub.suspended = true; useGame.getState().set({ paused: true,pauseReason:reason }); this.audio.rest(true); }
   resume(): void { if(useGame.getState().graphicsLost&&this.flow?.kind!=='duel')return;this.hub.suspended = false; useGame.getState().set({ paused: false,pauseReason:null }); this.audio.rest(false); this.last = performance.now(); this.acc = 0; }
-  quit(): void { this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,headerTimeline:null,teamReturn:null,shopReturn:null }); this.demo(); }
+  quit(): void { this.disposeCorner();this.headerDrill=null;this.headerTape=null;this.headerPlayback=null;this.headerAcc=0;this.seekRequest=null;this.reviewedMatch=null;this.reviewedPracticeSummary=null;if (this.flow?.kind === 'tutorial'&&!this.flow.single) this.saveSettings({ tutorialDone: true }); if (this.flow?.kind === 'duel') { this.flow.link.leave(); setTimeout(() => void this.club.connect(), 600); /* what walking out has cost */ } this.flow = null; this.audio.setSlow(false); this.audio.calm(); useGame.getState().set({ duel: null }); useGame.getState().set({ screen: 'title', paused: false,pauseReason:null,headerHud:null,headerTimeline:null,teamReturn:null,shopReturn:null }); this.demo(); }
   skip(): void {
     if (useGame.getState().paused) return;
     // The first stage tap in a clean replay brings the analysis controls back, rather than replacing the kick.
@@ -983,6 +1015,7 @@ export class GameController {
     const decorative=this.stage==='menu'&&screen!=='title'&&screen!=='boot'&&screen!=='play'&&screen!=='error'&&screen!=='headerPractice'&&!paused&&!graphicsLost&&!reduced&&this.view.tier!=='low';
     if(!decorative){this.menuDrawScreen=null;this.menuDrawDt=this.menuDrawReal=this.menuDrawCredit=0;}
     if(screen==='headerPractice'){this.headerFrame(real);return;}
+    if(this.cornerStage)this.disposeCorner();
     const sample=this.frameMeter.observe(elapsed,!!this.sim&&screen==='play'&&!paused&&!graphicsLost&&this.stage==='live'&&(this.sim.phase==='runup'||this.sim.phase==='flight')&&(typeof document==='undefined'||!document.hidden));
     // Use the real, continuous gameplay interval, never the capped simulation
     // step or an interval that spans a menu/pause/background transition.

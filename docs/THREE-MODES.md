@@ -1,6 +1,6 @@
 # PK, free kick and cross finishing
 
-The standard PK matches are unchanged in rules, scoring and online settlement. Solo practice now also offers **Free kick** and **Cross finishing**. These two activities are local practice, not ranked matches, and do not grant cards, coins, or competitive records.
+The standard PK matches are unchanged in rules, scoring and online settlement. Solo practice now also offers **Free kick**, **Cross finishing** and **Corner kick**. These activities are local practice, not ranked matches, and do not grant cards, coins, or competitive records.
 
 ## Arcade PK specialist
 
@@ -13,6 +13,10 @@ Choose a high/low left/centre/right target, power, and straight/bent/knuckleball
 ## Cross finishing
 
 Receive a lofted cross with a guarded goal, read the keeper's initial stance/lane, then time a diving header into open space. The keeper precommits to an independently chosen lane and cannot read the player's chosen aim. The actual forehead contact and existing goal/keeper collision model adjudicate the attempt. Empty-goal and five-target practice remain separate. An optional **Volley** mode uses a lower cross and actual instep contact with the separate planted-foot swing; it retains its own full-speed session score, same-setup retry and replay. A separate guarded five-cross header challenge locks five varied feeds (covering every keeper lane), counts only actual goals, runs at full speed and keeps free scores unchanged. An interruption repeats the same committed feed; review never changes the judged progress. The unfinished set is session-only. Completed sets update a separate local personal best, with no rewards or saved ranking. See [diving-header training](DIVING-HEADER.md) for controls, retry and recordings.
+
+## Corner kick
+
+A corner is really taken from the arc on the goal line (x = ±34 m). A team mate (the second taker of the squad) runs up and strikes it; the lofted ball needs 1.9–2.25 s and bends in (inswinger) or out (outswinger) before the player's ace meets it with a diving header or a volley, using the same contact physics, guarded keeper, controls and recordings as cross finishing. Before the strike, choose the corner and the finish; during the flight, choose the lane. The keeper's lane is committed independently of that choice, and input before the strike is ignored. Free practice keeps its own score. The five-kick challenge commits all feeds in advance, starts from the chosen side and alternates, and records only the best goal count of a completed set (`cornerBest`), with no rewards, ranking or PK records. The camera opens behind the corner flag and follows the ball to the box; with reduced motion it cuts between two still views. On landscape screens the controls stand on the side away from the corner.
 
 ## Release compatibility
 

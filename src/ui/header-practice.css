@@ -62,3 +62,22 @@
 .header-mode[data-guarded=true]{grid-template-columns:repeat(3,minmax(0,1fr));}
 .header-mode[data-guarded=true][data-pace=true]{grid-template-columns:repeat(4,minmax(0,1fr));}
 @media(max-width:420px){.header-mode[data-guarded=true][data-pace=true]{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Corner kick: corner, finish and set are three pairs; side by side only where there is height to spare. */
+.corner-choices{display:grid;gap:4px;}
+.corner-choices>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;}
+.corner-choices button{min-height:44px;min-width:0;padding:4px 6px;background:#19263c;border:1px solid var(--line);font-weight:700;font-size:13px;line-height:1.15;overflow-wrap:anywhere;}
+.corner-choices [aria-pressed=true]{color:#101a26;background:var(--lime);}
+.corner-choices button:disabled:not([aria-pressed=true]){opacity:.45;}
+@media(max-height:620px){.corner-choices{grid-template-columns:repeat(3,minmax(0,1fr));}.corner-choices>div{grid-template-columns:minmax(0,1fr);}.corner-choices button{font-size:12px;}}
+@media(max-height:460px){.header-practice footer .corner-choices button{min-height:44px;font-size:11px;}}
+/* A wide screen has no room under the corner: the controls stand on the side away from it. */
+@media(orientation:landscape){
+  .header-practice[data-corner] footer{width:min(360px,40%);}
+  .header-practice[data-corner="1"] footer{align-self:flex-start;}
+  .header-practice[data-corner="-1"] footer{align-self:flex-end;}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .header-practice[data-corner] footer{width:min(290px,40%);padding:6px;gap:5px;}
+  .header-practice[data-corner] footer p{min-height:0;font-size:12px;}
+}
