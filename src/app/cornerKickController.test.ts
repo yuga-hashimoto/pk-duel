@@ -50,3 +50,12 @@ it.each([{prior:null,shoot:true},{prior:5,shoot:true},{prior:null,shoot:false}])
   expect(goals).toBe(shoot?5:0);expect(useGame.getState().settings.guardedCrossBest).toBe(2);
   ctl.restartHeaderChallenge();expect(hud().guardedChallenge!.attempts).toBe(0);expect(hud().guardedChallenge!.feeds[0]!.side).toBe(feeds[0]!.side);
 });
+it.each(['header','volley'] as const)('counts a free corner finished with a %s under that finish only',finish=>{
+  const {ctl,frame,drill,hud}=setup(null);
+  if(finish==='volley')ctl.selectCorner({finish});
+  ctl.serveHeader();frame(drill().arrivalAt-(finish==='volley'?.38:.47));ctl.diveHeader(drill().serveFeed.guard===1?-1:1);frame(8);
+  const goal=Number(drill().result==='goal');
+  expect(hud().phase).toBe('result');
+  expect([hud().volleyAttempts??0,hud().volleyGoals??0]).toEqual(finish==='volley'?[1,goal]:[0,0]);
+  expect([hud().attempts+hud().fastAttempts,hud().goals+hud().fastGoals]).toEqual(finish==='volley'?[0,0]:[1,goal]);
+});
