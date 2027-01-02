@@ -72,13 +72,13 @@ it('shows actual played AI opponents on the offline shootout result, without fab
   const faces=()=>[...rival().querySelectorAll<HTMLImageElement>('img[data-opponent-card]')].map(x=>[x.dataset.opponentCard,x.dataset.role,x.alt]);
   try{
     act(()=>root.render(<Ctl.Provider value={{} as GameController}><Result/></Ctl.Provider>));
-    expect(rival().querySelector('b')?.textContent).toBe('Opponent AI');
+    expect(rival().querySelector('b')?.textContent).toBe('Opponent');
     expect(faces().map(([id,role])=>[id,role])).toEqual([['vega','shooter'],['brandt','keeper']]);
     expect(faces().every(([, ,alt])=>!!alt)).toBe(true);
-    expect(rival().textContent).not.toContain('CPU');
+    expect(rival().textContent).not.toContain('CPU');expect(rival().textContent).not.toContain('AI');
     // Missing/mismatched records are not replaced with unrelated catalog cards.
     act(()=>useGame.getState().set({result:{...result,kicks:[kick({opponentId:'vega'}),kick({role:'keeper',opponentId:'brandt'}),kick({opponentId:'missing'})]}}));
-    expect(faces()).toEqual([]);expect(rival().querySelector('.res-cpu')?.textContent).toBe('AI');
+    expect(faces()).toEqual([]);expect(rival().querySelector('.res-cpu')?.textContent).toBe('?');
     act(()=>useGame.getState().set({result:{...result,kicks:[kick({opponentId:'brandt'})]}}));
     expect(faces().map(([id,role])=>[id,role])).toEqual([['brandt','keeper']]);
   }finally{act(()=>root.unmount());host.remove();vi.unstubAllGlobals();}

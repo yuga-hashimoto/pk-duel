@@ -30,7 +30,7 @@
 "headerContact":"Kafa vuruşu!",
 "headerCenter":"Orta",
 "headerInterrupted":"Orta kesildi. Yeniden orta aç.",
-"aiCandidates":"Sıralamasız YZ takımları ({n})",
+"aiCandidates":"Sıralamasız CPU takımları ({n})",
 "aiInitialRating":"Başlangıç puanı",
 "dailyResetIn":"Sonraki mücadeleye {time} (sa:dk)",
 "reviewAllKicks":"Tüm vuruşlar",

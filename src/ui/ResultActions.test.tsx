@@ -17,7 +17,7 @@ describe('post-match practice recommendation', () => {
   let host: HTMLDivElement, root: Root;
   const practiceFromResult = vi.fn();
   const ctl = { practiceFromResult } as unknown as GameController;
-  const render = (kicks?: ReviewedKick[]) => act(() => root.render(<Ctl.Provider value={ctl}><ResultActions kicks={kicks} score={{ you: [false], them: [true], cpu: !!kicks }} /></Ctl.Provider>));
+  const render = (kicks?: ReviewedKick[]) => act(() => root.render(<Ctl.Provider value={ctl}><ResultActions kicks={kicks} score={{ you: [false], them: [true] }} /></Ctl.Provider>));
   const coach = () => host.querySelector('.res-coach');
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

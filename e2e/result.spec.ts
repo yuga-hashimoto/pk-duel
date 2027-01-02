@@ -21,7 +21,7 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
     c.saveSettings({cup:{stage:2,best:2,medals:3},language:'ja'});
     c.startCup();
   });
-  await expect(page.locator('.score .side.cpu b')).toHaveText('AI');
+  await expect(page.locator('.score .side.cpu b')).toHaveText('対戦相手');
   const setup = await page.evaluate((keeper) => {
     const { controller: c, store } = window.__pk as unknown as MatchPage;
     // Run the real simulation without waiting for cinematics. Fix only the verdict
@@ -46,7 +46,8 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   await expect(rivals).toBeVisible();await expect(faces).toHaveCount(2);
   expect(await faces.evaluateAll(imgs=>imgs.map(i=>i.getAttribute('data-opponent-card')))).toEqual(setup.rivals);
   await expect.poll(()=>faces.evaluateAll(imgs=>imgs.every(i=>(i as HTMLImageElement).naturalWidth>0))).toBe(true);
-  await expect(page.locator('.res-board .res-side').last()).toContainText('AI');
+  await expect(page.locator('.res-board .res-side').last()).toContainText('対戦相手');
+  await expect(page.locator('.res-board .res-side').last()).not.toContainText('AI');
   await expect(page.locator('.res-board .res-side').last()).not.toContainText('CPU');
   const fitsRivals=()=>rivals.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.clientWidth<=el.parentElement!.clientWidth+1);
   expect(await fitsRivals()).toBe(true);
@@ -57,7 +58,7 @@ test('a cup final can be shared anonymously and any earlier kick becomes unranke
   }
 
   await page.getByRole('button', { name: '結果を共有' }).click();
-  await expect(page.locator('.res-preview textarea')).toHaveValue(`ピケスタ  3–0\nあなた  ●●●\nAI  ○○○\n${new URL(page.url()).origin}/?via=share&hl=ja`);
+  await expect(page.locator('.res-preview textarea')).toHaveValue(`ピケスタ  3–0\nあなた  ●●●\n対戦相手  ○○○\n${new URL(page.url()).origin}/?via=share&hl=ja`);
   await page.getByRole('button', { name: '1本ずつ振り返る' }).click();
   await expect(page.locator('.res-review > li')).toHaveCount(6);
   await expect(page.locator('.res-review p').first()).toBeVisible();

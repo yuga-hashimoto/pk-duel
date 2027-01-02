@@ -30,7 +30,7 @@
 "headerContact":"Colpo di testa!",
 "headerCenter":"Centro",
 "headerInterrupted":"Cross interrotto. Effettuane un altro.",
-"aiCandidates":"Squadre IA non classificate ({n})",
+"aiCandidates":"Squadre CPU non classificate ({n})",
 "aiInitialRating":"Valutazione iniziale",
 "dailyResetIn":"Prossima sfida tra {time} (h:mm)",
 "reviewAllKicks":"Tutti i tiri",

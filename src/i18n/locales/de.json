@@ -30,7 +30,7 @@
 "headerContact":"Kopfball!",
 "headerCenter":"Mitte",
 "headerInterrupted":"Flanke unterbrochen. Spiele erneut.",
-"aiCandidates":"KI-Teams ohne Rang ({n})",
+"aiCandidates":"CPU-Teams ohne Rang ({n})",
 "aiInitialRating":"Startwertung",
 "dailyResetIn":"Nächste Herausforderung in {time} (Std:Min)",
 "reviewAllKicks":"Alle Schüsse",

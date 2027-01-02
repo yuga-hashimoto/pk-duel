@@ -30,7 +30,7 @@
 "headerContact":"Cabeceamento!",
 "headerCenter":"Centro",
 "headerInterrupted":"Cruzamento interrompido. Faça outro.",
-"aiCandidates":"Equipas de IA sem classificação ({n})",
+"aiCandidates":"Equipas de CPU sem classificação ({n})",
 "aiInitialRating":"Classificação inicial",
 "dailyResetIn":"Próximo desafio em {time} (h:mm)",
 "reviewAllKicks":"Todos os chutes",

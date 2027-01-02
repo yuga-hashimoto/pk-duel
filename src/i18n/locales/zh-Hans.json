@@ -30,7 +30,7 @@
 "headerContact":"头球！",
 "headerCenter":"中路",
 "headerInterrupted":"传中已中断，请重新传中。",
-"aiCandidates":"未参赛的 AI 球队 ({n})",
+"aiCandidates":"未参赛的 CPU 球队 ({n})",
 "aiInitialRating":"初始评分",
 "dailyResetIn":"距下一次挑战 {time}（时:分）",
 "reviewAllKicks":"全部射门",
