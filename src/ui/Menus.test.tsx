@@ -62,7 +62,7 @@ describe('home screen while the network is slow', () => {
     expect(before?.className).toBe('stage');
     act(()=>button().click());
     const venues=()=>Array.from(host.querySelectorAll<HTMLButtonElement>('.venues button'));
-    expect(venues()).toHaveLength(3); expect(venues()[2]?.disabled).toBe(true);
+    expect(venues()).toHaveLength(4); expect(venues()[2]?.disabled).toBe(true); expect(venues()[3]?.disabled).toBe(true);
     act(()=>venues()[1]?.click()); expect(venues()[1]?.getAttribute('aria-pressed')).toBe('true');
     expect(play).not.toHaveBeenCalled(); expect(saveSettings).not.toHaveBeenCalled();
     act(()=>host.querySelector<HTMLButtonElement>('.venue-picker .back')?.click());

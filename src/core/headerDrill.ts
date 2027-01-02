@@ -1,6 +1,7 @@
 import {Quaternion,Vector3} from 'three';
 import {solveLaunch} from './ball';
 import {BALL_R,DT,GRAVITY} from './constants';
+import {CORNER_KICK_AT,cornerSpot,type CornerSwing} from './cornerTaker';
 import {clamp,lerp,smooth} from './mathx';
 import {KeeperMotion} from './motion/keeperMotion';
 import {VolleyMotion,VOLLEY_CONTACT_AGE,volleySurface} from './motion/volleyMotion';
@@ -10,7 +11,10 @@ import type {PkWorld} from './world';
 
 export type HeaderAim=-1|0|1;
 /** The guarded mode selects a visible, committed lane before serving, never from the player's aim. */
-export interface HeaderServe{side:-1|1;arrival:number;guard?:HeaderAim}
+/** With `corner` the ball is taken from the corner arc: `arrival` is then the flight time after the strike. */
+export interface HeaderServe{side:-1|1;arrival:number;guard?:HeaderAim;corner?:{swing:CornerSwing}}
+/** m/s² of sideways bend: an inswinger turns towards the goal line, an outswinger away from it. */
+const CORNER_BEND={in:-4,out:2.4} as const;
 export type HeaderResult='goal'|'saved'|'miss'|'noContact';
 export interface HeaderGuardedReview{keeper:HeaderAim;aim:HeaderAim|null}
 export type HeaderTimingHint='earlier'|'later'|'noInput';
@@ -80,7 +84,7 @@ export class HeaderDrill{
   get timingHint():HeaderTimingHint|null{
     if(this.result!=='noContact')return null;
     if(this.inputAt===null)return 'noInput';
-    const reference=clamp(this.feed.arrival,1.15,1.7)-(this.technique==='volley'?VOLLEY_CONTACT_AGE+.03:HEADER_DIVE_CONTACT+.05);
+    const reference=this.arrivalAt-(this.technique==='volley'?VOLLEY_CONTACT_AGE+.03:HEADER_DIVE_CONTACT+.05);
     const difference=this.inputAt-reference;
     return difference>DT?'earlier':difference<-DT?'later':null;
   }
@@ -91,11 +95,20 @@ export class HeaderDrill{
     const lead=this.contact.time-this.inputAt;
     return Number.isFinite(lead)&&lead>=0?Math.round(lead*1000):null;
   }
+  /** Drill time at which the ball is struck (a corner has a run-up first). */
+  get kickAt():number{return this.feed.corner?CORNER_KICK_AT:0;}
+  /** Drill time at which the feed reaches the contact zone. */
+  get arrivalAt():number{return this.feed.corner?CORNER_KICK_AT+clamp(this.feed.arrival,1.8,2.3):clamp(this.feed.arrival,1.15,1.7);}
+  get struck():boolean{return this.time>=this.kickAt-1e-6;}
+  get serveFeed():Readonly<HeaderServe>{return this.feed;}
+  /** Fixed spot the feed is aimed at, and the velocity it leaves with. */
+  get target():Readonly<Vec3>{return this.to;}
+  get launchVelocity():Readonly<Vec3>{return this.launch;}
   get tailActive():boolean{return !!this.contact&&this.resultAt!==null&&this.time-this.resultAt<.65;}
   readonly motion:HeaderMotion|VolleyMotion;
   readonly incoming={pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:3,z:0},quat:[0,0,0,1] as [number,number,number,number]};
   readonly offPitch=createPose();
-  private from:Vec3={...ZERO};private launch:Vec3={...ZERO};
+  private from:Vec3={...ZERO};private launch:Vec3={...ZERO};private to:Vec3={...ZERO};private bend=0;
   private keeper:KeeperMotion|null=null;
   constructor(private readonly world:PkWorld,private feed:HeaderServe,readonly technique:CrossTechnique='header'){this.motion=technique==='volley'?new VolleyMotion(feed.side):new HeaderMotion();this.offPitch.root=[50,.95,25];this.prepare();this.resetKeeper();}
   get ball(){return this.contact?this.world.ball:this.incoming;}
@@ -111,20 +124,21 @@ export class HeaderDrill{
    * the player's hidden direction, and only actual capsules can stop the ball. */
   private stepKeeper():void{
     const k=this.keeper,guard=this.feed.guard;if(!k||guard===undefined)return;
-    const arrival=clamp(this.feed.arrival,1.15,1.7);
+    const arrival=this.arrivalAt;
     if(!k.dive&&this.time>=arrival-.15)k.commit({x:2.35*guard,y:1.02},{load:.10,tell:1,arrive:arrival+.49,maxLoad:.2});
     k.holding=this.world.held;k.step(DT,this.time,null);this.world.setKeeper(k.pose,!this.contact);
   }
   private prepare():void{
-    const arrival=clamp(this.feed.arrival,1.15,1.7);
+    const corner=this.feed.corner,arrival=this.arrivalAt-this.kickAt;
     if(this.motion instanceof VolleyMotion)this.motion.side=this.feed.side;
     const ideal=this.motion.update(this.technique==='volley'?VOLLEY_CONTACT_AGE:HEADER_DIVE_CONTACT);
     const surface=this.technique==='volley'?volleySurface(ideal,this.feed.side,fk):{point:headerForehead(ideal),normal:headNormal(ideal)};
     const head=surface.point,normal=surface.normal;
     // Cross approaches the selected contact surface without tracking the live pose.
     const target={x:head.x+normal.x*.12,y:head.y+normal.y*.12,z:head.z+normal.z*.12};
-    this.from={x:this.feed.side*4.3,y:this.technique==='volley'?.5:1.0,z:target.z-.27};
-    this.launch={x:(target.x-this.from.x)/arrival,y:(target.y-this.from.y+.5*GRAVITY*arrival*arrival)/arrival,z:(target.z-this.from.z)/arrival};
+    this.from=corner?cornerSpot(this.feed.side):{x:this.feed.side*4.3,y:this.technique==='volley'?.5:1.0,z:target.z-.27};
+    this.bend=corner?CORNER_BEND[corner.swing]:0;this.to=target;
+    this.launch={x:(target.x-this.from.x)/arrival,y:(target.y-this.from.y+.5*GRAVITY*arrival*arrival)/arrival,z:(target.z-this.from.z-.5*this.bend*arrival*arrival)/arrival};
     this.motion.update(null);this.cross(0);
   }
   serve(feed:HeaderServe=this.feed):void{
@@ -133,11 +147,14 @@ export class HeaderDrill{
   interrupt():void{
     this.serve();this.active=false;
   }
-  dive(aim:HeaderAim):boolean{if(!this.active||this.result||this.inputAt!==null||this.time>this.feed.arrival+.2||![-1,0,1].includes(aim))return false;this.inputAt=this.time;this.aim=aim;return true;}
-  private cross(t:number):void{
+  dive(aim:HeaderAim):boolean{if(!this.active||this.result||this.inputAt!==null||!this.struck||this.time>(this.feed.corner?this.arrivalAt:this.feed.arrival)+.2||![-1,0,1].includes(aim))return false;this.inputAt=this.time;this.aim=aim;return true;}
+  private cross(elapsed:number):void{
+    const t=Math.max(0,elapsed);
     const p=this.incoming.pos,vel=this.incoming.vel,f=this.from,u=this.launch;
-    p.x=f.x+u.x*t;p.y=Math.max(BALL_R,f.y+u.y*t-.5*GRAVITY*t*t);p.z=f.z+u.z*t;
-    Object.assign(vel,{x:u.x,y:u.y-GRAVITY*t,z:u.z});
+    p.x=f.x+u.x*t;p.y=Math.max(BALL_R,f.y+u.y*t-.5*GRAVITY*t*t);p.z=f.z+u.z*t+.5*this.bend*t*t;
+    Object.assign(vel,{x:u.x,y:u.y-GRAVITY*t,z:u.z+this.bend*t});
+    // A ball still on its corner spot has not moved yet.
+    if(t<=0&&this.feed.corner)Object.assign(vel,ZERO);
     const q=new Quaternion().setFromAxisAngle(Y,t*3);q.toArray(this.incoming.quat);
   }
   step():void{
@@ -145,7 +162,7 @@ export class HeaderDrill{
     this.time+=DT;const age=this.inputAt===null?null:this.time-this.inputAt;
     this.motion.update(age,this.aim);this.stepKeeper();
     if(this.contact){this.world.step();if(this.result===null){if(this.world.outcome)this.result=this.world.outcome==='goal'?'goal':this.world.outcome==='saved'?'saved':'miss';else if(this.time>(this.guarded?this.contact.time+3.7:4))this.result='miss';if(this.result)this.resultAt=this.time;}return;}
-    this.cross(this.time);
+    this.cross(this.time-this.kickAt);
     if(age!==null&&age>=(this.technique==='volley'?.17:.21)&&age<=(this.technique==='volley'?.49:.51)){
       const forehead=headerForehead(this.pose),surface=this.technique==='volley'?volleySurface(this.pose,this.feed.side,fk):{point:forehead,normal:headNormal(this.pose)};
       const point=surface.point,p=this.incoming.pos,n=surface.normal,dx=p.x-point.x,dy=p.y-point.y,dz=p.z-point.z;
@@ -158,6 +175,6 @@ export class HeaderDrill{
         this.world.kick(solveLaunch(p,{x:2.35*this.aim,y:1.02},this.technique==='volley'?17:14,spin),spin);return;
       }
     }
-    if(this.time>=Math.min(2.4,Math.max(1.15,this.feed.arrival)+.6)&&(age===null||age>=.93))this.result='noContact';
+    if(this.time>=(this.feed.corner?this.arrivalAt+.6:Math.min(2.4,Math.max(1.15,this.feed.arrival)+.6))&&(age===null||age>=.93))this.result='noContact';
   }
 }

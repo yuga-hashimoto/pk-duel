@@ -26,7 +26,7 @@
 > 速さが球の強さに、指の動きの形が蹴り方に。インサイド、強打、巻く、アウト、無回転、地を這う球、チップの7種類を蹴り分けます。
 >
 > ■ 世界の誰かと、友だちと
-> 近い腕の相手と対戦し、毎月のランキングを競います。相手が見つからないときは、AIと表示されたCPUのチームと対戦します。友だちとは、リンクを送るだけですぐに対戦できます。
+> 近い腕の相手と対戦し、毎月のランキングを競います。相手が見つからないときは、CPUのチームと対戦します。友だちとは、リンクを送るだけですぐに対戦できます。
 >
 > ■ 260人の選手から、6人のチームを
 > 助走のフォームも得意なキックも違う、架空の選手たち。集めて、育てて、自分だけの6人を選びましょう。
@@ -53,7 +53,7 @@
 > Speed sets the power, the shape of the swipe sets the kick: side-foot, power, curl, outside, knuckle, low drive or chip.
 >
 > AGAINST THE WORLD, OR A FRIEND
-> Meet players near your level and climb the monthly ranking. If nobody is around, you play a CPU team that is marked as AI. For a friend, one link is enough.
+> Meet players near your level and climb the monthly ranking. If nobody is around, you play a CPU team. For a friend, one link is enough.
 >
 > 260 PLAYERS, A TEAM OF SIX
 > Fictional players with run-ups and signature kicks of their own. Collect them, train them, pick your six.

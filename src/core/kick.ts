@@ -1,6 +1,6 @@
 import { solveLaunch, solveSkim, type Wobble } from './ball';
 import { BALL_R, SPOT_Z } from './constants';
-import { clamp, lerp, smooth } from './mathx';
+import { clamp, clamp01, lerp, smooth } from './mathx';
 import type { Rng } from './rng';
 import type { Foot, KickCommand, RunUp, Technique, Vec2, Vec3 } from './types';
 
@@ -44,6 +44,19 @@ export const RUN_UPS: Readonly<Record<RunUp, RunUpSpec>> = {
 };
 export const RUN_UP_ORDER = ['normal', 'stop', 'hop', 'short', 'long'] as const satisfies readonly RunUp[];
 
+/** Below this power the pace falls away from the usual range, down to a ball that is only stroked. */
+export const GENTLE_POWER = 0.22;
+/** m/s of the slowest lifted and the slowest rolling ball; a ball aimed higher than 1 m needs more to get there. */
+const SOFT = { lifted: 12.4, perMetre: 1, rolling: 8 } as const;
+const slowest = (technique: Technique, y: number): number => technique === 'low' ? SOFT.rolling : SOFT.lifted + SOFT.perMetre * Math.max(0, y - 1);
+/** m/s off the foot for this power, before skill, run-up and timing. `targetY`: height aimed at in the goal, metres. */
+export function paceOf(technique: Technique, power: number, targetY: number): number {
+  const [from, to] = TECHNIQUES[technique].speed;
+  if (technique === 'panenka') return from;
+  const usual = (p: number) => lerp(from, to, clamp(p, 0, 1.1));
+  return power >= GENTLE_POWER ? usual(power) : lerp(slowest(technique, targetY), usual(GENTLE_POWER), clamp01(power / GENTLE_POWER));
+}
+
 /** Lifting the ball under the bar is the hardest shot to save and the easiest to waste. */
 const HIGH_RISK = 3.8;
 /** One-sigma placement error in metres. Continuous and monotonic in every mistake, so it can be learned. Deciding early is no mistake here. */
@@ -60,7 +73,8 @@ export function launch(technique: Technique, target: Vec2, speed: number, foot: 
   const side = technique === 'panenka' || technique === 'knuckle' ? 0 : (spec.bend * k + clamp(flick, -1, 1) * 24) * bend;
   const slippery = technique === 'knuckle' || speed > 25;
   if (technique === 'low') {
-    const spin = { x: -20, y: side, z: 0 };
+    // Rolling grass holds a soft ball straight, so it is not given a bend that it would not take.
+    const spin = { x: -20, y: side * smooth(SOFT.rolling, spec.speed[0], speed), z: 0 };
     return { spin, vel: solveSkim(BALL_SPOT, target.x, speed, spin), wobble: null, slippery };
   }
   const roll = technique === 'panenka' ? 18 : technique === 'knuckle' ? 0 : technique === 'instep' ? -14 : lerp(-6, 26, smooth(0.5, 1, 1 - power));
@@ -70,14 +84,17 @@ export function launch(technique: Technique, target: Vec2, speed: number, foot: 
 }
 
 export function strike(c: KickCommand, k: KickTuning, rng: Rng, foot: Foot = 'right', runUp: RunUp = 'normal'): Strike {
-  const sigma = kickSigma(c, k, runUp), spec = TECHNIQUES[c.technique];
+  const sigma = kickSigma(c, k, runUp);
   const mistimed = Math.max(0, c.timingError - k.window);
   const over = Math.max(0, c.power - 0.95);
   const target = {
     x: c.aim.x + rng.gauss() * sigma,
     y: Math.max(BALL_R, c.aim.y + rng.gauss() * sigma * 0.75 + over * 2.6 * k.errorScale),
   };
-  const speed = c.technique === 'panenka' ? spec.speed[0]
-    : (lerp(spec.speed[0], spec.speed[1], clamp(c.power, 0, 1.1)) + k.shotPower * 2) * RUN_UPS[runUp].speed * (1 - clamp(mistimed * 2.2, 0, 0.3));
+  // A strong leg counts for less in a ball that is stroked.
+  const paced = paceOf(c.technique, c.power, target.y) + (c.technique === 'panenka' ? 0 : k.shotPower * 2 * clamp01(c.power / GENTLE_POWER));
+  const factor = c.technique === 'panenka' ? 1 : RUN_UPS[runUp].speed * (1 - clamp(mistimed * 2.2, 0, 0.3));
+  // A slow run-up or a late foot never take a soft ball below what still gets there.
+  const speed = Math.max(paced * factor, Math.min(paced, slowest(c.technique, target.y)));
   return { target, speed, sigma, ...launch(c.technique, target, speed, foot, c.power, c.curl, rng, k.bend) };
 }

@@ -209,7 +209,41 @@ describe('room confirmation deadline',()=>{
     r.close();expect(link.broken).toBe(true);
     vi.advanceTimersByTime(1200);const next=Line.all.at(-1)!;next.open();
     expect(link.broken).toBe(true);
-    vi.advanceTimersByTime(8000);next.say(opening);expect(link.broken).toBe(false);
-    vi.advanceTimersByTime(15000);expect(told.at(-1)).toEqual({at:'playing'});
+    vi.advanceTimersByTime(3000);next.say(opening);expect(link.broken).toBe(false);
+    expect(told.at(-1)).toEqual({at:'playing'});
+  });
+});
+
+describe('a running match on a line that goes dead',()=>{
+  let link:DuelLink,told:LinkState[];
+  beforeEach(()=>{
+    vi.useFakeTimers({toFake:['setTimeout','clearTimeout','performance','Date']});Line.all=[];told=[];
+    vi.stubGlobal('WebSocket',Line);vi.stubGlobal('location',{href:'https://play.test/'});
+    link=new DuelLink({} as PkWorld,'me',s=>told.push(s));
+  });
+  afterEach(()=>{link.close();vi.useRealTimers();vi.unstubAllGlobals();});
+  const pong:ServerMsg={k:'pong',c:0,s:0};
+  const playing=()=>{link.seek({mode:'friend'});const q=Line.all[0]!;q.open();q.say({k:'room',id:'r',ticket:'test'});const r=Line.all[1]!;r.open();r.say(opening);return r;};
+  it('pings every 1.5 s and keeps a line that answers',()=>{
+    const r=playing();
+    for(let i=0;i<20;i++){vi.advanceTimersByTime(1500);r.say(pong);}
+    expect(r.sent.filter(m=>m.k==='ping').length).toBeGreaterThanOrEqual(20);expect(Line.all).toHaveLength(2);expect(link.broken).toBe(false);
+  });
+  it('abandons a socket that says nothing, without waiting for it to close, and gets back in',()=>{
+    const r=playing();r.close=()=>{};
+    vi.advanceTimersByTime(4000);expect(Line.all).toHaveLength(2);
+    vi.advanceTimersByTime(1000);expect(Line.all).toHaveLength(3);expect(link.broken).toBe(true);expect(link.deadline).toBeLessThanOrEqual(performance.now()+6000);
+    r.say(pong);expect(link.broken).toBe(true);
+    Line.all[2]!.open();Line.all[2]!.say(opening);expect(link.broken).toBe(false);expect(link.deadline).toBeNull();
+  });
+  it('gives up ten seconds after the last word, as a lost match',()=>{
+    playing();
+    vi.advanceTimersByTime(9900);expect(told.at(-1)).toEqual({at:'playing'});
+    vi.advanceTimersByTime(200);expect(told.at(-1)).toEqual({at:'failed',why:'lost'});
+  });
+  it('gives up ten seconds after a close as well, however often it is retried',()=>{
+    const r=playing();r.close();
+    vi.advanceTimersByTime(9900);expect(told.at(-1)).toEqual({at:'playing'});
+    vi.advanceTimersByTime(200);expect(told.at(-1)).toEqual({at:'failed',why:'lost'});
   });
 });

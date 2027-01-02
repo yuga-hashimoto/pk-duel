@@ -28,6 +28,7 @@ const GROUND = `
     float d = length(q - vec2(0.0, 11.0));
     m = max(m, gBand(d - 9.09, 0.06) * step(16.5, q.y)); m = max(m, 1.0 - smoothstep(0.1, 0.118, d));
     m = max(m, gBand(length(p - vec2(0.0, 52.5)) - 9.09, 0.06));
+    m = max(m, gBand(length(vec2(abs(p.x) - 34.0, p.y)) - 0.94, 0.06)); // corner arcs
     return m * inside; }
   float gWear(vec2 p) { // trodden: around the spot, where takers plant their foot, and the goal mouth
     float n = gNoise(p * 7.0) * 0.6 + gNoise(p * 19.0) * 0.4;

@@ -1,3 +1,4 @@
+import { GENTLE_POWER } from '../core/kick';
 import { clamp, clamp01, lerp } from '../core/mathx';
 import type { Foot, Shot, Technique, Vec2 } from '../core/types';
 
@@ -12,6 +13,10 @@ const MIN_LENGTH = 0.07, WINDOW = 20;
 const GENTLE = 1.05, HARD = 4.6;
 /** units/s: slower still is somebody who takes aim, not a chip */
 const AIMED = 0.55;
+/** units/s: at this speed and below the ball is as slow as it gets */
+const CRAWL = 0.4;
+/** units/s: below this a finger that is still on its way when it lifts has not stopped, it is only very slow */
+const CREEPING = 0.15;
 /** a gentle line has to be this long to be a chip */
 const CHIP_LENGTH = 0.42;
 /** a stroke may fall by this much of its length and still be a kick to that side */
@@ -32,7 +37,7 @@ const CHIP_X = 1.2;
 const BENT = 0.115, WAVY = 0.055;
 
 /** The last deliberate movement in a finger path: without the resting before and after it, and from its lowest point. */
-export function lastStroke(path: readonly PathPoint[], u: number): readonly PathPoint[] {
+export function lastStroke(path: readonly PathPoint[], u: number, resting = RESTING): readonly PathPoint[] {
   // Hardware coalescing can produce many samples with the same timestamp.
   // For a long ordered path, moving() is queried from right to left, so its
   // 20ms boundary can only move backwards. Preserve the original scan for
@@ -45,7 +50,7 @@ export function lastStroke(path: readonly PathPoint[], u: number): readonly Path
     while (j > 0 && current.t - path[j]!.t < WINDOW) j--;
     if(ordered)boundary=j;
     const previous=path[j]!,dt=current.t-previous.t;
-    return dt > 0 && Math.hypot(current.x-previous.x,current.y-previous.y) / u / (dt / 1000) > RESTING;
+    return dt > 0 && Math.hypot(current.x-previous.x,current.y-previous.y) / u / (dt / 1000) > resting;
   };
   let end = path.length - 1; while (end > 0 && !moving(end)) end--;
   // The speed window still sees movement shortly after the finger stopped.
@@ -56,6 +61,21 @@ export function lastStroke(path: readonly PathPoint[], u: number): readonly Path
   // Whoever pulls back first starts at the bottom; a flat stroke has no bottom worth the name.
   const far = (i: number) => Math.hypot(path[end]!.x - path[i]!.x, path[end]!.y - path[i]!.y);
   return path.slice(far(low) > far(from) * 0.6 ? low : from, end + 1);
+}
+
+/** The stroke of a kick. A very slow swipe is nearly all "resting": it counts when the finger lifts on the move. */
+function stroke(path: readonly PathPoint[], u: number): readonly PathPoint[] {
+  const quick = lastStroke(path, u), last = path[path.length - 1]!;
+  let i = path.length - 1; while (i > 0 && last.t - path[i]!.t < 100) i--;
+  const before = path[i]!;
+  if (Math.hypot(last.x - before.x, last.y - before.y) / u <= CREEPING * (last.t - before.t) / 1000) return quick;
+  const slow = lastStroke(path, u, CREEPING), reach = (s: readonly PathPoint[]) => s.length < 2 ? 0 : Math.hypot(s[s.length - 1]!.x - s[0]!.x, s[s.length - 1]!.y - s[0]!.y);
+  return reach(quick) < reach(slow) / 2 && reach(slow) / u <= AIMED * (slow[slow.length - 1]!.t - slow[0]!.t) / 1000 ? slow : quick;
+}
+/** Pace follows the finger all the way down: 0 = crawling. */
+function powerOf(speed: number): number {
+  const power = (v: number) => (v - 0.5) / (HARD - 1.1), soft = 0.5 + GENTLE_POWER * (HARD - 1.1);
+  return speed >= soft ? clamp01(power(speed)) : GENTLE_POWER * clamp01((speed - CRAWL) / (soft - CRAWL));
 }
 
 /** Largest bulge to the right and to the left of the straight line from start to end, relative to its length. */
@@ -71,7 +91,7 @@ function bulges(s: readonly PathPoint[], dx: number, dy: number, len: number): {
  */
 export function readFlick(path: readonly PathPoint[], shortSide: number, sensitivity: number, foot: Foot, sight: Sight | null = null): Shot | null {
   if (path.length < 2) return null;
-  const u = unit(shortSide), s = lastStroke(path, u);
+  const u = unit(shortSide), s = stroke(path, u);
   if (s.length < 2) return null;
   const a = s[0]!, b = s[s.length - 1]!, dx = b.x - a.x, dy = b.y - a.y, px = Math.hypot(dx, dy);
   if (px < MIN_LENGTH * u || dy > DOWN * px) return null;
@@ -79,13 +99,13 @@ export function readFlick(path: readonly PathPoint[], shortSide: number, sensiti
   // Quick flicks are longer without meaning to be higher.
   const reach = len / (1 + 0.07 * Math.max(0, speed - 2.5));
   const { x, y } = spot ?? aimed(dx, dy, reach);
-  const power = clamp01((speed - 0.5) / (HARD - 1.1)), bend = right - left, inner = foot === 'right' ? 1 : -1;
+  const power = powerOf(speed), bend = right - left, inner = foot === 'right' ? 1 : -1;
   const shot = (technique: Technique, aim: Vec2 = { x, y }, p = power, curl = 0): Shot => ({ technique, aim, power: p, curl });
-  if (speed <= AIMED || (speed < GENTLE && (spot ? Math.abs(x) > CHIP_X : len <= CHIP_LENGTH))) return shot('inside', { x, y }, CAREFUL);
+  if (speed <= AIMED || (speed < GENTLE && (spot ? Math.abs(x) > CHIP_X : len <= CHIP_LENGTH))) return y < 0.5 ? shot('low', { x, y: 0.15 }) : shot('inside');
   if (Math.min(right, left) > WAVY) return shot('knuckle', { x, y }, lerp(0.35, 1, power));
   if (Math.abs(bend) > BENT) return shot(Math.sign(bend) === inner ? 'curl' : 'outside', { x, y }, power, Math.sign(bend) * clamp01((Math.abs(bend) - BENT) / 0.16) * 0.7);
   if (speed < GENTLE) return shot('panenka', { x: spot ? x : x * 0.6, y: clamp(y * 0.7, 0.8, 1.7) }, 0.3);
-  if (y < 0.5 && speed > 2.4) return shot('low', { x, y: 0.15 }, clamp01((speed - 2) / 3.5));
+  if (y < 0.5 && speed > 2.4) return shot('low', { x, y: 0.15 }, clamp((speed - 2) / 3.5, GENTLE_POWER, 1));
   if (speed > HARD) return shot('instep', { x, y }, lerp(0.4, 1, clamp01((speed - HARD) / 3.4)));
   return shot('inside');
 }
@@ -101,7 +121,7 @@ function spotted(a: Vec2, b: Vec2, u: number, sight: Sight | null): Vec2 | null 
   // Lifted long before the goal, it is a flick like any other.
   return p.y < SHORT ? null : { x: clamp(p.x, -CORNER_MAX, CORNER_MAX), y: clamp(p.y, 0.15, 2.95) };
 }
-/** Pace of a kick that was aimed slowly: speed of the finger says nothing then. */
+/** Pace of a kick that was drawn, corrected and let go: speed of the finger says nothing then. */
 const CAREFUL = 0.5;
 /** Length of the line = height; its direction = side, as drawn from the ball towards the goal in the perspective of the shooter's camera. */
 function aimed(dx: number, dy: number, reach: number): Vec2 {

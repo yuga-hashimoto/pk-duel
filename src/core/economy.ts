@@ -14,7 +14,7 @@ export const START = { coins: 500, tickets: 1 } as const;
 export const REWARD = { cpuMatch: 20, cpuMatches: 5, visit: 100, goal: 100 } as const;
 
 /** Where to play: both put the stake in, the winner takes both. `level`: the CPU is at least this good there. */
-export const VENUES = [{ id: 'street', stake: 50, level: 0 }, { id: 'arena', stake: 200, level: 1150 }, { id: 'final', stake: 1000, level: 1400 }] as const;
+export const VENUES = [{ id: 'street', stake: 50, level: 0 }, { id: 'arena', stake: 200, level: 1150 }, { id: 'final', stake: 1000, level: 1400 }, { id: 'grand', stake: 5000, level: 1600 }] as const;
 export type Venue = (typeof VENUES)[number];
 export type VenueId = Venue['id'];
 export const venueOf = (id: unknown): Venue | null => VENUES.find((v) => v.id === id) ?? null;

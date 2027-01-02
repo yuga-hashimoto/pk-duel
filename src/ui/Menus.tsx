@@ -75,12 +75,14 @@ function Stage({ onVenue, quiet }: { onVenue: (id: VenueId) => void; /** a chall
   const ads = useMoney((s) => s.money.ads), video = useVideo(), best = affordable(p.coins, venue, p.rookie), solo = () => ctl.startMatch({ mode: 'shootout', difficulty: useGame.getState().settings.difficulty, opponent: null });
   const big = (title: string, sub: string | null, f: () => void) => <button className={quiet ? 'big quiet' : 'big'} data-primary={quiet ? undefined : true} onClick={f}><b>{title}</b>{sub && <span>{sub}</span>}</button>;
   if (!done) return big(t('begin'), t('beginD'), () => ctl.startTutorial('first'));
-  if (net === 'offline'||net==='old') return <>{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
+  // What happened to the last match is said even when the line is still down.
+  const said = why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>;
+  if (net === 'offline'||net==='old') return <>{why === 'lost' && said}{big(t('playCpu'), null, solo)}<button className="more" onClick={() => void ctl.club.connect()}>{t('retry')}</button></>;
   // The cached team is already playable: a slow sign-in must not block a local match.
-  if (net !== 'online') return big(t('playCpu'), null, solo);
+  if (net !== 'online') return <>{why === 'lost' && said}{big(t('playCpu'), null, solo)}</>;
   return (
     <section className="stage">
-      {why && <p className="warn" role="alert">{t(`e_${why}` as Key)}</p>}
+      {said}
       {best ? big(t('play'), p.rookie > 0 ? t('winN', { n: (best.stake + streakBonus(best.stake, p.streak + 1)).toLocaleString() }) : null, () => p.rookie > 0 ? ctl.play(0) : onVenue(best.id))
         : p.refillAt <= now ? big(t('refillGet', { n: REFILL.coins }), null, () => void ctl.club.refill())
           : ads && p.adsLeft.coins ? big(t('videoCoins', { n: AD.coins.value }), t(video.said ?? 'videoLeft', { n: p.adsLeft.coins }), () => void video.watch('coins'))
@@ -180,7 +182,7 @@ export function Title() {
 export function Solo() {
   const t = useT(), ctl = useCtl(), left = useClub((s) => s.profile.cpuLeft), online = useClub((s) => s.net === 'online'), open = (m: 'shootout' | 'shooter' | 'keeper') => { useGame.getState().set({ setupMode: m, opponent: null }); go('setup'); };
   const cup = useGame(s=>s.settings.cup), survivalBest = useGame(s=>s.settings.survivalBest),survivalKeeperBest=useGame(s=>s.settings.survivalKeeperBest), difficulty=useGame(s=>s.settings.difficulty);
-  const fkBest=useGame(s=>s.settings.freeKickBest),crossBest=useGame(s=>s.settings.guardedCrossBest);
+  const fkBest=useGame(s=>s.settings.freeKickBest),crossBest=useGame(s=>s.settings.guardedCrossBest),cornerBest=useGame(s=>s.settings.cornerBest);
   const last=useGame(s=>s.settings.practice),started=useGame(s=>s.settings.practiceStarted),lang=useGame(s=>s.lang),squad=useClub(s=>s.profile.squad);
   const repeat=lastPracticeScenario(started,last,squad),rival=repeat?cardOf(last.opponents[last.role]):null,rivalLabel=repeat?.mixedOpponent?t('random'):rival?cardText(lang,rival.profile,'name'):null;
   const modes: [Key, () => void][] = [['shooter', () => open('shooter')], ['keeper', () => open('keeper')], ['drill', () => go('practice')], ['tutorial', () => ctl.startTutorial('full')]];
@@ -189,6 +191,7 @@ export function Solo() {
   return <Panel title={t('practice')}><button className="big" data-primary onClick={() => open('shootout')}><b>{t('playCpu')}</b>{online && left > 0 && <span>{t('cpuEarn', { n: REWARD.cpuMatch, k: left })}</span>}</button><div className="new-practice-modes">
     <button className="line free-kick-entry" onClick={()=>ctl.startFreeKickPractice()}><b>{t('freeKickT')}</b><span>20–24 m · {t('freeKickChallengeT')}</span>{fkBest!==null&&<small>{t('dailyBest',{n:fkBest})}</small>}</button>
     <button className="line cross-finish-entry" onClick={()=>ctl.startHeaderPractice(true)}><b>{t('crossFinishT')}</b><span>{t('headerChallengeT')}</span>{crossBest!==null&&<small>{t('dailyBest',{n:crossBest})}</small>}</button>
+    <button className="line corner-entry" onClick={()=>ctl.startCornerPractice()}><b>{t('cornerT')}</b><span>{t('freeKickChallengeT')}</span>{cornerBest!==null&&<small>{t('dailyBest',{n:cornerBest})}</small>}</button>
   </div>{repeat&&rivalLabel&&<button className="line last-practice" onClick={()=>ctl.startPractice(repeat)}><b>{t('practiceResume')}</b><span>{t(last.role)} · {t(last.difficulty)} · {Math.round(last.speed*100)}%<br/>{rivalLabel} · {lastObjective}{repeat.mixedRunUp?` · ${t('runUpMixed')}`:''}{repeat.limit?` · ${t('kicks')} ${repeat.limit}`:''}</span></button>}{modeGrid}<button className="line header-practice-entry" onClick={()=>ctl.startHeaderPractice()}><b>{t('headerT')}</b><span>{t('headerD')}</span></button><PracticePresetQuickEntry/><button className="line sudden-entry" onClick={()=>ctl.startSuddenDeath()}><b>{t('suddenChallengeT')}</b><span>{t(difficulty)} · {t('suddenChallengeD')}</span></button><button className="line" onClick={()=>ctl.startCup()}><b>{t('cupT')}</b><span>{cup.stage + 1}/3 · 🏅 {cup.medals}</span></button><DailyEntry /><button className="line survival-entry" onClick={()=>ctl.startSurvival()}><b>{t('survivalT')}</b><span>{t('pro')} · {t('survivalD')}<br />{t('weeklyBest',{n:survivalBest})}</span></button><button className="line keeper-survival-entry" onClick={()=>ctl.startSurvival('keeper')}><b>{t('survivalKeeperT')}</b><span>{t('pro')} · {t('survivalKeeperD')}<br />{t('weeklyBest',{n:survivalKeeperBest})}</span></button><TutorialLessons/><button className="more" onClick={() => go('stats')}>{t('stats')}</button></Panel>;
 }
 

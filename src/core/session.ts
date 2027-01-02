@@ -116,7 +116,7 @@ export class KickSim {
     const shoots = human === 'shooter' || human === 'both', keeps = human === 'keeper' || human === 'both';
     this.shooterAI = shoots ? null : new ShooterAI(o.shooter, cfg, o.habits, this.rng.fork(), o.technique ?? null, o.cpuRunUp ?? o.runUp);
     const place = keeps ? 0 : o.keeper.offset * (this.rng.chance(0.5) ? 1 : -1);
-    this.keeperAI = keeps ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter');
+    this.keeperAI = keeps ? null : new KeeperAI(o.keeper, cfg, o.habits, this.rng.fork(), human === 'shooter' ? o.playerFoot : o.shooter.foot, place, human === 'shooter', new Rng(o.seed ^ 0x5eed).next());
     this.form = this.shooterAI ? o.shooter.form : this.mine.form;
     if (this.shooterAI) this.technique = this.shooterAI.technique;
     this.runUp = this.shooterAI?.runUp ?? o.runUp ?? FORMS[this.form].runUp;
@@ -217,7 +217,8 @@ export class KickSim {
 
   private cpuKeeps(): void {
     if (this.phase === 'ready') return;
-    const a = this.keeperAI!.act(this.t, this.shooter.cues);
+    const { world } = this.o, ball = world.ball;
+    const a = this.keeperAI!.act(this.t, this.shooter.cues, this.phase === 'flight' ? () => predictCrossing(ball.pos, ball.vel, ball.spin, HANDS_Z) : null);
     if (!a) return;
     if (a.type === 'feint') this.keeper.feint(a.kind, a.dir, a.strength);
     else if (a.type === 'dive') this.dive(a.target, Math.max(MIN_LOAD, this.o.cfg.keeperLoad * this.o.keeper.quick), this.o.cfg.tell);
@@ -227,7 +228,9 @@ export class KickSim {
   private dive(target: Vec2, load: number, tell: number): void {
     if (this.keeper.dive || this.phase === 'ready' || this.phase === 'result') return;
     this.keeperCommitT = this.t; this.keeperTarget = { ...target }; this.keeperCommitBeforeContact = this.phase === 'runup';
-    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : this.o.heavy ? { maxLoad: LOAD.slow + this.o.heavy } : {}), arrive: 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.gloves.reach * smooth(1.2, 2.4, Math.abs(target.x)) + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
+    // Whoever goes after the strike has seen the pace; before it a keeper can only count on the usual one.
+    const late = this.keeperAI && this.phase === 'flight' ? predictCrossing(this.o.world.ball.pos, this.o.world.ball.vel, this.o.world.ball.spin, HANDS_Z) : null;
+    this.keeper.commit(target, { load, tell, ...(this.keeperAI ? { maxLoad: 0.5 } : this.o.heavy ? { maxLoad: LOAD.slow + this.o.heavy } : {}), arrive: late ? this.t + late.t : 10.9 / (this.keeperAI ? 23.5 : (this.o.cfg.speed[0] + this.o.cfg.speed[1]) / 2) }, this.keeperAI ? this.o.cfg.cpuHands * (this.shooterAI ? 1 : VERSUS_YOU) : this.o.cfg.handAssist + this.gloves.hands + this.gloves.reach * smooth(1.2, 2.4, Math.abs(target.x)) + this.o.pressure * (this.gloves.nerve - 1) * 0.08);
     this.emit('dive', 1);
   }
 

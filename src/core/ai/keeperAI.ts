@@ -12,6 +12,10 @@ export type KeeperAction = { type: 'feint'; kind: FeintKind; dir: -1 | 1; streng
 /** Share of kicks on which a keeper stays although nothing speaks for it. */
 const STAYS = 0.05;
 const KINDS: readonly FeintKind[] = ['lean', 'step', 'arms', 'bounce'];
+/** From this memory on a keeper learns that you stroke the ball: then he now and then waits to see it before he goes. */
+const KNOWS = 0.5;
+/** `soft`: `Habits.soft`, so nobody waits for a ball you have never played. */
+export const waitsForBall = (memory: number, soft: number): number => memory < KNOWS ? 0 : (0.14 + 0.18 * memory) * soft;
 
 /** CPU goalkeeper. Plans feints and a moment to go; the side comes from habits plus delayed, noisy body reading. */
 export class KeeperAI {
@@ -26,10 +30,12 @@ export class KeeperAI {
   private belief: number[];
   private high = 0.4; private aimX = 0; private trust = 0;
   private nextLook = -9;
+  /** set on seeing the ball first: too late for a hard one, in good time for a soft one */
+  private patient = false;
 
   constructor(me: KeeperProfile, private readonly cfg: DifficultyConfig, past: Habits, private readonly rng: Rng, foot: Foot = 'right', offset = 0,
     /** The taker decides at the last moment, so a body that points nowhere says nothing rather than "down the middle". */
-    private readonly hides = false) {
+    private readonly hides = false, /** a draw of its own, so that every other kick stays as it was */ patience = 1) {
     const s = me.strategy;
     this.strategy = (['early', 'read', 'late', 'hold'] as const)[rng.weighted([s.early, s.read, s.late, s.hold])]!;
     this.eyes = new CueBuffer<ShooterCues>(cfg.reaction);
@@ -45,8 +51,9 @@ export class KeeperAI {
     this.commitAt = this.strategy === 'early' ? latest - rng.range(0.1, 0.24) : this.strategy === 'read' ? latest - rng.range(0, 0.07) : this.strategy === 'late' ? rng.range(-0.05, 0.02) : rng.range(-0.12, 0);
     // Good keepers know that you are waiting for them, and sometimes wait longer than you can.
     if (hides && rng.chance(cfg.waits ?? 0.25 * cfg.memory)) this.commitAt = Math.max(this.commitAt, rng.range(-0.1, -0.02));
+    if (hides && patience < waitsForBall(cfg.memory, past.soft)) { this.patient = true; this.commitAt = Infinity; }
     let t = -rng.range(1.35, 1.6);
-    while (t < this.commitAt - 0.42) {
+    while (t < Math.min(this.commitAt, 0) - 0.42) {
       if (rng.chance(cfg.feintRate * lerp(0.35, 1, me.trickery))) {
         this.plan.push({ t, kind: KINDS[rng.weighted([...me.feints])]!, dir: rng.chance(0.5) ? 1 : -1, strength: clamp(cfg.feintStrength * rng.range(0.75, 1.1), 0, 1) });
       }
@@ -54,12 +61,15 @@ export class KeeperAI {
     }
   }
 
-  act(t: number, cues: ShooterCues): KeeperAction | null {
+  /** `sight`: where the struck ball is heading, once it is in the air. */
+  act(t: number, cues: ShooterCues, sight: (() => Vec2 | null) | null = null): KeeperAction | null {
     this.eyes.push(t, cues);
     if (this.log) return null;
     if (t >= this.nextLook) { this.look(t); this.nextLook = t + 0.04; }
     // Someone set on going early cannot hold the dive when the run-up stops in front of them.
     if (this.nervous && t > -1.05 && t < this.commitAt - 0.1 && (this.eyes.at(t)?.cues.pause ?? 0) > 0.7) this.commitAt = t + 0.06;
+    // A body's reaction time after contact the ball itself has said where it goes.
+    if (this.patient && t >= this.cfg.reaction) { const at = sight?.(); if (at) return this.go(t, at); }
     if (t >= this.commitAt) return this.commit(t);
     const f = this.plan[0];
     if (f && t >= f.t) { this.plan.shift(); return { type: 'feint', kind: f.kind, dir: f.dir, strength: f.strength }; }
@@ -78,6 +88,12 @@ export class KeeperAI {
       const cx = ((i % 3) - 1) * 2.45, up = i > 2 ? this.high : 1 - this.high;
       return p * Math.exp(-((this.aimX - cx) ** 2) / (2 * sigma * sigma)) * (0.35 + up);
     });
+  }
+
+  private go(t: number, at: Vec2): KeeperAction {
+    const target = { x: at.x + this.rng.gauss() * 0.12, y: clamp(at.y + this.rng.gauss() * 0.12, 0.25, 2.2) };
+    this.log = { by: 'keeper', lockedAt: t, reactionDelay: this.cfg.reaction, newestObservation: this.eyes.newest, target, strategy: this.strategy };
+    return { type: 'dive', target };
   }
 
   private commit(t: number): KeeperAction {

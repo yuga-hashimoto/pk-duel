@@ -145,12 +145,12 @@ it('restores only whole completed five-cross header personal bests',async()=>{
 it('retains independent completed FK and guarded-cross bests without inventing older records',async()=>{
   expect(sanitize({headerTargetBest:3})).toMatchObject({headerTargetBest:3,freeKickBest:null,guardedCrossBest:null});
   for(const bad of [undefined,null,NaN,Infinity,-1,1.5,6,'3',{}]){
-    expect(sanitize({freeKickBest:bad,guardedCrossBest:bad})).toMatchObject({freeKickBest:null,guardedCrossBest:null});
+    expect(sanitize({freeKickBest:bad,guardedCrossBest:bad,cornerBest:bad})).toMatchObject({freeKickBest:null,guardedCrossBest:null,cornerBest:null});
   }
   const a=await Storage.open('new-challenge-bests');
-  await a.saveSettings({...DEFAULTS,headerTargetBest:3,freeKickBest:0,guardedCrossBest:5});a.close();
+  await a.saveSettings({...DEFAULTS,headerTargetBest:3,freeKickBest:0,guardedCrossBest:5,cornerBest:4});a.close();
   const b=await Storage.open('new-challenge-bests');
-  expect(await b.loadSettings()).toEqual({...DEFAULTS,headerTargetBest:3,freeKickBest:0,guardedCrossBest:5});
+  expect(await b.loadSettings()).toEqual({...DEFAULTS,headerTargetBest:3,freeKickBest:0,guardedCrossBest:5,cornerBest:4});
   expect(b.all()).toHaveLength(0);b.close();
 });
 

@@ -20,7 +20,7 @@ export const GOALIES: readonly KeeperCard[] = [
     tag: text('溶ける前に止める', 'Saves before he melts'), note: text('前半は最強。後半は少し小さくなっている。', 'Great early on. Slightly smaller by the end.'), hint: text('動きは重い。沈んだら逆へ。', 'Heavy on his feet. When he sinks, go the other way.') }),
 
   // ---- two stars
-  keeper({ id: 'oyama', r: 2, name: text('横綱 大山', 'Oyama the Yokozuna'), no: 1, cm: 188, look: look('#e7b48d', '#0f0d0c', 'crop', 0, 3), kit: kit('#5b2a86', '#e8d7ff', 'plain', '#2b1140', '#5b2a86', '#f5f5f5', '#f5f5f5'),
+  keeper({ id: 'oyama', r: 2, name: text('横綱 大山', 'Oyama the Yokozuna'), no: 1, cm: 188, look: look('#e7b48d', '#0f0d0c', 'slick', 0, 3, { age: 28 }), kit: kit('#5b2a86', '#e8d7ff', 'plain', '#2b1140', '#5b2a86', '#f5f5f5', '#f5f5f5'),
     gear: [['topknot', '#0f0d0c'], ['shoulderPlates', '#f3ead2', '#5b2a86', 'rope']], fig: [70, 58, 80, 78, 58, 90], plan: STAY, stance: 'sumo', patience: 1, joy: 'roar',
     tag: text('ゴールが小さく見える', 'Makes the goal look small'), note: text('四股を踏むとゴールが揺れる。寄り切りで失点なし。', 'Stamps, and the goal shakes with him.'), hint: text('体は大きいが隅は遠い。思い切って端へ。', 'Huge, but the corners are far. Be bold.') }),
   keeper({ id: 'fuku', r: 2, name: text('招き猫 フク', 'Fuku the Lucky Cat'), no: 8, cm: 170, look: look('#fffaf0', '#fffaf0', 'shaved', 0, 0.8), kit: kit('#fffaf0', '#d7263d', 'plain', '#fffaf0', '#fffaf0', '#d4af37', '#fffaf0'),

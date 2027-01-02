@@ -16,7 +16,7 @@ const ballState=():BallState=>({pos:{x:0,y:0,z:0},vel:{x:0,y:0,z:0},spin:{x:0,y:
 export class HeaderReplayBuffer{
   // Allocate at header-practice entry, not during a timing-critical dive.
   private readonly frames:HeaderFrame[];
-  constructor(private readonly guarded=false){this.frames=Array.from({length:guarded?GUARDED_CAP:CAP},()=>({t:0,pose:createPose(),ball:ballState(),contact:false,...(guarded?{keeper:createPose()}:{})}));}
+  constructor(private readonly guarded=false,cap=guarded?GUARDED_CAP:CAP){this.frames=Array.from({length:cap},()=>({t:0,pose:createPose(),ball:ballState(),contact:false,...(guarded?{keeper:createPose()}:{})}));}
   private n=0;private head=0;private contactAt:number|null=null;private inputAt:number|null=null;
   private get(i:number):HeaderFrame{return this.frames[(this.head-this.n+i+this.frames.length)%this.frames.length]!;}
   clear():void{this.n=this.head=0;this.contactAt=null;this.inputAt=null;}

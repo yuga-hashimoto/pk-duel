@@ -127,6 +127,9 @@ describe('matches', () => {
   it('do not count when the other one never came: the stake goes back', async () => {
     const [x, y, p] = await two(), c = coins(x); a.stake('gone', [x, y], 200); expect(a.settle('gone', p, dull({ reason: 'absent', kicks: 0 }), { ...ranked, stake: 200 })).toEqual([null, null]); expect([coins(x), coins(y)]).toEqual([c, coins(y)]); expect(a.profile(y)).toMatchObject({ coins: c, losses: 0, rating: 1000 }); expect(a.profile(x)!.wins).toBe(0);
   });
+  it('give both stakes back when both lines were lost in the middle of a match', async () => {
+    const [x, y, p] = await two(), c = coins(x); a.stake('cut', [x, y], 200); expect(a.settle('cut', p, dull({ reason: 'absent', kicks: 5, winner: 1 }), { ...ranked, stake: 200 })).toEqual([null, null]); expect([coins(x), coins(y)]).toEqual([c, coins(y)]); expect([coins(y), a.profile(x)!.losses, a.profile(y)!.wins]).toEqual([c, 0, 0]);
+  });
   it('cost the stake when walking out, and nothing at all between friends', async () => {
     const [x, y, p] = await two(), c = coins(x); expect(a.settle('f', p, report(), { cpu: null, friendly: true, stake: 0 })).toEqual([null, null]); expect(a.profile(x)).toMatchObject({ rating: 1000, coins: c });
     a.stake('l', [x, y], 50); expect(a.settle('l', p, dull({ reason: 'left', kicks: 0, winner: 1 }), ranked)[0]!.coins).toBe(-50); expect(coins(x)).toBe(c - 50);
@@ -236,6 +239,8 @@ describe('dedicated CPU ladder',()=>{
     expect(choice).toMatchObject({id:other.id,rating:other.rating,squad:other.squad});
     expect(rankedBotPool(1500,1400,()=>0,pool,()=>false,()=>true)).toBeNull();
     expect(rankedBotPool(900,1400,()=>0,[low],()=>true,()=>true)).toBeNull();
+    // The dearest venue still has teams of its own to offer, and only strong ones.
+    expect(rankedBotPool(1600,1600,()=>0,BOTS,()=>true,()=>true)!.rating).toBeGreaterThanOrEqual(1600); expect(BOTS.filter(b=>b.rating>=1600).length).toBeGreaterThan(20);
   });
   it('includes the exact own rank after the bounded public list for a large table',async()=>{
     const human=(await a.join('human')).profile.id;

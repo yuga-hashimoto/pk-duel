@@ -17,16 +17,16 @@ export function KickRow({ kicks, metric = 'goals' }: { kicks: readonly boolean[]
   return kicks.length ? <ol className="res-kicks" aria-label={`${t(metric)}: ${kicks.filter(Boolean).length}/${kicks.length}`}>{kicks.map((success, i) => <li key={i} aria-label={`${t('kickN', {n:i+1})}: ${t(scoreMarkKey(metric,success))}`} data-goal={success} />)}</ol> : null;
 }
 
-export interface Side { name: string; face: ReactNode; kicks: readonly boolean[]; ai?:boolean }
+export interface Side { name: string; face: ReactNode; kicks: readonly boolean[] }
 /** The two of them with the score in between: you on the left, as during the match. */
 export function Board({ sides }: { sides: readonly [Side, Side] }) {
   const [a, b] = sides.map((s) => s.kicks.filter(Boolean).length) as [number, number];
-  const side = (s: Side, lead: boolean) => <div className="res-side" data-lead={lead || undefined}>{s.face}<b>{s.name}{s.ai&&<small className="result-ai"> AI</small>}</b><KickRow kicks={s.kicks} /></div>;
+  const side = (s: Side, lead: boolean) => <div className="res-side" data-lead={lead || undefined}>{s.face}<b>{s.name}</b><KickRow kicks={s.kicks} /></div>;
   return <div className="res-board faceoff">{side(sides[0], a > b)}<p className="tally"><b data-lead={a > b || undefined}>{a}</b><i>–</i><b data-lead={b > a || undefined}>{b}</b></p>{side(sides[1], b > a)}</div>;
 }
 
 /** Representative opponents from the actual completed kicks, never a
- * fabricated AI team or a card from another match. A missing role is omitted. */
+ * fabricated CPU team or a card from another match. A missing role is omitted. */
 export function OfflineRivalFaces({kicks}:{kicks:readonly ReviewedKick[]}){
   const t=useT(),lang=useGame(s=>s.lang);
   const faced=(role:'shooter'|'keeper')=>{
@@ -36,7 +36,7 @@ export function OfflineRivalFaces({kicks}:{kicks:readonly ReviewedKick[]}){
     }
   };
   const cards=[faced('keeper'),faced('shooter')].filter((c):c is Card=>!!c);
-  if(!cards.length)return <span className="res-cpu" aria-hidden>AI</span>;
+  if(!cards.length)return <span className="res-cpu" aria-hidden>?</span>;
   return <span className="res-rivals" data-pair={cards.length===2||undefined} role="group" aria-label={t('opponent')}>
     {cards.map(c=>{
       const role=c.kind==='keeper'?'keeper':'shooter',name=cardText(lang,c.profile,'name'),label=`${t(role)} · ${name}`;
