@@ -43,3 +43,38 @@ it('does not add volley to the unguarded header target practice',()=>{
   useGame.getState().set({screen:'headerPractice',graphicsLost:false,headerHud:{pace:.75,freePace:.75,phase:'ready',mode:'free',challenge:null,attempts:0,goals:0,fastAttempts:0,fastGoals:0,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false}});
   ctl.selectHeaderMode('volley');expect(useGame.getState().headerHud?.mode).toBe('free');expect(d.technique).toBe('header');
 });
+
+it.each([null,5])('commits a distinct five-volley challenge and only saves completed real goal totals (prior %s)',prior=>{
+  const drill=new HeaderDrill(world,{side:1,arrival:1.4,guard:0});
+  const view={aspect:1.6,pose:vi.fn(),frame:vi.fn(),resetBall:vi.fn(),cheer:vi.fn(),needsDraw:false};
+  const h:HeaderHud={guarded:true,pace:.75,freePace:.75,phase:'ready',mode:'free',challenge:null,attempts:2,goals:1,fastAttempts:3,fastGoals:2,volleyAttempts:3,volleyGoals:2,result:null,timingHint:null,contactLeadMs:null,goalLane:null,replaying:false,replayPaused:false};
+  const storage={saveSettings:vi.fn()},rand=vi.fn(()=>.5);
+  const ctl=Object.assign(Object.create(GameController.prototype),{headerDrill:drill,headerTape:new HeaderReplayBuffer(true),headerPlayback:null,headerAcc:0,headerDirty:true,rand,view,audio:{play:vi.fn(),volumes:vi.fn()},hub:{},world,storage,outS:createPose(),outK:createPose(),ball:structuredClone(world.ball)}) as GameController;
+  const m=ctl as unknown as {headerDrill:HeaderDrill;headerFrame(n:number):void};
+  const state=()=>useGame.getState().headerHud!;
+  useGame.getState().set({screen:'headerPractice',graphicsLost:false,headerHud:h,settings:{...DEFAULTS,guardedCrossBest:4,volleyCrossBest:prior}});
+  ctl.selectHeaderMode('guardedSet');const headerRun=state().guardedChallenge;
+  ctl.selectHeaderMode('volleySet');expect(m.headerDrill.technique).toBe('volley');
+  expect(state()).toMatchObject({mode:'volleySet',pace:1,guardedChallenge:headerRun});
+  const run=state().volleyChallenge!;expect(run.attempts).toBe(0);expect(new Set(run.feeds.slice(0,3).map(f=>f.guard)).size).toBe(3);
+  const draws=rand.mock.calls.length;ctl.serveHeader();m.headerFrame(.2);const ball={...m.headerDrill.ball.pos};ctl.interruptHeaderPractice();
+  ctl.serveHeader();m.headerFrame(.2);expect(m.headerDrill.ball.pos).toEqual(ball);expect(rand).toHaveBeenCalledTimes(draws);ctl.interruptHeaderPractice();
+  let goals=0;
+  for(let i=0;i<5;i++){
+    const feed=run.feeds[i]!;ctl.serveHeader();m.headerFrame(feed.arrival-.35);
+    if(i!==1)ctl.diveHeader(i===2?0:feed.guard===1?-1:1);
+    m.headerFrame(6);expect(m.headerDrill.result).not.toBeNull();
+    expect(m.headerDrill.contact?.boot!==undefined).toBe(i!==1);
+    if(i===2)expect(m.headerDrill.result).toBe('saved');
+    goals+=Number(m.headerDrill.result==='goal');
+    expect(state()).toMatchObject({phase:'result',volleyChallenge:{attempts:i+1,goals},guardedChallenge:headerRun,attempts:2,goals:1,fastAttempts:3,fastGoals:2,volleyAttempts:3,volleyGoals:2});
+    expect(useGame.getState().settings.volleyCrossBest).toBe(i===4?Math.max(prior??0,goals):prior);
+    expect(storage.saveSettings).toHaveBeenCalledTimes(i===4&&prior===null?1:0);
+    ctl.startHeaderReplay();ctl.stopHeaderReplay();m.headerFrame(0);ctl.retryHeader();expect(state().volleyChallenge?.attempts).toBe(i+1);
+  }
+  expect(goals).toBeGreaterThan(0);expect(rand).toHaveBeenCalledTimes(draws);
+  expect(useGame.getState().settings.guardedCrossBest).toBe(4);ctl.serveHeader();expect(state().phase).toBe('result');
+  ctl.selectHeaderMode('guardedSet');expect(state().guardedChallenge).toEqual(headerRun);expect(m.headerDrill.technique).toBe('header');
+  ctl.selectHeaderMode('volleySet');expect(state().volleyChallenge?.attempts).toBe(5);expect(m.headerDrill.technique).toBe('volley');
+  ctl.restartHeaderChallenge();expect(state().volleyChallenge?.attempts).toBe(0);expect(useGame.getState().settings.volleyCrossBest).toBe(Math.max(prior??0,goals));
+});

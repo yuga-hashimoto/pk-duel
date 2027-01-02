@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useGame} from '../app/store';
-import {HEADER_PRACTICE_PACE,type HeaderAim} from '../core/headerDrill';
+import {HEADER_PRACTICE_PACE,isVolleyMode,isGuardedSet,type HeaderAim} from '../core/headerDrill';
 import {HEADER_REPLAY_RATE} from '../app/headerReplay';
 import {HEADER_TARGET_CROSSES} from '../core/headerTarget';
 import {GUARDED_CROSSES,nextGuardedCross} from '../core/guardedCrossChallenge';
@@ -8,7 +8,7 @@ import {useCtl,useMenuNav,useT} from './hooks';
 import {ReplayScrubber} from './ReplayScrubber';
 import './header-practice.css';
 export function HeaderPractice(){
-  const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),timeline=useGame(s=>s.headerTimeline),lost=useGame(s=>s.graphicsLost),targetBest=useGame(s=>s.settings.headerTargetBest),guardedBest=useGame(s=>s.settings.guardedCrossBest),cornerBest=useGame(s=>s.settings.cornerBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
+  const t=useT(),ctl=useCtl(),hud=useGame(s=>s.headerHud),timeline=useGame(s=>s.headerTimeline),lost=useGame(s=>s.graphicsLost),targetBest=useGame(s=>s.settings.headerTargetBest),guardedBest=useGame(s=>s.settings.guardedCrossBest),cornerBest=useGame(s=>s.settings.cornerBest),volleyBest=useGame(s=>s.settings.volleyCrossBest),persistent=useGame(s=>s.persistent),ref=useRef<HTMLElement>(null);
   const [padConnected,setPadConnected]=useState(false);
   useEffect(()=>{
     const refresh=()=>{try{setPadConnected(!!navigator.getGamepads?.().some(p=>p?.connected));}catch{setPadConnected(false);}};
@@ -36,12 +36,12 @@ export function HeaderPractice(){
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
   },[ctl]);
   if(!hud)return null;
-  const corner=hud.corner,volley=hud.mode==='volley'||corner?.finish==='volley';
+  const corner=hud.corner,volley=isVolleyMode(hud.mode)||corner?.finish==='volley';
   // In a corner set the sides alternate: show where the next one comes from.
   const cornerSide=corner&&hud.mode==='guardedSet'&&hud.phase==='result'&&hud.guardedChallenge?nextGuardedCross(hud.guardedChallenge)?.side??corner.side:corner?.side;
   const ready=!replaying&&['ready','result','interrupted'].includes(hud.phase),retry=ready&&(hud.mode==='free'||hud.mode==='volley')&&hud.phase==='result',review=ready&&ctl.canReviewHeader;
-  const run=hud.mode==='target'?hud.challenge:null,guardedRun=hud.mode==='guardedSet'?hud.guardedChallenge:null;
-  const best=corner?cornerBest:guardedRun?guardedBest:targetBest;
+  const run=hud.mode==='target'?hud.challenge:null,guardedRun=hud.mode==='guardedSet'?hud.guardedChallenge:hud.mode==='volleySet'?hud.volleyChallenge:null;
+  const best=corner?cornerBest:guardedRun?(isVolleyMode(hud.mode)?volleyBest:guardedBest):targetBest;
   const complete=!!run&&run.attempts>=HEADER_TARGET_CROSSES||!!guardedRun&&guardedRun.attempts>=GUARDED_CROSSES;
   const lane=complete&&hud.phase!=='result'?undefined:run?.lanes[Math.max(0,Math.min(HEADER_TARGET_CROSSES-1,run.attempts-(hud.phase==='result'?1:0)))];
   const label=(a:HeaderAim)=>t(a===-1?'left':a===1?'right':'headerCenter');
@@ -59,14 +59,14 @@ export function HeaderPractice(){
     :null;
   const serve=<button className="big" data-primary disabled={lost} onClick={()=>complete?ctl.restartHeaderChallenge():ctl.serveHeader()}><b>{t(complete?'again':'headerServe')}</b></button>;
   return <main className="header-practice" data-corner={cornerSide} data-menu ref={ref}>
-    <header><button className="back" onClick={back}>{t('back')}</button><div><h2>{t(corner?'cornerT':hud.guarded?'crossFinishT':'headerT')}</h2><small>{t(volley?'volleyT':corner?'cornerD':hud.guarded?'crossFinishD':'headerD')} · {t('gameSpeed')} {Math.round(100*hud.pace)}%</small></div>
+    <header><button className="back" onClick={back}>{t('back')}</button><div><h2>{t(corner?'cornerT':hud.guarded?'crossFinishT':'headerT')}</h2><small>{t(volley?'volleyT':corner?'cornerD':hud.guarded?'crossFinishD':'headerD')}{hud.mode==='volleySet'&&' · '+t('headerChallengeT')} · {t('gameSpeed')} {Math.round(100*hud.pace)}%</small></div>
       <strong className="header-score">{run?<>{t('targetDrillHits')} {run.hits}/{run.attempts}<span className="header-target-progress" role="group" aria-label={t('kicks')} dir="ltr">{Array.from({length:HEADER_TARGET_CROSSES},(_,i)=>{
         const verdict=run.history[i],grade=verdict?.grade??'pending';
         const description=grade==='hit'?t('targetDrillHit'):grade==='wrongLane'?t('goal')+' · '+t('targetDrillMiss'):grade==='miss'?t('targetDrillMiss'):t('kickPending');
         return <span key={i} data-grade={grade} role="img" aria-label={t('kickN',{n:i+1})+' · '+description} title={description}>{grade==='hit'?'✓':grade==='wrongLane'?'↔':grade==='miss'?'×':'–'}</span>;
       })}</span></>:guardedRun?<>{t('goals')} {guardedRun.goals}/{guardedRun.attempts}<span className="header-target-progress" role="group" aria-label={t('kicks')} dir="ltr">{Array.from({length:GUARDED_CROSSES},(_,i)=>{
         const verdict=guardedRun.history[i],grade=verdict===undefined?'pending':verdict==='goal'?'hit':'miss';
-        const description=verdict===undefined?t('kickPending'):t(verdict==='noContact'?'headerNoContact':verdict);
+        const description=verdict===undefined?t('kickPending'):t(verdict==='noContact'?(volley?'volleyNoContact':'headerNoContact'):verdict);
         return <span key={i} data-grade={grade} role="img" aria-label={t('kickN',{n:i+1})+' · '+description} title={description}>{grade==='hit'?'✓':grade==='miss'?'×':'–'}</span>;
       })}</span></>:<>{t('goals')} {volley?hud.volleyGoals??0:hud.pace===1?hud.fastGoals:hud.goals}/{volley?hud.volleyAttempts??0:hud.pace===1?hud.fastAttempts:hud.attempts}</>}</strong>
       {lane!==undefined&&<div className="header-target" role="status"><b>{t('targetDrillAim',{z:label(lane)})}</b><div className="header-target-lanes" dir="ltr" aria-hidden="true">{([-1,0,1] as const).map(a=><span key={a} data-target={a===lane}>{a===lane?'◎ ':''}{label(a)}</span>)}</div></div>}
@@ -82,7 +82,7 @@ export function HeaderPractice(){
         <div role="group" aria-label={t('readDrillObjective')}>{(['header','volley'] as const).map(f=><button key={f} data-finish={f} aria-pressed={corner.finish===f} disabled={lost} onClick={()=>ctl.selectCorner({finish:f})}>{t(f==='volley'?'volleyT':'headerT')}</button>)}</div>
         <div role="group" aria-label={t('kicks')}>{(['free','guardedSet'] as const).map(m=><button key={m} data-mode={m} aria-pressed={hud.mode===m} disabled={lost} onClick={()=>ctl.selectHeaderMode(m)}>{t(m==='free'?'targetDrillFree':'freeKickChallengeT')}</button>)}</div>
       </div>}
-      {ready&&!corner&&<div className="header-mode" data-pace={hud.mode==='free'||undefined} data-guarded={hud.guarded||undefined} role="group" aria-label={t('readDrillObjective')}><button aria-pressed={hud.mode==='free'} disabled={lost} onClick={()=>ctl.selectHeaderMode('free')}>{t(hud.guarded?'headerT':'targetDrillFree')}</button>{hud.guarded&&<button aria-pressed={volley} disabled={lost} onClick={()=>ctl.selectHeaderMode('volley')}>{t('volleyT')}</button>}<button aria-pressed={hud.mode===(hud.guarded?'guardedSet':'target')} disabled={lost} onClick={()=>ctl.selectHeaderMode(hud.guarded?'guardedSet':'target')}>{t('headerChallengeT')}</button>{hud.mode==='free'&&<button type="button" className="header-pace-toggle" disabled={lost} aria-pressed={hud.freePace===1} onClick={()=>ctl.selectHeaderPace(hud.freePace===1?HEADER_PRACTICE_PACE:1)}><small>{t('next')} · {t('gameSpeed')}</small>{Math.round(100*hud.freePace)}% ↔</button>}</div>}
+      {ready&&!corner&&<div className="header-mode" data-pace={hud.mode==='free'||undefined} data-guarded={hud.guarded||undefined} role="group" aria-label={t('readDrillObjective')}><button aria-pressed={hud.mode==='free'} disabled={lost} onClick={()=>ctl.selectHeaderMode('free')}>{t(hud.guarded?'headerT':'targetDrillFree')}</button>{hud.guarded&&<button aria-pressed={hud.mode==='volley'} disabled={lost} onClick={()=>ctl.selectHeaderMode('volley')}>{t('volleyT')}</button>}<button aria-pressed={hud.mode==='target'||isGuardedSet(hud.mode)} disabled={lost} onClick={()=>ctl.selectHeaderMode(hud.guarded?(volley?'volleySet':'guardedSet'):'target')}>{t('headerChallengeT')}</button>{hud.mode==='free'&&<button type="button" className="header-pace-toggle" disabled={lost} aria-pressed={hud.freePace===1} onClick={()=>ctl.selectHeaderPace(hud.freePace===1?HEADER_PRACTICE_PACE:1)}><small>{t('next')} · {t('gameSpeed')}</small>{Math.round(100*hud.freePace)}% ↔</button>}</div>}
       {ready?(retry||review?<div className="header-serve-actions" data-three={retry&&review||undefined}>{retry&&<button type="button" className="header-retry" disabled={lost} onClick={()=>ctl.retryHeader()}>{t('rvRetry')}</button>}{review&&<button type="button" className="header-replay-button" disabled={lost} onClick={()=>ctl.startHeaderReplay()}>{t('rvReview')} · {Math.round(100*HEADER_REPLAY_RATE)}%</button>}{serve}</div>:serve):<div className="header-directions" role="group" aria-label={t(volley?'volleyCue':'headerCue')} dir="ltr">{([-1,0,1] as const).map((a,i)=><button key={a} data-primary={a===0?true:undefined} disabled={lost||hud.phase!=='cross'||struck===false} onPointerDown={e=>{if(e.isPrimary&&e.button===0)ctl.diveHeader(a);}} onClick={()=>ctl.diveHeader(a)}>{label(a)}<kbd aria-hidden="true">{i+1}{padConnected&&(a===-1?' · ←+A':a===1?' · →+A':' · A')}</kbd></button>)}</div>}</>}
     </footer>
   </main>;
